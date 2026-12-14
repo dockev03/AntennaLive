@@ -1,4 +1,4 @@
-# Backlog fonctionnel — index
+# Backlog fonctionnel : index
 
 Source : `Fonctionnalités_logiciel_studio_radio_v2.xlsx` (14/12/2026). Statut : `Oui` sauf mention.
 Lire **uniquement** le fichier du module concerné.

@@ -1,22 +1,22 @@
-# CAR — Cartoucheur
+# CAR : Cartoucheur
 
-Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité — description.
+Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité : description.
 
 ## MVP
 
-- **CAR-01** (Cx 3) **Cartouches indépendantes (4 à 8)** — Gros lecteurs indépendants avec compteur grand format, chargés à la volée (interview, chronique, pub, élément enregistré).
-- **CAR-02** (Cx 2) **Chargement par glisser-déposer / recherche** — Depuis la médiathèque ou par recherche rapide directement sur le 24".
-- **CAR-03** (Cx 2) **Une sortie par cartouche** — Chaque cartouche sort sur sa propre voie USB → sa propre tranche X32.
-- **CAR-04** (Cx 2) **Fader start par cartouche** — La montée du fader X32 affecté lance la cartouche, la descente l'arrête / la met en pause.
-- **CAR-05** (Cx 1) **Alertes de fin** — Compteur orange à 10 s de la fin, rouge à 3 s, réglables.
-- **CAR-06** (Cx 1) **Bouton lecture de secours** — Lancement tactile si le fader start ne répond pas.
+- **CAR-01** (Cx 3) **Cartouches indépendantes (4 à 8)** : Gros lecteurs indépendants avec compteur grand format, chargés à la volée (interview, chronique, pub, élément enregistré).
+- **CAR-02** (Cx 2) **Chargement par glisser-déposer / recherche** : Depuis la médiathèque ou par recherche rapide directement sur le 24".
+- **CAR-03** (Cx 2) **Une sortie par cartouche** : Chaque cartouche sort sur sa propre voie USB → sa propre tranche X32.
+- **CAR-04** (Cx 2) **Fader start par cartouche** : La montée du fader X32 affecté lance la cartouche, la descente l'arrête / la met en pause.
+- **CAR-05** (Cx 1) **Alertes de fin** : Compteur orange à 10 s de la fin, rouge à 3 s, réglables.
+- **CAR-06** (Cx 1) **Bouton lecture de secours** : Lancement tactile si le fader start ne répond pas.
 
 ## V1
 
-- **CAR-07** (Cx 2) **File d'attente par cartouche** — Plusieurs éléments empilés sur une même cartouche, joués l'un après l'autre.
-- **CAR-08** (Cx 1) **Chargement automatique du suivant** — En fin de lecture, la cartouche charge l'élément suivant de sa file ou s'éjecte.
-- **CAR-09** (Cx 1) **Mode boucle par cartouche** — Répéter un élément (bed d'interview, ambiance) jusqu'à l'arrêt.
+- **CAR-07** (Cx 2) **File d'attente par cartouche** : Plusieurs éléments empilés sur une même cartouche, joués l'un après l'autre.
+- **CAR-08** (Cx 1) **Chargement automatique du suivant** : En fin de lecture, la cartouche charge l'élément suivant de sa file ou s'éjecte.
+- **CAR-09** (Cx 1) **Mode boucle par cartouche** : Répéter un élément (bed d'interview, ambiance) jusqu'à l'arrêt.
 
 ## V2
 
-- **CAR-10** (Cx 4) **Enregistreur rapide** — Enregistrer une entrée (appel, intervention) en un clic et la recharger aussitôt dans une cartouche pour rediffusion.
+- **CAR-10** (Cx 4) **Enregistreur rapide** : Enregistrer une entrée (appel, intervention) en un clic et la recharger aussitôt dans une cartouche pour rediffusion.

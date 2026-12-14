@@ -13,7 +13,7 @@ src/
 tests/
   AntennaLive.Core.Tests, AntennaLive.Audio.Tests, AntennaLive.Integrations.Tests
 tools/
-  X32Simulator (console/WPF) — rejoue faders / ON / user assign
+  X32Simulator (console/WPF) : rejoue faders / ON / user assign
 ```
 Dépendances : `App → (Audio, Library, Integrations, Data) → Core`. Jamais l'inverse.
 
