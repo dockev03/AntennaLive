@@ -1,0 +1,21 @@
+# Décisions (ADR courts)
+
+Format : **ADR-n : titre** · statut · décision · raison. Ajouter en bas, ne pas réécrire l'historique.
+
+- **ADR-1 : Plateforme** · acceptée · Windows 11 Pro x64, .NET 10 LTS, C#. · ASIO + X-USB sont Windows ; compétences équipe C#.
+- **ADR-2 : UI** · acceptée · WPF + CommunityToolkit.Mvvm, léger, fidèle à la maquette. · Multi-écrans, tactile, rendu GPU, mature sur Windows. Alternative : Avalonia si portage Linux voulu un jour.
+- **ADR-3 : Audio** · acceptée · NAudio, ASIO prioritaire (X-USB), WASAPI exclusif/partagé en secours. Mixage maison dans un thread dédié. · Source : cahier des charges.
+- **ADR-4 : Base** · acceptée · SQLite embarquée mode WAL, Dapper, migrations SQL. MariaDB/PostgreSQL = V2 « Plus tard » (multi-postes). · Un seul poste, zéro serveur.
+- **ADR-5 : Isolation audio** · proposée · MVP : thread audio haute priorité in-process (MMCSS « Pro Audio »). V1 : évaluer un processus audio séparé + IPC (named pipes) si l'UI peut le perturber. · AUD-04.
+- **ADR-6 : Intégrations optionnelles** · acceptée · Chaque intégration derrière une interface, désactivable, simulateur fourni, jamais bloquante. · AZC-01, OAD-05.
+- **ADR-7 : Secrets** · acceptée · Jetons chiffrés DPAPI (portée machine), réseau interne uniquement. · OAD-04, INS-05.
+- **ADR-8 : Analyse audio** · proposée · Loudness R128 / silences / BPM calculés hors thread audio, résultats en base. Lib R128 à choisir (maison vs ffmpeg ebur128). · MED-07/09/10.
+
+## Questions ouvertes
+À poser au moment de l'étape concernée, pas avant.
+1. Nom « AntennaLive » : vérifier INPI, domaine, GitHub.
+2. Licence (INS-12) : propriétaire / open source ?
+3. Format exact `Track` + interface `AutomationConnector` d'OnAir-Desk (à extraire de son code).
+4. Messages OSC des touches User Assign X32 (à capturer).
+5. MED-09 : « boucler le cue-in jusqu'à ce que l'animateur arrête de parler » : précision attendue (boucle d'intro tant que micro ouvert ?).
+6. ~~« AntennaLive start » dans le tableur~~ : confirmé = **fader start**.
