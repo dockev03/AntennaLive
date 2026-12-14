@@ -1,0 +1,24 @@
+# PER — Personnalisation
+
+Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité — description.
+
+## MVP
+
+- **PER-01** (Cx 3) **Interface multi-écrans** — Chaque module affecté à un écran (34" coupé en 2 + 24"), plein écran, positions mémorisées.
+- **PER-02** (Cx 2) **Interface tactile** — Grandes zones cliquables, aucune action cachée au survol, défilement au doigt.
+
+## V1
+
+- **PER-03** (Cx 2) **Charte de la radio** — Nom, logo, couleurs principales définis dans un fichier de configuration / écran admin. Aucun nom de radio codé en dur.
+- **PER-04** (Cx 2) **Thèmes et lisibilité** — Thème sombre (par défaut, comme la vidéo) / clair, taille de police réglable.
+- **PER-05** (Cx 3) **Disposition des écrans configurable** — Choisir quel module va sur quel écran, ratio de découpage du 34".
+- **PER-06** (Cx 3) **Assistant de premier lancement** — Nom et logo de la radio, carte son, X32, dossiers médias, AzuraCast, OnAir-Desk.
+- **PER-07** (Cx 2) **Raccourcis clavier configurables** — Chaque action importante a un raccourci modifiable.
+
+## V2
+
+- **PER-08** (Cx 3) **Profils animateurs et droits** — Comptes Admin / Animateur : l'animateur ne peut pas modifier la configuration ni supprimer des médias.
+- **PER-09** (Cx 2) **Interface bilingue FR / EN** — Textes de l'interface traduisibles (utile pour diffusion à d'autres radios).
+- **PER-10** (Cx 3) **Mode simplifié** — Masque les fonctions avancées pour les animateurs débutants.
+- **PER-11** (Cx 1) **Thème haut contraste** — Couleurs adaptées aux daltoniens et aux studios très lumineux.
+- **PER-12** (Cx 4) **[Plus tard]** **Multi-studios** — Plusieurs postes ou studios partageant la même médiathèque.

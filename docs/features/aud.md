@@ -1,0 +1,27 @@
+# AUD — Moteur audio
+
+Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité — description.
+
+## MVP
+
+- **AUD-01** (Cx 4) **Sortie ASIO multicanal (X-USB)** — Exploitation des 32 sorties USB de la X32 : chaque lecteur sur sa voie. Pilote ASIO Behringer.
+- **AUD-02** (Cx 3) **Matrice de routage** — Configuration lecteur → sortie physique (conducteur A/B, voies cart wall, cartouches, pré-écoute).
+- **AUD-03** (Cx 3) **Pré-chargement des fichiers** — Décodage anticipé de l'élément suivant pour un démarrage instantané (zéro latence au fader start).
+- **AUD-04** (Cx 4) **Moteur audio isolé de l'interface** — Thread / processus audio séparé : un ralentissement de l'interface ne provoque jamais de coupure à l'antenne.
+- **AUD-05** (Cx 3) **Fondus et crossfades réglables** — Courbes et durées de fondu paramétrables globalement et par élément.
+- **AUD-06** (Cx 2) **Rééchantillonnage automatique** — Lecture indifférente de fichiers en 44,1 / 48 kHz, mono ou stéréo, sans changement de vitesse.
+
+## V1
+
+- **AUD-07** (Cx 2) **Sortie WASAPI de secours** — Fonctionnement sur n'importe quelle carte son si la X32 n'est pas branchée (préparation, tests, autre radio).
+- **AUD-08** (Cx 2) **Vumètres par lecteur** — Niveau de sortie de chaque lecteur affiché dans l'interface.
+- **AUD-09** (Cx 3) **Détection de blanc + secours** — Si silence détecté > X secondes, lancement automatique d'une playlist de secours et alerte.
+- **AUD-10** (Cx 3) **Mixage interne (sans console)** — Mode où AntennaLive mixe lui-même tous les lecteurs sur une sortie programme : pour les radios sans X32.
+- **AUD-11** (Cx 1) **Test des sorties** — Signal de test par voie pour vérifier le câblage et le routage X32.
+- **AUD-12** (Cx 2) **Réglages Windows pour l'audio** — Vérification du mode d'alimentation, de la mise en veille USB et de la priorité du processus audio.
+
+## V2
+
+- **AUD-13** (Cx 3) **Limiteur de sécurité** — Limiteur sur chaque sortie pour éviter les saturations.
+- **AUD-14** (Cx 4) **Traitement par catégorie** — Égaliseur / compression légers appliqués selon la catégorie (voix, musique, pub).
+- **AUD-15** (Cx 2) **Mesure de latence** — Latence de sortie mesurée et affichée dans la configuration.

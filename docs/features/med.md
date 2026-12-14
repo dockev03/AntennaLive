@@ -1,0 +1,42 @@
+# MED — Médiathèque
+
+Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité — description.
+
+## MVP
+
+- **MED-01** (Cx 2) **Import de fichiers audio** — Glisser-déposer de fichiers ou de dossiers entiers (MP3, WAV, FLAC, AAC, OGG) dans la base.
+- **MED-02** (Cx 1) **Lecture automatique des tags** — Récupération titre, artiste, album, année, genre, durée depuis les tags ID3 / Vorbis à l'import.
+- **MED-03** (Cx 2) **Catégories et sous-catégories** — Musiques, Jingles, Beds, Pubs, Habillage, Flashs, Chroniques, Effets… avec couleur par catégorie reprise partout dans l'interface.
+- **MED-04** (Cx 2) **Recherche instantanée multicritère** — Recherche au fil de la frappe sur titre / artiste / catégorie / année, résultats glissables vers le conducteur, le cart wall ou le cartoucheur.
+- **MED-05** (Cx 3) **Marqueurs de lecture** — Cue in, fin d'intro (début du chant), point d'enchaînement (segue), début d'outro, fade out, cue out. Indispensable pour un rendu pro.
+- **MED-06** (Cx 2) **Pré-écoute depuis la médiathèque** — Écouter le début, la fin d'intro ou la fin d'un élément en pré-écoute avant de le charger.
+- **MED-07** (Cx 3) **Analyse des fichiers en tâche de fond** — Lecture des tags, loudness, silences et forme d'onde sans jamais bloquer l'interface ni le son.
+
+## V1
+
+- **MED-08** (Cx 4) **Éditeur de marqueurs avec forme d'onde** — Fenêtre d'édition avec forme d'onde zoomable, pré-écoute et placement des marqueurs à la souris / au tactile.
+  - 💬 PO : J'aimerai que cette forme d'onde s'affiche aussi sur les lecteurs A/B
+- **MED-09** (Cx 2) **Détection automatique des silences** — Placement automatique du cue in / cue out en coupant les silences de début et de fin (réglable en dB).
+  - 💬 PO : Possibilité de mettre en boucle le cun-in jusqu'à que l'animateur arrete de parler
+- **MED-10** (Cx 3) **Normalisation loudness EBU R128** — Analyse du volume perçu (LUFS) à l'import, gain stocké en base et appliqué à la lecture (non destructif). Fini les jingles qui hurlent.
+- **MED-11** (Cx 2) **Dossiers surveillés** — Ajout automatique en base des nouveaux fichiers déposés dans un dossier (ex : dossier pubs de la semaine).
+- **MED-12** (Cx 2) **Détection des fichiers manquants** — Signalement des entrées dont le fichier a été déplacé ou supprimé, avec outil de réassociation.
+- **MED-13** (Cx 2) **Dates de validité** — Date de début / fin de diffusion (pubs, annonces d'événements) : l'élément est grisé et non diffusable hors période.
+- **MED-14** (Cx 1) **Notes animateur par titre** — Anecdote, info sur l'artiste, prononciation… affichées à l'animateur quand le titre passe.
+- **MED-15** (Cx 1) **Historique de diffusion par élément** — Compteur de passages, date de dernière diffusion, consultable dans la fiche.
+- **MED-16** (Cx 2) **Étiquettes libres** — Plusieurs étiquettes par élément (FR, slow, été, Noël, dédicace…) utilisables en recherche et en filtre.
+- **MED-17** (Cx 1) **Année et décennie automatiques** — Décennie calculée depuis l'année (80s, 90s, 2000s, 2010s) : filtre direct pour l'émission Flashback.
+- **MED-18** (Cx 2) **Glisser depuis l'Explorateur Windows** — Un fichier glissé depuis Windows dans le conducteur ou une cartouche est importé à la volée.
+- **MED-19** (Cx 3) **Contrôle des fichiers à l'import** — Détection des fichiers corrompus, tronqués ou de qualité trop faible, avec rapport d'import.
+
+## V2
+
+- **MED-20** (Cx 3) **Détection BPM** — Calcul automatique du tempo (affiché comme sur la vidéo), utile pour les enchaînements.
+- **MED-21** (Cx 2) **Pochettes** — Récupération / affichage de la pochette de l'album dans le lecteur en cours.
+- **MED-22** (Cx 2) **Métadonnées droits** — ISRC, label, compositeur, pour faciliter les déclarations SACEM / SCPP / SPPF.
+- **MED-23** (Cx 3) **Détection des doublons** — Repérage des titres importés en double (même artiste + titre, ou même empreinte audio).
+- **MED-24** (Cx 2) **Import / export CSV** — Export de la médiathèque ou d'une sélection, import en masse de métadonnées.
+- **MED-25** (Cx 2) **Filtres sauvegardés** — Recherches enregistrées (ex : « 80s francophones rapides ») rappelables d'un clic.
+- **MED-26** (Cx 3) **Recherche tolérante aux fautes** — Trouver « Milène Farmer » ou « desenchante » sans orthographe exacte.
+- **MED-27** (Cx 2) **Versions d'un même titre** — Radio edit, version longue, remix regroupés sous un même titre.
+- **MED-28** (Cx 2) **Import de playlists M3U / PLS** — Charger une playlist existante dans le conducteur ou en masse dans la médiathèque.
