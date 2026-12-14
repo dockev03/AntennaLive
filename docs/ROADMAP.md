@@ -2,6 +2,28 @@
 
 MVP = faire un direct complet au studio (58 fonctionnalités, charge ≈117). V1 = confort/fiabilité (64, ≈137). V2 = extras (50, ≈128). Complexité : 1 = quelques heures, 3 = quelques soirées, 5 = plusieurs semaines.
 
+## Estimation (14/12/2026)
+Base : complexité convertie en heures (1 = 3 h, 2 = 6 h, 3 = 10 h, 4 = 20 h, 5 = 40 h) + 40 % (intégration, débogage audio, tests X32 réelle, finitions UI). Fourchette ±30 %, à recaler après les étapes 01a à 01c.
+
+| Version | Fonctionnalités | Charge brute | Développeur seul | Avec Claude Code (temps humain) | Sessions |
+|---|---|---|---|---|---|
+| MVP | 58 | ~380 h | ~530 h | ~180 h | 23 |
+| V1 | 64 | ~460 h | ~650 h | ~230 h | ~25 |
+| V2 | 50 | ~465 h | ~650 h | ~230 h | ~20 |
+| Total | 172 | ~1 300 h | ~1 830 h | ~640 h | ~68 |
+
+Durée calendaire avec Claude Code :
+
+| Rythme | MVP | V1 | V2 | Total |
+|---|---|---|---|---|
+| ~6 h/semaine | ~7 mois | ~9 mois | ~9 mois | ~2 ans |
+| ~10 h/semaine | ~4-5 mois | ~5-6 mois | ~5-6 mois | ~15 mois |
+| ~20 h/semaine | ~2-3 mois | ~3 mois | ~3 mois | ~8 mois |
+
+Cible à ~10 h/semaine : MVP utilisable en direct vers avril-mai 2027, V1 fin 2027, V2 courant 2028.
+
+Risques : moteur audio (01a à 01c, prévoir +50 %), tests au studio non compressibles, travail parallèle sur OnAir-Desk (étapes 🔗, +10-15 %, non compté), fidélité de l'UI WPF à la maquette, quota hebdomadaire si plusieurs étapes 🧠 la même semaine.
+
 ## MVP : sous-étapes dans l'ordre
 Une sous-étape = une session = une PR (≤ 3 fonctionnalités). Cocher `[x]` une fois fusionnée. 🧠 = demande le modèle le plus capable (audio temps réel, threads, protocoles).
 
