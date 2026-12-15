@@ -26,7 +26,7 @@ public sealed class StartupTests
         try
         {
             var marker = Guid.NewGuid().ToString();
-            using (var host = App.BuildHost(directory.FullName))
+            using (var host = App.BuildHost(directory.FullName, Path.Combine(directory.FullName, "studio.db")))
             {
                 await host.StartAsync();
                 host.Services.GetRequiredService<SecretProtector>().Protect(System.Text.Encoding.UTF8.GetBytes(marker));

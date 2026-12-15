@@ -1,4 +1,4 @@
-# Architecture
+﻿# Architecture
 
 ## Solution
 ```
@@ -45,6 +45,10 @@ Utilisé par : lecteurs A/B du conducteur, chaque bouton du cart wall (via 4 voi
 | `play_log` | as-run : media_id, started_at, ended_at, source (A/B/cart/cartouche) |
 | `setting` | clé/valeur JSON (routage, X32, intégrations) |
 Marqueurs stockés en **échantillons** ou ms (int64). Migrations : `src/AntennaLive.Data/Migrations/NNN_*.sql`.
+
+Au démarrage, avant ouverture de la fenêtre, `StudioDatabase` active WAL sur `%ProgramData%\AntennaLive\studio.db` et applique les scripts embarqués dans une transaction. La version est conservée dans `PRAGMA user_version`. Ajouter un script numéroté à la suite sans modifier les précédents. La version 001 crée les réglages JSON et les catégories. Les autres tables suivront avec leurs modules.
+
+Les accès SQLite se font hors des threads UI et audio. Pour une sauvegarde à chaud, appeler `BackupAsync` avec un nouveau chemin afin d’inclure les écritures validées du WAL. Protéger les secrets par DPAPI avant tout stockage.
 
 ## Journalisation & robustesse
 Serilog fichier roulant (`%ProgramData%\AntennaLive\logs`), aucun log dans le callback audio (ring buffer → flush différé). Crash UI ≠ crash audio à terme (V1 : envisager processus audio séparé, cf. DECISIONS).
