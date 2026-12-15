@@ -3,5 +3,16 @@
   <resheader name="version"><value>2.0</value></resheader>
   <data name="Title"><value>AntennaLive</value></data>
   <data name="Status"><value>Mode développement  ·  Audio hors ligne</value></data>
+  <data name="Online"><value>Mode développement  ·  WASAPI partagé</value></data>
+  <data name="Connect"><value>Activer la sortie WASAPI</value></data>
+  <data name="Open"><value>Ouvrir…</value></data>
+  <data name="Play"><value>Lecture</value></data>
+  <data name="Pause"><value>Pause</value></data>
+  <data name="Stop"><value>Arrêt</value></data>
+  <data name="Filter"><value>Fichiers audio|*.wav;*.mp3;*.m4a;*.flac|Tous les fichiers|*.*</value></data>
+  <data name="Progress"><value>{0:hh\:mm\:ss\.f} / {1:hh\:mm\:ss\.f}</value></data>
+  <data name="DeviceError"><value>Sortie indisponible. Vérifiez le périphérique Windows.</value></data>
+  <data name="FileError"><value>Impossible de lire ce fichier audio.</value></data>
+  <data name="Busy"><value>Commande refusée. Réessayez.</value></data>
   <data name="StartError"><value>Démarrage impossible. Vérifiez les droits d’accès au dossier des journaux.</value></data>
 </root>

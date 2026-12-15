@@ -1,5 +1,6 @@
 ﻿using System.IO;
 using System.Windows;
+using AntennaLive.Audio;
 using AntennaLive.Data;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -45,6 +46,8 @@ public partial class App : Application
         builder.Services.AddSingleton(new StudioDatabase(databasePath));
         builder.Services.AddSingleton<SettingRepository>();
         builder.Services.AddSingleton<CategoryRepository>();
+        builder.Services.AddSingleton<Player>();
+        builder.Services.AddSingleton<WasapiOutput>();
         builder.Services.AddSingleton<MainWindow>();
         return builder.Build();
     }

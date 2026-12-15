@@ -96,6 +96,35 @@ public sealed class PlayerTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task DedicatedConsumerStreamsBeyondRingCapacityWithoutUiUpdates()
+    {
+        await player.LoadAsync(WriteTone(44100, 1, 1.25), CancellationToken.None);
+        Assert.True(player.TryPlay());
+        int caller = Environment.CurrentManagedThreadId;
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+
+        await Task.Factory.StartNew(() =>
+        {
+            Assert.NotEqual(caller, Environment.CurrentManagedThreadId);
+            var block = new float[960];
+            long frames = 0;
+            while (player.Snapshot.State != PlayerState.Played)
+            {
+                timeout.Token.ThrowIfCancellationRequested();
+                Render(block);
+                var snapshot = player.Snapshot;
+                Assert.InRange(snapshot.Frames - frames, 0, block.Length / 2);
+                if (frames == snapshot.Frames)
+                    Thread.Sleep(1);
+                frames = snapshot.Frames;
+            }
+        }, timeout.Token, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+
+        Assert.InRange(player.Snapshot.Frames, 59999, 60001);
+        Assert.False(player.Snapshot.DecodeFailed);
+    }
+
+    [Fact]
     public async Task FailedAndCancelledLoadsLeaveCurrentAudioIntact()
     {
         var path = WriteTone();
