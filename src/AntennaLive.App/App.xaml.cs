@@ -1,5 +1,6 @@
-using System.IO;
+﻿using System.IO;
 using System.Windows;
+using AntennaLive.Data;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -16,9 +17,10 @@ public partial class App : Application
         base.OnStartup(e);
         try
         {
-            var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "AntennaLive", "logs");
-            host = BuildHost(directory);
+            var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "AntennaLive");
+            host = BuildHost(Path.Combine(directory, "logs"), Path.Combine(directory, "studio.db"));
             await host.StartAsync(CancellationToken.None);
+            await host.Services.GetRequiredService<StudioDatabase>().InitializeAsync(CancellationToken.None);
             MainWindow = host.Services.GetRequiredService<MainWindow>();
             MainWindow.Show();
         }
@@ -30,7 +32,7 @@ public partial class App : Application
         }
     }
 
-    internal static IHost BuildHost(string directory)
+    internal static IHost BuildHost(string directory, string databasePath)
     {
         Directory.CreateDirectory(directory);
         var builder = Host.CreateEmptyApplicationBuilder(null);
@@ -40,6 +42,9 @@ public partial class App : Application
                 fileSizeLimitBytes: 10_000_000, rollOnFileSizeLimit: true, retainedFileCountLimit: 14,
                 shared: true));
         builder.Services.AddSingleton<SecretProtector>();
+        builder.Services.AddSingleton(new StudioDatabase(databasePath));
+        builder.Services.AddSingleton<SettingRepository>();
+        builder.Services.AddSingleton<CategoryRepository>();
         builder.Services.AddSingleton<MainWindow>();
         return builder.Build();
     }

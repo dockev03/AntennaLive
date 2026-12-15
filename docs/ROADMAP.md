@@ -1,4 +1,4 @@
-# Roadmap
+﻿# Roadmap
 
 MVP = faire un direct complet au studio (58 fonctionnalités, charge ≈117). V1 = confort/fiabilité (64, ≈137). V2 = extras (50, ≈128). Complexité : 1 = quelques heures, 3 = quelques soirées, 5 = plusieurs semaines.
 
@@ -29,8 +29,8 @@ Une sous-étape = une session = une PR (≤ 3 fonctionnalités). Cocher `[x]` un
 
 | | Étape | Contenu | IDs |
 |---|---|---|---|
-| [ ] | 00a | Solution, projets, DI, Serilog, CI build/test | INS-02 INS-04 INS-05 |
-| [ ] | 00b | SQLite WAL + migrations + repositories | INS-01 INS-03 |
+| [x] | 00a | Solution, projets, DI, Serilog, CI build/test | INS-02 INS-04 INS-05 |
+| [x] | 00b | SQLite WAL + migrations + repositories | INS-01 INS-03 |
 | [ ] | 01a 🧠 | Player + thread audio + WASAPI (dev sans X32, avancé de V1) | AUD-04 AUD-07 AUD-06 |
 | [ ] | 01b 🧠 | ASIO X-USB, matrice de routage | AUD-01 AUD-02 |
 | [ ] | 01c 🧠 | Pré-chargement, fondus / crossfades | AUD-03 AUD-05 |
