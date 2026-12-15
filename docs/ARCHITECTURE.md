@@ -33,9 +33,27 @@ X32 OSC (UDP) ──événements fader/ON──▶ EngineCommandQueue (sans pass
 `Player` = 1 élément chargé + sortie routée + état (`Empty, Loaded, Playing, Paused, Ending, Played`).
 Utilisé par : lecteurs A/B du conducteur, chaque bouton du cart wall (via 4 voies A-D, CW-07), chaque cartouche (CAR-01..03), pré-écoute (PFL).
 
-### Lecture en développement (01a, AUD-04, AUD-07, AUD-06)
+### Sorties et matrice (01b, AUD-01, AUD-02)
 
-Lancer `dotnet run --project src/AntennaLive.App`, puis choisir **Activer la sortie WASAPI**, **Ouvrir…** et **Lecture**. La sortie utilise le périphérique de lecture Windows par défaut en mode partagé. En cas de perte de sortie, le lecteur est mis en pause et la fenêtre propose de réactiver WASAPI. L'ouverture de la fenêtre seule ne sollicite aucune carte.
+Lancer `dotnet run --project src/AntennaLive.App`. La fenêtre s'ouvre sans solliciter la carte. Vérifier les paires avant de choisir **Activer X-USB avec secours WASAPI**. Le pilote ASIO dont le nom contient « X-USB » doit fournir 32 sorties à 48 kHz. NAudio utilise la taille de bloc préférée du pilote. Le voyant indique la sortie active. Les numéros désignent les retours USB vers la console, indépendamment de leur affectation aux tranches X32.
+
+| Lecteurs | Paires USB par défaut |
+|---|---|
+| Conducteur A et B | 1/2 et 3/4 |
+| Cart wall A à D | 5/6 à 11/12 |
+| Cartouches 1 à 8 | 13/14 à 27/28 |
+| Libre | 29/30 |
+| Pré-écoute (PFL) | 31/32 |
+
+Choisir un lecteur puis **Ouvrir…** et **Lecture**. En ASIO, changer de lecteur laisse les autres jouer. Les noms des lecteurs en lecture apparaissent en turquoise. Pour permuter deux paires, modifier les deux lignes avant **Enregistrer et appliquer**. La matrice refuse les doublons. Elle est enregistrée dans `setting` sous `audio.xusb.leftChannels.v1` (canaux gauches impairs, ordre de `PlayerId`). Un échec d'écriture conserve le routage actif. Au démarrage, un réglage invalide bloque ASIO jusqu'à correction et laisse WASAPI disponible.
+
+`StudioPlayers.Read` prend une seule référence à la matrice immuable au début du bloc. Il efface les 32 canaux, lit les 15 lecteurs sur un tampon stéréo réutilisable et copie gauche et droite dans les canaux entrelacés. Une paire libre reste silencieuse. Les changements s'appliquent au bloc suivant, sans accès à SQLite, verrou ni allocation dans le rendu.
+
+**Secours.** Si l'ouverture ASIO échoue ou si l'on choisit **Activer WASAPI seul**, seul le conducteur A alimente la sortie Windows par défaut. La pré-écoute reste isolée. Après un arrêt signalé par le pilote ou une demande de réinitialisation ASIO, la fenêtre signale la perte de sortie et met les lecteurs en pause. Réactiver la sortie puis reprendre la lecture explicitement. Pour repasser du secours à ASIO, choisir **Couper la sortie et mettre en pause** puis réactiver X-USB.
+
+**Recette hors antenne sur X32.** Configurer la carte en 32 sorties à 48 kHz, isoler la pré-écoute du programme et vérifier les retours sur la console. Lire deux contenus distincts en parallèle, vérifier gauche/droite, 31/32 et le silence de la paire libre. Permuter deux paires, vérifier la persistance après redémarrage, puis mesurer la latence et contrôler les décrochages en manipulant la fenêtre. Tester une perte du pilote et la réactivation en secours.
+
+### Lecture et décodage (01a, AUD-04, AUD-07, AUD-06)
 
 - `WasapiOutput` demande à NAudio un thread de rendu dédié, piloté par événements, avec MMCSS « Pro Audio ». Les 20 ms demandées au pilote ne garantissent pas la latence réelle.
 - `DecodedTrack` ouvre le fichier sur un autre thread (WAV PCM ou flottant, autres formats selon les codecs Media Foundation de Windows). Il convertit en flottants stéréo à 48 kHz, avec rééchantillonnage WDL si nécessaire et duplication du mono. Le tampon circulaire contient au plus 500 ms du titre courant. Le préchargement du titre suivant relève de 01c.

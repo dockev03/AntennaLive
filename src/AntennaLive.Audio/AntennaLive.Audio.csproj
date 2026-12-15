@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <PackageReference Include="NAudio.Asio" Version="3.3.0" />
     <PackageReference Include="NAudio.Wasapi" Version="3.3.0" />
     <InternalsVisibleTo Include="AntennaLive.Audio.Tests" />
     <ProjectReference Include="../AntennaLive.Core/AntennaLive.Core.csproj" />

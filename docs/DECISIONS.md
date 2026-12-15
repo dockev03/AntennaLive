@@ -13,6 +13,8 @@ Format : **ADR-n : titre** · statut · décision · raison. Ajouter en bas, ne 
 
 - **ADR-9 : Rendu de développement** · acceptée · AUD-04, AUD-07, AUD-06. Pour le MVP, mise en œuvre de l'ADR-5 dans le processus WPF via le thread de rendu MMCSS « Pro Audio » de NAudio. WASAPI partagé sur la sortie Windows par défaut, flux stéréo flottant à 48 kHz. La conversion en amont du tampon garde le décodage hors du callback et permet les essais sans X32. ASIO reste prioritaire au studio.
 
+- **ADR-10 : Routage X-USB** · acceptée · AUD-01, AUD-02. NAudio.Asio 3.3.0 (MIT) accède au pilote Behringer installé via `AsioDevice.InitPlayback`. Un seul flux flottant à 48 kHz alimente 32 canaux. Chaque lecteur dispose d'une paire stéréo exclusive. Le moteur prend en compte toute la matrice en une fois entre deux blocs. WASAPI reste limité au conducteur A pour garder la pré-écoute hors programme et éviter un mixage implicite (AUD-10). Le repli automatique se fait à l'activation. Une perte en cours de lecture demande une reprise explicite.
+
 ## Questions ouvertes
 À poser au moment de l'étape concernée, pas avant.
 1. Nom « AntennaLive » : vérifier INPI, domaine, GitHub.
