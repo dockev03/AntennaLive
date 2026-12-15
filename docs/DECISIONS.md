@@ -15,6 +15,8 @@ Format : **ADR-n : titre** · statut · décision · raison. Ajouter en bas, ne 
 
 - **ADR-10 : Routage X-USB** · acceptée · AUD-01, AUD-02. NAudio.Asio 3.3.0 (MIT) accède au pilote Behringer installé via `AsioDevice.InitPlayback`. Un seul flux flottant à 48 kHz alimente 32 canaux. Chaque lecteur dispose d'une paire stéréo exclusive. Le moteur prend en compte toute la matrice en une fois entre deux blocs. WASAPI reste limité au conducteur A pour garder la pré-écoute hors programme et éviter un mixage implicite (AUD-10). Le repli automatique se fait à l'activation. Une perte en cours de lecture demande une reprise explicite.
 
+- **ADR-11 : Préchargement et fondus** · acceptée · AUD-03, AUD-05. Chaque lecteur garde un suivant prêt à déclencher explicitement au prochain bloc. Le fondu enchaîné est calculé dans la paire de ce lecteur pour préserver la matrice X-USB et le secours WASAPI limité à A. Le titre entrant porte la durée et la courbe de la transition. Les réglages globaux sont persistés dans SQLite et copiés au chargement, avec remplacement possible par élément. Le décodage et la fermeture des fichiers restent hors du rendu.
+
 ## Questions ouvertes
 À poser au moment de l'étape concernée, pas avant.
 1. Nom « AntennaLive » : vérifier INPI, domaine, GitHub.
