@@ -21,6 +21,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{0AB3BF05
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AntennaLive.App.Tests", "tests\AntennaLive.App.Tests\AntennaLive.App.Tests.csproj", "{DE190C51-F99A-48B6-84D8-5DBF11D53BE6}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AntennaLive.Audio.Tests", "tests\AntennaLive.Audio.Tests\AntennaLive.Audio.Tests.csproj", "{BE017FFC-1F3F-4F3C-A68E-4A13FE9E792D}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -115,6 +117,18 @@ Global
 		{DE190C51-F99A-48B6-84D8-5DBF11D53BE6}.Release|x64.Build.0 = Release|Any CPU
 		{DE190C51-F99A-48B6-84D8-5DBF11D53BE6}.Release|x86.ActiveCfg = Release|Any CPU
 		{DE190C51-F99A-48B6-84D8-5DBF11D53BE6}.Release|x86.Build.0 = Release|Any CPU
+		{BE017FFC-1F3F-4F3C-A68E-4A13FE9E792D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{BE017FFC-1F3F-4F3C-A68E-4A13FE9E792D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BE017FFC-1F3F-4F3C-A68E-4A13FE9E792D}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{BE017FFC-1F3F-4F3C-A68E-4A13FE9E792D}.Debug|x64.Build.0 = Debug|Any CPU
+		{BE017FFC-1F3F-4F3C-A68E-4A13FE9E792D}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{BE017FFC-1F3F-4F3C-A68E-4A13FE9E792D}.Debug|x86.Build.0 = Debug|Any CPU
+		{BE017FFC-1F3F-4F3C-A68E-4A13FE9E792D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{BE017FFC-1F3F-4F3C-A68E-4A13FE9E792D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{BE017FFC-1F3F-4F3C-A68E-4A13FE9E792D}.Release|x64.ActiveCfg = Release|Any CPU
+		{BE017FFC-1F3F-4F3C-A68E-4A13FE9E792D}.Release|x64.Build.0 = Release|Any CPU
+		{BE017FFC-1F3F-4F3C-A68E-4A13FE9E792D}.Release|x86.ActiveCfg = Release|Any CPU
+		{BE017FFC-1F3F-4F3C-A68E-4A13FE9E792D}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -127,5 +141,6 @@ Global
 		{DE8534D1-D661-4141-97E3-43710ACDED13} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{5AEB4D36-4304-45F9-A46D-6E0A4D0EAC7D} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{DE190C51-F99A-48B6-84D8-5DBF11D53BE6} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
+		{BE017FFC-1F3F-4F3C-A68E-4A13FE9E792D} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 	EndGlobalSection
 EndGlobal
