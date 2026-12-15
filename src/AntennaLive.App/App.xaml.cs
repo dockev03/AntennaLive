@@ -1,0 +1,55 @@
+using System.IO;
+using System.Windows;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Serilog;
+
+namespace AntennaLive.App;
+
+public partial class App : Application
+{
+    private IHost? host;
+
+    protected override async void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+        try
+        {
+            var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "AntennaLive", "logs");
+            host = BuildHost(directory);
+            await host.StartAsync(CancellationToken.None);
+            MainWindow = host.Services.GetRequiredService<MainWindow>();
+            MainWindow.Show();
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Échec du démarrage : {ErrorType}", ex.GetType().Name);
+            MessageBox.Show(Strings.StartError, Strings.Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            Shutdown(1);
+        }
+    }
+
+    internal static IHost BuildHost(string directory)
+    {
+        Directory.CreateDirectory(directory);
+        var builder = Host.CreateEmptyApplicationBuilder(null);
+        builder.Logging.ClearProviders();
+        builder.Services.AddSerilog(config => config
+            .WriteTo.File(Path.Combine(directory, "studio-.log"), rollingInterval: RollingInterval.Day,
+                fileSizeLimitBytes: 10_000_000, rollOnFileSizeLimit: true, retainedFileCountLimit: 14,
+                shared: true));
+        builder.Services.AddSingleton<SecretProtector>();
+        builder.Services.AddSingleton<MainWindow>();
+        return builder.Build();
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        using (host)
+        {
+            host?.StopAsync(TimeSpan.FromSeconds(3)).GetAwaiter().GetResult();
+        }
+        base.OnExit(e);
+    }
+}

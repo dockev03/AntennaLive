@@ -6,7 +6,7 @@ Lire **uniquement** le fichier du module concerné.
 | Préfixe | Module | Fichier | MVP | V1 | V2 |
 |---|---|---|---|---|---|
 | MED | Médiathèque | [med.md](med.md) | 7 | 12 | 9 |
-| CON | Conducteur / Automation | [con.md](con.md) | 12 | 8 | 7 |
+| CON | Conducteur / Automation | [conducteur.md](conducteur.md) | 12 | 8 | 7 |
 | CW | Cart wall | [cw.md](cw.md) | 6 | 6 | 2 |
 | CAR | Cartoucheur | [car.md](car.md) | 6 | 3 | 1 |
 | AUD | Moteur audio | [aud.md](aud.md) | 6 | 6 | 3 |

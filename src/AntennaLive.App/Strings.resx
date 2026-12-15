@@ -1,0 +1,7 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Title"><value>AntennaLive</value></data>
+  <data name="Status"><value>Mode développement  ·  Audio hors ligne</value></data>
+  <data name="StartError"><value>Démarrage impossible. Vérifiez les droits d’accès au dossier des journaux.</value></data>
+</root>
