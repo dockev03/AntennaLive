@@ -18,11 +18,25 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
 
     private readonly EngineCommandQueue commands = new();
     private readonly Lock control = new();
-    private DecodedTrack? requestedTrack;
+    private readonly List<DecodedTrack> owned = [];
+    private DecodedTrack? prepared;
+    private FadeSettings defaultFades = FadeSettings.None;
     private bool disposed;
+
+    public FadeSettings DefaultFades
+    {
+        get => Volatile.Read(ref defaultFades);
+        set => Volatile.Write(ref defaultFades, value ?? throw new ArgumentNullException(nameof(value)));
+    }
+
+    public bool HasNext
+    {
+        get { lock (control) return prepared != null; }
+    }
 
     // Render-thread ownership starts here. Only the snapshot crosses back.
     private DecodedTrack? track;
+    private readonly Transition transition = new();
     private PlayerState state;
     private long frames;
     private long underruns;
@@ -44,36 +58,85 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
         }
     }
 
-    public async Task LoadAsync(string path, CancellationToken cancellationToken)
+    public Task LoadAsync(string path, CancellationToken cancellationToken, FadeSettings? fades = null) =>
+        OpenAsync(path, false, fades, cancellationToken);
+
+    public Task PreloadAsync(string path, CancellationToken cancellationToken, FadeSettings? fades = null) =>
+        OpenAsync(path, true, fades, cancellationToken);
+
+    private async Task OpenAsync(string path, bool preload, FadeSettings? fades, CancellationToken token)
     {
-        var next = await DecodedTrack.OpenAsync(path, cancellationToken).ConfigureAwait(false);
+        var next = await DecodedTrack.OpenAsync(path, fades ?? DefaultFades, token).ConfigureAwait(false);
+        DecodedTrack[] previous;
         try
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            await ReplaceAsync(next).ConfigureAwait(false);
+            lock (control)
+            {
+                token.ThrowIfCancellationRequested();
+                ObjectDisposedException.ThrowIf(disposed, this);
+                if (preload)
+                {
+                    owned.RemoveAll(item => item.Closed);
+                    previous = prepared == null ? [] : [prepared];
+                    if (prepared != null)
+                        owned.Remove(prepared);
+                    prepared = next;
+                }
+                else
+                {
+                    if (!commands.TryEnqueue(new EngineCommand(CommandKind.Load, next)))
+                        throw new InvalidOperationException("Audio command queue full.");
+                    previous = DetachAll();
+                }
+                owned.Add(next);
+            }
         }
         catch
         {
             await next.DisposeAsync().ConfigureAwait(false);
             throw;
         }
+        await CloseAsync(previous).ConfigureAwait(false);
     }
 
-    public ValueTask UnloadAsync() => ReplaceAsync(null);
-
-    private ValueTask ReplaceAsync(DecodedTrack? next)
+    public bool TryStartNext()
     {
-        DecodedTrack? previous;
+        lock (control)
+        {
+            if (prepared == null || !commands.TryEnqueue(new EngineCommand(CommandKind.StartNext, prepared)))
+                return false;
+            prepared = null;
+            return true;
+        }
+    }
+
+    public ValueTask UnloadAsync()
+    {
+        DecodedTrack[] previous;
         lock (control)
         {
             ObjectDisposedException.ThrowIf(disposed, this);
-            var kind = next == null ? CommandKind.Unload : CommandKind.Load;
-            if (!commands.TryEnqueue(new EngineCommand(kind, next)))
+            if (!commands.TryEnqueue(new EngineCommand(CommandKind.Unload)))
                 throw new InvalidOperationException("Audio command queue full.");
-            previous = requestedTrack;
-            requestedTrack = next;
+            previous = DetachAll();
         }
-        return previous?.DisposeAsync() ?? ValueTask.CompletedTask;
+        return CloseAsync(previous);
+    }
+
+    private DecodedTrack[] DetachAll()
+    {
+        var previous = owned.ToArray();
+        owned.Clear();
+        prepared = null;
+        return previous;
+    }
+
+    private static async ValueTask CloseAsync(DecodedTrack[] tracks)
+    {
+        foreach (var item in tracks)
+            item.Retire();
+        foreach (var item in tracks)
+            await item.DisposeAsync().ConfigureAwait(false);
     }
 
     public bool TryPlay() => Send(CommandKind.Play);
@@ -96,18 +159,26 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
         int bytes = 0;
         bool failed = track?.Failed == true;
         if (failed)
+        {
+            transition.Reset();
             state = PlayerState.Empty;
+        }
         else if (state is PlayerState.Playing or PlayerState.Ending && track?.Buffer is { } pcm)
         {
             int aligned = buffer.Length - buffer.Length % WaveFormat.BlockAlign;
-            int samples = pcm.Read(MemoryMarshal.Cast<byte, float>(buffer[..aligned]));
+            var output = MemoryMarshal.Cast<byte, float>(buffer[..aligned]);
+            int samples = pcm.Read(output);
+            bool supplied = transition.Apply(track, frames, output[..samples]);
             frames += samples / 2;
             bytes = samples * sizeof(float);
             if (pcm.Drained)
+            {
+                transition.Reset();
                 state = PlayerState.Played;
+            }
             else if (pcm.Complete)
                 state = PlayerState.Ending;
-            else if (bytes < aligned)
+            if (!supplied || (bytes < aligned && !pcm.Complete))
                 underruns++;
         }
 
@@ -124,8 +195,16 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
         {
             case CommandKind.Load:
             case CommandKind.Unload:
+                transition.Reset();
                 track = command.Track;
                 state = track == null ? PlayerState.Empty : PlayerState.Loaded;
+                frames = underruns = 0;
+                break;
+            case CommandKind.StartNext:
+                var next = command.Track!;
+                transition.Start(track, frames, next, state is PlayerState.Playing or PlayerState.Ending);
+                track = next;
+                state = PlayerState.Playing;
                 frames = underruns = 0;
                 break;
             case CommandKind.Play when track != null:
@@ -145,6 +224,7 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
 
     private void Reset()
     {
+        transition.Reset();
         if (frames > 0)
             track?.Rewind();
         frames = 0;
@@ -152,13 +232,12 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
 
     public ValueTask DisposeAsync()
     {
-        DecodedTrack? previous;
+        DecodedTrack[] previous;
         lock (control)
         {
             disposed = true;
-            previous = requestedTrack;
-            requestedTrack = null;
+            previous = DetachAll();
         }
-        return previous?.DisposeAsync() ?? ValueTask.CompletedTask;
+        return CloseAsync(previous);
     }
 }

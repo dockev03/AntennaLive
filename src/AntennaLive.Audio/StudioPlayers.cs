@@ -10,6 +10,16 @@ public sealed class StudioPlayers : IWaveProvider, IAsyncDisposable
     private RoutingMatrix routing = RoutingMatrix.Default;
 
     public Player this[PlayerId id] => players[(int)id];
+    public FadeSettings DefaultFades
+    {
+        get => players[0].DefaultFades;
+        set
+        {
+            foreach (var player in players)
+                player.DefaultFades = value;
+        }
+    }
+
     public WaveFormat WaveFormat { get; } = WaveFormat.CreateIeeeFloatWaveFormat(Player.SampleRate, RoutingMatrix.ChannelCount);
 
     public RoutingMatrix Routing

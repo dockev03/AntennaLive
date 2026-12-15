@@ -1,6 +1,6 @@
 namespace AntennaLive.Audio;
 
-internal enum CommandKind { Load, Play, Pause, Stop, Unload }
+internal enum CommandKind { Load, Play, Pause, Stop, Unload, StartNext }
 
 internal readonly record struct EngineCommand(CommandKind Kind, DecodedTrack? Track = null);
 

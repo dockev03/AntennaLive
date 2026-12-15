@@ -14,25 +14,34 @@ public partial class MainWindow : Window
     private readonly StudioPlayers players;
     private readonly StudioOutput output;
     private readonly RoutingSettings settings;
+    private readonly FadePreferences fadePreferences;
     private readonly CancellationTokenSource lifetime = new();
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(1.0 / 30) };
     private readonly ComboBox[] pairs = new ComboBox[RoutingMatrix.PlayerCount];
     private readonly TextBlock[] labels = new TextBlock[RoutingMatrix.PlayerCount];
     private readonly string?[] files = new string?[RoutingMatrix.PlayerCount];
+    private readonly string?[] preparedFiles = new string?[RoutingMatrix.PlayerCount];
+    private int loadingIndex = -1;
 
-    public MainWindow(StudioPlayers players, StudioOutput output, RoutingSettings settings)
+    public MainWindow(StudioPlayers players, StudioOutput output, RoutingSettings settings, FadePreferences fadePreferences)
     {
         InitializeComponent();
         this.players = players;
         this.output = output;
         this.settings = settings;
+        this.fadePreferences = fadePreferences;
         timer.Tick += (_, _) => Refresh();
     }
 
     private Player SelectedPlayer => players[(PlayerId)SourcePicker.SelectedIndex];
 
-    internal async Task LoadRoutingAsync(CancellationToken token)
+    internal async Task LoadSettingsAsync(CancellationToken token)
     {
+        bool validFades = await fadePreferences.LoadAsync(token);
+        ShowDefaults();
+        if (!validFades)
+            FadeStatus.Text = Strings.FadeLoadError;
+
         if (!await settings.LoadAsync(token))
         {
             Connect.IsEnabled = false;
@@ -140,34 +149,114 @@ public partial class MainWindow : Window
     {
         if (SourcePicker.SelectedIndex < 0)
             return;
-        FileName.Text = files[SourcePicker.SelectedIndex] ?? Strings.Empty;
+        ShowFiles();
         Error.Text = "";
         if (timer.IsEnabled)
             Refresh();
     }
 
+    private void ShowFiles()
+    {
+        int index = SourcePicker.SelectedIndex;
+        FileName.Text = files[index] ?? Strings.Empty;
+        NextFile.Text = preparedFiles[index] is { } name ? string.Format(Strings.Ready, name) : Strings.NoNext;
+    }
+
+    private void ShowDefaults()
+    {
+        var fades = players.DefaultFades;
+        FadeIn.Text = fades.FadeIn.TotalMilliseconds.ToString("F0");
+        FadeOut.Text = fades.FadeOut.TotalMilliseconds.ToString("F0");
+        Crossfade.Text = fades.Crossfade.TotalMilliseconds.ToString("F0");
+        Curve.SelectedIndex = (int)fades.Curve;
+        FadeStatus.Text = "";
+    }
+
+    private void ResetFadesClick(object sender, RoutedEventArgs e) => ShowDefaults();
+
+    private FadeSettings? ReadFades()
+    {
+        FadeStatus.Foreground = Brushes.LightSalmon;
+        if (!int.TryParse(FadeIn.Text, out int attack) || attack < 0 ||
+            !int.TryParse(FadeOut.Text, out int release) || release < 0 ||
+            !int.TryParse(Crossfade.Text, out int overlap) || overlap < 0)
+        {
+            FadeStatus.Text = Strings.InvalidFades;
+            return null;
+        }
+        FadeStatus.Text = "";
+        return new FadeSettings(TimeSpan.FromMilliseconds(attack), TimeSpan.FromMilliseconds(release),
+            TimeSpan.FromMilliseconds(overlap), (FadeCurve)Curve.SelectedIndex);
+    }
+
+    private async void SaveFadesClick(object sender, RoutedEventArgs e)
+    {
+        if (ReadFades() is not { } fades)
+            return;
+        FadeEditor.IsEnabled = Open.IsEnabled = Preload.IsEnabled = false;
+        try
+        {
+            await fadePreferences.SaveAsync(fades, lifetime.Token);
+            FadeStatus.Foreground = Brushes.Turquoise;
+            FadeStatus.Text = Strings.FadesSaved;
+        }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+        catch (Exception) { FadeStatus.Text = Strings.FadeSaveError; }
+        finally
+        {
+            FadeEditor.IsEnabled = Open.IsEnabled = Preload.IsEnabled = true;
+        }
+    }
+
     private async void OpenClick(object sender, RoutedEventArgs e)
     {
+        if (ReadFades() is not { } fades)
+            return;
         var dialog = new OpenFileDialog { Filter = Strings.Filter };
         if (dialog.ShowDialog(this) != true || !timer.IsEnabled)
             return;
 
-        int index = SourcePicker.SelectedIndex;
-        Open.IsEnabled = false;
+        int index = loadingIndex = SourcePicker.SelectedIndex;
+        FadeEditor.IsEnabled = Open.IsEnabled = Preload.IsEnabled = StartNext.IsEnabled = false;
         Error.Text = "";
         try
         {
-            await players[(PlayerId)index].LoadAsync(dialog.FileName, lifetime.Token);
-            files[index] = dialog.SafeFileName;
+            var player = players[(PlayerId)index];
+            if (sender == Preload)
+            {
+                await player.PreloadAsync(dialog.FileName, lifetime.Token, fades);
+                preparedFiles[index] = dialog.SafeFileName;
+            }
+            else
+            {
+                await player.LoadAsync(dialog.FileName, lifetime.Token, fades);
+                files[index] = dialog.SafeFileName;
+                preparedFiles[index] = null;
+            }
+            ShowDefaults();
             if (index == SourcePicker.SelectedIndex)
-                FileName.Text = dialog.SafeFileName;
+                ShowFiles();
         }
         catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
         catch (Exception) { Error.Text = Strings.FileError; }
         finally
         {
-            Open.IsEnabled = true;
+            loadingIndex = -1;
+            FadeEditor.IsEnabled = Open.IsEnabled = Preload.IsEnabled = true;
         }
+    }
+
+    private void StartNextClick(object sender, RoutedEventArgs e)
+    {
+        bool accepted = SelectedPlayer.TryStartNext();
+        Report(accepted);
+        if (!accepted)
+            return;
+        int index = SourcePicker.SelectedIndex;
+        files[index] = preparedFiles[index];
+        preparedFiles[index] = null;
+        StartNext.IsEnabled = false;
+        ShowFiles();
     }
 
     private void PlayClick(object sender, RoutedEventArgs e) => Report(SelectedPlayer.TryPlay());
@@ -194,6 +283,7 @@ public partial class MainWindow : Window
         var snapshot = SelectedPlayer.Snapshot;
         bool playing = snapshot.State is PlayerState.Playing or PlayerState.Ending;
         Play.IsEnabled = !playing && snapshot.State != PlayerState.Empty;
+        StartNext.IsEnabled = SourcePicker.SelectedIndex != loadingIndex && SelectedPlayer.HasNext;
         Pause.IsEnabled = playing;
         Stop.IsEnabled = playing || snapshot.State is PlayerState.Paused or PlayerState.Played;
         Time.Text = string.Format(Strings.Progress, snapshot.Position, snapshot.Duration);
@@ -245,4 +335,22 @@ public static class Strings
     public static string Saved => Resources.GetString(nameof(Saved))!;
     public static string Unsaved => Resources.GetString(nameof(Unsaved))!;
     public static string Empty => Resources.GetString(nameof(Empty))!;
+    public static string Preload => Resources.GetString(nameof(Preload))!;
+    public static string StartNext => Resources.GetString(nameof(StartNext))!;
+    public static string NoNext => Resources.GetString(nameof(NoNext))!;
+    public static string Ready => Resources.GetString(nameof(Ready))!;
+    public static string FadeTitle => Resources.GetString(nameof(FadeTitle))!;
+    public static string FadeHelp => Resources.GetString(nameof(FadeHelp))!;
+    public static string FadeIn => Resources.GetString(nameof(FadeIn))!;
+    public static string FadeOut => Resources.GetString(nameof(FadeOut))!;
+    public static string Crossfade => Resources.GetString(nameof(Crossfade))!;
+    public static string Curve => Resources.GetString(nameof(Curve))!;
+    public static string Linear => Resources.GetString(nameof(Linear))!;
+    public static string EqualPower => Resources.GetString(nameof(EqualPower))!;
+    public static string ResetFades => Resources.GetString(nameof(ResetFades))!;
+    public static string SaveFades => Resources.GetString(nameof(SaveFades))!;
+    public static string FadesSaved => Resources.GetString(nameof(FadesSaved))!;
+    public static string InvalidFades => Resources.GetString(nameof(InvalidFades))!;
+    public static string FadeSaveError => Resources.GetString(nameof(FadeSaveError))!;
+    public static string FadeLoadError => Resources.GetString(nameof(FadeLoadError))!;
 }

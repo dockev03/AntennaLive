@@ -23,7 +23,7 @@ public partial class App : Application
             await host.StartAsync(CancellationToken.None);
             await host.Services.GetRequiredService<StudioDatabase>().InitializeAsync(CancellationToken.None);
             var window = host.Services.GetRequiredService<MainWindow>();
-            await window.LoadRoutingAsync(CancellationToken.None);
+            await window.LoadSettingsAsync(CancellationToken.None);
             MainWindow = window;
             window.Show();
         }
@@ -51,6 +51,7 @@ public partial class App : Application
         builder.Services.AddSingleton<StudioPlayers>();
         builder.Services.AddSingleton<StudioOutput>();
         builder.Services.AddSingleton<RoutingSettings>();
+        builder.Services.AddSingleton<FadePreferences>();
         builder.Services.AddSingleton<MainWindow>();
         return builder.Build();
     }

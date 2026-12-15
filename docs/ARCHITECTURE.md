@@ -30,7 +30,7 @@ X32 OSC (UDP) ──événements fader/ON──▶ EngineCommandQueue (sans pass
 - Chaque intégration : `IHostedService` + reconnexion avec backoff + état `Connected/Degraded/Off` affiché dans la barre d'état.
 
 ## Lecteurs (abstraction unique)
-`Player` = 1 élément chargé + sortie routée + état (`Empty, Loaded, Playing, Paused, Ending, Played`).
+`Player` = un élément courant, un suivant facultatif, une sortie routée et un état (`Empty, Loaded, Playing, Paused, Ending, Played`).
 Utilisé par : lecteurs A/B du conducteur, chaque bouton du cart wall (via 4 voies A-D, CW-07), chaque cartouche (CAR-01..03), pré-écoute (PFL).
 
 ### Sorties et matrice (01b, AUD-01, AUD-02)
@@ -56,12 +56,28 @@ Choisir un lecteur puis **Ouvrir…** et **Lecture**. En ASIO, changer de lecteu
 ### Lecture et décodage (01a, AUD-04, AUD-07, AUD-06)
 
 - `WasapiOutput` demande à NAudio un thread de rendu dédié, piloté par événements, avec MMCSS « Pro Audio ». Les 20 ms demandées au pilote ne garantissent pas la latence réelle.
-- `DecodedTrack` ouvre le fichier sur un autre thread (WAV PCM ou flottant, autres formats selon les codecs Media Foundation de Windows). Il convertit en flottants stéréo à 48 kHz, avec rééchantillonnage WDL si nécessaire et duplication du mono. Le tampon circulaire contient au plus 500 ms du titre courant. Le préchargement du titre suivant relève de 01c.
+- `DecodedTrack` ouvre le fichier sur un autre thread (WAV PCM ou flottant, autres formats selon les codecs Media Foundation de Windows). Il convertit en flottants stéréo à 48 kHz, avec rééchantillonnage WDL si nécessaire et duplication du mono. Chaque titre dispose d'un tampon circulaire de 500 ms au maximum.
 - Les producteurs de commandes se synchronisent entre eux. La file accepte 64 commandes. En cas de saturation, les méthodes `Try*` renvoient `false` et un changement de titre échoue sans remplacer le précédent.
 - À chaque bloc, `Player.Read` traite les commandes présentes au début du bloc, copie les échantillons disponibles et complète par du silence. Aucun accès au fichier, verrou, appel UI, log ou allocation dans ce chemin. Une sous-alimentation incrémente `Underruns` sans avancer la position pour les trames manquantes.
 - `Ending` indique que le décodeur a atteint la fin et qu'il reste des trames en mémoire. `Played` marque la dernière trame remise à la sortie. **Pause** conserve la position, **Arrêt** revient au début. La relecture réarme le décodeur hors du rendu. La fenêtre lit un instantané cohérent à environ 30 Hz, sans piloter le rythme audio.
 
 Pour tester sans périphérique, exécuter `dotnet test tests/AntennaLive.Audio.Tests`. Les tests génèrent leurs WAV et remplacent la sortie matérielle par une simulation. Pour un essai à l'écoute, vérifier la hauteur, la durée et les canaux avec des fichiers mono et stéréo à 44,1 et 48 kHz, puis déplacer la fenêtre pendant la lecture et vérifier la reprise après une pause.
+
+### Préchargement et fondus (01c, AUD-03, AUD-05)
+
+1. Choisir le lecteur. Saisir les durées en millisecondes et choisir la courbe. **Définir par défaut** enregistre les valeurs pour les prochains fichiers de tous les lecteurs dans `setting` sous `audio.fades.v1`. À la première utilisation, les trois durées valent zéro.
+2. Pour personnaliser un élément, ajuster les valeurs juste avant **Ouvrir…** ou **Précharger…**. Après réussite, les champs reprennent les valeurs globales. **Valeurs globales** annule la saisie. Modifier ces champs ne change aucun titre déjà chargé.
+3. **Précharger…** prépare ou remplace le suivant, sans interrompre le courant. Attendre **Prêt** puis choisir **Lancer le suivant**. Le déclenchement reste manuel, même à la fin du courant. **Ouvrir…** remplace le courant et efface le suivant.
+
+`Player.PreloadAsync` attend le remplissage initial ou la fin d'un fichier court. Un échec ou une annulation conserve le suivant précédent. `TryStartNext` place le titre prêt dans la file sans repasser par l'UI ni rouvrir le fichier. Si la file est pleine, le titre reste disponible. La première trame arrive au prochain bloc traité. La latence physique dépend du pilote.
+
+Le moteur calcule les gains sur les trames consommées à 48 kHz. L'entrée part de zéro et la sortie atteint zéro à la fin naturelle. Si elles se recouvrent, le gain le plus faible prévaut. La durée estimée du fichier est remplacée par le nombre réel de trames dès que le décodeur a atteint la fin. Une rampe d'une seule trame prend son gain final.
+
+Pendant la lecture, la durée **Enchaîné** du titre entrant détermine le chevauchement, limité au temps restant du sortant et à la durée de l'entrant. La transition remplace l'entrée simple et part du niveau courant du sortant. À zéro ou sans lecture active, seule l'entrée simple s'applique. La position affichée suit l'entrant. Une pause fige les deux titres. Un arrêt abandonne le sortant et réarme l'entrant. Un nouveau départ pendant un fondu abandonne la source la plus ancienne.
+
+Les deux signaux restent sur la paire du lecteur. En linéaire, les gains suivent `1 - t` et `t`. À puissance constante, ils suivent `cos(πt/2)` et `sin(πt/2)`. Garder de la marge pour les sources corrélées, dont la somme peut dépasser le plein niveau. Le décodeur ferme le fichier sortant hors du rendu.
+
+**Recette hors antenne.** Précharger deux signaux distincts à tour de rôle, essayer une coupe puis un enchaînement de 2 000 ms sur chaque courbe. Vérifier la pause, la reprise, la fin naturelle et la persistance des valeurs globales. Sur X32, contrôler l'absence de fuite vers les autres paires et mesurer le délai entre la commande et la sortie. En secours WASAPI, vérifier le conducteur A seul.
 
 ## Modèle de données (SQLite, principales tables)
 | Table | Champs clés |
