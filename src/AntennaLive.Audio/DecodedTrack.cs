@@ -9,25 +9,29 @@ internal sealed class DecodedTrack : IAsyncDisposable
     private const int Capacity = Player.SampleRate;
     private const int BlockSamples = 2 * 1200;
     private readonly TaskCompletionSource ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    private readonly CancellationTokenSource stop = new();
+    private volatile bool retired;
     private readonly Task worker;
     private volatile PcmBuffer? buffer;
     private volatile bool failed;
 
-    private DecodedTrack(string path)
+    private DecodedTrack(string path, FadeSettings fades)
     {
+        Fades = fades;
         worker = Task.Factory.StartNew(() => Decode(path), CancellationToken.None,
             TaskCreationOptions.LongRunning, TaskScheduler.Default);
     }
 
     public PcmBuffer? Buffer => buffer;
+    public FadeSettings Fades { get; }
+    public bool Closed => worker.IsCompleted;
+    public long Length => buffer is { Complete: true } pcm ? pcm.WrittenFrames : FadeSettings.Frames(Duration);
     public bool Failed => failed;
     public TimeSpan Duration { get; private set; }
 
-    public static async Task<DecodedTrack> OpenAsync(string path, CancellationToken cancellationToken)
+    public static async Task<DecodedTrack> OpenAsync(string path, FadeSettings fades, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var track = new DecodedTrack(path);
+        var track = new DecodedTrack(path, fades);
         try
         {
             await track.ready.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -44,6 +48,9 @@ internal sealed class DecodedTrack : IAsyncDisposable
     // replacement after seeking and filling it, so old samples cannot leak.
     public void Rewind() => buffer = null;
 
+    // The callback only sets a flag. The worker closes the file itself.
+    public void Retire() => retired = true;
+
     private void Decode(string path)
     {
         try
@@ -51,8 +58,7 @@ internal sealed class DecodedTrack : IAsyncDisposable
             using var reader = OpenReader(path);
             Duration = reader.TotalTime;
             var block = new float[BlockSamples];
-            var wait = stop.Token.WaitHandle;
-            while (!stop.IsCancellationRequested)
+            while (!retired)
             {
                 var source = ConvertToStereo(reader);
                 var pcm = new PcmBuffer(Capacity);
@@ -62,13 +68,14 @@ internal sealed class DecodedTrack : IAsyncDisposable
 
                 buffer = pcm;
                 ready.TrySetResult();
-                while (buffer != null && !wait.WaitOne(10))
+                while (buffer != null && !retired)
                 {
+                    Thread.Sleep(10);
                     if (!pcm.Complete)
                         Fill(pcm, source, block);
                 }
 
-                if (!stop.IsCancellationRequested)
+                if (!retired)
                     reader.Position = 0;
             }
         }
@@ -81,7 +88,7 @@ internal sealed class DecodedTrack : IAsyncDisposable
 
     private void Fill(PcmBuffer pcm, ISampleProvider source, float[] block)
     {
-        while (pcm.Free >= block.Length && !stop.IsCancellationRequested)
+        while (pcm.Free >= block.Length && !retired)
         {
             int read = source.Read(block);
             if (read == 0)
@@ -114,10 +121,9 @@ internal sealed class DecodedTrack : IAsyncDisposable
         return source.WaveFormat.Channels == 1 ? source.ToStereo(1, 1) : source;
     }
 
-    public async ValueTask DisposeAsync()
+    public ValueTask DisposeAsync()
     {
-        stop.Cancel();
-        await worker.ConfigureAwait(false);
-        stop.Dispose();
+        Retire();
+        return new ValueTask(worker);
     }
 }
