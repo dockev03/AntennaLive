@@ -9,16 +9,16 @@ public sealed class StudioOutput : IAsyncDisposable
 {
     private readonly StudioPlayers players;
     private readonly Func<IXUsbDriver> openDriver;
-    private readonly Func<WasapiOutput> createFallback;
+    private readonly Func<Player, WasapiOutput> createFallback;
     private readonly SemaphoreSlim lifecycle = new(1, 1);
     private volatile IXUsbDriver? driver;
     private volatile WasapiOutput? fallback;
     private bool disposed;
 
     public StudioOutput(StudioPlayers players)
-        : this(players, () => new XUsbDriver(), () => new WasapiOutput(players[PlayerId.DeckA])) { }
+        : this(players, () => new XUsbDriver(), player => new WasapiOutput(player)) { }
 
-    internal StudioOutput(StudioPlayers players, Func<IXUsbDriver> openDriver, Func<WasapiOutput> createFallback)
+    internal StudioOutput(StudioPlayers players, Func<IXUsbDriver> openDriver, Func<Player, WasapiOutput> createFallback)
     {
         this.players = players;
         this.openDriver = openDriver;
@@ -42,7 +42,7 @@ public sealed class StudioOutput : IAsyncDisposable
                 return;
 
             token.ThrowIfCancellationRequested();
-            fallback = createFallback();
+            fallback = createFallback(players[PlayerId.DeckA]);
             try
             {
                 await fallback.StartAsync(token).ConfigureAwait(false);

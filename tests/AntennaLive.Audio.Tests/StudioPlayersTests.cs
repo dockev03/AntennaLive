@@ -63,7 +63,7 @@ public sealed class StudioPlayersTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task PauseAndChangeOfPairLeaveNoResidualAudio()
+    public async Task PauseAndPartialFrameLeaveNoResidualAudio()
     {
         await StartAsync(PlayerId.DeckB);
         var block = new float[32 * 128 + 1];
@@ -75,6 +75,23 @@ public sealed class StudioPlayersTests : IAsyncDisposable
         Render(block);
         Assert.All(block, value => Assert.Equal(0, value));
         Assert.Equal(128, players[PlayerId.DeckB].Snapshot.Frames);
+    }
+
+    [Fact]
+    public async Task DisconnectPausesAllSourcesEvenWithQueuedPlaybackAndFullQueue()
+    {
+        await StartAsync(PlayerId.DeckA);
+        await StartAsync(PlayerId.Preview);
+        var block = new float[32 * 128];
+        Render(block);
+        for (int i = 0; i < 64; i++)
+            Assert.True(players[PlayerId.Preview].TryPlay());
+        players.PauseAll();
+        Render(block);
+        Assert.All(block, value => Assert.Equal(0, value));
+        Assert.Equal(PlayerState.Paused, players[PlayerId.DeckA].Snapshot.State);
+        Assert.Equal(PlayerState.Paused, players[PlayerId.Preview].Snapshot.State);
+        Assert.Equal(128, players[PlayerId.Preview].Snapshot.Frames);
     }
 
     [Fact]

@@ -22,7 +22,7 @@ public sealed class StudioOutputTests
         var first = new SimulatedDriver();
         var second = new SimulatedDriver();
         var drivers = new Queue<SimulatedDriver>([first, second]);
-        await using (var output = new StudioOutput(players, drivers.Dequeue, () => throw new InvalidOperationException()))
+        await using (var output = new StudioOutput(players, drivers.Dequeue, _ => throw new InvalidOperationException()))
         {
             await Task.WhenAll(output.StartAsync(false, default), output.StartAsync(false, default));
             Assert.Equal(OutputMode.XUsb, output.Mode);
@@ -49,7 +49,7 @@ public sealed class StudioOutputTests
         var device = new FakeDevice();
         await using var output = new StudioOutput(players,
             () => channels == 0 ? throw new IOException() : driver,
-            () => new WasapiOutput(players[PlayerId.DeckA], () => device));
+            player => new WasapiOutput(player, () => device));
         await output.StartAsync(false, default);
         Assert.Equal(channels != 0, driver.Disposed);
         Assert.Equal(channels == 32, driver.Source != null);
@@ -68,7 +68,7 @@ public sealed class StudioOutputTests
         var device = new FakeDevice();
         var driver = new SimulatedDriver();
         await using var output = new StudioOutput(players, () => driver,
-            () => new WasapiOutput(players[PlayerId.DeckA], () => device));
+            player => new WasapiOutput(player, () => device));
         await output.StartAsync(true, default);
         Assert.Equal(OutputMode.Wasapi, output.Mode);
         Assert.Null(driver.Source);
@@ -88,7 +88,7 @@ public sealed class StudioOutputTests
         {
             cancellation.Cancel();
             return driver;
-        }, () => throw new InvalidOperationException());
+        }, _ => throw new InvalidOperationException());
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => output.StartAsync(false, cancellation.Token));
         Assert.True(driver.Disposed);
         Assert.Null(driver.Source);
