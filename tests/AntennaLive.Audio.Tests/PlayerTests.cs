@@ -154,13 +154,16 @@ public sealed class PlayerTests : IAsyncDisposable
         await player.LoadAsync(WriteTone(), CancellationToken.None);
         player.TryPlay();
         var block = new float[64];
-        Render(block);
-        player.TryPause();
-        player.TryPlay();
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 256; i++)
+        long allocated = await RenderProbe.MeasureAsync(() =>
+        {
             Render(block);
-        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+            player.TryPause();
+            player.TryPlay();
+        }, () =>
+        {
+            for (int i = 0; i < 256; i++)
+                Render(block);
+        });
         Assert.Equal(0, allocated);
         Assert.Equal(257 * 32, player.Snapshot.Frames);
     }
