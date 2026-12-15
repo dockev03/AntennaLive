@@ -204,12 +204,11 @@ public sealed class TransitionTests : IAsyncDisposable
         players.Routing = new RoutingMatrix(routes);
         await Deck.PreloadAsync(Write(0, .5f), default, Crossfade(4501));
         var output = new float[5000 * 32];
-        var bytes = MemoryMarshal.AsBytes(output.AsSpan());
-        players.Read(bytes[..(32 * sizeof(float))]);
-        Assert.True(Deck.TryStartNext());
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        players.Read(bytes);
-        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        long allocated = await RenderProbe.MeasureAsync(() =>
+        {
+            players.Read(MemoryMarshal.AsBytes(output.AsSpan(0, 32)));
+            Assert.True(Deck.TryStartNext());
+        }, () => players.Read(MemoryMarshal.AsBytes(output.AsSpan())));
         Assert.Equal(0, allocated);
         for (int i = 0; i < 5000; i++)
         {

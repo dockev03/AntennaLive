@@ -103,14 +103,14 @@ public sealed class StudioPlayersTests : IAsyncDisposable
         var routes = players.Routing.ToArray();
         routes[0] = 29;
         var alternate = new RoutingMatrix(routes);
-        Render(block);
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 128; i++)
+        long bytes = await RenderProbe.MeasureAsync(() => Render(block), () =>
         {
-            players.Routing = i % 2 == 0 ? RoutingMatrix.Default : alternate;
-            Render(block);
-        }
-        long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
+            for (int i = 0; i < 128; i++)
+            {
+                players.Routing = i % 2 == 0 ? RoutingMatrix.Default : alternate;
+                Render(block);
+            }
+        });
         Assert.Equal(0, bytes);
         Assert.Equal(129 * 64, players[PlayerId.Preview].Snapshot.Frames);
     }
