@@ -4,11 +4,34 @@
  xmlns:local="clr-namespace:AntennaLive.App"
  Title="{x:Static local:Strings.Title}" Width="720" Height="420" MinWidth="420" MinHeight="260"
  WindowStartupLocation="CenterScreen" Background="#101721">
-    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Width="380">
+        <StackPanel.Resources>
+            <Style TargetType="Button">
+                <Setter Property="Padding" Value="10,6"/>
+                <Setter Property="Margin" Value="3"/>
+                <Setter Property="MinWidth" Value="78"/>
+            </Style>
+        </StackPanel.Resources>
         <Path Stroke="#52E1BE" StrokeThickness="5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
               HorizontalAlignment="Center" Data="M0,20 V30 M11,10 V40 M22,0 V50 M33,14 V36 M44,6 V44 M55,20 V30"/>
         <TextBlock Text="{x:Static local:Strings.Title}" HorizontalAlignment="Center"
                    FontSize="42" FontWeight="SemiBold" Foreground="White" Margin="0,14,0,6"/>
-        <TextBlock Text="{x:Static local:Strings.Status}" Foreground="#AFBED2" FontSize="15"/>
+        <TextBlock x:Name="Status" Text="{x:Static local:Strings.Status}" HorizontalAlignment="Center"
+                   Foreground="#AFBED2" FontSize="15"/>
+        <Button x:Name="Connect" Content="{x:Static local:Strings.Connect}" Click="ConnectClick"
+                HorizontalAlignment="Center" Margin="0,14,0,0"/>
+        <StackPanel x:Name="Transport" Visibility="Collapsed">
+            <TextBlock x:Name="FileName" Foreground="White" TextAlignment="Center"
+                       Margin="0,14,0,4" TextTrimming="CharacterEllipsis"/>
+            <TextBlock x:Name="Time" Foreground="#52E1BE" FontFamily="Consolas"
+                       HorizontalAlignment="Center" FontSize="18"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10,0,0">
+                <Button x:Name="Open" Content="{x:Static local:Strings.Open}" Click="OpenClick"/>
+                <Button x:Name="Play" Content="{x:Static local:Strings.Play}" Click="PlayClick"/>
+                <Button x:Name="Pause" Content="{x:Static local:Strings.Pause}" Click="PauseClick"/>
+                <Button x:Name="Stop" Content="{x:Static local:Strings.Stop}" Click="StopClick"/>
+            </StackPanel>
+        </StackPanel>
+        <TextBlock x:Name="Error" Foreground="#FFB69F" HorizontalAlignment="Center" Margin="0,6,0,0"/>
     </StackPanel>
 </Window>

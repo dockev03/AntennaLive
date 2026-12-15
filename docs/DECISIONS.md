@@ -11,6 +11,8 @@ Format : **ADR-n : titre** · statut · décision · raison. Ajouter en bas, ne 
 - **ADR-7 : Secrets** · acceptée · Jetons chiffrés DPAPI (portée machine), réseau interne uniquement. · OAD-04, INS-05.
 - **ADR-8 : Analyse audio** · proposée · Loudness R128 / silences / BPM calculés hors thread audio, résultats en base. Lib R128 à choisir (maison vs ffmpeg ebur128). · MED-07/09/10.
 
+- **ADR-9 : Rendu de développement** · acceptée · AUD-04, AUD-07, AUD-06. Pour le MVP, mise en œuvre de l'ADR-5 dans le processus WPF via le thread de rendu MMCSS « Pro Audio » de NAudio. WASAPI partagé sur la sortie Windows par défaut, flux stéréo flottant à 48 kHz. La conversion en amont du tampon garde le décodage hors du callback et permet les essais sans X32. ASIO reste prioritaire au studio.
+
 ## Questions ouvertes
 À poser au moment de l'étape concernée, pas avant.
 1. Nom « AntennaLive » : vérifier INPI, domaine, GitHub.
