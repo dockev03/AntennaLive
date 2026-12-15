@@ -22,8 +22,10 @@ public partial class App : Application
             host = BuildHost(Path.Combine(directory, "logs"), Path.Combine(directory, "studio.db"));
             await host.StartAsync(CancellationToken.None);
             await host.Services.GetRequiredService<StudioDatabase>().InitializeAsync(CancellationToken.None);
-            MainWindow = host.Services.GetRequiredService<MainWindow>();
-            MainWindow.Show();
+            var window = host.Services.GetRequiredService<MainWindow>();
+            await window.LoadRoutingAsync(CancellationToken.None);
+            MainWindow = window;
+            window.Show();
         }
         catch (Exception ex)
         {
@@ -46,8 +48,9 @@ public partial class App : Application
         builder.Services.AddSingleton(new StudioDatabase(databasePath));
         builder.Services.AddSingleton<SettingRepository>();
         builder.Services.AddSingleton<CategoryRepository>();
-        builder.Services.AddSingleton<Player>();
-        builder.Services.AddSingleton<WasapiOutput>();
+        builder.Services.AddSingleton<StudioPlayers>();
+        builder.Services.AddSingleton<StudioOutput>();
+        builder.Services.AddSingleton<RoutingSettings>();
         builder.Services.AddSingleton<MainWindow>();
         return builder.Build();
     }
