@@ -43,7 +43,7 @@ public sealed class WasapiOutputTests
         Assert.Equal(PlayerState.Empty, player.Snapshot.State);
     }
 
-    private sealed class FakeDevice : IWavePlayer
+    internal sealed class FakeDevice : IWavePlayer
     {
         public bool FailInit { get; init; }
         public bool Disposed { get; private set; }
