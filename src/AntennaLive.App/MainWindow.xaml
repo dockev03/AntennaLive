@@ -49,32 +49,82 @@
             <ColumnDefinition Width="*"/>
             <ColumnDefinition Width="324"/>
         </Grid.ColumnDefinitions>
-        <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-            <Path Stroke="#52E1BE" StrokeThickness="5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
-                  HorizontalAlignment="Center" Data="M0,20 V30 M11,10 V40 M22,0 V50 M33,14 V36 M44,6 V44 M55,20 V30"/>
-            <TextBlock Text="{x:Static local:Strings.Title}" HorizontalAlignment="Center"
-                       FontSize="38" FontWeight="SemiBold" Margin="0,10,0,6"/>
-            <TextBlock x:Name="Status" Text="{x:Static local:Strings.Status}" TextAlignment="Center"
-                       TextWrapping="Wrap" Foreground="#AFBED2" FontSize="15" Margin="0,0,0,14"/>
-            <StackPanel x:Name="Connection" HorizontalAlignment="Center">
-                <Button x:Name="Connect" Style="{StaticResource Primary}" Content="{x:Static local:Strings.Connect}" Click="ConnectClick"/>
-                <Button x:Name="Backup" Content="{x:Static local:Strings.Backup}" Click="ConnectClick"/>
-            </StackPanel>
-            <StackPanel x:Name="Transport" Visibility="Collapsed">
-                <ComboBox x:Name="SourcePicker" Width="220" SelectionChanged="SourceChanged"/>
-                <TextBlock x:Name="FileName" TextAlignment="Center" Margin="0,16,0,4" TextTrimming="CharacterEllipsis"/>
-                <TextBlock x:Name="Time" Foreground="#52E1BE" FontFamily="Consolas"
-                           HorizontalAlignment="Center" FontSize="20"/>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10,0,18">
-                    <Button x:Name="Open" Content="{x:Static local:Strings.Open}" Click="OpenClick"/>
-                    <Button x:Name="Play" Style="{StaticResource Primary}" Content="{x:Static local:Strings.Play}" Click="PlayClick"/>
-                    <Button x:Name="Pause" Content="{x:Static local:Strings.Pause}" Click="PauseClick"/>
-                    <Button x:Name="Stop" Content="{x:Static local:Strings.Stop}" Click="StopClick"/>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,0,20,0">
+            <StackPanel VerticalAlignment="Center" Margin="0,0,4,0">
+                <Path Visibility="{Binding Visibility, ElementName=Connection}"
+                      Stroke="#52E1BE" StrokeThickness="5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                      HorizontalAlignment="Center" Data="M0,20 V30 M11,10 V40 M22,0 V50 M33,14 V36 M44,6 V44 M55,20 V30"/>
+                <TextBlock Text="{x:Static local:Strings.Title}" HorizontalAlignment="Center"
+                           FontSize="38" FontWeight="SemiBold" Margin="0,10,0,6"/>
+                <TextBlock x:Name="Status" Text="{x:Static local:Strings.Status}" TextAlignment="Center"
+                           TextWrapping="Wrap" Foreground="#AFBED2" FontSize="15" Margin="0,0,0,14"/>
+                <StackPanel x:Name="Connection" HorizontalAlignment="Center">
+                    <Button x:Name="Connect" Style="{StaticResource Primary}" Content="{x:Static local:Strings.Connect}" Click="ConnectClick"/>
+                    <Button x:Name="Backup" Content="{x:Static local:Strings.Backup}" Click="ConnectClick"/>
                 </StackPanel>
-                <Button HorizontalAlignment="Center" Content="{x:Static local:Strings.Disconnect}" Click="DisconnectClick"/>
+                <StackPanel x:Name="Transport" Visibility="Collapsed">
+                    <ComboBox x:Name="SourcePicker" Width="220" SelectionChanged="SourceChanged"/>
+                    <TextBlock x:Name="FileName" TextAlignment="Center" Margin="0,16,0,4" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock x:Name="Time" Foreground="#52E1BE" FontFamily="Consolas"
+                               HorizontalAlignment="Center" FontSize="20"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10,0,0">
+                        <Button x:Name="Open" Content="{x:Static local:Strings.Open}" Click="OpenClick"/>
+                        <Button x:Name="Play" Style="{StaticResource Primary}" Content="{x:Static local:Strings.Play}" Click="PlayClick"/>
+                        <Button x:Name="Pause" Content="{x:Static local:Strings.Pause}" Click="PauseClick"/>
+                        <Button x:Name="Stop" Content="{x:Static local:Strings.Stop}" Click="StopClick"/>
+                    </StackPanel>
+                    <TextBlock x:Name="NextFile" TextAlignment="Center" Margin="0,10,0,4"
+                               TextTrimming="CharacterEllipsis" Foreground="#AFBED2"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                        <Button x:Name="Preload" Content="{x:Static local:Strings.Preload}" Click="OpenClick"/>
+                        <Button x:Name="StartNext" Content="{x:Static local:Strings.StartNext}" Click="StartNextClick"
+                                Style="{StaticResource Primary}"/>
+                    </StackPanel>
+                </StackPanel>
+                <TextBlock x:Name="Error" Foreground="#FFB69F" TextAlignment="Center" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                <Border x:Name="FadeEditor" Background="#182334" CornerRadius="12" Padding="14" Margin="0,8,0,10">
+                    <StackPanel>
+                        <TextBlock Text="{x:Static local:Strings.FadeTitle}" FontWeight="SemiBold" FontSize="17"/>
+                        <TextBlock Text="{x:Static local:Strings.FadeHelp}" TextWrapping="Wrap" Foreground="#AFBED2"
+                                   FontSize="13" Margin="0,2,0,8"/>
+                        <UniformGrid Columns="3">
+                            <UniformGrid.Resources>
+                                <Style TargetType="TextBox">
+                                    <Setter Property="Margin" Value="0,4,6,0"/>
+                                    <Setter Property="Padding" Value="6,4"/>
+                                </Style>
+                            </UniformGrid.Resources>
+                            <StackPanel>
+                                <TextBlock Text="{x:Static local:Strings.FadeIn}"/>
+                                <TextBox x:Name="FadeIn" AutomationProperties.Name="{x:Static local:Strings.FadeIn}"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="{x:Static local:Strings.FadeOut}"/>
+                                <TextBox x:Name="FadeOut" AutomationProperties.Name="{x:Static local:Strings.FadeOut}"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="{x:Static local:Strings.Crossfade}"/>
+                                <TextBox x:Name="Crossfade" AutomationProperties.Name="{x:Static local:Strings.Crossfade}"/>
+                            </StackPanel>
+                        </UniformGrid>
+                        <DockPanel Margin="0,10,6,6">
+                            <TextBlock Text="{x:Static local:Strings.Curve}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                            <ComboBox x:Name="Curve" AutomationProperties.Name="{x:Static local:Strings.Curve}">
+                                <ComboBoxItem Content="{x:Static local:Strings.Linear}"/>
+                                <ComboBoxItem Content="{x:Static local:Strings.EqualPower}"/>
+                            </ComboBox>
+                        </DockPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                            <Button Content="{x:Static local:Strings.ResetFades}" Click="ResetFadesClick"/>
+                            <Button Content="{x:Static local:Strings.SaveFades}" Click="SaveFadesClick"/>
+                        </StackPanel>
+                        <TextBlock x:Name="FadeStatus" Foreground="#FFB69F" TextWrapping="Wrap" TextAlignment="Center"/>
+                    </StackPanel>
+                </Border>
+                <Button HorizontalAlignment="Center" Content="{x:Static local:Strings.Disconnect}" Click="DisconnectClick"
+                        Visibility="{Binding Visibility, ElementName=Transport}"/>
             </StackPanel>
-            <TextBlock x:Name="Error" Foreground="#FFB69F" TextAlignment="Center" TextWrapping="Wrap" Margin="0,8,0,0"/>
-        </StackPanel>
+        </ScrollViewer>
         <Border Grid.Column="1" Background="#182334" CornerRadius="12" Padding="18">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Top">

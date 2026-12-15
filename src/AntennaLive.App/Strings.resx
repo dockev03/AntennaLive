@@ -33,4 +33,22 @@
   <data name="Saved"><value>Routage enregistré</value></data>
   <data name="Unsaved"><value>Modifications non appliquées</value></data>
   <data name="Empty"><value>Aucun fichier chargé</value></data>
+  <data name="Preload"><value>Précharger…</value></data>
+  <data name="StartNext"><value>Lancer le suivant</value></data>
+  <data name="NoNext"><value>Aucun titre en attente</value></data>
+  <data name="Ready"><value>Prêt · {0}</value></data>
+  <data name="FadeTitle"><value>Fondus du prochain fichier</value></data>
+  <data name="FadeHelp"><value>Ces valeurs s’appliquent à une seule ouverture ou préparation.</value></data>
+  <data name="FadeIn"><value>Entrée (ms)</value></data>
+  <data name="FadeOut"><value>Sortie (ms)</value></data>
+  <data name="Crossfade"><value>Enchaîné (ms)</value></data>
+  <data name="Curve"><value>Courbe</value></data>
+  <data name="Linear"><value>Linéaire</value></data>
+  <data name="EqualPower"><value>Puissance constante</value></data>
+  <data name="ResetFades"><value>Valeurs globales</value></data>
+  <data name="SaveFades"><value>Définir par défaut</value></data>
+  <data name="FadesSaved"><value>Réglages globaux enregistrés</value></data>
+  <data name="InvalidFades"><value>Durées attendues en millisecondes entières, positives ou nulles.</value></data>
+  <data name="FadeSaveError"><value>Échec de l’enregistrement des fondus. Valeurs globales inchangées.</value></data>
+  <data name="FadeLoadError"><value>Réglages de fondu invalides. Fondus désactivés par défaut.</value></data>
 </root>
