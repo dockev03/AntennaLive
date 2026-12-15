@@ -142,6 +142,60 @@ public sealed class TransitionTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task StartingDuringFadeOutKeepsCurrentLevelAndReleasesOutgoingFile()
+    {
+        var path = Write(1, 0, 9);
+        await Deck.LoadAsync(path, default, new FadeSettings(default, Duration(5), default, FadeCurve.Linear));
+        Deck.TryPlay();
+        Read(6);
+        await Deck.PreloadAsync(Write(0, 1), default, Crossfade(3));
+        Assert.True(Deck.TryStartNext());
+        Assert.Equal([.5f, 0, .25f, .5f, 0, 1], Read(3));
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        while (true)
+        {
+            try
+            {
+                using var released = File.Open(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+                break;
+            }
+            catch (IOException)
+            {
+                await Task.Delay(10, timeout.Token);
+            }
+        }
+        Assert.Equal([0f, 1], Read(1));
+    }
+
+    [Fact]
+    public async Task StreamedFadeOutAdvancesOnlyOnDecodedFramesAcrossRingRefills()
+    {
+        const int length = 36000;
+        const int release = 30000;
+        await Deck.PreloadAsync(Write(1, -1, length), default,
+            new FadeSettings(default, Duration(release), default, FadeCurve.Linear));
+        Assert.True(Deck.TryStartNext());
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        while (Deck.Snapshot.State != PlayerState.Played)
+        {
+            timeout.Token.ThrowIfCancellationRequested();
+            int position = (int)Deck.Snapshot.Frames;
+            var audio = Read(777);
+            int consumed = (int)Deck.Snapshot.Frames - position;
+            for (int i = 0; i < consumed; i++)
+            {
+                float gain = Math.Min(1, (length - 1 - position - i) / (release - 1f));
+                Assert.Equal(gain, audio[i * 2], 1e-7f);
+                Assert.Equal(-gain, audio[i * 2 + 1], 1e-7f);
+            }
+            Assert.True(audio.AsSpan(consumed * 2).IndexOfAnyExcept(0f) < 0);
+            if (consumed == 0)
+                await Task.Delay(1, timeout.Token);
+        }
+        Assert.Equal(length, Deck.Snapshot.Frames);
+    }
+
+    [Fact]
     public async Task LargeCrossfadeStaysOnRoutedPairWithoutAllocating()
     {
         await StartAsync();
