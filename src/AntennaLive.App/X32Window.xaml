@@ -1,0 +1,57 @@
+<Window x:Class="AntennaLive.App.X32Window"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:local="clr-namespace:AntennaLive.App"
+ Title="{x:Static local:X32Text.Title}" Width="560" Height="760" MinWidth="460" MinHeight="420"
+ WindowStartupLocation="CenterOwner" Background="#101721" Foreground="#EAF0FA" FontSize="14" ShowInTaskbar="False">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel x:Name="Editors" Margin="20">
+            <TextBlock x:Name="StatusText" Text="{Binding Status.Text}" FontSize="20" FontWeight="SemiBold"/>
+            <TextBlock Text="{Binding Status.Detail}" Foreground="#AFBED2" TextWrapping="Wrap" Margin="0,4,0,16"/>
+            <Border Background="#182334" CornerRadius="12" Padding="16" Margin="0,0,0,14">
+                <StackPanel x:Name="ConnectionEditor">
+                    <TextBlock Text="{x:Static local:X32Text.Connection}" FontWeight="SemiBold" FontSize="17" Margin="0,0,0,8"/>
+                    <CheckBox x:Name="EnableBox" Content="{x:Static local:X32Text.Enable}" Foreground="#EAF0FA"
+                              IsChecked="{Binding Enabled}" VerticalContentAlignment="Center" Padding="6,4"/>
+                    <TextBlock Text="{x:Static local:X32Text.Address}" Margin="0,10,0,4"/>
+                    <TextBox x:Name="AddressBox" Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}" Padding="8,6" MaxLength="15"
+                             AutomationProperties.Name="{x:Static local:X32Text.Address}"/>
+                    <TextBlock Text="{x:Static local:X32Text.AddressHelp}" Foreground="#AFBED2" FontSize="13" TextWrapping="Wrap"
+                               Margin="0,4,0,8"/>
+                    <Button x:Name="SaveConnection" Style="{StaticResource Primary}" HorizontalAlignment="Left"
+                            Content="{x:Static local:Strings.Apply}" Click="SaveConnectionClick"/>
+                    <TextBlock x:Name="ConnectionNote" Text="{Binding ConnectionNote}" Foreground="#FFCF80" TextWrapping="Wrap" Margin="3,4"/>
+                </StackPanel>
+            </Border>
+            <Border Background="#182334" CornerRadius="12" Padding="16">
+                <StackPanel x:Name="ChannelsEditor">
+                    <TextBlock Text="{x:Static local:X32Text.Channels}" FontWeight="SemiBold" FontSize="17"/>
+                    <TextBlock Text="{x:Static local:X32Text.ChannelsHelp}" Foreground="#AFBED2" FontSize="13" TextWrapping="Wrap"
+                               Margin="0,2,0,8"/>
+                    <ItemsControl ItemsSource="{Binding Rows}" IsTabStop="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="0,3">
+                                    <ComboBox DockPanel.Dock="Right" Width="150" Padding="8,5"
+                                              ItemsSource="{x:Static local:X32ChannelRow.Choices}"
+                                              SelectedIndex="{Binding ChannelIndex, Mode=TwoWay}"
+                                              AutomationProperties.Name="{Binding Name}"/>
+                                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center"/>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <DockPanel Margin="0,12,0,8">
+                        <TextBox x:Name="ThresholdBox" DockPanel.Dock="Right" Width="150" Padding="8,6" MaxLength="2"
+                                 Text="{Binding Threshold, UpdateSourceTrigger=PropertyChanged}"
+                                 AutomationProperties.Name="{x:Static local:X32Text.Threshold}"/>
+                        <TextBlock Text="{x:Static local:X32Text.Threshold}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    </DockPanel>
+                    <Button x:Name="SaveChannels" Style="{StaticResource Primary}" HorizontalAlignment="Left"
+                            Content="{x:Static local:Strings.Apply}" Click="SaveChannelsClick"/>
+                    <TextBlock x:Name="ChannelsNote" Text="{Binding ChannelsNote}" Foreground="#FFCF80" TextWrapping="Wrap" Margin="3,4"/>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Window>

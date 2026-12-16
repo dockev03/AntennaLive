@@ -3,6 +3,7 @@ using System.Windows;
 using AntennaLive.Audio;
 using AntennaLive.Core;
 using AntennaLive.Data;
+using AntennaLive.Integrations.X32;
 using AntennaLive.Library;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -70,6 +71,13 @@ public partial class App : Application
         builder.Services.AddSingleton<StudioOutput>();
         builder.Services.AddSingleton<RoutingSettings>();
         builder.Services.AddSingleton<FadePreferences>();
+        builder.Services.AddSingleton<IX32Console, X32Client>();
+        builder.Services.AddSingleton<X32Preferences>();
+        builder.Services.AddSingleton<X32StatusViewModel>();
+        builder.Services.AddTransient<X32ViewModel>();
+        builder.Services.AddTransient<X32Window>();
+        builder.Services.AddSingleton<Func<X32Window>>(services => services.GetRequiredService<X32Window>);
+        builder.Services.AddHostedService<X32Service>();
         builder.Services.AddSingleton<MainWindow>();
         return builder.Build();
     }

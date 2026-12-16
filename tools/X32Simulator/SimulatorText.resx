@@ -1,0 +1,22 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Listening" xml:space="preserve"><value>Simulateur X32 à l'écoute sur {0} (UDP).</value></data>
+  <data name="Exposed" xml:space="preserve"><value>ATTENTION : le simulateur est joignable depuis le réseau. À ne pas utiliser pendant une diffusion.</value></data>
+  <data name="Usage" xml:space="preserve"><value>Usage : X32Simulator [--reseau]
+  Sans option, seul ce poste peut s'y connecter (127.0.0.1). --reseau ouvre l'accès au réseau local.</value></data>
+  <data name="BindError" xml:space="preserve"><value>Port UDP {0} indisponible : un autre simulateur est peut-être ouvert.</value></data>
+  <data name="Help" xml:space="preserve"><value>Commandes :
+  fader 13 0.8   place le fader de la tranche 13 (0 à 1)
+  on 13 1        allume la tranche 13 (0 pour l'éteindre)
+  panne          la console ne répond plus
+  reprise        la console répond de nouveau
+  état           affiche la liaison et les tranches actives
+  quitter</value></data>
+  <data name="Outage" xml:space="preserve"><value>Console muette.</value></data>
+  <data name="Restored" xml:space="preserve"><value>Console de nouveau en ligne.</value></data>
+  <data name="State" xml:space="preserve"><value>Console {0}, {1} abonné(s).</value></data>
+  <data name="Online" xml:space="preserve"><value>en ligne</value></data>
+  <data name="Offline" xml:space="preserve"><value>muette</value></data>
+  <data name="Channel" xml:space="preserve"><value>Tranche {0:00} : fader {1:0.00}, {2}</value></data>
+</root>

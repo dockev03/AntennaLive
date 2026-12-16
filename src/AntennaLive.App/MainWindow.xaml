@@ -15,7 +15,36 @@
             <ColumnDefinition Width="*"/>
             <ColumnDefinition Width="324"/>
         </Grid.ColumnDefinitions>
-        <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,0,20,0">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <Button x:Name="X32Indicator" Grid.ColumnSpan="2" HorizontalAlignment="Right" Margin="0,0,0,10" Background="#182334"
+                ToolTip="{Binding Detail}" Click="X32Click" AutomationProperties.Name="{Binding Text}"
+                AutomationProperties.HelpText="{x:Static local:X32Text.OpenSettings}">
+            <StackPanel Orientation="Horizontal">
+                <Ellipse Width="12" Height="12" Margin="0,0,8,0" VerticalAlignment="Center">
+                    <Ellipse.Style>
+                        <Style TargetType="Ellipse">
+                            <Setter Property="Fill" Value="#7A8799"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Status}" Value="Searching">
+                                    <Setter Property="Fill" Value="#FFCF80"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Status}" Value="Connected">
+                                    <Setter Property="Fill" Value="#52E1BE"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Status}" Value="Offline">
+                                    <Setter Property="Fill" Value="#FF6B5E"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Ellipse.Style>
+                </Ellipse>
+                <TextBlock x:Name="X32IndicatorText" Text="{Binding Text}" FontWeight="SemiBold"/>
+            </StackPanel>
+        </Button>
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,0,20,0">
             <StackPanel VerticalAlignment="Center" Margin="0,0,4,0">
                 <Path Visibility="{Binding Visibility, ElementName=Connection}"
                       Stroke="#52E1BE" StrokeThickness="5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
@@ -218,7 +247,7 @@
                         Visibility="{Binding Visibility, ElementName=Transport}"/>
             </StackPanel>
         </ScrollViewer>
-        <Border Grid.Column="1" Background="#182334" CornerRadius="12" Padding="18">
+        <Border Grid.Row="1" Grid.Column="1" Background="#182334" CornerRadius="12" Padding="18">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Top">
                     <TextBlock Text="{x:Static local:Strings.Matrix}" FontWeight="SemiBold" FontSize="20"/>

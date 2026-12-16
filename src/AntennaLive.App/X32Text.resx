@@ -1,0 +1,28 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Title" xml:space="preserve"><value>AntennaLive · Console X32</value></data>
+  <data name="OpenSettings" xml:space="preserve"><value>Ouvrir les réglages de la console X32</value></data>
+  <data name="Disabled" xml:space="preserve"><value>X32 · DÉSACTIVÉE</value></data>
+  <data name="Searching" xml:space="preserve"><value>X32 · RECHERCHE…</value></data>
+  <data name="Connected" xml:space="preserve"><value>X32 · CONNECTÉE</value></data>
+  <data name="Offline" xml:space="preserve"><value>X32 · HORS LIGNE</value></data>
+  <data name="ConnectedDetail" xml:space="preserve"><value>{0} à l'adresse {1}, firmware {2}</value></data>
+  <data name="DisabledDetail" xml:space="preserve"><value>La lecture se commande à l'écran.</value></data>
+  <data name="ExpectedDetail" xml:space="preserve"><value>Aucune réponse de {0}. Les essais continuent, la lecture se commande à l'écran.</value></data>
+  <data name="SearchDetail" xml:space="preserve"><value>Aucune console trouvée sur le réseau. La recherche continue, la lecture se commande à l'écran.</value></data>
+  <data name="Connection" xml:space="preserve"><value>Connexion</value></data>
+  <data name="Enable" xml:space="preserve"><value>Utiliser la console X32</value></data>
+  <data name="Address" xml:space="preserve"><value>Adresse IP</value></data>
+  <data name="AddressHelp" xml:space="preserve"><value>Laisser vide pour chercher la console sur le réseau. Si elle n'est pas trouvée, saisir l'adresse indiquée dans ses réglages réseau.</value></data>
+  <data name="InvalidAddress" xml:space="preserve"><value>Adresse invalide. Exemple : 192.168.1.50</value></data>
+  <data name="Channels" xml:space="preserve"><value>Tranches</value></data>
+  <data name="ChannelsHelp" xml:space="preserve"><value>Tranche de la console associée à chaque lecteur. Le démarrage au fader n'est pas encore actif.</value></data>
+  <data name="NoChannel" xml:space="preserve"><value>Aucune</value></data>
+  <data name="Channel" xml:space="preserve"><value>Tranche {0}</value></data>
+  <data name="Threshold" xml:space="preserve"><value>Seuil de déclenchement (% de la course du fader)</value></data>
+  <data name="InvalidThreshold" xml:space="preserve"><value>Le seuil est un nombre entier de 1 à 95.</value></data>
+  <data name="DuplicateChannel" xml:space="preserve"><value>La tranche {0} est affectée à plusieurs lecteurs.</value></data>
+  <data name="InvalidSetting" xml:space="preserve"><value>Réglage enregistré invalide. Vérifiez les valeurs, puis enregistrez.</value></data>
+  <data name="LoadError" xml:space="preserve"><value>Lecture des réglages impossible.</value></data>
+</root>
