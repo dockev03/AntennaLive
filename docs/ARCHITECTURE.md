@@ -134,7 +134,8 @@ Les estimations sont actualisées chaque seconde à partir de l'horloge locale, 
 | `category` | id, parent_id, name, color |
 | `tag`, `media_tag` | étiquettes libres (MED-16) |
 | `rundown`, `rundown_item` | conducteur daté ; item : position, type (musique, jingle, micro, chronique, heure fixe, pub…), media_id?, transition (Auto/Stop/Fondu), fixed_time?, fixed_kind (dure/souple), locked, droppable |
-| `cart_page`, `cart_button` | page, profil, grille, bouton : media_id, mode (one-shot/loop/toggle), lane, gain, color, group |
+| `cart_page` | page : position, nom, `grid_columns` et `grid_rows` (1 à 8, 6 × 4 par défaut). Profil animateur : CW-09 (V1) |
+| `cart_button` | case (`page_id`, `grid_row`, `grid_column`) : `media_id` (SET NULL à la suppression du média). Une case hors grille est conservée. Mode, lane, gain, couleur, groupe : étapes suivantes |
 | `cartridge_slot` | slot 1-8, sortie, tranche X32, file d'attente |
 | `play_log` | as-run : media_id, started_at, ended_at, source (A/B/cart/cartouche) |
 | `setting` | clé/valeur JSON (routage, X32, intégrations) |

@@ -29,6 +29,8 @@ Format : **ADR-n : titre** · statut · décision · raison. Ajouter en bas, ne 
 
 - **ADR-17 : Indicateurs et historique du conducteur** · acceptée · CON-10, CON-11, CON-12. Les deux seuils de fin de titre sont enregistrés dans les réglages locaux, avec orange à 10 s et rouge à 3 s par défaut. Le rouge est prioritaire. La fin prévue est la fin utile du dernier passage estimé. Une ligne rejoint l'historique au départ du titre suivant, à la fin de sa lecture ou à son arrêt. Le glisser-déposer depuis l'historique crée une nouvelle occurrence avec le même mode d'enchaînement.
 
+- **ADR-18 : Grille et pages du cart wall** · acceptée · CW-01, CW-02, CW-03. Les pages et les affectations sont stockées dans `cart_page` et `cart_button`, une case étant repérée par (rangée, colonne) et non par un index : changer la taille de la grille ne déplace aucune affectation, et celles qui sortent de la grille sont conservées. Pendant l'étape 04a, toutes les cases jouent sur la voie `WallA` en one-shot, les voies B à D et la polyphonie relevant de CW-07 (V1). Un bouton est reconnu comme actif lorsque l'instantané du lecteur porte l'instance exacte de `PlaybackDisplay` qu'il a transmise, ce qui évite d'allumer deux cases portant le même titre. Le départ charge le fichier à l'appui (`LoadAsync`) : la latence réelle reste à mesurer au studio, et un pré-décodage des cases de la page affichée sera à décider avant 04b si elle est trop longue. L'affectation par sélection de case et bouton de la médiathèque est provisoire jusqu'au glisser-déposer (CW-06).
+
 ## Questions ouvertes
 À poser au moment de l'étape concernée, pas avant.
 1. Nom « AntennaLive » : vérifier INPI, domaine, GitHub.

@@ -21,6 +21,8 @@ Logo · nom station · « Studio 1 · Émission X » · sélecteur de mode **Man
 - Onglets de pages : Jingles, Beds, Effets, Émission <nom>, Pubs, Habillage ; « Page 1/3 · Profil : <animateur> ».
 - Grille 6 colonnes × 4 rangées, bouton = type + n°, libellé, durée, état (PRÊT/JOUE), badge BOUCLE ; case vide « glisser un son ».
 - Pied : voies **A–D** avec leur sortie (`USB 11-12`…`17-18`) (CW-07).
+- **Étape 04a** : le cart wall s'ouvre depuis le bouton **Cart wall** de la fenêtre principale (fenêtre séparée, déplaçable sur le 34" droit à l'étape 07a). Onglets de pages, grille réglable de 1 à 8 colonnes et rangées (6 × 4 par défaut) dans le panneau **Pages et grille**, où l'on ajoute, renomme et supprime les pages. Un appui sur une case pleine la lance en one-shot sur la voie A, ce qui remplace le son en cours. **Stop** coupe la voie. Une case affiche son numéro, son titre, la durée puis le temps restant, la couleur de sa catégorie, PRÊT ou JOUE, et une barre de progression. Elle devient rouge à la lecture et d'un rouge plus vif en fin de lecture. La lecture exige la sortie X-USB active.
+- **Affectation provisoire (jusqu'au glisser-déposer de 04b)** : cocher **Mode affectation**, toucher une case, puis cliquer **Affecter au cart wall** dans la médiathèque avec un seul titre sélectionné. Dans ce mode, un appui sélectionne la case au lieu de la lancer.
 
 ## 24" : Cartoucheur + régie
 - En-tête : `CARTOUCHEUR · 6 cartouches · fader start X32 actif`, ON AIR, horloge.
