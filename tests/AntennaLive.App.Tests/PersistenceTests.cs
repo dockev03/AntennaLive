@@ -37,7 +37,7 @@ public sealed class PersistenceTests : IDisposable
         await restarted.InitializeAsync(default);
         Assert.Equal("[2]", await new SettingRepository(restarted).GetAsync(key, default));
         using var connection = Open();
-        Assert.Equal(3, connection.ExecuteScalar<int>("PRAGMA user_version"));
+        Assert.Equal(4, connection.ExecuteScalar<int>("PRAGMA user_version"));
     }
 
     [Fact]

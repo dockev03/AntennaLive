@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using AntennaLive.Core;
 using NAudio.Wave;
 
 namespace AntennaLive.Audio;
@@ -61,16 +62,16 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
     public Task LoadAsync(string path, CancellationToken cancellationToken, FadeSettings? fades = null) =>
         OpenAsync(path, false, fades, cancellationToken);
 
-    public Task PreloadAsync(string path, CancellationToken cancellationToken, FadeSettings? fades = null) =>
-        OpenAsync(path, true, fades, cancellationToken);
+    public Task PreloadAsync(string path, CancellationToken cancellationToken, FadeSettings? fades = null,
+        PlaybackMarkers markers = default) => OpenAsync(path, true, fades, cancellationToken, markers);
 
-    internal Task PlayExcerptAsync(string path, bool fromEnd, Func<bool> canPlay, CancellationToken token) =>
-        OpenAsync(path, false, FadeSettings.None, token, fromEnd, canPlay);
+    internal Task PlayExcerptAsync(string path, PlaybackMarkers markers, PreviewPoint point,
+        Func<bool> canPlay, CancellationToken token) => OpenAsync(path, false, FadeSettings.None, token, markers, point, canPlay);
 
     private async Task OpenAsync(string path, bool preload, FadeSettings? fades, CancellationToken token,
-        bool? excerptFromEnd = null, Func<bool>? canPlay = null)
+        PlaybackMarkers markers = default, PreviewPoint? preview = null, Func<bool>? canPlay = null)
     {
-        var next = await DecodedTrack.OpenAsync(path, fades ?? DefaultFades, token, excerptFromEnd).ConfigureAwait(false);
+        var next = await DecodedTrack.OpenAsync(path, fades ?? DefaultFades, token, markers, preview).ConfigureAwait(false);
         DecodedTrack[] previous;
         try
         {
@@ -90,7 +91,7 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
                 }
                 else
                 {
-                    var kind = excerptFromEnd.HasValue ? CommandKind.PlayExcerpt : CommandKind.Load;
+                    var kind = preview.HasValue ? CommandKind.PlayExcerpt : CommandKind.Load;
                     if (!commands.TryEnqueue(new EngineCommand(kind, next)))
                         throw new InvalidOperationException("Audio command queue full.");
                     previous = DetachAll();

@@ -21,6 +21,8 @@ Format : **ADR-n : titre** · statut · décision · raison. Ajouter en bas, ne 
 
 - **ADR-13 : Pré-écoute et décodage Vorbis** · acceptée · MED-06, MED-07. La pré-écoute utilise le lecteur Preview sur sa paire exclusive X-USB. Le secours WASAPI reste réservé au conducteur A. [NAudio.Vorbis 3.0.0](https://www.nuget.org/packages/NAudio.Vorbis/3.0.0) (MIT) raccorde [NVorbis 0.10.5](https://www.nuget.org/packages/NVorbis/0.10.5) (MIT, transitif) au lecteur NAudio. Ce décodeur géré permet la pré-écoute et l'analyse Ogg Vorbis sans codec Windows additionnel.
 
+- **ADR-14 : Marqueurs de lecture** · acceptée · MED-05, MED-06. La saisie de temps en médiathèque fait partie du MVP. Cette décision précise l'ADR-8 : MED-08 porte l'éditeur avec forme d'onde et MED-09 la proposition automatique des cues. Les six repères sont facultatifs, en ticks depuis le début du fichier. Le cue out est exclusif. Le décodeur borne la lecture et prépare les positions avant le rendu. Le marqueur fade out donne le départ du fondu et reprend la courbe du lecteur. Le mode Auto de CON-05 utilisera le segue.
+
 ## Questions ouvertes
 À poser au moment de l'étape concernée, pas avant.
 1. Nom « AntennaLive » : vérifier INPI, domaine, GitHub.

@@ -1,3 +1,4 @@
+using AntennaLive.Core;
 using NAudio.Vorbis;
 using NAudio.Wave;
 using NAudio.Wave.SampleProviders;
@@ -16,25 +17,27 @@ internal sealed class DecodedTrack : IAsyncDisposable
     private volatile PcmBuffer? buffer;
     private volatile bool failed;
 
-    private DecodedTrack(string path, FadeSettings fades, bool? excerptFromEnd)
+    private DecodedTrack(string path, FadeSettings fades, PlaybackMarkers markers, PreviewPoint? preview)
     {
         Fades = fades;
-        worker = Task.Factory.StartNew(() => Decode(path, excerptFromEnd), CancellationToken.None,
+        worker = Task.Factory.StartNew(() => Decode(path, markers, preview), CancellationToken.None,
             TaskCreationOptions.LongRunning, TaskScheduler.Default);
     }
 
     public PcmBuffer? Buffer => buffer;
     public FadeSettings Fades { get; }
     public bool Closed => worker.IsCompleted;
-    public long Length => buffer is { Complete: true } pcm ? pcm.WrittenFrames : FadeSettings.Frames(Duration);
+    public long Length => buffer is { Complete: true } pcm ? pcm.WrittenFrames : expectedFrames;
+    public long? FadeOutFrame { get; private set; }
     public bool Failed => failed;
     public TimeSpan Duration { get; private set; }
+    private long expectedFrames;
 
     public static async Task<DecodedTrack> OpenAsync(string path, FadeSettings fades, CancellationToken cancellationToken,
-        bool? excerptFromEnd = null)
+        PlaybackMarkers markers, PreviewPoint? preview)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var track = new DecodedTrack(path, fades, excerptFromEnd);
+        var track = new DecodedTrack(path, fades, markers, preview);
         try
         {
             await track.ready.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -54,17 +57,20 @@ internal sealed class DecodedTrack : IAsyncDisposable
     // The callback only sets a flag. The worker closes the file itself.
     public void Retire() => retired = true;
 
-    private void Decode(string path, bool? excerptFromEnd)
+    private void Decode(string path, PlaybackMarkers markers, PreviewPoint? preview)
     {
         try
         {
             using var reader = OpenReader(path);
-            var excerptLength = TimeSpan.FromSeconds(ExcerptSeconds);
-            var start = excerptFromEnd == true && reader.TotalTime > excerptLength
-                ? reader.TotalTime - excerptLength : TimeSpan.Zero;
-            Duration = excerptFromEnd.HasValue && reader.TotalTime > excerptLength
-                ? excerptLength : reader.TotalTime;
-            long startByte = (long)(start.TotalSeconds * reader.WaveFormat.SampleRate) * reader.BlockAlign;
+            var (start, end) = PlaybackRange(reader.TotalTime, markers, preview);
+            long firstFrame = FadeSettings.Frames(start);
+            Duration = end - start;
+            expectedFrames = FadeSettings.Frames(end) - firstFrame;
+            long frameLimit = preview.HasValue || markers.CueOut == end ? expectedFrames : long.MaxValue;
+            if (preview is null && markers.FadeOut is { } fade && fade >= start && fade < end)
+                FadeOutFrame = Math.Min(FadeSettings.Frames(fade) - firstFrame, expectedFrames - 1);
+
+            long startByte = (long)Math.Round(start.TotalSeconds * reader.WaveFormat.SampleRate) * reader.BlockAlign;
             if (startByte > 0)
                 reader.Position = startByte;
 
@@ -72,10 +78,8 @@ internal sealed class DecodedTrack : IAsyncDisposable
             while (!retired)
             {
                 var source = ConvertToStereo(reader);
-                if (excerptFromEnd.HasValue)
-                    source = new OffsetSampleProvider(source) { TakeSamples = ExcerptSeconds * Player.SampleRate * 2 };
                 var pcm = new PcmBuffer(Capacity);
-                Fill(pcm, source, block);
+                Fill(pcm, source, block, frameLimit);
                 if (pcm.Drained)
                     throw new InvalidDataException("Empty audio stream.");
 
@@ -85,7 +89,7 @@ internal sealed class DecodedTrack : IAsyncDisposable
                 {
                     Thread.Sleep(10);
                     if (!pcm.Complete)
-                        Fill(pcm, source, block);
+                        Fill(pcm, source, block, frameLimit);
                 }
 
                 if (!retired)
@@ -99,11 +103,33 @@ internal sealed class DecodedTrack : IAsyncDisposable
         }
     }
 
-    private void Fill(PcmBuffer pcm, ISampleProvider source, float[] block)
+    private static (TimeSpan Start, TimeSpan End) PlaybackRange(TimeSpan duration, PlaybackMarkers markers,
+        PreviewPoint? preview)
     {
-        while (pcm.Free >= block.Length && !retired)
+        var end = markers.CueOut is { } cueOut && cueOut > TimeSpan.Zero && cueOut < duration ? cueOut : duration;
+        var cueIn = markers.CueIn.GetValueOrDefault();
+        var start = cueIn > TimeSpan.Zero && cueIn < end ? cueIn : TimeSpan.Zero;
+        if (preview is null)
+            return (start, end);
+
+        var excerptLength = TimeSpan.FromSeconds(ExcerptSeconds);
+        start = preview switch
         {
-            int read = source.Read(block);
+            PreviewPoint.Start => start,
+            PreviewPoint.End => end - start > excerptLength ? end - excerptLength : start,
+            PreviewPoint.IntroEnd when markers.IntroEnd is { } introEnd && introEnd >= start && introEnd < end => introEnd,
+            _ => throw new ArgumentOutOfRangeException(nameof(preview), "Preview position is unavailable.")
+        };
+        return (start, end - start > excerptLength ? start + excerptLength : end);
+    }
+
+    private void Fill(PcmBuffer pcm, ISampleProvider source, float[] block, long frameLimit)
+    {
+        long remaining = frameLimit - pcm.WrittenFrames;
+        while (remaining > 0 && pcm.Free >= block.Length && !retired)
+        {
+            int count = 2 * (int)Math.Min(remaining, block.Length / 2);
+            int read = source.Read(block.AsSpan(0, count));
             if (read == 0)
             {
                 pcm.Finish();
@@ -112,7 +138,10 @@ internal sealed class DecodedTrack : IAsyncDisposable
             if ((read & 1) != 0)
                 throw new InvalidDataException("Incomplete stereo frame.");
             pcm.Write(block.AsSpan(0, read));
+            remaining -= read / 2;
         }
+        if (remaining == 0)
+            pcm.Finish();
     }
 
     internal static WaveStream OpenReader(string path)

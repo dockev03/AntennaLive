@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using AntennaLive.Core;
 using NAudio.Wave;
 using Xunit;
 using FakeDevice = AntennaLive.Audio.Tests.WasapiOutputTests.FakeDevice;
@@ -159,6 +160,103 @@ public sealed class StudioOutputTests
             Assert.Equal(PlayerState.Empty, players[PlayerId.Preview].Snapshot.State);
         }
         finally { directory.Delete(true); }
+    }
+
+    [Fact]
+    public async Task IntroPreviewWithoutMarkerDoesNotReplaceCurrentPreview()
+    {
+        await using var players = new StudioPlayers();
+        await using var output = new StudioOutput(players, () => new SimulatedDriver(), _ => throw new InvalidOperationException());
+        await output.StartAsync(false, default);
+        var directory = Directory.CreateTempSubdirectory();
+        try
+        {
+            string path = WritePreviewTrack(directory);
+            await output.PreviewAsync(path, default, PreviewPoint.Start, default);
+            var preview = players[PlayerId.Preview];
+            var frame = new float[2];
+            preview.Read(MemoryMarshal.AsBytes(frame.AsSpan()));
+
+            await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
+                output.PreviewAsync(path, default, PreviewPoint.IntroEnd, default));
+            preview.Read(MemoryMarshal.AsBytes(frame.AsSpan()));
+            Assert.Equal(2, preview.Snapshot.Frames);
+            Assert.Equal(1f / 16, frame[0]);
+        }
+        finally
+        {
+            await output.StopPreviewAsync();
+            directory.Delete(true);
+        }
+    }
+
+    [Theory]
+    [InlineData(PreviewPoint.Start, 2, 14, 2, 10)]
+    [InlineData(PreviewPoint.End, 2, 14, 4, 10)]
+    [InlineData(PreviewPoint.End, 8, 14, 8, 6)]
+    [InlineData(PreviewPoint.IntroEnd, 2, 14, 3, 10)]
+    [InlineData(PreviewPoint.IntroEnd, 2, 12, 3, 9)]
+    public async Task MarkedPreviewUsesItsOwnPairAndPlaysOnlyTheRequestedWindow(PreviewPoint point,
+        int cueIn, int cueOut, int firstSecond, int length)
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        try
+        {
+            string path = WritePreviewTrack(directory);
+            await using var players = new StudioPlayers();
+            await using var output = new StudioOutput(players, () => new SimulatedDriver(), _ => throw new InvalidOperationException());
+            await output.StartAsync(false, default);
+            await players[PlayerId.DeckA].LoadAsync(path, default);
+            Assert.True(players[PlayerId.DeckA].TryPlay());
+            var introEnd = point == PreviewPoint.IntroEnd ? TimeSpan.FromSeconds(3) : (TimeSpan?)null;
+            var markers = new PlaybackMarkers(TimeSpan.FromSeconds(cueIn), introEnd, CueOut: TimeSpan.FromSeconds(cueOut));
+
+            await output.PreviewAsync(path, markers, point, default);
+            var block = new float[32];
+            players.Read(MemoryMarshal.AsBytes(block.AsSpan()));
+            Assert.Equal((firstSecond + 1f) / 16, block[30]);
+            Assert.Equal(block[30], block[31]);
+            Assert.All(block[2..30], sample => Assert.Equal(0, sample));
+            Assert.Equal(1f / 16, block[0]);
+            Assert.Equal(block[0], block[1]);
+            players.Read(MemoryMarshal.AsBytes(block.AsSpan()));
+            Assert.Equal(2, players[PlayerId.DeckA].Snapshot.Frames);
+
+            var preview = players[PlayerId.Preview];
+            Assert.Equal(TimeSpan.FromSeconds(length), preview.Snapshot.Duration);
+            var stereo = new float[4096 * 2];
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            while (preview.Snapshot.State != PlayerState.Played)
+            {
+                timeout.Token.ThrowIfCancellationRequested();
+                long before = preview.Snapshot.Frames;
+                preview.Read(MemoryMarshal.AsBytes(stereo.AsSpan()));
+                long after = preview.Snapshot.Frames;
+                if (before == after && preview.Snapshot.State != PlayerState.Played)
+                {
+                    await Task.Delay(1, timeout.Token);
+                    continue;
+                }
+                for (int i = 0; i < (after - before) * 2; i++)
+                    Assert.Equal((firstSecond + (before + i / 2) / Player.SampleRate + 1f) / 16, stereo[i]);
+                Assert.InRange(after, 2, length * Player.SampleRate);
+            }
+            Assert.Equal(length * Player.SampleRate, preview.Snapshot.Frames);
+        }
+        finally { directory.Delete(true); }
+    }
+
+    private static string WritePreviewTrack(DirectoryInfo directory)
+    {
+        string path = Path.Combine(directory.FullName, "markers.wav");
+        using var writer = new WaveFileWriter(path, WaveFormat.CreateIeeeFloatWaveFormat(Player.SampleRate, 2));
+        var samples = new float[Player.SampleRate * 2];
+        for (int second = 0; second < 16; second++)
+        {
+            Array.Fill(samples, (second + 1f) / 16);
+            writer.WriteSamples(samples, 0, samples.Length);
+        }
+        return path;
     }
 
     [Fact]

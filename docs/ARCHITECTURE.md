@@ -95,11 +95,23 @@ La migration 002 ajoute `media`. La clé unique `path_key` contient le chemin ab
 
 La recherche combine tous les mots saisis. Chaque mot peut correspondre au titre, à l'artiste, au chemin de catégorie ou au début de l'année. La recherche ignore les accents et la casse. Dans la fenêtre principale, choisir un lecteur du conducteur, du cart wall ou du cartoucheur, puis déposer le résultat sur **Précharger**. Le lecteur garde le titre qu'il diffuse jusqu'au déclenchement explicite du suivant.
 
-Avec X-USB actif, **PFL · Début** et **PFL · Fin** lisent jusqu'à dix secondes du média sélectionné sur la paire Preview, 31/32 par défaut. **Arrêter la PFL** ou fermer la médiathèque libère le fichier. La position **Fin d'intro** dépend du marqueur MED-05 de l'étape 02c.
+Avec X-USB actif, la PFL lit jusqu'à dix secondes du média sélectionné sur la paire Preview, 31/32 par défaut. **Arrêter la PFL** ou fermer la médiathèque libère le fichier.
 
 La migration 003 met les médias existants en attente d'analyse. Un réimport incrémente leur révision. Le worker traite un fichier à la fois et enregistre la durée décodée, le niveau LUFS intégré, les silences de bord à −50 dBFS et une crête absolue de 0 à 255 toutes les 100 ms. Le dernier octet couvre la fenêtre partielle. Pour un média entièrement silencieux, les deux silences de bord valent sa durée. Les fichiers de moins de 400 ms ou sous le seuil absolu ont un loudness vide. Le réimport relance aussi les analyses en échec. La base, la recherche et le décodage restent hors du callback.
 
 **Recette hors antenne.** Pendant la diffusion sur A, chercher un titre par artiste et année, le précharger sur B et écouter ses deux extraits. Sur la X32, vérifier que les deux extraits sortent uniquement sur la paire Preview et que la piste A continue. Basculer en WASAPI et vérifier que la commande PFL signale la sortie indisponible.
+
+### Marqueurs de lecture (02c, MED-05)
+
+Sélectionner un titre et ouvrir **Marqueurs…**. Saisir un temps depuis le début du fichier, par exemple `00:01:23.450`. Un champ vide efface le repère. Par défaut, la fenêtre utile va du début à la fin du fichier. Le cue in doit précéder le cue out, et les quatre autres positions se placent dans cette fenêtre. Elles peuvent coïncider entre elles.
+
+Au préchargement depuis la médiathèque, la lecture démarre au cue in et s'arrête avant la trame du cue out. **Arrêt** réarme au cue in. Le fondu de sortie démarre au repère fade out et atteint zéro sur la dernière trame utile, avec la courbe du lecteur. Sans repère fade out, la durée de sortie configurée s'applique. Le segue et le début d'outro sont conservés avec le média.
+
+**PFL · Début** part du cue in. **PFL · Fin d'intro** part de la fin d'intro et s'active lorsque le repère est renseigné. **PFL · Fin** part au plus dix secondes avant le cue out et jamais avant le cue in. Les trois extraits s'arrêtent au plus tard au cue out. La PFL emprunte la paire Preview X-USB.
+
+La migration 004 ajoute six colonnes facultatives en ticks `TimeSpan`. Un réimport conserve les positions toujours valides pour la nouvelle durée. Le décodeur limite sa fenêtre selon la durée fournie par le fichier ouvert. Le rendu ne manipule que les trames consommées et le gain.
+
+**Recette hors antenne.** Pendant la diffusion sur A, renseigner les six temps, puis écouter Début, Fin d'intro et Fin en vérifiant la paire Preview sur la X32. Précharger le média sur B et contrôler ses bornes et son fondu de sortie. Rouvrir la médiathèque et vérifier les valeurs enregistrées.
 
 ## Modèle de données (SQLite, principales tables)
 | Table | Champs clés |

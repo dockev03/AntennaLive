@@ -52,4 +52,17 @@
   <data name="PreviewUnavailable" xml:space="preserve"><value>La pré-écoute nécessite la sortie ASIO X-USB.</value></data>
   <data name="PreviewError" xml:space="preserve"><value>Impossible de commander la pré-écoute.</value></data>
   <data name="DropToPreload" xml:space="preserve"><value>Déposez un titre de la médiathèque pour le précharger sur le lecteur sélectionné.</value></data>
+  <data name="CueIn" xml:space="preserve"><value>Cue in</value></data>
+  <data name="IntroEnd" xml:space="preserve"><value>Fin d’intro</value></data>
+  <data name="Segue" xml:space="preserve"><value>Point d’enchaînement (segue)</value></data>
+  <data name="OutroStart" xml:space="preserve"><value>Début d’outro</value></data>
+  <data name="FadeOut" xml:space="preserve"><value>Début du fondu de sortie</value></data>
+  <data name="CueOut" xml:space="preserve"><value>Cue out</value></data>
+  <data name="PreviewIntro" xml:space="preserve"><value>PFL · Fin d’intro</value></data>
+  <data name="EditMarkers" xml:space="preserve"><value>Marqueurs…</value></data>
+  <data name="MarkerFormat" xml:space="preserve"><value>Durée du fichier · {0:c}&#10;Saisissez les temps depuis le début du fichier, au format 00:00:00.000. Laissez vide pour effacer un repère.</value></data>
+  <data name="MarkerInvalidTime" xml:space="preserve"><value>Vérifiez le format des temps. Exemple · 00:01:23.450.</value></data>
+  <data name="MarkerInvalidRange" xml:space="preserve"><value>Le cue out doit suivre le cue in et ne peut pas dépasser la durée du fichier. Les autres repères doivent se situer dans cet intervalle, avant le cue out.</value></data>
+  <data name="SelectOneTrack" xml:space="preserve"><value>Sélectionnez un seul titre pour modifier ses marqueurs.</value></data>
+  <data name="MarkersChanged" xml:space="preserve"><value>La durée du média a changé. Rouvrez les marqueurs pour vérifier les temps.</value></data>
 </root>

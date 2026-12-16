@@ -12,7 +12,7 @@ internal sealed class Transition
     {
         long length = current?.Length ?? 0;
         long count = Math.Min(FadeSettings.Frames(next.Fades.Crossfade), Math.Min(length - position, next.Length));
-        float gain = current == null ? 0 : new Envelope(current.Fades, length, overlap).Gain(position);
+        float gain = current == null ? 0 : new Envelope(current.Fades, length, overlap, current.FadeOutFrame).Gain(position);
         Reset();
         if (playing && current?.Buffer != null && !current.Failed && count > 0)
         {
@@ -34,7 +34,7 @@ internal sealed class Transition
     public bool Apply(DecodedTrack track, long position, Span<float> samples)
     {
         var fades = track.Fades;
-        var envelope = new Envelope(fades, track.Length, overlap);
+        var envelope = new Envelope(fades, track.Length, overlap, track.FadeOutFrame);
         if (envelope.IsFlat(position, samples.Length / 2))
             return true;
 
@@ -73,10 +73,12 @@ internal sealed class Transition
         return supplied;
     }
 
-    private readonly struct Envelope(FadeSettings fades, long length, long overlap)
+    private readonly struct Envelope(FadeSettings fades, long length, long overlap, long? fadeOutFrame)
     {
         private readonly long attack = overlap > 0 ? overlap : Math.Min(length, FadeSettings.Frames(fades.FadeIn));
-        private readonly long release = Math.Min(Math.Max(0, length - overlap), FadeSettings.Frames(fades.FadeOut));
+        private readonly long release = fadeOutFrame is long start
+            ? Math.Max(0, length - start)
+            : Math.Min(Math.Max(0, length - overlap), FadeSettings.Frames(fades.FadeOut));
 
         public bool IsFlat(long position, int frames) =>
             position >= attack && (release == 0 || position + frames <= length - release);

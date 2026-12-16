@@ -1,8 +1,10 @@
 using System.Runtime.Versioning;
+using AntennaLive.Core;
 
 namespace AntennaLive.Audio;
 
 public enum OutputMode { Offline, XUsb, Wasapi }
+public enum PreviewPoint { Start, IntroEnd, End }
 
 [SupportedOSPlatform("windows")]
 public sealed class StudioOutput : IAsyncDisposable
@@ -89,13 +91,16 @@ public sealed class StudioOutput : IAsyncDisposable
         }
     }
 
-    public async Task PreviewAsync(string path, bool fromEnd, CancellationToken token)
+    public Task PreviewAsync(string path, bool fromEnd, CancellationToken token) =>
+        PreviewAsync(path, default, fromEnd ? PreviewPoint.End : PreviewPoint.Start, token);
+
+    public async Task PreviewAsync(string path, PlaybackMarkers markers, PreviewPoint point, CancellationToken token)
     {
         var activeDriver = driver;
         if (activeDriver?.IsOnline != true)
             throw new InvalidOperationException("PFL requires the X-USB output.");
 
-        await players[PlayerId.Preview].PlayExcerptAsync(path, fromEnd,
+        await players[PlayerId.Preview].PlayExcerptAsync(path, markers, point,
             () => ReferenceEquals(driver, activeDriver) && activeDriver.IsOnline, token).ConfigureAwait(false);
     }
 
