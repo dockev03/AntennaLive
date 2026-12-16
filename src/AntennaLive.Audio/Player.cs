@@ -27,6 +27,7 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
     private readonly EngineCommandQueue commands = new();
     private readonly Lock control = new();
     private readonly List<DecodedTrack> owned = [];
+    private readonly List<DecodedTrack> rundownOwned = [];
     private DecodedTrack? prepared;
     private FadeSettings defaultFades = FadeSettings.None;
     private bool disposed;
@@ -78,6 +79,29 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
 
     internal Task PlayExcerptAsync(string path, PlaybackMarkers markers, PreviewPoint point,
         Func<bool> canPlay, CancellationToken token) => OpenAsync(path, false, FadeSettings.None, token, markers, point, canPlay);
+
+    internal async Task<DecodedTrack> PrepareRundownAsync(MediaItem media, PlaybackDisplay display,
+        CancellationToken token)
+    {
+        var next = await DecodedTrack.OpenAsync(media.Path, DefaultFades, token,
+            media.Markers, null, display).ConfigureAwait(false);
+        try
+        {
+            lock (control)
+            {
+                token.ThrowIfCancellationRequested();
+                ObjectDisposedException.ThrowIf(disposed, this);
+                rundownOwned.RemoveAll(item => item.Closed);
+                rundownOwned.Add(next);
+            }
+            return next;
+        }
+        catch
+        {
+            await next.DisposeAsync().ConfigureAwait(false);
+            throw;
+        }
+    }
 
     private async Task OpenAsync(string path, bool preload, FadeSettings? fades, CancellationToken token,
         PlaybackMarkers markers = default, PreviewPoint? preview = null, Func<bool>? canPlay = null,
@@ -173,9 +197,19 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
     // including silence while paused, starved or between tracks.
     public int Read(Span<byte> buffer)
     {
+        ApplyCommands();
+        Render(buffer);
+        return buffer.Length;
+    }
+
+    internal void ApplyCommands()
+    {
         for (int pending = commands.Pending; pending > 0; pending--)
             Apply(commands.Dequeue());
+    }
 
+    internal void Render(Span<byte> buffer)
+    {
         int bytes = 0;
         bool failed = track?.Failed == true;
         if (failed)
@@ -187,7 +221,8 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
         {
             int aligned = buffer.Length - buffer.Length % WaveFormat.BlockAlign;
             var output = MemoryMarshal.Cast<byte, float>(buffer[..aligned]);
-            int samples = pcm.Read(output);
+            int limit = (int)Math.Min(output.Length / 2, Math.Max(0, transition.RenderLimit - frames));
+            int samples = pcm.Read(output[..(2 * limit)]);
             if (starting && samples > 0)
             {
                 startOrder = Interlocked.Increment(ref playbackOrder);
@@ -196,18 +231,25 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
             bool supplied = transition.Apply(track, frames, output[..samples]);
             frames += samples / 2;
             bytes = samples * sizeof(float);
-            if (pcm.Drained)
+            if (pcm.Drained || frames >= transition.RenderLimit)
             {
-                transition.Reset();
+                if (!transition.HasNaturalTail)
+                    transition.Reset();
                 state = PlayerState.Played;
             }
             else if (pcm.Complete)
                 state = PlayerState.Ending;
-            if (!supplied || (bytes < aligned && !pcm.Complete))
+            if (!supplied || (samples < 2 * limit && !pcm.Complete))
                 underruns++;
         }
 
         buffer[bytes..].Clear();
+        if (state == PlayerState.Played && transition.HasNaturalTail)
+        {
+            int tailBytes = buffer.Length - bytes;
+            transition.RenderTail(MemoryMarshal.Cast<byte, float>(buffer.Slice(bytes,
+                tailBytes - tailBytes % WaveFormat.BlockAlign)));
+        }
         Interlocked.Increment(ref version);
         snapshot = new(state, frames, track?.Duration ?? TimeSpan.Zero, underruns, failed)
         {
@@ -216,7 +258,45 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
             StartOrder = startOrder
         };
         Volatile.Write(ref version, unchecked(version + 1));
-        return buffer.Length;
+    }
+
+    internal bool IsCurrent(DecodedTrack candidate) => ReferenceEquals(track, candidate);
+    internal PlayerState RenderState => state;
+    internal long RenderPosition => frames;
+    internal bool IsRundownTail { get; private set; }
+
+    internal void StartRundown(DecodedTrack next, long? overlap, bool natural, long attack)
+    {
+        transition.Start(track, frames, next, IsRendering, overlap, natural);
+        BeginTrack(next);
+        if (attack > 0)
+            transition.SetAttack(attack);
+    }
+
+    internal void EndRundown(RundownTransition kind, long overlap, FadeSettings fades)
+    {
+        IsRundownTail = true;
+        if (!IsRendering || kind == RundownTransition.Auto)
+            return;
+        if (kind == RundownTransition.Fade && overlap > 0)
+            transition.SetRelease(frames, overlap, fades);
+        else
+        {
+            transition.Reset();
+            state = PlayerState.Played;
+        }
+    }
+
+    private bool IsRendering => state is PlayerState.Playing or PlayerState.Ending;
+
+    private void BeginTrack(DecodedTrack next)
+    {
+        track = next;
+        state = PlayerState.Playing;
+        frames = underruns = 0;
+        startOrder = 0;
+        starting = true;
+        IsRundownTail = false;
     }
 
     private void Apply(EngineCommand command)
@@ -227,6 +307,8 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
             case CommandKind.Load:
             case CommandKind.Unload:
                 transition.Reset();
+                IsRundownTail = false;
+                track?.Retire();
                 track = command.Track;
                 state = command.Kind switch
                 {
@@ -240,12 +322,8 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
                 break;
             case CommandKind.StartNext:
                 var next = command.Track!;
-                transition.Start(track, frames, next, state is PlayerState.Playing or PlayerState.Ending);
-                track = next;
-                state = PlayerState.Playing;
-                frames = underruns = 0;
-                startOrder = 0;
-                starting = true;
+                transition.Start(track, frames, next, IsRendering);
+                BeginTrack(next);
                 break;
             case CommandKind.Play when track != null:
                 if (state == PlayerState.Played)
@@ -256,6 +334,9 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
                 break;
             case CommandKind.Pause when state is PlayerState.Playing or PlayerState.Ending:
                 state = PlayerState.Paused;
+                break;
+            case CommandKind.Pause when state == PlayerState.Played:
+                transition.Reset();
                 break;
             case CommandKind.Stop when track != null:
                 Reset();
@@ -280,7 +361,8 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
         lock (control)
         {
             disposed = true;
-            previous = DetachAll();
+            previous = [.. DetachAll(), .. rundownOwned];
+            rundownOwned.Clear();
         }
         return CloseAsync(previous);
     }

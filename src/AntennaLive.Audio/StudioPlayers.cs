@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using AntennaLive.Core;
 using NAudio.Wave;
 
 namespace AntennaLive.Audio;
@@ -8,8 +9,26 @@ public sealed class StudioPlayers : IWaveProvider, IAsyncDisposable
     private readonly Player[] players = Enumerable.Range(0, RoutingMatrix.PlayerCount).Select(_ => new Player()).ToArray();
     private readonly float[] scratch = new float[4096 * 2];
     private RoutingMatrix routing = RoutingMatrix.Default;
+    private readonly RundownPlayback rundown;
+    internal IWaveProvider FallbackProgram { get; }
+
+    public StudioPlayers()
+    {
+        rundown = new RundownPlayback(players);
+        FallbackProgram = new StereoProgram(this);
+    }
 
     public Player this[PlayerId id] => players[(int)id];
+
+    public async Task<RundownAudio> PrepareRundownAsync(PlayerId deck, MediaItem media, PlaybackDisplay display,
+        CancellationToken token)
+    {
+        ArgumentOutOfRangeException.ThrowIfGreaterThan((uint)deck, (uint)PlayerId.DeckB);
+        var track = await this[deck].PrepareRundownAsync(media, display, token).ConfigureAwait(false);
+        return new RundownAudio(deck, track);
+    }
+
+    public void SetRundownLaunch(RundownLaunch? launch) => rundown.Publish(launch);
     public FadeSettings DefaultFades
     {
         get => players[0].DefaultFades;
@@ -35,13 +54,17 @@ public sealed class StudioPlayers : IWaveProvider, IAsyncDisposable
         var routes = Routing;
         buffer.Clear();
         var output = MemoryMarshal.Cast<byte, float>(buffer);
+        foreach (var player in players)
+            player.ApplyCommands();
+        var launch = rundown.Request;
         while (output.Length >= stride)
         {
             int frames = Math.Min(output.Length / stride, scratch.Length / 2);
+            frames = rundown.LimitFrames(ref launch, frames, stereoOnly: false);
             var stereo = scratch.AsSpan(0, frames * 2);
             for (int i = 0; i < players.Length; i++)
             {
-                players[i].Read(MemoryMarshal.AsBytes(stereo));
+                players[i].Render(MemoryMarshal.AsBytes(stereo));
                 int offset = routes[(PlayerId)i] - 1;
                 for (int sample = 0; sample < stereo.Length; sample += 2, offset += stride)
                 {
@@ -54,10 +77,34 @@ public sealed class StudioPlayers : IWaveProvider, IAsyncDisposable
         return buffer.Length;
     }
 
+    private sealed class StereoProgram(StudioPlayers studio) : IWaveProvider
+    {
+        public WaveFormat WaveFormat => studio[PlayerId.DeckA].WaveFormat;
+
+        public int Read(Span<byte> buffer)
+        {
+            var player = studio[PlayerId.DeckA];
+            player.ApplyCommands();
+            var launch = studio.rundown.Request;
+            var output = buffer;
+            int align = WaveFormat.BlockAlign;
+            while (output.Length >= align)
+            {
+                int frames = studio.rundown.LimitFrames(ref launch, output.Length / align, stereoOnly: true);
+                int bytes = frames * align;
+                player.Render(output[..bytes]);
+                output = output[bytes..];
+            }
+            output.Clear();
+            return buffer.Length;
+        }
+    }
+
     // Only after the device has drained its callbacks. Drain pending Play commands
     // before pausing so even a previously full queue cannot resume on a new device.
     internal void PauseAll()
     {
+        SetRundownLaunch(null);
         foreach (var player in players)
         {
             player.Read([]);

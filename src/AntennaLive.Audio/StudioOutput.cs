@@ -18,7 +18,7 @@ public sealed class StudioOutput : IAsyncDisposable
     private bool disposed;
 
     public StudioOutput(StudioPlayers players)
-        : this(players, () => new XUsbDriver(), player => new WasapiOutput(player)) { }
+        : this(players, () => new XUsbDriver(), _ => new WasapiOutput(players.FallbackProgram)) { }
 
     internal StudioOutput(StudioPlayers players, Func<IXUsbDriver> openDriver, Func<Player, WasapiOutput> createFallback)
     {
@@ -126,6 +126,7 @@ public sealed class StudioOutput : IAsyncDisposable
     {
         if (driver == null && fallback == null)
             return;
+        players.SetRundownLaunch(null);
 
         driver?.Dispose();
         driver = null;

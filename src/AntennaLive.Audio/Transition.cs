@@ -7,18 +7,31 @@ internal sealed class Transition
     private DecodedTrack? outgoing;
     private float initialGain;
     private long overlap;
+    private Envelope outgoingEnvelope;
+    private long outgoingStart;
+    private long mixedFrames;
+    private bool naturalOverlap;
+    private long releaseStart;
+    private long releaseLength;
+    private FadeSettings? releaseCurve;
 
-    public void Start(DecodedTrack? current, long position, DecodedTrack next, bool playing)
+    public void Start(DecodedTrack? current, long position, DecodedTrack next, bool playing,
+        long? forcedOverlap = null, bool natural = false)
     {
         long length = current?.Length ?? 0;
-        long count = Math.Min(FadeSettings.Frames(next.Fades.Crossfade), Math.Min(length - position, next.Length));
-        float gain = current == null ? 0 : new Envelope(current.Fades, length, overlap, current.FadeOutFrame).Gain(position);
+        long count = Math.Min(forcedOverlap ?? FadeSettings.Frames(next.Fades.Crossfade),
+            natural ? length - position : Math.Min(length - position, next.Length));
+        var envelope = current == null ? default :
+            new Envelope(current.Fades, length, naturalOverlap ? 0 : overlap, current.FadeOutFrame);
         Reset();
         if (playing && current?.Buffer != null && !current.Failed && count > 0)
         {
             outgoing = current;
-            initialGain = gain;
+            outgoingEnvelope = envelope;
+            outgoingStart = position;
+            initialGain = envelope.Gain(position);
             overlap = count;
+            naturalOverlap = natural;
         }
         else
             current?.Retire();
@@ -29,22 +42,47 @@ internal sealed class Transition
         outgoing?.Retire();
         outgoing = null;
         overlap = 0;
+        mixedFrames = 0;
+        naturalOverlap = false;
+        releaseCurve = null;
     }
+
+    public void SetAttack(long length) => overlap = length;
+
+    public void SetRelease(long position, long length, FadeSettings curve)
+    {
+        releaseStart = position;
+        releaseLength = length;
+        releaseCurve = curve;
+    }
+
+    public long RenderLimit => releaseCurve is null ? long.MaxValue : releaseStart + releaseLength;
+    public bool HasNaturalTail => naturalOverlap && outgoing is not null;
 
     public bool Apply(DecodedTrack track, long position, Span<float> samples)
     {
         var fades = track.Fades;
-        var envelope = new Envelope(fades, track.Length, overlap, track.FadeOutFrame);
-        if (envelope.IsFlat(position, samples.Length / 2))
+        var envelope = new Envelope(fades, track.Length, naturalOverlap ? 0 : overlap, track.FadeOutFrame);
+        if (outgoing is null && releaseCurve is null && envelope.IsFlat(position, samples.Length / 2))
             return true;
 
         for (int i = 0; i < samples.Length; i += 2)
         {
-            float gain = envelope.Gain(position + i / 2);
+            long frame = position + i / 2;
+            float gain = envelope.Gain(frame);
+            if (releaseCurve is { } curve)
+                gain *= curve.Gain(frame - releaseStart, releaseLength, false);
             samples[i] *= gain;
             samples[i + 1] *= gain;
         }
 
+        return MixOutgoing(position, samples, fades);
+    }
+
+    public void RenderTail(Span<float> samples) => MixOutgoing(mixedFrames, samples, FadeSettings.None);
+
+    private bool MixOutgoing(long position, Span<float> samples, FadeSettings fades)
+    {
         if (outgoing?.Buffer is not { } pcm)
             return true;
         bool supplied = true;
@@ -57,7 +95,10 @@ internal sealed class Transition
                 supplied = false;
             for (int i = 0; i < read; i += 2)
             {
-                float gain = initialGain * fades.Gain(position + i / 2, overlap, false);
+                long frame = position + i / 2;
+                float gain = naturalOverlap
+                    ? outgoingEnvelope.Gain(outgoingStart + frame)
+                    : initialGain * fades.Gain(frame, overlap, false);
                 samples[i] += scratch[i] * gain;
                 samples[i + 1] += scratch[i + 1] * gain;
             }
@@ -70,6 +111,7 @@ internal sealed class Transition
             outgoing.Retire();
             outgoing = null;
         }
+        mixedFrames = position;
         return supplied;
     }
 
