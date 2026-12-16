@@ -1,4 +1,5 @@
-﻿using AntennaLive.Data;
+using AntennaLive.Core;
+using AntennaLive.Data;
 using Dapper;
 using Microsoft.Data.Sqlite;
 using Xunit;
@@ -36,7 +37,7 @@ public sealed class PersistenceTests : IDisposable
         await restarted.InitializeAsync(default);
         Assert.Equal("[2]", await new SettingRepository(restarted).GetAsync(key, default));
         using var connection = Open();
-        Assert.Equal(1, connection.ExecuteScalar<int>("PRAGMA user_version"));
+        Assert.Equal(2, connection.ExecuteScalar<int>("PRAGMA user_version"));
     }
 
     [Fact]
@@ -50,6 +51,62 @@ public sealed class PersistenceTests : IDisposable
         var child = await categories.AddAsync("Rock", parent, "#123456", default);
         Assert.Equal(new Category(child, parent, "Rock", "#123456"), await categories.GetAsync(child, default));
         await Assert.ThrowsAsync<SqliteException>(() => categories.AddAsync("Orphan", 999, null, default));
+    }
+
+    [Fact]
+    public async Task MediaMigrationPreservesExistingCategoriesAndSettings()
+    {
+        using (var connection = Open())
+        {
+            using var reader = new StreamReader(typeof(StudioDatabase).Assembly.GetManifestResourceStream(
+                "AntennaLive.Data.Migrations.001_Initial.sql")!);
+            connection.Execute(reader.ReadToEnd());
+            connection.Execute("""
+                INSERT INTO category(name, color) VALUES ('Musiques', '#FFEEDD');
+                INSERT INTO setting(key, value) VALUES ('audio', '42');
+                PRAGMA user_version=1;
+                """);
+        }
+        var database = new StudioDatabase(DatabasePath);
+        await database.InitializeAsync(default);
+        await database.InitializeAsync(default);
+        var categories = await new CategoryRepository(database).ListAsync(default);
+        Assert.Equal(8, categories.Count);
+        Assert.Contains(new Category(1, null, "Musiques", "#FFEEDD"), categories);
+        Assert.Equal("42", await new SettingRepository(database).GetAsync("audio", default));
+        Assert.Empty(await new MediaRepository(database).ListAsync(default));
+    }
+
+    [Fact]
+    public async Task CategoriesValidateDepthNamesAndColorsAndPreserveMediaOnDeletion()
+    {
+        var database = new StudioDatabase(DatabasePath);
+        await database.InitializeAsync(default);
+        var categories = new CategoryRepository(database);
+        var media = new MediaRepository(database);
+        long parent = await categories.AddAsync("Émissions", null, "#123456", default);
+        long child = await categories.AddAsync("Live", parent, "#123456", default);
+        await Assert.ThrowsAsync<ArgumentException>(() => categories.AddAsync(" émissions ", null, null, default));
+        await Assert.ThrowsAsync<ArgumentException>(() => categories.AddAsync("Tomorrow", child, null, default));
+        await Assert.ThrowsAsync<ArgumentException>(() => categories.UpdateAsync(child, "Test", "#123Z56", default));
+        await Assert.ThrowsAsync<ArgumentException>(() => categories.UpdateAsync(child, "  ", "#123456", default));
+        await categories.UpdateAsync(child, " Studio ", "#332211", default);
+        Assert.Equal(new Category(child, parent, "Studio", "#332211"), await categories.GetAsync(child, default));
+        await Assert.ThrowsAsync<SqliteException>(() => categories.DeleteAsync(parent, default));
+
+        var track = new MediaItem(0, "test.wav", "Test", null, null, null, null, 1234567, null);
+        await media.SaveBatchAsync([track, track with { Path = "other.wav" }], default);
+        var ids = (await media.ListAsync(default)).Select(m => m.Id).ToArray();
+        await media.AssignAsync(ids, child, default);
+        await media.SaveBatchAsync([track with { Path = "TEST.WAV", Title = "Updated" }], default);
+        var updated = await media.ListAsync(default);
+        Assert.Equal(2, updated.Count);
+        Assert.All(updated, m => Assert.Equal(child, m.CategoryId));
+        Assert.Contains(updated, m => m.Id == ids[0] && m.Title == "Updated");
+        await categories.DeleteAsync(child, default);
+        var remaining = await media.ListAsync(default);
+        Assert.Equal(2, remaining.Count);
+        Assert.All(remaining, m => Assert.Null(m.CategoryId));
     }
 
     [Fact]
