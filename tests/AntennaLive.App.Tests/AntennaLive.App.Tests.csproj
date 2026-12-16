@@ -10,6 +10,7 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
+    <None Update="Fixtures/*" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="../../src/AntennaLive.App/AntennaLive.App.csproj" />
   </ItemGroup>
 </Project>
