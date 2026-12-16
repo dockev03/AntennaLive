@@ -25,6 +25,24 @@ public sealed class CartridgeViewModel(CartridgeRepository cartridges, StudioPla
     public string Status { get; private set => SetProperty(ref field, value); } = "";
     public bool IsOnline { get; private set => SetProperty(ref field, value); } = true;
 
+    /// <summary>Alertes de fin (CAR-05) : seuils réglables et clignotement du rouge, réglage local du cartoucheur.</summary>
+    internal CartridgeAlertSettings Alerts
+    {
+        get;
+        private set
+        {
+            if (!SetProperty(ref field, value))
+                return;
+            OnPropertyChanged(nameof(AlertOrangeSeconds));
+            OnPropertyChanged(nameof(AlertRedSeconds));
+            OnPropertyChanged(nameof(AlertBlink));
+        }
+    } = CartridgeAlertSettings.Default;
+
+    public int AlertOrangeSeconds => Alerts.OrangeSeconds;
+    public int AlertRedSeconds => Alerts.RedSeconds;
+    public bool AlertBlink => Alerts.Blink;
+
     /// <summary>Durée du dernier appui sur Lecture jusqu'à la commande envoyée au moteur, pour la mesure au studio.</summary>
     public TimeSpan LastStartLatency { get; private set => SetProperty(ref field, value); }
 
@@ -35,6 +53,9 @@ public sealed class CartridgeViewModel(CartridgeRepository cartridges, StudioPla
     public Task LoadAsync() => GuardAsync(async token =>
     {
         await preferences.LoadAsync(token);
+        if (!await preferences.LoadAlertsAsync(token))
+            Status = CartridgeText.AlertsLoadError;
+        Alerts = preferences.Alerts;
         assignments.Clear();
         assignments.AddRange(await cartridges.ListAsync(token));
         Slots.Clear();
@@ -49,7 +70,7 @@ public sealed class CartridgeViewModel(CartridgeRepository cartridges, StudioPla
             Slots.RemoveAt(Slots.Count - 1);
         while (Slots.Count < count)
         {
-            var slot = new CartridgeSlotViewModel(Slots.Count + 1);
+            var slot = new CartridgeSlotViewModel(Slots.Count + 1) { Alerts = Alerts };
             slot.Assign(assignments.FirstOrDefault(a => a.Slot == slot.Number));
             Slots.Add(slot);
         }
@@ -146,6 +167,18 @@ public sealed class CartridgeViewModel(CartridgeRepository cartridges, StudioPla
         Refresh();
     }, CartridgeText.InvalidCount);
 
+    /// <summary>Enregistre les seuils d'alerte de fin (orange &gt; rouge &gt; 0) et le clignotement du rouge (CAR-05).</summary>
+    internal Task ApplyAlertsAsync(int orange, int red, bool blink) => GuardAsync(async token =>
+    {
+        var value = new CartridgeAlertSettings(orange, red, blink);
+        if (!value.IsValid)
+            throw new ArgumentOutOfRangeException(nameof(orange));
+        await preferences.SaveAlertsAsync(value, token);
+        Alerts = value;
+        Refresh();
+        Status = CartridgeText.AlertsSaved;
+    }, CartridgeText.InvalidAlerts);
+
     private async Task LoadIntoPlayerAsync(CartridgeSlotViewModel slot, CancellationToken token)
     {
         if (slot.Slot is not { } data)
@@ -182,6 +215,7 @@ public sealed class CartridgeViewModel(CartridgeRepository cartridges, StudioPla
             var snapshot = player.Snapshot;
             int left = outputs[slot.Player];
             slot.Output = string.Format(CartridgeText.Output, left, left + 1);
+            slot.Alerts = Alerts;
             slot.Apply(CartridgeState.Resolve(slot.Slot is not null, slot.Display, snapshot, slot.Slot?.Duration ?? default));
 
             bool finished = slot.Display is not null && ReferenceEquals(snapshot.Display, slot.Display) &&

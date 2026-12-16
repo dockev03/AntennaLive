@@ -29,6 +29,62 @@
             <Setter Property="MinHeight" Value="48"/>
             <Setter Property="Margin" Value="3"/>
         </Style>
+        <!-- CAR-06 : le bouton Lecture est le lancement de secours, grand et repérable ; mis en avant à l'état PRÊT. -->
+        <Style x:Key="Rescue" TargetType="Button" BasedOn="{StaticResource Action}">
+            <Setter Property="MinHeight" Value="72"/>
+            <Setter Property="BorderThickness" Value="3"/>
+            <Setter Property="BorderBrush" Value="#EAF0FA"/>
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="Background" Value="#2B4A6B"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsReady}" Value="True">
+                    <Setter Property="Background" Value="#1F7A63"/>
+                    <Setter Property="BorderBrush" Value="#52E1BE"/>
+                </DataTrigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Opacity" Value="0.4"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <!-- CAR-05 : orange fixe, rouge prioritaire ; le clignotement ne touche que le fond du bandeau, jamais le texte. -->
+        <Style x:Key="AlertText" TargetType="TextBlock">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsOrangeAlert}" Value="True">
+                    <Setter Property="Foreground" Value="#241800"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsRedAlert}" Value="True">
+                    <Setter Property="Foreground" Value="#B3122B"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="AlertCounter" TargetType="Border">
+            <Setter Property="Background" Value="Transparent"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsOrangeAlert}" Value="True">
+                    <Setter Property="Background" Value="#FFB020"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsRedAlert}" Value="True">
+                    <Setter Property="Background" Value="#FFFFFF"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="AlertBand" TargetType="Border" BasedOn="{StaticResource AlertCounter}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsBlinking}" Value="True">
+                    <DataTrigger.EnterActions>
+                        <BeginStoryboard x:Name="BlinkStory">
+                            <Storyboard>
+                                <DoubleAnimation Storyboard.TargetProperty="Opacity" From="1" To="0.25" Duration="0:0:0.25"
+                                                 AutoReverse="True" RepeatBehavior="Forever"/>
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </DataTrigger.EnterActions>
+                    <DataTrigger.ExitActions>
+                        <StopStoryboard BeginStoryboardName="BlinkStory"/>
+                    </DataTrigger.ExitActions>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
     </Window.Resources>
     <DockPanel Margin="16">
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
@@ -55,6 +111,15 @@
                     <TextBox x:Name="CountBox" Width="42" Padding="6,4" Text="{Binding Count, Mode=OneWay}"
                              AutomationProperties.Name="{x:Static local:CartridgeText.Count}"/>
                     <Button Content="{x:Static local:CartridgeText.ApplyCount}" Click="ApplyCountClick"/>
+                    <TextBlock Text="{x:Static local:CartridgeText.AlertOrange}" VerticalAlignment="Center" Margin="24,0,6,0"/>
+                    <TextBox x:Name="OrangeBox" Width="42" Padding="6,4" Text="{Binding AlertOrangeSeconds, Mode=OneWay}"
+                             AutomationProperties.Name="{x:Static local:CartridgeText.AlertOrange}"/>
+                    <TextBlock Text="{x:Static local:CartridgeText.AlertRed}" VerticalAlignment="Center" Margin="12,0,6,0"/>
+                    <TextBox x:Name="RedBox" Width="42" Padding="6,4" Text="{Binding AlertRedSeconds, Mode=OneWay}"
+                             AutomationProperties.Name="{x:Static local:CartridgeText.AlertRed}"/>
+                    <CheckBox x:Name="BlinkBox" Content="{x:Static local:CartridgeText.AlertBlink}" IsChecked="{Binding AlertBlink, Mode=OneWay}"
+                              VerticalAlignment="Center" Margin="12,0,6,0"/>
+                    <Button Content="{x:Static local:CartridgeText.ApplyAlerts}" Click="ApplyAlertsClick"/>
                 </WrapPanel>
             </Expander>
         </StackPanel>
@@ -79,12 +144,19 @@
                             <Border Background="{Binding Color}"/>
                             <DockPanel Grid.Row="1" Margin="12,8,12,2">
                                 <DockPanel DockPanel.Dock="Top">
-                                    <TextBlock DockPanel.Dock="Right" Text="{Binding StateText}" FontWeight="Bold" FontSize="13"/>
+                                    <Grid DockPanel.Dock="Right">
+                                        <Border Style="{StaticResource AlertBand}" CornerRadius="4"/>
+                                        <TextBlock Style="{StaticResource AlertText}" Text="{Binding StateText}" FontWeight="Bold"
+                                                   FontSize="16" Margin="8,2"/>
+                                    </Grid>
                                     <TextBlock Text="{Binding Number, StringFormat='N° {0}'}" FontWeight="SemiBold" Foreground="#D6E0EE"/>
                                     <TextBlock Text="{Binding Output}" Foreground="#AFBED2" FontSize="12" Margin="10,2,0,0"/>
                                 </DockPanel>
-                                <TextBlock DockPanel.Dock="Bottom" Text="{Binding TimeText}" FontFamily="Consolas" FontWeight="Bold"
-                                           FontSize="44" HorizontalAlignment="Right"/>
+                                <Border DockPanel.Dock="Bottom" HorizontalAlignment="Right" CornerRadius="6" Padding="10,0"
+                                        Style="{StaticResource AlertCounter}">
+                                    <TextBlock Style="{StaticResource AlertText}" Text="{Binding TimeText}" FontFamily="Consolas"
+                                               FontWeight="Bold" FontSize="44"/>
+                                </Border>
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="18" TextWrapping="Wrap"
                                                TextTrimming="CharacterEllipsis" MaxHeight="52"/>
@@ -106,8 +178,13 @@
                             <ProgressBar Grid.Row="2" Height="6" Maximum="1" Value="{Binding Progress, Mode=OneWay}"
                                          Background="Transparent" BorderThickness="0" Foreground="#FFFFFF"/>
                             <UniformGrid Grid.Row="3" Rows="1" Margin="6">
-                                <Button Style="{StaticResource Action}" Content="{Binding PlayLabel}" IsEnabled="{Binding HasSound}"
-                                        Click="PlayClick"/>
+                                <Button Style="{StaticResource Rescue}" IsEnabled="{Binding HasSound}" Click="PlayClick"
+                                        AutomationProperties.Name="{Binding PlayName}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{Binding PlayGlyph}" FontSize="26" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding PlayLabel}" FontSize="24" FontWeight="Bold" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
                                 <Button Style="{StaticResource Action}" Content="{x:Static local:CartridgeText.Eject}"
                                         IsEnabled="{Binding HasSound}" Click="EjectClick"/>
                                 <Button Style="{StaticResource Action}" Content="{x:Static local:CartridgeText.Load}" Click="LoadClick"/>

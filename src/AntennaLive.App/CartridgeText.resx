@@ -35,5 +35,14 @@
   <data name="NoResult" xml:space="preserve"><value>Aucun résultat.</value></data>
   <data name="MoreResults" xml:space="preserve"><value>Affinez la recherche : seuls les {0} premiers résultats sont affichés.</value></data>
   <data name="Cancel" xml:space="preserve"><value>Annuler</value></data>
+  <data name="EndsIn" xml:space="preserve"><value>FIN DANS {0}</value></data>
+  <data name="RescueName" xml:space="preserve"><value>Lancement de secours, cartouche {0}</value></data>
+  <data name="AlertsLoadError" xml:space="preserve"><value>Alertes de fin illisibles : seuils par défaut.</value></data>
+  <data name="AlertsSaved" xml:space="preserve"><value>Alertes de fin enregistrées.</value></data>
+  <data name="InvalidAlerts" xml:space="preserve"><value>Seuils invalides : orange supérieur à rouge, rouge supérieur à 0.</value></data>
+  <data name="AlertOrange" xml:space="preserve"><value>Orange (s avant la fin)</value></data>
+  <data name="AlertRed" xml:space="preserve"><value>Rouge (s avant la fin)</value></data>
+  <data name="AlertBlink" xml:space="preserve"><value>Clignotement du rouge</value></data>
+  <data name="ApplyAlerts" xml:space="preserve"><value>Appliquer les alertes</value></data>
   <data name="Choose" xml:space="preserve"><value>Charger</value></data>
 </root>

@@ -96,6 +96,10 @@ public partial class CartridgeWindow : Window
             await model.DropAsync(slot, row.Track.Id);
     }
 
+    private async void ApplyAlertsClick(object sender, RoutedEventArgs e) =>
+        await model.ApplyAlertsAsync(int.TryParse(OrangeBox.Text, out int orange) ? orange : 0,
+            int.TryParse(RedBox.Text, out int red) ? red : 0, BlinkBox.IsChecked == true);
+
     private async void ApplyCountClick(object sender, RoutedEventArgs e) =>
         await model.ApplyCountAsync(int.TryParse(CountBox.Text, out int count) ? count : 0);
 }
