@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using AntennaLive.Audio;
 using AntennaLive.Core;
 using AntennaLive.Data;
@@ -15,16 +16,17 @@ public sealed class CartPageItem(CartPage page) : ObservableObject
 }
 
 /// <summary>
-/// Cart wall de l'étape 04a : une seule voix (WallA), départ en one-shot, états de bouton en lecture seule.
-/// Le lecteur n'est jamais touché hors des commandes publiques du <see cref="Player"/>.
+/// Cart wall : une seule voix (WallA), modes de bouton (CW-04), fondu à l'arrêt (CW-05), affectation par
+/// glisser-déposer (CW-06). Le lecteur n'est touché que par les commandes publiques du <see cref="Player"/>.
 /// </summary>
-public sealed class CartWallViewModel(CartWallRepository wall, StudioPlayers players, Func<bool> canPlay)
+public sealed class CartWallViewModel(CartWallRepository wall, StudioPlayers players, Func<bool> canPlay,
+    CartWallPreferences preferences)
     : ObservableObject
 {
     private const PlayerId Lane = PlayerId.WallA;
     private readonly CancellationTokenSource lifetime = new();
     private int pageVersion;
-    private int pressVersion;
+    private CancellationTokenSource? press;
 
     public ObservableCollection<CartPageItem> Pages { get; } = [];
 
@@ -50,37 +52,23 @@ public sealed class CartWallViewModel(CartWallRepository wall, StudioPlayers pla
     public string Status { get; private set => SetProperty(ref field, value); } = "";
     public bool IsOnline { get; private set => SetProperty(ref field, value); } = true;
 
-    /// <summary>Provisoire (04a) : un appui sélectionne la case au lieu de la lancer. Remplacé par le glisser-déposer en 04b.</summary>
-    public bool IsAssigning
-    {
-        get;
-        set
-        {
-            if (SetProperty(ref field, value) && !value)
-                SelectedButton = null;
-        }
-    }
+    /// <summary>Durée du fondu à l'arrêt, en millisecondes (réglage local, CW-05).</summary>
+    public int StopFadeMilliseconds { get; private set => SetProperty(ref field, value); } =
+        CartWallPreferences.DefaultStopFadeMilliseconds;
 
-    public CartButtonViewModel? SelectedButton
-    {
-        get;
-        private set
-        {
-            var previous = field;
-            if (SetProperty(ref field, value))
-            {
-                if (previous is not null)
-                    previous.IsSelected = false;
-                if (value is not null)
-                    value.IsSelected = true;
-            }
-        }
-    }
+    /// <summary>Durée du dernier démarrage (appui jusqu'à la commande envoyée au moteur), pour la mesure au studio.</summary>
+    public TimeSpan LastStartLatency { get; private set => SetProperty(ref field, value); }
 
-    public void Close() => lifetime.Cancel();
+    public void Close()
+    {
+        lifetime.Cancel();
+        press?.Cancel();
+    }
 
     public Task LoadAsync() => GuardAsync(async token =>
     {
+        await preferences.LoadAsync(token);
+        StopFadeMilliseconds = preferences.StopFadeMilliseconds;
         var pages = await wall.ListPagesAsync(token);
         SelectedPage = null;
         Pages.Clear();
@@ -90,13 +78,12 @@ public sealed class CartWallViewModel(CartWallRepository wall, StudioPlayers pla
         await PageTask;
     }, CartWallText.LoadError);
 
+    /// <summary>
+    /// Appui sur une case. Le mode décide de ce qui se passe quand la case joue déjà : one-shot ignore l'appui,
+    /// toggle et boucle arrêtent avec fondu, redémarrage repart du début. Un autre son est toujours remplacé avec fondu.
+    /// </summary>
     public async Task PressAsync(CartButtonViewModel button)
     {
-        if (IsAssigning)
-        {
-            SelectedButton = button;
-            return;
-        }
         if (button.Slot is not { } slot)
             return;
         if (!canPlay())
@@ -105,39 +92,95 @@ public sealed class CartWallViewModel(CartWallRepository wall, StudioPlayers pla
             return;
         }
 
-        int mine = ++pressVersion;
         var player = players[Lane];
+        var fade = preferences.StopFade;
+        if (CartButtonState.Resolve(true, button.Display, player.Snapshot).IsPlaying)
+        {
+            switch (slot.Mode)
+            {
+                case CartButtonMode.OneShot:
+                    return;
+                case CartButtonMode.Toggle:
+                case CartButtonMode.Loop:
+                    CancelPendingPress();
+                    Status = player.TryFadeStop(fade) ? "" : CartWallText.Busy;
+                    return;
+            }
+        }
+
+        // Un appui plus récent, ou un Stop, annule celui qui est encore en train d'ouvrir son fichier.
+        var mine = StartPress();
+        var watch = Stopwatch.StartNew();
         try
         {
-            await player.LoadAsync(slot.Path, lifetime.Token, display: button.Display);
-            // Un appui plus récent, ou un Stop, a pris la main pendant le chargement.
-            if (mine != pressVersion)
-                return;
-            Status = player.TryPlay() ? "" : CartWallText.Busy;
+            await player.PlayReplacingAsync(slot.Path, fade, button.Display, slot.Mode == CartButtonMode.Loop, mine.Token);
+            LastStartLatency = watch.Elapsed;
+            Debug.WriteLine($"CartWall: démarrage en {LastStartLatency.TotalMilliseconds:F0} ms");
+            Status = "";
         }
-        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+        catch (OperationCanceledException) { }
         catch (Exception) { Status = CartWallText.FileError; }
     }
 
     public void Stop()
     {
-        pressVersion++;
-        Status = players[Lane].TryStop() ? "" : CartWallText.Busy;
+        CancelPendingPress();
+        Status = players[Lane].TryFadeStop(preferences.StopFade) ? "" : CartWallText.Busy;
     }
 
-    public Task AssignAsync(long mediaId) => GuardAsync(async token =>
+    /// <summary>Glisser-déposer d'un titre de la médiathèque sur une case (CW-06).</summary>
+    public Task DropAsync(CartButtonViewModel button, long mediaId) => GuardAsync(async token =>
     {
-        if (SelectedPage is not { } page || SelectedButton is not { } button)
-        {
-            Status = CartWallText.SelectCell;
+        if (SelectedPage is not { } page || RefuseIfPlaying(button))
             return;
-        }
         await wall.AssignAsync(page.Id, button.Row, button.Column, mediaId, token);
         var slots = await wall.ListButtonsAsync(page.Id, token);
         button.Assign(slots.FirstOrDefault(s => s.Row == button.Row && s.Column == button.Column));
         Status = string.Format(CartWallText.Assigned, button.Title, button.Number);
         Refresh();
     }, CartWallText.SaveError);
+
+    public Task ClearAsync(CartButtonViewModel button) => GuardAsync(async token =>
+    {
+        if (SelectedPage is not { } page || button.Slot is null || RefuseIfPlaying(button))
+            return;
+        if (await wall.ClearAsync(page.Id, button.Row, button.Column, token))
+        {
+            button.Assign(null);
+            Status = string.Format(CartWallText.Cleared, button.Number);
+        }
+    }, CartWallText.SaveError);
+
+    public Task SetModeAsync(CartButtonViewModel button, CartButtonMode mode) => GuardAsync(async token =>
+    {
+        if (SelectedPage is not { } page || button.Slot is null)
+            return;
+        if (await wall.SetModeAsync(page.Id, button.Row, button.Column, mode, token))
+            button.SetMode(mode);
+    }, CartWallText.SaveError);
+
+    public Task ApplyStopFadeAsync(int milliseconds) => GuardAsync(async token =>
+    {
+        await preferences.SaveAsync(milliseconds, token);
+        StopFadeMilliseconds = preferences.StopFadeMilliseconds;
+    }, CartWallText.InvalidFade);
+
+    private bool RefuseIfPlaying(CartButtonViewModel button)
+    {
+        if (!CartButtonState.Resolve(button.Slot is not null, button.Display, players[Lane].Snapshot).IsPlaying)
+            return false;
+        Status = CartWallText.CellPlaying;
+        return true;
+    }
+
+    private CancellationTokenSource StartPress()
+    {
+        var next = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
+        Interlocked.Exchange(ref press, next)?.Cancel();
+        return next;
+    }
+
+    private void CancelPendingPress() => Interlocked.Exchange(ref press, null)?.Cancel();
 
     public Task AddPageAsync(string? name) => GuardAsync(async token =>
     {
@@ -196,14 +239,13 @@ public sealed class CartWallViewModel(CartWallRepository wall, StudioPlayers pla
         IsOnline = canPlay();
         var snapshot = players[Lane].Snapshot;
         foreach (var button in Buttons)
-            button.Apply(CartButtonState.Resolve(button.Slot is not null, button.Display, snapshot));
+            button.Apply(CartButtonState.Resolve(button.Slot is not null, button.Display, snapshot, button.IsLoop));
     }
 
     private async Task ShowPageAsync()
     {
         int mine = ++pageVersion;
         var page = SelectedPage;
-        SelectedButton = null;
         if (page is null)
         {
             Buttons = [];

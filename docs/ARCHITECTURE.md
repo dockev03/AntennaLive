@@ -71,6 +71,8 @@ Pour tester sans périphérique, exécuter `dotnet test tests/AntennaLive.Audio.
 
 `Player.PreloadAsync` attend le remplissage initial ou la fin d'un fichier court. Un échec ou une annulation conserve le suivant précédent. `TryStartNext` place le titre prêt dans la file sans repasser par l'UI ni rouvrir le fichier. Si la file est pleine, le titre reste disponible. La première trame arrive au prochain bloc traité. La latence physique dépend du pilote.
 
+Commandes moteur du cart wall (04b), toutes sans allocation ni verrou dans le callback. `Player.PlayReplacingAsync` ouvre le fichier hors callback puis met en file `ReplaceWithFade` : la nouvelle piste démarre à gain 1 (`Transition.Start` avec `hardStart`) pendant que l'ancienne descend sur N trames, durée 0 = coupe sèche. `TryFadeStop` met en file `FadeStop` : rampe de gain jusqu'à `RenderLimit` (mécanisme `SetRelease` du conducteur), puis l'état passe à `Played` ; une seconde commande pendant la rampe est ignorée. Une piste en boucle (`loop`) est rebouclée par le thread de décodage dans le même anneau de 0,5 s, le callback ne voit jamais de fin ; sa longueur est `long.MaxValue` et elle est ouverte sans fondu propre.
+
 Le moteur calcule les gains sur les trames consommées à 48 kHz. L'entrée part de zéro et la sortie atteint zéro à la fin naturelle. Si elles se recouvrent, le gain le plus faible prévaut. La durée estimée du fichier est remplacée par le nombre réel de trames dès que le décodeur a atteint la fin. Une rampe d'une seule trame prend son gain final.
 
 Pendant la lecture, la durée **Enchaîné** du titre entrant détermine le chevauchement, limité au temps restant du sortant et à la durée de l'entrant. La transition remplace l'entrée simple et part du niveau courant du sortant. À zéro ou sans lecture active, seule l'entrée simple s'applique. La position affichée suit l'entrant. Une pause fige les deux titres. Un arrêt abandonne le sortant et réarme l'entrant. Un nouveau départ pendant un fondu abandonne la source la plus ancienne.
@@ -135,7 +137,7 @@ Les estimations sont actualisées chaque seconde à partir de l'horloge locale, 
 | `tag`, `media_tag` | étiquettes libres (MED-16) |
 | `rundown`, `rundown_item` | conducteur daté ; item : position, type (musique, jingle, micro, chronique, heure fixe, pub…), media_id?, transition (Auto/Stop/Fondu), fixed_time?, fixed_kind (dure/souple), locked, droppable |
 | `cart_page` | page : position, nom, `grid_columns` et `grid_rows` (1 à 8, 6 × 4 par défaut). Profil animateur : CW-09 (V1) |
-| `cart_button` | case (`page_id`, `grid_row`, `grid_column`) : `media_id` (SET NULL à la suppression du média). Une case hors grille est conservée. Mode, lane, gain, couleur, groupe : étapes suivantes |
+| `cart_button` | case (`page_id`, `grid_row`, `grid_column`) : `media_id` (SET NULL à la suppression du média). Une case hors grille est conservée. `button_mode` (0 one-shot, 1 boucle, 2 toggle, 3 redémarrage, migration 006) ; lane, gain, couleur, groupe : étapes suivantes |
 | `cartridge_slot` | slot 1-8, sortie, tranche X32, file d'attente |
 | `play_log` | as-run : media_id, started_at, ended_at, source (A/B/cart/cartouche) |
 | `setting` | clé/valeur JSON (routage, X32, intégrations) |

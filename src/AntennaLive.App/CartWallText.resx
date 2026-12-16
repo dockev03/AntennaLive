@@ -6,8 +6,6 @@
   <data name="PageLabel" xml:space="preserve"><value>Page {0}/{1}</value></data>
   <data name="DefaultPageName" xml:space="preserve"><value>Page {0}</value></data>
   <data name="Stop" xml:space="preserve"><value>Stop</value></data>
-  <data name="AssignMode" xml:space="preserve"><value>Mode affectation</value></data>
-  <data name="AssignToWall" xml:space="preserve"><value>Affecter au cart wall</value></data>
   <data name="Ready" xml:space="preserve"><value>PRÊT</value></data>
   <data name="Playing" xml:space="preserve"><value>JOUE</value></data>
   <data name="EmptyHint" xml:space="preserve"><value>Case vide</value></data>
@@ -24,10 +22,21 @@
   <data name="InvalidName" xml:space="preserve"><value>Nom de page invalide (1 à 40 caractères).</value></data>
   <data name="InvalidGrid" xml:space="preserve"><value>Grille invalide (1 à 8 colonnes et 1 à 8 rangées).</value></data>
   <data name="LastPage" xml:space="preserve"><value>La dernière page ne peut pas être supprimée.</value></data>
-  <data name="SelectCell" xml:space="preserve"><value>Activez le mode affectation et touchez une case avant d'affecter un titre.</value></data>
   <data name="Assigned" xml:space="preserve"><value>« {0} » affecté à la case {1}.</value></data>
   <data name="FileError" xml:space="preserve"><value>Lecture impossible : fichier introuvable ou illisible.</value></data>
   <data name="Busy" xml:space="preserve"><value>Commande audio refusée, réessayez.</value></data>
   <data name="SaveError" xml:space="preserve"><value>Enregistrement impossible.</value></data>
   <data name="LoadError" xml:space="preserve"><value>Chargement du cart wall impossible.</value></data>
+  <data name="Loop" xml:space="preserve"><value>BOUCLE</value></data>
+  <data name="ModeMenu" xml:space="preserve"><value>Mode de la case</value></data>
+  <data name="ModeOneShot" xml:space="preserve"><value>One-shot</value></data>
+  <data name="ModeLoop" xml:space="preserve"><value>Boucle</value></data>
+  <data name="ModeToggle" xml:space="preserve"><value>Toggle (un appui arrête)</value></data>
+  <data name="ModeRestart" xml:space="preserve"><value>Redémarrage depuis le début</value></data>
+  <data name="ClearCell" xml:space="preserve"><value>Vider la case</value></data>
+  <data name="Cleared" xml:space="preserve"><value>Case {0} vidée.</value></data>
+  <data name="CellPlaying" xml:space="preserve"><value>Case en lecture : arrêtez-la avant de la modifier.</value></data>
+  <data name="StopFade" xml:space="preserve"><value>Fondu à l'arrêt (ms)</value></data>
+  <data name="ApplyStopFade" xml:space="preserve"><value>Appliquer le fondu</value></data>
+  <data name="InvalidFade" xml:space="preserve"><value>Fondu invalide (0 à 5000 ms).</value></data>
 </root>

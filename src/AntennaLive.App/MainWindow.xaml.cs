@@ -70,7 +70,6 @@ public partial class MainWindow : Window
             library.Owner = this;
             library.Preview = preview;
             library.AddToRundownRequested += AddToRundown;
-            library.AssignToWallRequested += AssignToCartWall;
             library.TrackTouchDropped += DropLibraryTouch;
             library.Closed += (_, _) => library = null;
             library.Show();

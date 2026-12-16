@@ -6,7 +6,7 @@ namespace AntennaLive.Data;
 public sealed record CartPage(long Id, int Position, string Name, int Columns, int Rows);
 
 public sealed record CartSlot(int Row, int Column, long MediaId, string Path, string Title, string? Artist,
-    TimeSpan Duration, string? CategoryColor);
+    TimeSpan Duration, string? CategoryColor, CartButtonMode Mode = CartButtonMode.OneShot);
 
 public sealed class CartWallRepository(StudioDatabase database)
 {
@@ -39,9 +39,10 @@ public sealed class CartWallRepository(StudioDatabase database)
         public string? Artist { get; set; }
         public long DurationTicks { get; set; }
         public string? CategoryColor { get; set; }
+        public long ButtonMode { get; set; }
 
         public CartSlot ToSlot() => new((int)GridRow, (int)GridColumn, MediaId, Path, Title, Artist,
-            TimeSpan.FromTicks(DurationTicks), CategoryColor);
+            TimeSpan.FromTicks(DurationTicks), CategoryColor, (CartButtonMode)ButtonMode);
     }
 
     public Task<List<CartPage>> ListPagesAsync(CancellationToken token) =>
@@ -96,7 +97,7 @@ public sealed class CartWallRepository(StudioDatabase database)
         database.RunAsync(connection => connection.Query<SlotRow>("""
             SELECT b.grid_row AS GridRow, b.grid_column AS GridColumn, m.id AS MediaId, m.path AS Path,
                    m.title AS Title, m.artist AS Artist, m.duration_ticks AS DurationTicks,
-                   c.color AS CategoryColor
+                   c.color AS CategoryColor, b.button_mode AS ButtonMode
             FROM cart_button b
             JOIN media m ON m.id = b.media_id
             LEFT JOIN category c ON c.id = m.category_id
@@ -118,6 +119,24 @@ public sealed class CartWallRepository(StudioDatabase database)
                 """, new { pageId, row, column, mediaId });
             return true;
         }, token);
+
+    /// <summary>Change le mode d'une case déjà affectée. Faux si la case est vide.</summary>
+    public Task<bool> SetModeAsync(long pageId, int row, int column, CartButtonMode mode, CancellationToken token) =>
+        database.RunAsync(connection =>
+        {
+            if (!Enum.IsDefined(mode))
+                throw new ArgumentOutOfRangeException(nameof(mode), "Unknown button mode.");
+            return connection.Execute("""
+                UPDATE cart_button SET button_mode = @mode
+                WHERE page_id = @pageId AND grid_row = @row AND grid_column = @column
+                """, new { mode = (int)mode, pageId, row, column }) == 1;
+        }, token);
+
+    /// <summary>Vide la case : l'affectation et le mode sont supprimés. Faux si elle était déjà vide.</summary>
+    public Task<bool> ClearAsync(long pageId, int row, int column, CancellationToken token) =>
+        database.RunAsync(connection => connection.Execute("""
+            DELETE FROM cart_button WHERE page_id = @pageId AND grid_row = @row AND grid_column = @column
+            """, new { pageId, row, column }) == 1, token);
 
     private static string CheckName(string name)
     {

@@ -13,7 +13,8 @@ public partial class MainWindow
     {
         if (cartWall is null)
         {
-            var model = new CartWallViewModel(cartWallPages, players, () => output.Mode == OutputMode.XUsb);
+            var model = new CartWallViewModel(cartWallPages, players, () => output.Mode == OutputMode.XUsb,
+                new CartWallPreferences(rundownSettings));
             cartWall = new CartWallWindow(model) { Owner = this };
             cartWall.Closed += (_, _) => cartWall = null;
             cartWall.Show();
@@ -26,6 +27,4 @@ public partial class MainWindow
         }
         return cartWall;
     }
-
-    private async void AssignToCartWall(MediaRow row) => await ShowCartWall().AssignAsync(row.Track.Id);
 }

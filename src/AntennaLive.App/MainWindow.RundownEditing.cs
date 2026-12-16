@@ -78,6 +78,9 @@ public partial class MainWindow
 
     private void DropLibraryTouch(MediaRow track, Point screen)
     {
+        // Le cart wall est une fenêtre à part : s'il est ouvert sous le doigt, il prend le dépôt (CW-06).
+        if (cartWall?.TryDropTouch(track, screen) == true)
+            return;
         if (DropIndex(RundownList.PointFromScreen(screen)) is { } index)
             InsertRundownTrack(track, index);
     }

@@ -183,14 +183,46 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
             await item.DisposeAsync().ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// Cart wall start: opens the file off the render thread, then plays it at full gain at once while any
+    /// current sound fades out over <paramref name="fadeOut"/> (zero = hard cut). Also starts an idle lane.
+    /// </summary>
+    public async Task PlayReplacingAsync(string path, TimeSpan fadeOut, PlaybackDisplay? display, bool loop,
+        CancellationToken token)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(fadeOut, TimeSpan.Zero);
+        var fades = new FadeSettings(TimeSpan.Zero, TimeSpan.Zero, TimeSpan.Zero, DefaultFades.Curve);
+        var next = await DecodedTrack.OpenAsync(path, fades, token, default, null, display, loop).ConfigureAwait(false);
+        try
+        {
+            lock (control)
+            {
+                token.ThrowIfCancellationRequested();
+                ObjectDisposedException.ThrowIf(disposed, this);
+                if (!commands.TryEnqueue(new EngineCommand(CommandKind.ReplaceWithFade, next, FadeSettings.Frames(fadeOut))))
+                    throw new InvalidOperationException("Audio command queue full.");
+                owned.RemoveAll(item => item.Closed);
+                owned.Add(next);
+            }
+        }
+        catch
+        {
+            await next.DisposeAsync().ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    /// <summary>Stop with a release ramp. A zero duration, or a lane that is not rendering, behaves as <see cref="TryStop"/>.</summary>
+    public bool TryFadeStop(TimeSpan fade) => Send(CommandKind.FadeStop, FadeSettings.Frames(fade));
+
     public bool TryPlay() => Send(CommandKind.Play);
     public bool TryPause() => Send(CommandKind.Pause);
     public bool TryStop() => Send(CommandKind.Stop);
 
-    private bool Send(CommandKind kind)
+    private bool Send(CommandKind kind, long frames = 0)
     {
         lock (control)
-            return !disposed && commands.TryEnqueue(new EngineCommand(kind));
+            return !disposed && commands.TryEnqueue(new EngineCommand(kind, null, frames));
     }
 
     // WASAPI calls this on its dedicated thread. Always return a full block,
@@ -338,6 +370,16 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
             case CommandKind.Pause when state == PlayerState.Played:
                 transition.Reset();
                 break;
+            case CommandKind.ReplaceWithFade:
+                var incoming = command.Track!;
+                transition.Start(track, frames, incoming, IsRendering, command.Frames, false, hardStart: true);
+                BeginTrack(incoming);
+                break;
+            case CommandKind.FadeStop when track != null && IsRendering && command.Frames > 0:
+                if (!transition.IsReleasing)
+                    transition.SetRelease(frames, command.Frames, DefaultFades);
+                break;
+            case CommandKind.FadeStop when track != null:
             case CommandKind.Stop when track != null:
                 Reset();
                 state = PlayerState.Loaded;

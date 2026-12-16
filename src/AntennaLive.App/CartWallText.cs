@@ -11,8 +11,6 @@ public static class CartWallText
     public static string PageLabel => Resources.GetString(nameof(PageLabel))!;
     public static string DefaultPageName => Resources.GetString(nameof(DefaultPageName))!;
     public static string Stop => Resources.GetString(nameof(Stop))!;
-    public static string AssignMode => Resources.GetString(nameof(AssignMode))!;
-    public static string AssignToWall => Resources.GetString(nameof(AssignToWall))!;
     public static string Ready => Resources.GetString(nameof(Ready))!;
     public static string Playing => Resources.GetString(nameof(Playing))!;
     public static string EmptyHint => Resources.GetString(nameof(EmptyHint))!;
@@ -29,10 +27,21 @@ public static class CartWallText
     public static string InvalidName => Resources.GetString(nameof(InvalidName))!;
     public static string InvalidGrid => Resources.GetString(nameof(InvalidGrid))!;
     public static string LastPage => Resources.GetString(nameof(LastPage))!;
-    public static string SelectCell => Resources.GetString(nameof(SelectCell))!;
     public static string Assigned => Resources.GetString(nameof(Assigned))!;
     public static string FileError => Resources.GetString(nameof(FileError))!;
     public static string Busy => Resources.GetString(nameof(Busy))!;
     public static string SaveError => Resources.GetString(nameof(SaveError))!;
     public static string LoadError => Resources.GetString(nameof(LoadError))!;
+    public static string Loop => Resources.GetString(nameof(Loop))!;
+    public static string ModeMenu => Resources.GetString(nameof(ModeMenu))!;
+    public static string ModeOneShot => Resources.GetString(nameof(ModeOneShot))!;
+    public static string ModeLoop => Resources.GetString(nameof(ModeLoop))!;
+    public static string ModeToggle => Resources.GetString(nameof(ModeToggle))!;
+    public static string ModeRestart => Resources.GetString(nameof(ModeRestart))!;
+    public static string ClearCell => Resources.GetString(nameof(ClearCell))!;
+    public static string Cleared => Resources.GetString(nameof(Cleared))!;
+    public static string CellPlaying => Resources.GetString(nameof(CellPlaying))!;
+    public static string StopFade => Resources.GetString(nameof(StopFade))!;
+    public static string ApplyStopFade => Resources.GetString(nameof(ApplyStopFade))!;
+    public static string InvalidFade => Resources.GetString(nameof(InvalidFade))!;
 }

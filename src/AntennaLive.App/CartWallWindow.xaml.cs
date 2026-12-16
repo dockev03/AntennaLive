@@ -1,5 +1,8 @@
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
 using System.Windows.Threading;
+using AntennaLive.Core;
 
 namespace AntennaLive.App;
 
@@ -25,7 +28,26 @@ public partial class CartWallWindow : Window
         };
     }
 
-    internal Task AssignAsync(long mediaId) => model.AssignAsync(mediaId);
+    /// <summary>Dépôt tactile d'un titre de la médiathèque : vrai si le point écran tombe sur une case du cart wall.</summary>
+    internal bool TryDropTouch(MediaRow track, Point screen)
+    {
+        if (!IsVisible || WindowState == WindowState.Minimized)
+            return false;
+        var point = PointFromScreen(screen);
+        if (!new Rect(RenderSize).Contains(point))
+            return false;
+        for (var element = InputHitTest(point) as DependencyObject; element is not null;
+             element = element is Visual or System.Windows.Media.Media3D.Visual3D
+                 ? VisualTreeHelper.GetParent(element) : LogicalTreeHelper.GetParent(element))
+        {
+            if (element is FrameworkElement { DataContext: CartButtonViewModel button } and Button)
+            {
+                _ = model.DropAsync(button, track.Track.Id);
+                return true;
+            }
+        }
+        return true; // Sur la fenêtre mais pas sur une case : le dépôt est absorbé, il ne tombe pas sur le conducteur dessous.
+    }
 
     private async void PadClick(object sender, RoutedEventArgs e)
     {
@@ -33,7 +55,52 @@ public partial class CartWallWindow : Window
             await model.PressAsync(button);
     }
 
+    private void PadDragOver(object sender, DragEventArgs e)
+    {
+        bool accepts = e.Data.GetDataPresent(typeof(MediaRow)) && e.AllowedEffects.HasFlag(DragDropEffects.Copy);
+        e.Effects = accepts ? DragDropEffects.Copy : DragDropEffects.None;
+        if (sender is FrameworkElement { DataContext: CartButtonViewModel button })
+            button.IsDropTarget = accepts;
+        e.Handled = true;
+    }
+
+    private void PadDragLeave(object sender, DragEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: CartButtonViewModel button })
+            button.IsDropTarget = false;
+    }
+
+    private async void PadDrop(object sender, DragEventArgs e)
+    {
+        e.Handled = true;
+        if (sender is not FrameworkElement { DataContext: CartButtonViewModel button })
+            return;
+        button.IsDropTarget = false;
+        if (e.Data.GetData(typeof(MediaRow)) is MediaRow row)
+            await model.DropAsync(button, row.Track.Id);
+    }
+
+    private async void ModeClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem { DataContext: CartButtonViewModel button, Tag: CartButtonMode mode })
+            await model.SetModeAsync(button, mode);
+    }
+
+    private async void ClearClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem { DataContext: CartButtonViewModel button })
+            await model.ClearAsync(button);
+    }
+
     private void StopClick(object sender, RoutedEventArgs e) => model.Stop();
+
+    private async void ApplyStopFadeClick(object sender, RoutedEventArgs e)
+    {
+        if (int.TryParse(StopFadeBox.Text, out int milliseconds))
+            await model.ApplyStopFadeAsync(milliseconds);
+        else
+            await model.ApplyStopFadeAsync(-1);
+    }
 
     private async void AddPageClick(object sender, RoutedEventArgs e) => await model.AddPageAsync(PageName.Text);
 

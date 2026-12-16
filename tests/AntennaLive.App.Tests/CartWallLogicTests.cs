@@ -120,4 +120,31 @@ public sealed class CartWallLogicTests
         Assert.Equal("1:05", button.TimeText);
         Assert.Equal(CartWallText.Playing, button.StateText);
     }
+
+    [Fact]
+    public void ALoopButtonShowsProgressAndRemainingTimeOfTheCurrentPass()
+    {
+        var display = new PlaybackDisplay("Bed");
+        var state = CartButtonState.Resolve(true, display, Snapshot(PlayerState.Playing, 25, 10, display), loop: true);
+        Assert.Equal(CartButtonPhase.Playing, state.Phase);
+        Assert.Equal(.5, state.Progress, 3);
+        Assert.Equal(TimeSpan.FromSeconds(5), state.Remaining);
+
+        var plain = CartButtonState.Resolve(true, display, Snapshot(PlayerState.Playing, 25, 10, display));
+        Assert.Equal(1, plain.Progress);
+        Assert.Equal(TimeSpan.Zero, plain.Remaining);
+    }
+
+    [Fact]
+    public void OnlyLoopCellsCarryTheLoopBadge()
+    {
+        var button = new CartButtonViewModel(1, 0, 0);
+        button.Assign(new AntennaLive.Data.CartSlot(0, 0, 1, "a.wav", "A", null, TimeSpan.FromSeconds(3), null, CartButtonMode.Loop));
+        Assert.True(button.IsLoop);
+        var display = button.Display;
+        button.SetMode(CartButtonMode.Toggle);
+        Assert.False(button.IsLoop);
+        Assert.True(button.IsToggleMode);
+        Assert.Same(display, button.Display);
+    }
 }

@@ -1,4 +1,5 @@
 using AntennaLive.Audio;
+using AntennaLive.Core;
 using AntennaLive.Data;
 using CommunityToolkit.Mvvm.ComponentModel;
 
@@ -20,11 +21,20 @@ public sealed class CartButtonViewModel(int number, int row, int column) : Obser
     public string Color { get; private set => SetProperty(ref field, value); } = DefaultColor;
     public string TimeText { get; private set => SetProperty(ref field, value); } = "";
     public string StateText { get; private set => SetProperty(ref field, value); } = CartWallText.EmptyHint;
-    public bool IsEmpty { get; private set => SetProperty(ref field, value); } = true;
+    public bool IsEmpty { get; private set { if (SetProperty(ref field, value)) OnPropertyChanged(nameof(HasSound)); } } = true;
+    public bool HasSound => !IsEmpty;
     public bool IsPlaying { get; private set => SetProperty(ref field, value); }
     public bool IsEnding { get; private set => SetProperty(ref field, value); }
     public double Progress { get; private set => SetProperty(ref field, value); }
-    public bool IsSelected { get; internal set => SetProperty(ref field, value); }
+
+    /// <summary>Vrai pendant qu'un titre de la médiathèque survole la case (glisser-déposer).</summary>
+    public bool IsDropTarget { get; internal set => SetProperty(ref field, value); }
+
+    public CartButtonMode Mode => Slot?.Mode ?? CartButtonMode.OneShot;
+    public bool IsLoop => Mode == CartButtonMode.Loop;
+    public bool IsOneShotMode => Mode == CartButtonMode.OneShot;
+    public bool IsToggleMode => Mode == CartButtonMode.Toggle;
+    public bool IsRestartMode => Mode == CartButtonMode.Restart;
 
     public void Assign(CartSlot? slot)
     {
@@ -33,7 +43,17 @@ public sealed class CartButtonViewModel(int number, int row, int column) : Obser
         Title = slot?.Title ?? "";
         Color = slot?.CategoryColor ?? DefaultColor;
         IsEmpty = slot is null;
-        Apply(CartButtonState.Resolve(slot is not null, Display, default));
+        RaiseModeChanged();
+        Apply(CartButtonState.Resolve(slot is not null, Display, default, IsLoop));
+    }
+
+    /// <summary>Met à jour le mode sans changer l'instance de <see cref="Display"/> : un son en cours reste reconnu.</summary>
+    public void SetMode(CartButtonMode mode)
+    {
+        if (Slot is null)
+            return;
+        Slot = Slot with { Mode = mode };
+        RaiseModeChanged();
     }
 
     public void Apply(CartButtonState state)
@@ -47,6 +67,15 @@ public sealed class CartButtonViewModel(int number, int row, int column) : Obser
             CartButtonPhase.Ready when Slot is { } slot => (Format(slot.Duration), CartWallText.Ready),
             _ => ("", CartWallText.EmptyHint)
         };
+    }
+
+    private void RaiseModeChanged()
+    {
+        OnPropertyChanged(nameof(Mode));
+        OnPropertyChanged(nameof(IsLoop));
+        OnPropertyChanged(nameof(IsOneShotMode));
+        OnPropertyChanged(nameof(IsToggleMode));
+        OnPropertyChanged(nameof(IsRestartMode));
     }
 
     private static string Format(TimeSpan time)
