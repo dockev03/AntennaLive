@@ -13,6 +13,8 @@ public sealed class X32Client : IX32Console
     public const int Port = 10023;
 
     private static readonly TimeSpan Tick = TimeSpan.FromMilliseconds(100);
+    /// <summary>Délai avant de redemander les valeurs restées sans réponse.</summary>
+    private static readonly TimeSpan QueryInterval = TimeSpan.FromSeconds(1);
     private static readonly byte[] Info = new OscMessage("/info").ToBytes();
     private static readonly byte[] XRemote = new OscMessage("/xremote").ToBytes();
 
@@ -34,6 +36,8 @@ public sealed class X32Client : IX32Console
     public X32ConsoleState State => Volatile.Read(ref state);
 
     public event Action? StateChanged;
+    public event Action? Synchronizing;
+    public event Action<X32ChannelValue>? ValueReceived;
 
     public async Task RunAsync(IPAddress? address, CancellationToken token)
     {
@@ -71,6 +75,8 @@ public sealed class X32Client : IX32Console
         public IPEndPoint? Console { get; set; } = configured;
         public string? Model { get; set; }
         public string? Firmware { get; set; }
+        public HashSet<(X32Parameter Parameter, int Channel)> Unanswered { get; } = [];
+        public TimeSpan NextQuery { get; set; }
         public X32ConsoleState Snapshot => new(link.Status, Console, Model, Firmware);
     }
 
@@ -83,12 +89,18 @@ public sealed class X32Client : IX32Console
             X32LinkActions actions;
             IPEndPoint? console;
             bool changed;
+            (X32Parameter Parameter, int Channel)[] queries = [];
             lock (gate)
             {
                 actions = session.Link.Advance(Elapsed);
                 if (session.Link.Status == X32Status.Offline && session.Configured is null)
                     session.Console = null; // L'adresse a pu changer : nouvelle recherche.
                 console = session.Console;
+                if (session.Link.Status == X32Status.Connected && session.Unanswered.Count > 0 && Elapsed >= session.NextQuery)
+                {
+                    queries = [.. session.Unanswered];
+                    session.NextQuery = Elapsed + QueryInterval;
+                }
                 changed = SetState(session.Snapshot);
             }
             if (changed)
@@ -101,6 +113,13 @@ public sealed class X32Client : IX32Console
             }
             if (actions.HasFlag(X32LinkActions.Renew) && console is not null)
                 await TrySendAsync(socket, XRemote, console, token).ConfigureAwait(false);
+            // Après l'abonnement : un geste fait entre les deux n'est pas perdu.
+            if (console is not null)
+            {
+                foreach (var (parameter, channel) in queries)
+                    await TrySendAsync(socket, new OscMessage(X32ChannelValue.Address(parameter, channel)).ToBytes(), console, token)
+                        .ConfigureAwait(false);
+            }
 
             await Task.Delay(Tick, token).ConfigureAwait(false);
         }
@@ -135,6 +154,8 @@ public sealed class X32Client : IX32Console
                 continue;
 
             bool changed;
+            bool connected;
+            bool read = X32ChannelValue.TryRead(message, out var value);
             lock (gate)
             {
                 var sender = (IPEndPoint)received.RemoteEndPoint;
@@ -150,11 +171,23 @@ public sealed class X32Client : IX32Console
                     session.Model = (string)message.Arguments[2];
                     session.Firmware = (string)message.Arguments[3];
                 }
+                connected = session.Link.Status != X32Status.Connected;
+                if (connected)
+                {
+                    session.Unanswered.UnionWith(X32ChannelValue.All);
+                    session.NextQuery = Elapsed;
+                }
+                if (read)
+                    session.Unanswered.Remove((value.Parameter, value.Channel));
                 session.Link.Heard(Elapsed);
                 changed = SetState(session.Snapshot);
             }
+            if (connected)
+                Synchronizing?.Invoke();
             if (changed)
                 StateChanged?.Invoke();
+            if (read)
+                ValueReceived?.Invoke(value);
         }
     }
 

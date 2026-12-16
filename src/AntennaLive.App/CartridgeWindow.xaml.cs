@@ -11,10 +11,11 @@ public partial class CartridgeWindow : Window
     private readonly Func<CartridgePickerViewModel> createPicker;
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(1.0 / 30) };
 
-    public CartridgeWindow(CartridgeViewModel model, Func<CartridgePickerViewModel> createPicker)
+    public CartridgeWindow(CartridgeViewModel model, Func<CartridgePickerViewModel> createPicker, MicOnAir? mic = null)
     {
         InitializeComponent();
         DataContext = this.model = model;
+        Mic.DataContext = mic;
         this.createPicker = createPicker;
         timer.Tick += (_, _) => model.Refresh();
         Loaded += async (_, _) =>

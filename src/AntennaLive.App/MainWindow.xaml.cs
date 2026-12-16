@@ -35,9 +35,11 @@ public partial class MainWindow : Window
     public MainWindow(StudioPlayers players, StudioOutput output, RoutingSettings settings, FadePreferences fadePreferences,
         Func<LibraryWindow> createLibrary, IClock rundownClock, SettingRepository rundownSettings,
         CartWallRepository cartWallPages, CartridgeRepository cartridgeSlots, Func<CartridgePickerViewModel> createCartridgePicker,
-        X32StatusViewModel x32Status, Func<X32Window> createX32Window)
+        X32StatusViewModel x32Status, Func<X32Window> createX32Window, FaderStartService faderStart, MicOnAir micOnAir)
     {
         InitializeComponent();
+        this.faderStart = faderStart;
+        Mic.DataContext = this.micOnAir = micOnAir;
         this.cartWallPages = cartWallPages;
         this.cartridgeSlots = cartridgeSlots;
         this.createCartridgePicker = createCartridgePicker;
@@ -342,8 +344,12 @@ public partial class MainWindow : Window
             return;
         bool accepted = players[(PlayerId)index].TryStartNext();
         Report(accepted);
-        if (!accepted)
-            return;
+        if (accepted)
+            ShowPreparedStarted(index);
+    }
+
+    private void ShowPreparedStarted(int index)
+    {
         files[index] = preparedFiles[index];
         preparedFiles[index] = null;
         StartNext.IsEnabled = false;
@@ -365,7 +371,9 @@ public partial class MainWindow : Window
             return;
         }
 
+        ApplyFaderEvents();
         RefreshRundownQueue();
+        PublishFaderPlans();
         RefreshRundownActions();
         RefreshRundown();
         for (int i = 0; i < labels.Length; i++)

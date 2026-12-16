@@ -12,7 +12,11 @@ public partial class X32Window : Window
         InitializeComponent();
         DataContext = this.model = model;
         Loaded += async (_, _) => await RunAsync(Editors, model.LoadAsync);
-        Closed += (_, _) => lifetime.Cancel();
+        Closed += (_, _) =>
+        {
+            lifetime.Cancel();
+            model.Close();
+        };
     }
 
     private async void SaveConnectionClick(object sender, RoutedEventArgs e) =>

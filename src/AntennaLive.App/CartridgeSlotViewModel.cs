@@ -28,6 +28,19 @@ public sealed class CartridgeSlotViewModel(int number) : ObservableObject
     public string Artist { get; private set => SetProperty(ref field, value); } = "";
     public string Color { get; private set => SetProperty(ref field, value); } = DefaultColor;
     public string Output { get; internal set => SetProperty(ref field, value); } = "";
+
+    /// <summary>Tranche X32 et position de son fader (CAR-04), vide sans console ou sans tranche.</summary>
+    public string Fader { get; private set => SetProperty(ref field, value); } = "";
+
+    /// <summary>En lecture avec le fader baissé : la cartouche est inaudible.</summary>
+    public bool IsFaderWarning { get; private set => SetProperty(ref field, value); }
+
+    internal void ShowFader(FaderLabel label)
+    {
+        Fader = label.Text;
+        IsFaderWarning = label.IsLow && IsOnAir;
+    }
+
     public string TimeText { get; private set => SetProperty(ref field, value); } = "";
     public string StateText { get; private set => SetProperty(ref field, value); } = CartridgeText.Empty;
     public string PlayLabel { get; private set => SetProperty(ref field, value); } = CartridgeText.Play;

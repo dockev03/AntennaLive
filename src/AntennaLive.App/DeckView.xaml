@@ -8,6 +8,7 @@
                 <TextBlock x:Name="Route" DockPanel.Dock="Right" Foreground="#AFBED2"/>
                 <TextBlock x:Name="Heading" FontWeight="SemiBold"/>
             </DockPanel>
+            <TextBlock x:Name="Fader" FontSize="12" TextTrimming="CharacterEllipsis"/>
             <TextBlock x:Name="TitleText" FontSize="16" TextTrimming="CharacterEllipsis" Margin="0,5,0,0"/>
             <TextBlock x:Name="Next" Foreground="#AFBED2" TextTrimming="CharacterEllipsis"/>
             <WrapPanel Margin="0,4,0,0">

@@ -39,5 +39,12 @@ public sealed class X32ChannelMap
         }
     }
 
+    /// <summary>Lecteur piloté par cette tranche, ou null.</summary>
+    public PlayerId? PlayerOf(int channel)
+    {
+        int index = Array.IndexOf(channels, channel);
+        return index < 0 ? null : Players[index];
+    }
+
     public int?[] ToArray() => (int?[])channels.Clone();
 }

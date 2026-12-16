@@ -5,7 +5,7 @@ using AntennaLive.Data;
 
 namespace AntennaLive.App;
 
-/// <summary>Réglages locaux de la X32 (X32-01, X32-03). Par défaut l'intégration est coupée.</summary>
+/// <summary>Réglages locaux de la X32 (X32-01 à X32-04). Par défaut l'intégration est coupée.</summary>
 public sealed class X32Preferences(SettingRepository settings)
 {
     internal const string ConnectionKey = "x32.connection.v1";
@@ -15,12 +15,13 @@ public sealed class X32Preferences(SettingRepository settings)
     public const int DefaultThreshold = 5;
 
     private sealed record StoredConnection(bool Enabled, string? Address);
-    private sealed record StoredChannels(int?[]? Channels, int ThresholdPercent);
+    // Les deux derniers champs datent de 06b : absents d'un réglage plus ancien, ils prennent leur valeur par défaut.
+    private sealed record StoredChannels(int?[]? Channels, int ThresholdPercent, bool FaderStart = true, int[]? Microphones = null);
     private sealed record Connection(bool Enabled, IPAddress? Address);
-    private sealed record Faders(X32ChannelMap Channels, int ThresholdPercent);
+    private sealed record Faders(X32ChannelMap Channels, int ThresholdPercent, bool FaderStart, IReadOnlyList<int> Microphones);
 
     private Connection connection = new(false, null);
-    private Faders faders = new(X32ChannelMap.Default, DefaultThreshold);
+    private Faders faders = new(X32ChannelMap.Default, DefaultThreshold, true, []);
 
     public bool Enabled => Volatile.Read(ref connection).Enabled;
 
@@ -29,11 +30,20 @@ public sealed class X32Preferences(SettingRepository settings)
 
     public X32ChannelMap Channels => Volatile.Read(ref faders).Channels;
 
-    /// <summary>Position du fader, en pourcentage de sa course, au-delà de laquelle il est considéré comme levé (utilisé en 06b).</summary>
+    /// <summary>Position du fader, en pourcentage de sa course, au-delà de laquelle il est considéré comme levé.</summary>
     public int ThresholdPercent => Volatile.Read(ref faders).ThresholdPercent;
+
+    /// <summary>Faux : les faders ne commandent plus les lecteurs, par exemple avant un rappel de scène (X32-02).</summary>
+    public bool FaderStart => Volatile.Read(ref faders).FaderStart;
+
+    /// <summary>Tranches micro du voyant ON AIR (X32-04), vide par défaut. Aucune ne pilote un lecteur.</summary>
+    public IReadOnlyList<int> Microphones => Volatile.Read(ref faders).Microphones;
 
     /// <summary>Levé après l'enregistrement de l'activation ou de l'adresse.</summary>
     public event Action? ConnectionChanged;
+
+    /// <summary>Levé après la lecture ou l'enregistrement des tranches, du seuil, du fader start et des micros.</summary>
+    public event Action? ChannelsChanged;
 
     /// <summary>Faux si le réglage enregistré est illisible ou invalide : la valeur en vigueur est conservée.</summary>
     public async Task<bool> LoadConnectionAsync(CancellationToken token)
@@ -65,7 +75,11 @@ public sealed class X32Preferences(SettingRepository settings)
             if (JsonSerializer.Deserialize<StoredChannels>(json) is not
                 { Channels: { } channels, ThresholdPercent: >= MinThreshold and <= MaxThreshold } stored)
                 return false;
-            Volatile.Write(ref faders, new Faders(new X32ChannelMap(channels), stored.ThresholdPercent));
+            var map = new X32ChannelMap(channels);
+            int[] microphones = stored.Microphones ?? [];
+            CheckMicrophones(microphones, map);
+            Volatile.Write(ref faders, new Faders(map, stored.ThresholdPercent, stored.FaderStart, microphones));
+            ChannelsChanged?.Invoke();
             return true;
         }
         catch (Exception error) when (error is JsonException or ArgumentException)
@@ -84,13 +98,25 @@ public sealed class X32Preferences(SettingRepository settings)
         ConnectionChanged?.Invoke();
     }
 
-    public async Task SaveChannelsAsync(X32ChannelMap channels, int thresholdPercent, CancellationToken token)
+    public async Task SaveChannelsAsync(X32ChannelMap channels, int thresholdPercent, bool faderStart,
+        IReadOnlyList<int> microphones, CancellationToken token)
     {
+        int[] mics = [.. microphones];
+        CheckMicrophones(mics, channels);
         ArgumentOutOfRangeException.ThrowIfLessThan(thresholdPercent, MinThreshold);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(thresholdPercent, MaxThreshold);
-        await settings.SetAsync(ChannelsKey, JsonSerializer.Serialize(new StoredChannels(channels.ToArray(), thresholdPercent)), token)
+        await settings.SetAsync(ChannelsKey,
+            JsonSerializer.Serialize(new StoredChannels(channels.ToArray(), thresholdPercent, faderStart, mics)), token)
             .ConfigureAwait(false);
-        Volatile.Write(ref faders, new Faders(channels, thresholdPercent));
+        Volatile.Write(ref faders, new Faders(channels, thresholdPercent, faderStart, mics));
+        ChannelsChanged?.Invoke();
+    }
+
+    private static void CheckMicrophones(int[] microphones, X32ChannelMap channels)
+    {
+        if (microphones.Any(channel => channel is < 1 or > X32ChannelMap.ChannelCount || channels.PlayerOf(channel) is not null) ||
+            microphones.Distinct().Count() != microphones.Length)
+            throw new ArgumentException("Expected distinct channels from 1 to 32, not used by a player.", nameof(microphones));
     }
 
     /// <summary>Vrai pour un texte vide (recherche automatique, adresse nulle) ou une IPv4 complète d'un seul équipement.</summary>

@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using AntennaLive.Integrations.X32;
@@ -6,7 +5,7 @@ using AntennaLive.Integrations.X32;
 namespace AntennaLive.X32Simulator;
 
 /// <summary>
-/// Fausse console X32 (X32-05) : identité, faders et touches ON des 32 tranches, abonnements `/xremote` de 10 s.
+/// Fausse console X32 (X32-05) : identité, faders, touches ON et liaisons stéréo des 32 tranches, abonnements `/xremote` de 10 s.
 /// Une modification est envoyée aux abonnés, sauf à celui qui l'a demandée.
 /// </summary>
 public sealed class X32SimulatorServer : IAsyncDisposable
@@ -22,6 +21,7 @@ public sealed class X32SimulatorServer : IAsyncDisposable
     private readonly Dictionary<IPEndPoint, long> subscribers = [];
     private readonly float[] faders = new float[ChannelCount];
     private readonly int[] switches = new int[ChannelCount];
+    private readonly int[] links = new int[ChannelCount / 2];
     private bool online = true;
 
     public X32SimulatorServer(IPEndPoint local, TimeProvider clock)
@@ -69,10 +69,15 @@ public sealed class X32SimulatorServer : IAsyncDisposable
     {
         if (value is not (>= 0 and <= 1))
             throw new ArgumentOutOfRangeException(nameof(value));
-        Change(Index(channel), value, null);
+        Change(X32Parameter.Fader, channel, value, null);
     }
 
-    public void SetOn(int channel, bool value) => Change(Index(channel), value ? 1 : 0, null);
+    public void SetOn(int channel, bool value) => Change(X32Parameter.On, channel, value ? 1 : 0, null);
+
+    public bool IsLinked(int channel) { lock (gate) return links[Index(channel) / 2] != 0; }
+
+    /// <summary>Lie ou délie la paire impaire/paire qui contient cette tranche. Un geste sur l'une vaut ensuite pour les deux.</summary>
+    public void SetLinked(int channel, bool value) => Change(X32Parameter.Link, Index(channel) / 2 * 2 + 1, value ? 1 : 0, null);
 
     private static int Index(int channel)
     {
@@ -81,25 +86,33 @@ public sealed class X32SimulatorServer : IAsyncDisposable
         return channel - 1;
     }
 
-    private void Change(int index, object value, IPEndPoint? author)
+    private void Change(X32Parameter parameter, int channel, object value, IPEndPoint? author)
     {
         IPEndPoint[] targets;
+        int[] channels = [channel];
         lock (gate)
         {
-            if (value is float level)
-                faders[index] = level;
-            else
-                switches[index] = (int)value;
+            if (parameter != X32Parameter.Link && links[Index(channel) / 2] != 0)
+                channels = [channel, (Index(channel) ^ 1) + 1];
+            foreach (int index in channels.Select(Index))
+            {
+                if (value is float level)
+                    faders[index] = level;
+                else if (parameter == X32Parameter.On)
+                    switches[index] = (int)value;
+                else
+                    links[index / 2] = (int)value;
+            }
             DropExpired();
             targets = [.. subscribers.Keys.Where(subscriber => !subscriber.Equals(author))];
         }
-        var message = new OscMessage(Address(index, value is float), value);
-        foreach (var target in targets)
-            Send(message, target);
+        foreach (int changed in channels)
+        {
+            var message = new OscMessage(X32ChannelValue.Address(parameter, changed), value);
+            foreach (var target in targets)
+                Send(message, target);
+        }
     }
-
-    private static string Address(int index, bool fader) =>
-        string.Create(CultureInfo.InvariantCulture, $"/ch/{index + 1:00}/mix/{(fader ? "fader" : "on")}");
 
     private void DropExpired()
     {
@@ -145,27 +158,30 @@ public sealed class X32SimulatorServer : IAsyncDisposable
                 return;
         }
 
-        string[] parts = message.Address.Split('/');
-        if (parts is not ["", "ch", { Length: 2 } number, "mix", "fader" or "on"] ||
-            !int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out int channel) ||
-            channel is < 1 or > ChannelCount)
+        if (!X32ChannelValue.TryParseAddress(message.Address, out var parameter, out int channel))
             return;
 
         int index = channel - 1;
-        bool fader = parts[4] == "fader";
         switch (message.Arguments)
         {
             case []: // Sans argument, le message demande la valeur.
                 object current;
                 lock (gate)
-                    current = fader ? (object)faders[index] : switches[index];
+                {
+                    current = parameter switch
+                    {
+                        X32Parameter.Fader => (object)faders[index],
+                        X32Parameter.On => switches[index],
+                        _ => links[index / 2]
+                    };
+                }
                 Send(new OscMessage(message.Address, current), sender);
                 break;
-            case [float level] when fader && level is >= 0 and <= 1:
-                Change(index, level, sender);
+            case [float level] when parameter == X32Parameter.Fader && level is >= 0 and <= 1:
+                Change(parameter, channel, level, sender);
                 break;
-            case [int value] when !fader && value is 0 or 1:
-                Change(index, value, sender);
+            case [int value] when parameter != X32Parameter.Fader && value is 0 or 1:
+                Change(parameter, channel, value, sender);
                 break;
         }
     }

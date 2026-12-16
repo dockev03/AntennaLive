@@ -17,5 +17,7 @@ internal static class SimulatorText
     public static string State => Resources.GetString(nameof(State))!;
     public static string Online => Resources.GetString(nameof(Online))!;
     public static string Offline => Resources.GetString(nameof(Offline))!;
+    public static string Linked => Resources.GetString(nameof(Linked))!;
+    public static string Unlinked => Resources.GetString(nameof(Unlinked))!;
     public static string Channel => Resources.GetString(nameof(Channel))!;
 }

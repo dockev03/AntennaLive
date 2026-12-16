@@ -90,7 +90,8 @@
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
             <TextBlock DockPanel.Dock="Right" Text="{Binding Status}" Foreground="#FFCF80" VerticalAlignment="Center"
                        TextWrapping="Wrap" MaxWidth="520"/>
-            <TextBlock Text="{Binding Header}" FontSize="18" FontWeight="Bold" Foreground="#AFBED2"/>
+            <TextBlock Text="{Binding Header}" FontSize="18" FontWeight="Bold" Foreground="#AFBED2" VerticalAlignment="Center"/>
+            <local:MicOnAirView x:Name="Mic" HorizontalAlignment="Left" Margin="16,0,0,0"/>
         </DockPanel>
         <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
             <TextBlock Text="{x:Static local:CartridgeText.Offline}" Foreground="#FFB69F" Margin="4,0,0,4">
@@ -152,6 +153,19 @@
                                     <TextBlock Text="{Binding Number, StringFormat='N° {0}'}" FontWeight="SemiBold" Foreground="#D6E0EE"/>
                                     <TextBlock Text="{Binding Output}" Foreground="#AFBED2" FontSize="12" Margin="10,2,0,0"/>
                                 </DockPanel>
+                                <TextBlock DockPanel.Dock="Top" Text="{Binding Fader}" FontSize="12" TextTrimming="CharacterEllipsis">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="#AFBED2"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsFaderWarning}" Value="True">
+                                                    <Setter Property="Foreground" Value="#FFF1B8"/>
+                                                    <Setter Property="FontWeight" Value="Bold"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
                                 <Border DockPanel.Dock="Bottom" HorizontalAlignment="Right" CornerRadius="6" Padding="10,0"
                                         Style="{StaticResource AlertCounter}">
                                     <TextBlock Style="{StaticResource AlertText}" Text="{Binding TimeText}" FontFamily="Consolas"

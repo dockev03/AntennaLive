@@ -19,6 +19,10 @@ public static class SimulatorCommands
             case ["on", var number, "0" or "1"] when Channel(number) is { } channel:
                 server.SetOn(channel, words[2] == "1");
                 return Describe(server, channel);
+            case ["lier", var number, "0" or "1"] when Channel(number) is { } channel:
+                server.SetLinked(channel, words[2] == "1");
+                int odd = (channel - 1) / 2 * 2 + 1;
+                return string.Format(words[2] == "1" ? SimulatorText.Linked : SimulatorText.Unlinked, odd, odd + 1);
             case ["panne"]:
                 server.Online = false;
                 return SimulatorText.Outage;

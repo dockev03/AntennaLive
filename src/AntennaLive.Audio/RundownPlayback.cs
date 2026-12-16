@@ -37,8 +37,19 @@ public sealed record RundownLaunch(RundownAudio? Current, RundownAudio Next, Run
 internal sealed class RundownPlayback(Player[] players)
 {
     private RundownLaunch? requested;
+    private RundownLaunch? immediate;
 
     public void Publish(RundownLaunch? launch) => Volatile.Write(ref requested, launch);
+
+    /// <summary>Départ demandé hors de l'UI (X32-02). Le prochain bloc l'évalue une seule fois : refusé, il est perdu.</summary>
+    public void PublishImmediate(RundownLaunch? launch) => Volatile.Write(ref immediate, launch);
+
+    public void StartImmediate(bool stereoOnly)
+    {
+        if (Interlocked.Exchange(ref immediate, null) is { ExplicitStart: true } launch)
+            Evaluate(launch, 0, stereoOnly);
+    }
+
     public RundownLaunch? Request => Volatile.Read(ref requested);
 
     public int LimitFrames(ref RundownLaunch? launch, int frames, bool stereoOnly)

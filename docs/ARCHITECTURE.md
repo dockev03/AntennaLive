@@ -135,6 +135,21 @@ Les estimations sont actualisées chaque seconde à partir de l'horloge locale, 
 
 **Recette hors antenne.** Lancer le simulateur, activer la X32 avec l'adresse `127.0.0.1` et vérifier **CONNECTÉE**. Saisir `panne` pendant une lecture : le voyant passe à **HORS LIGNE** en 6 à 8 s et le son continue. Saisir `reprise` : retour à **CONNECTÉE** en 2 s environ. Au studio, vider l'adresse et vérifier que la vraie console est trouvée. Si elle ne l'est pas, contrôler le pare-feu Windows, puis saisir son adresse. Débrancher le câble réseau pendant une lecture et vérifier que l'antenne n'est pas touchée.
 
+### Fader start et micro (06b, X32-02, CAR-04, X32-04)
+
+```
+X32Client (réception) ──▶ X32Channels ──▶ FaderStartService ──▶ Player / StudioPlayers ──▶ callback audio
+                               └──▶ MicOnAir ──▶ bandeau        └──▶ événements lus par la fenêtre à 30 Hz
+```
+
+- `X32Client` demande les 32 faders, les touches ON et les liaisons dès la connexion, après `/xremote`, et redemande chaque seconde ce qui manque. `X32FaderState` porte les règles de seuil, sans réseau ni horloge. `X32Channels` garde l'état des tranches.
+- `FaderStartService` agit sur le thread réseau. Cartouches : `TryPlay` et `TryPause`. Conducteur : la fenêtre publie 30 fois par seconde ce que chaque fader peut lancer (`DeckFaderPlan`). Le geste transmet ce départ par `StudioPlayers.StartRundownNow`, que le callback consomme une seule fois, sans verrou ni allocation. Refusé, il est perdu.
+- La fenêtre apprend ensuite l'action faite et met à jour l'armement de la suite. Si elle est figée, le départ a lieu quand même, mais la suite n'est armée qu'à son retour.
+
+**Mesure.** Le test `SimulatedFaderReachesTheRenderedBlockWithinTheTarget` mesure le délai entre le geste sur le simulateur et le premier bloc rendu avec du son, par blocs de 256 trames : médiane d'environ 11 ms, 95 % sous 16 ms sur le poste de développement. Le réseau réel et la sortie ASIO s'y ajoutent et restent à mesurer.
+
+**Recette hors antenne.** Avec le simulateur : charger une cartouche, saisir `fader 13 0.8` puis `fader 13 0` et vérifier la lecture puis la pause. Saisir `panne`, `fader 13 0.8`, puis `reprise` : rien ne doit partir. Saisir `lier 13 1` : la cartouche 2 affiche « liée à la 13, ignorée ». Cocher la tranche micro 1, saisir `on 1 1` et `fader 1 0.7` : le bandeau passe à ON AIR. Au studio, refaire ces essais sur la vraie console dans les trois modes du conducteur, puis mesurer la latence réelle.
+
 ## Modèle de données (SQLite, principales tables)
 | Table | Champs clés |
 |---|---|

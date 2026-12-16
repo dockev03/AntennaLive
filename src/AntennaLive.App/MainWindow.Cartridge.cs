@@ -14,8 +14,8 @@ public partial class MainWindow
         if (cartridgeWindow is null)
         {
             var model = new CartridgeViewModel(cartridgeSlots, players, () => output.Mode == OutputMode.XUsb,
-                new CartridgePreferences(rundownSettings));
-            cartridgeWindow = new CartridgeWindow(model, createCartridgePicker) { Owner = this };
+                new CartridgePreferences(rundownSettings), faderStart.Describe);
+            cartridgeWindow = new CartridgeWindow(model, createCartridgePicker, micOnAir) { Owner = this };
             cartridgeWindow.Closed += (_, _) => cartridgeWindow = null;
             cartridgeWindow.Show();
         }

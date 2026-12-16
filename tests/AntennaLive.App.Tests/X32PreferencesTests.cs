@@ -44,14 +44,15 @@ public sealed class X32PreferencesTests : IDisposable
         preferences.ConnectionChanged += () => changes++;
         var map = new X32ChannelMap([1, 2, 3, null, 5, null, 7, null, 9, 32]);
         await Assert.ThrowsAsync<SqliteException>(() => preferences.SaveConnectionAsync(true, IPAddress.Loopback, default));
-        await Assert.ThrowsAsync<SqliteException>(() => preferences.SaveChannelsAsync(map, 20, default));
+        await Assert.ThrowsAsync<SqliteException>(() => preferences.SaveChannelsAsync(map, 20, false, [4], default));
+        Assert.True(preferences.FaderStart);
         Assert.False(preferences.Enabled);
         Assert.Same(X32ChannelMap.Default, preferences.Channels);
         Assert.Equal(0, changes);
 
         await database.InitializeAsync(default);
         await preferences.SaveConnectionAsync(true, IPAddress.Parse("192.168.1.50"), default);
-        await preferences.SaveChannelsAsync(map, 20, default);
+        await preferences.SaveChannelsAsync(map, 20, false, [4, 30], default);
         Assert.Equal(1, changes);
 
         var restarted = new X32Preferences(settings);
@@ -61,6 +62,24 @@ public sealed class X32PreferencesTests : IDisposable
         Assert.Equal("192.168.1.50", restarted.Address?.ToString());
         Assert.Equal(map.ToArray(), restarted.Channels.ToArray());
         Assert.Equal(20, restarted.ThresholdPercent);
+        Assert.False(restarted.FaderStart);
+        Assert.Equal([4, 30], restarted.Microphones);
+    }
+
+    [Fact]
+    public async Task SettingSavedBeforeFaderStartIsStillRead()
+    {
+        await database.InitializeAsync(default);
+        await settings.SetAsync(X32Preferences.ChannelsKey,
+            """{"Channels":[9,10,13,14,15,16,17,18,null,null],"ThresholdPercent":8}""", default);
+        var preferences = new X32Preferences(settings);
+        int changes = 0;
+        preferences.ChannelsChanged += () => changes++;
+        Assert.True(await preferences.LoadChannelsAsync(default));
+        Assert.Equal(8, preferences.ThresholdPercent);
+        Assert.True(preferences.FaderStart);
+        Assert.Empty(preferences.Microphones);
+        Assert.Equal(1, changes);
     }
 
     [Theory]
@@ -87,6 +106,9 @@ public sealed class X32PreferencesTests : IDisposable
     [InlineData("""{"Channels":[0,null,13,14,15,16,17,18,null,null],"ThresholdPercent":5}""")]
     [InlineData("""{"Channels":[9,null,13,14,15,16,17,18,null,null],"ThresholdPercent":0}""")]
     [InlineData("""{"Channels":[9,null,13,14,15,16,17,18,null,null],"ThresholdPercent":96}""")]
+    [InlineData("""{"Channels":[9,null,13,14,15,16,17,18,null,null],"ThresholdPercent":5,"Microphones":[9]}""")]
+    [InlineData("""{"Channels":[9,null,13,14,15,16,17,18,null,null],"ThresholdPercent":5,"Microphones":[1,1]}""")]
+    [InlineData("""{"Channels":[9,null,13,14,15,16,17,18,null,null],"ThresholdPercent":5,"Microphones":[33]}""")]
     public async Task InvalidChannelsAreReportedAndIgnored(string json)
     {
         await database.InitializeAsync(default);

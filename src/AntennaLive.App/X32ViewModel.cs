@@ -16,10 +16,24 @@ public sealed partial class X32ChannelRow(string name) : ObservableObject
     private int channelIndex;
 }
 
-/// <summary>Écran de configuration X32 : connexion (X32-01), tranches et seuil des faders (X32-03).</summary>
+/// <summary>Tranche proposée comme micro (X32-04).</summary>
+public sealed partial class X32MicrophoneChoice(int channel) : ObservableObject
+{
+    public int Channel => channel;
+    public string Name => string.Format(X32Text.Channel, channel);
+
+    [ObservableProperty]
+    private bool isSelected;
+}
+
+/// <summary>Écran de configuration X32 : connexion (X32-01), faders (X32-02, X32-03) et micros (X32-04).</summary>
 public sealed partial class X32ViewModel : ObservableObject
 {
     private readonly X32Preferences preferences;
+    private readonly X32Channels console;
+
+    [ObservableProperty]
+    private bool faderStart;
 
     [ObservableProperty]
     private bool enabled;
@@ -36,9 +50,11 @@ public sealed partial class X32ViewModel : ObservableObject
     [ObservableProperty]
     private string channelsNote = "";
 
-    public X32ViewModel(X32Preferences preferences, X32StatusViewModel status)
+    public X32ViewModel(X32Preferences preferences, X32StatusViewModel status, X32Channels console)
     {
         this.preferences = preferences;
+        this.console = console;
+        console.Changed += ShowLinkWarning;
         Status = status;
         Rows = [.. X32ChannelMap.Players.Select(player => new X32ChannelRow(player switch
         {
@@ -52,6 +68,25 @@ public sealed partial class X32ViewModel : ObservableObject
 
     public X32StatusViewModel Status { get; }
     public IReadOnlyList<X32ChannelRow> Rows { get; }
+
+    public IReadOnlyList<X32MicrophoneChoice> Microphones { get; } =
+        [.. Enumerable.Range(1, X32ChannelMap.ChannelCount).Select(channel => new X32MicrophoneChoice(channel))];
+
+    /// <summary>Tranches ignorées parce qu'elles sont liées à celle d'un autre lecteur, ou texte vide.</summary>
+    public string LinkWarning
+    {
+        get
+        {
+            int[] ignored = [.. preferences.Channels.ToArray().OfType<int>()
+                .Where(channel => console.IgnoredFor(channel) is not null).Order()];
+            return ignored.Length == 0 ? "" : string.Format(X32Text.LinkWarning, string.Join(", ", ignored));
+        }
+    }
+
+    /// <summary>À la fermeture de l'écran : l'état des tranches vit plus longtemps que lui.</summary>
+    public void Close() => console.Changed -= ShowLinkWarning;
+
+    private void ShowLinkWarning() => OnPropertyChanged(nameof(LinkWarning)); // WPF ramène cette notification sur son thread.
 
     public async Task LoadAsync(CancellationToken token)
     {
@@ -101,9 +136,15 @@ public sealed partial class X32ViewModel : ObservableObject
             ChannelsNote = string.Format(X32Text.DuplicateChannel, duplicate.Key);
             return;
         }
+        int[] microphones = [.. Microphones.Where(choice => choice.IsSelected).Select(choice => choice.Channel)];
+        if (microphones.FirstOrDefault(channel => channels.Contains(channel)) is > 0 and var conflict)
+        {
+            ChannelsNote = string.Format(X32Text.MicrophoneConflict, conflict);
+            return;
+        }
         try
         {
-            await preferences.SaveChannelsAsync(new X32ChannelMap(channels), percent, token);
+            await preferences.SaveChannelsAsync(new X32ChannelMap(channels), percent, FaderStart, microphones, token);
             ChannelsNote = Strings.Saved;
         }
         catch (Exception error) when (error is not OperationCanceledException)
@@ -124,5 +165,8 @@ public sealed partial class X32ViewModel : ObservableObject
         for (int i = 0; i < Rows.Count; i++)
             Rows[i].ChannelIndex = channels[i] ?? 0;
         Threshold = preferences.ThresholdPercent.ToString(CultureInfo.InvariantCulture);
+        FaderStart = preferences.FaderStart;
+        foreach (var choice in Microphones)
+            choice.IsSelected = preferences.Microphones.Contains(choice.Channel);
     }
 }
