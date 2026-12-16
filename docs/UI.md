@@ -5,6 +5,8 @@ Trois zones : **34" gauche** = conducteur, **34" droite** = cart wall, **24"** =
 ## Barre supérieure (34")
 Logo · nom station · « Studio 1 · Émission X » · sélecteur de mode **Manuel / Assisté / Auto** (CON-06) · voyants d'état `X32 connectée`, `AzuraCast · Direct`, `OnAir-Desk` · compteur jusqu'à la prochaine heure fixe (CON-15) · **ON AIR mm:ss** (X32-04/ANI-02) · horloge.
 
+- **Livré en 06a** : voyant X32 toujours visible en haut à droite de la fenêtre principale (DÉSACTIVÉE, RECHERCHE…, CONNECTÉE, HORS LIGNE, texte et couleur). Un appui ouvre **Console X32** : activation, adresse IP (vide = recherche automatique), tranche de chaque lecteur du conducteur et de chaque cartouche, seuil commun des faders. La tranche n'est pas encore affichée sur les lecteurs et les cartouches : elle le sera avec le fader start (06b).
+
 ## 34" gauche : Conducteur
 - **Lecteur A (en cours)** : titre, artiste · année · catégorie · BPM, compteur d'intro (`INTRO 0:08`), restant (`02:14.6`), écoulé, barre/forme d'onde avec marqueurs *Fin d'intro* et *Point d'enchaînement*, info `X32 · tranche 9 · fader start`.
 - Le temps restant du titre en cours devient orange puis rouge. Le panneau **Alertes de fin de titre** enregistre les deux seuils en secondes entières. Par défaut, l'orange s'affiche à 10 s et le rouge à 3 s.

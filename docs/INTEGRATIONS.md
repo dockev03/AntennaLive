@@ -5,16 +5,17 @@ Toutes optionnelles (AZC-01, OAD-05), chacune : interface + implémentation rée
 ## Behringer X32 : OSC (UDP 10023)
 | Besoin | Message OSC |
 |---|---|
-| Recevoir les changements | envoyer `/xremote` toutes les **< 10 s** (abonnement expire) |
-| Statut / découverte | `/info`, `/status` (réponse = connecté) ; broadcast sur le LAN pour découverte |
+| Recevoir les changements | envoyer `/xremote` à la connexion puis toutes les **4 s** (l'abonnement expire à 10 s) |
+| Statut / découverte | `/info` toutes les 2 s, hors ligne après 6 s sans réponse ; réponse : version serveur, nom serveur, modèle, firmware. Sans adresse fixe : diffusion sur chaque carte réseau ⚠️ à confirmer sur la vraie console |
 | Fader tranche NN (01-32) | `/ch/NN/mix/fader` float 0..1 → fader start si franchit le seuil (X32-03) |
 | ON tranche | `/ch/NN/mix/on` int 0/1 (X32-07, détection micro X32-04) |
-| Touches User Assign | ⚠️ `/-stat/userpar/...` ou mapping MIDI selon config : à capturer avec le simulateur/Wireshark |
+| Touches User Assign | ⚠️ `/-stat/userpar/...` ou mapping MIDI selon config : à capturer sur la vraie console (Wireshark) |
 | Scène | ⚠️ `/-action/goscene` (X32-09, V2) |
 - Micro ouvert = tranche micro `on=1` **et** fader > seuil (configurable, plusieurs tranches).
 - Hystérésis sur le seuil pour éviter les rebonds ; debounce ~30 ms.
-- Audio : carte X-USB 32×32 via **ASIO** Behringer ; mapping par défaut maquette : cartouches → CH 13-18, cart wall voies A-D → USB 11-18, conducteur → tranche 9.
-- Lib : implémentation OSC maison minimale (encode/décode float/int/string) : peu de messages, zéro dépendance.
+- Audio : carte X-USB 32×32 via **ASIO** Behringer. Paires USB par défaut : conducteur A/B 1/2 et 3/4, cart wall voies A-D 5/6 à 11/12, cartouches 13/14 à 27/28, pré-écoute 31/32. Tranches par défaut (X32-03) : conducteur A 9, cartouches 1 à 6 sur 13 à 18. ⚠️ Câblage des paires stéréo sur les tranches à vérifier au studio : si une cartouche occupe deux tranches liées, la cartouche 2 est en 15.
+- Lib : implémentation OSC maison minimale (`OscMessage`, encode/décode float/int/string) : peu de messages, zéro dépendance (ADR-22).
+- Simulateur : `dotnet run --project tools/X32Simulator`, puis saisir `127.0.0.1` comme adresse dans la fenêtre **Console X32**. Commandes : `fader 13 0.8`, `on 13 1`, `panne`, `reprise`, `état`, `quitter`. `--reseau` le rend joignable depuis le réseau : hors antenne seulement.
 
 ## AzuraCast (REST)
 - Auth : en-tête `X-API-Key` (jeton chiffré DPAPI).

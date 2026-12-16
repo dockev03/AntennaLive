@@ -13,7 +13,7 @@ src/
 tests/
   AntennaLive.Core.Tests, AntennaLive.Audio.Tests, AntennaLive.Integrations.Tests
 tools/
-  X32Simulator (console/WPF) : rejoue faders / ON / user assign
+  X32Simulator (console) : rejoue identité, faders, ON, abonnements, panne (X32-05)
 ```
 Dépendances : `App → (Audio, Library, Integrations, Data) → Core`. Jamais l'inverse.
 
@@ -27,7 +27,7 @@ X32 OSC (UDP) ──événements fader/ON──▶ EngineCommandQueue (sans pass
 - Le callback audio ne fait que : lire des buffers pré-décodés, mixer, appliquer gains/fondus. Décodage dans un thread de pré-chargement (AUD-03), buffers en anneau.
 - Fader start → commande directe au moteur : latence cible < 20 ms.
 - Les intégrations publient sur un bus d'événements interne (`IEventBus`) : `TrackStarted`, `TrackEnded`, `MicOn/Off`, `LiveChanged`… OnAir-Desk, AzuraCast, webhooks et as-run log s'y abonnent.
-- Chaque intégration : `IHostedService` + reconnexion avec backoff + état `Connected/Degraded/Off` affiché dans la barre d'état.
+- Chaque intégration : `IHostedService` + reconnexion automatique + état affiché dans la barre d'état. X32 : désactivée, recherche, connectée, hors ligne, essais à rythme fixe (ADR-22).
 
 ## Lecteurs (abstraction unique)
 `Player` = un élément courant, un suivant facultatif, une sortie routée et un état (`Empty, Loaded, Playing, Paused, Ending, Played`).
@@ -129,6 +129,12 @@ Le mode Manuel attend une commande à chaque titre. Le mode Assisté attend une 
 
 Les estimations sont actualisées chaque seconde à partir de l'horloge locale, de la position rendue et des mêmes offsets de transition. Elles restent indicatives au-delà d'une attente manuelle. Si le suivant est indisponible, le titre en cours finit. Une ligne en échec demande un nouveau départ explicite. Une perte de sortie désarme les départs préparés. La reprise reste explicite après réactivation de la sortie.
 
+### Liaison X32 (06a, X32-05, X32-01, X32-03)
+
+`X32Service` lit les réglages au démarrage et fait vivre `X32Client` en tâche de fond. Un changement enregistré relance la liaison sans redémarrer l'application. `X32LinkState` porte les règles de délai, sans réseau ni horloge. `X32StatusViewModel` alimente le voyant de toutes les fenêtres. Le moteur audio ne connaît pas la X32 : console absente, muette ou débranchée, la lecture se commande à l'écran.
+
+**Recette hors antenne.** Lancer le simulateur, activer la X32 avec l'adresse `127.0.0.1` et vérifier **CONNECTÉE**. Saisir `panne` pendant une lecture : le voyant passe à **HORS LIGNE** en 6 à 8 s et le son continue. Saisir `reprise` : retour à **CONNECTÉE** en 2 s environ. Au studio, vider l'adresse et vérifier que la vraie console est trouvée. Si elle ne l'est pas, contrôler le pare-feu Windows, puis saisir son adresse. Débrancher le câble réseau pendant une lecture et vérifier que l'antenne n'est pas touchée.
+
 ## Modèle de données (SQLite, principales tables)
 | Table | Champs clés |
 |---|---|
@@ -138,9 +144,9 @@ Les estimations sont actualisées chaque seconde à partir de l'horloge locale, 
 | `rundown`, `rundown_item` | conducteur daté ; item : position, type (musique, jingle, micro, chronique, heure fixe, pub…), media_id?, transition (Auto/Stop/Fondu), fixed_time?, fixed_kind (dure/souple), locked, droppable |
 | `cart_page` | page : position, nom, `grid_columns` et `grid_rows` (1 à 8, 6 × 4 par défaut). Profil animateur : CW-09 (V1) |
 | `cart_button` | case (`page_id`, `grid_row`, `grid_column`) : `media_id` (SET NULL à la suppression du média). Une case hors grille est conservée. `button_mode` (0 one-shot, 1 boucle, 2 toggle, 3 redémarrage, migration 006) ; lane, gain, couleur, groupe : étapes suivantes |
-| `cartridge_slot` | slot 1 à 8 (clé), `media_id` (SET NULL à la suppression du média), migration 007. La sortie est dans le réglage de routage ; tranche X32 (06a) et file d'attente (CAR-07) : étapes suivantes |
+| `cartridge_slot` | slot 1 à 8 (clé), `media_id` (SET NULL à la suppression du média), migration 007. La sortie est dans le réglage de routage, la tranche X32 dans `x32.channels.v1` (ADR-22) ; file d'attente (CAR-07) : étape suivante |
 | `play_log` | as-run : media_id, started_at, ended_at, source (A/B/cart/cartouche) |
-| `setting` | clé/valeur JSON (routage, X32, intégrations) |
+| `setting` | clé/valeur JSON (routage, intégrations ; X32 : `x32.connection.v1` et `x32.channels.v1`) |
 Marqueurs stockés en **échantillons** ou ms (int64). Migrations : `src/AntennaLive.Data/Migrations/NNN_*.sql`.
 
 Au démarrage, avant ouverture de la fenêtre, `StudioDatabase` active WAL sur `%ProgramData%\AntennaLive\studio.db` et applique les scripts embarqués dans une transaction. La version est conservée dans `PRAGMA user_version`. Ajouter un script numéroté à la suite sans modifier les précédents. La version 001 crée les réglages JSON et les catégories. Les autres tables suivront avec leurs modules.

@@ -34,12 +34,15 @@ public partial class MainWindow : Window
 
     public MainWindow(StudioPlayers players, StudioOutput output, RoutingSettings settings, FadePreferences fadePreferences,
         Func<LibraryWindow> createLibrary, IClock rundownClock, SettingRepository rundownSettings,
-        CartWallRepository cartWallPages, CartridgeRepository cartridgeSlots, Func<CartridgePickerViewModel> createCartridgePicker)
+        CartWallRepository cartWallPages, CartridgeRepository cartridgeSlots, Func<CartridgePickerViewModel> createCartridgePicker,
+        X32StatusViewModel x32Status, Func<X32Window> createX32Window)
     {
         InitializeComponent();
         this.cartWallPages = cartWallPages;
         this.cartridgeSlots = cartridgeSlots;
         this.createCartridgePicker = createCartridgePicker;
+        this.createX32Window = createX32Window;
+        X32Indicator.DataContext = x32Status;
         this.players = players;
         this.output = output;
         preview = new StudioPreview(output);

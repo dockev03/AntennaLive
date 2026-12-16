@@ -4,6 +4,7 @@ using System.Windows.Threading;
 using AntennaLive.Audio;
 using AntennaLive.Core;
 using AntennaLive.Data;
+using AntennaLive.Integrations.X32;
 using AntennaLive.Library;
 using Xunit;
 
@@ -66,13 +67,18 @@ public sealed class RundownWindowTests
             var library = new LibraryWindow(new LibraryViewModel(media, new CategoryRepository(database),
                 new MediaImporter(media)), output);
             HideFromDesktop(library);
+            var x32 = new FakeX32Console();
+            var x32Status = new X32StatusViewModel(x32);
+            X32Window? x32Window = null;
             using var close = new WindowScope(new MainWindow(players, output, new RoutingSettings(settings, players),
                 new FadePreferences(settings, players), () => library, new FixedClock(), settings,
                 new CartWallRepository(database), new CartridgeRepository(database),
-                () => new CartridgePickerViewModel(media, new CategoryRepository(database))));
+                () => new CartridgePickerViewModel(media, new CategoryRepository(database)), x32Status,
+                () => x32Window = new X32Window(new X32ViewModel(new X32Preferences(settings), x32Status))));
             var window = close.Window;
             HideFromDesktop(window);
             window.Show();
+            await VerifyX32Async(window, x32, () => x32Window, token);
             var orange = Assert.IsType<TextBox>(window.FindName("RundownOrangeSeconds"));
             var red = Assert.IsType<TextBox>(window.FindName("RundownRedSeconds"));
             Assert.Equal("10", orange.Text);
@@ -248,6 +254,26 @@ public sealed class RundownWindowTests
         window.WindowStartupLocation = WindowStartupLocation.Manual;
         window.Left = window.Top = -20_000;
         window.ShowActivated = window.ShowInTaskbar = false;
+    }
+
+    private static async Task VerifyX32Async(MainWindow window, FakeX32Console console, Func<X32Window?> opened, CancellationToken token)
+    {
+        Assert.Equal("X32 · DÉSACTIVÉE", Text(window, "X32IndicatorText"));
+        await Task.Run(() => console.Set(new X32ConsoleState(X32Status.Offline)), token); // Notification hors du thread UI.
+        while (Text(window, "X32IndicatorText") != "X32 · HORS LIGNE")
+            await Task.Delay(10, token);
+
+        Click(window, "X32Indicator");
+        var settings = Assert.IsType<X32Window>(opened());
+        while (!Assert.IsType<StackPanel>(settings.FindName("Editors")).IsEnabled)
+            await Task.Delay(10, token);
+        Assert.Equal("X32 · HORS LIGNE", Text(settings, "StatusText"));
+        Assert.Equal("5", Assert.IsType<TextBox>(settings.FindName("ThresholdBox")).Text);
+        Click(settings, "SaveChannels");
+        while (Text(settings, "ChannelsNote") == "")
+            await Task.Delay(10, token);
+        Assert.Equal(Strings.Saved, Text(settings, "ChannelsNote"));
+        settings.Close();
     }
 
     private static MediaRow Media(string title, int seconds, string? path = null, int? segueSeconds = null) =>
