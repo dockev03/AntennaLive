@@ -50,4 +50,11 @@ public static class LibraryText
     public static string Hierarchy => Resources.GetString(nameof(Hierarchy))!;
     public static string ChildIndent => Resources.GetString(nameof(ChildIndent))!;
     public static string WindowTitle => Resources.GetString(nameof(WindowTitle))!;
+    public static string Search => Resources.GetString(nameof(Search))!;
+    public static string PreviewStart => Resources.GetString(nameof(PreviewStart))!;
+    public static string PreviewEnd => Resources.GetString(nameof(PreviewEnd))!;
+    public static string PreviewStop => Resources.GetString(nameof(PreviewStop))!;
+    public static string PreviewUnavailable => Resources.GetString(nameof(PreviewUnavailable))!;
+    public static string PreviewError => Resources.GetString(nameof(PreviewError))!;
+    public static string DropToPreload => Resources.GetString(nameof(DropToPreload))!;
 }

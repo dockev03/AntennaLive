@@ -1,3 +1,4 @@
+using NAudio.Vorbis;
 using NAudio.Wave;
 using NAudio.Wave.SampleProviders;
 
@@ -8,16 +9,17 @@ internal sealed class DecodedTrack : IAsyncDisposable
     // Half a second of stereo PCM, independent of file length.
     private const int Capacity = Player.SampleRate;
     private const int BlockSamples = 2 * 1200;
+    private const int ExcerptSeconds = 10;
     private readonly TaskCompletionSource ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private volatile bool retired;
     private readonly Task worker;
     private volatile PcmBuffer? buffer;
     private volatile bool failed;
 
-    private DecodedTrack(string path, FadeSettings fades)
+    private DecodedTrack(string path, FadeSettings fades, bool? excerptFromEnd)
     {
         Fades = fades;
-        worker = Task.Factory.StartNew(() => Decode(path), CancellationToken.None,
+        worker = Task.Factory.StartNew(() => Decode(path, excerptFromEnd), CancellationToken.None,
             TaskCreationOptions.LongRunning, TaskScheduler.Default);
     }
 
@@ -28,10 +30,11 @@ internal sealed class DecodedTrack : IAsyncDisposable
     public bool Failed => failed;
     public TimeSpan Duration { get; private set; }
 
-    public static async Task<DecodedTrack> OpenAsync(string path, FadeSettings fades, CancellationToken cancellationToken)
+    public static async Task<DecodedTrack> OpenAsync(string path, FadeSettings fades, CancellationToken cancellationToken,
+        bool? excerptFromEnd = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var track = new DecodedTrack(path, fades);
+        var track = new DecodedTrack(path, fades, excerptFromEnd);
         try
         {
             await track.ready.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -51,16 +54,26 @@ internal sealed class DecodedTrack : IAsyncDisposable
     // The callback only sets a flag. The worker closes the file itself.
     public void Retire() => retired = true;
 
-    private void Decode(string path)
+    private void Decode(string path, bool? excerptFromEnd)
     {
         try
         {
             using var reader = OpenReader(path);
-            Duration = reader.TotalTime;
+            var excerptLength = TimeSpan.FromSeconds(ExcerptSeconds);
+            var start = excerptFromEnd == true && reader.TotalTime > excerptLength
+                ? reader.TotalTime - excerptLength : TimeSpan.Zero;
+            Duration = excerptFromEnd.HasValue && reader.TotalTime > excerptLength
+                ? excerptLength : reader.TotalTime;
+            long startByte = (long)(start.TotalSeconds * reader.WaveFormat.SampleRate) * reader.BlockAlign;
+            if (startByte > 0)
+                reader.Position = startByte;
+
             var block = new float[BlockSamples];
             while (!retired)
             {
                 var source = ConvertToStereo(reader);
+                if (excerptFromEnd.HasValue)
+                    source = new OffsetSampleProvider(source) { TakeSamples = ExcerptSeconds * Player.SampleRate * 2 };
                 var pcm = new PcmBuffer(Capacity);
                 Fill(pcm, source, block);
                 if (pcm.Drained)
@@ -76,7 +89,7 @@ internal sealed class DecodedTrack : IAsyncDisposable
                 }
 
                 if (!retired)
-                    reader.Position = 0;
+                    reader.Position = startByte;
             }
         }
         catch (Exception error)
@@ -102,13 +115,15 @@ internal sealed class DecodedTrack : IAsyncDisposable
         }
     }
 
-    private static WaveStream OpenReader(string path)
+    internal static WaveStream OpenReader(string path)
     {
-        if (Path.GetExtension(path).Equals(".wav", StringComparison.OrdinalIgnoreCase))
-            return new WaveFileReader(path);
-        if (OperatingSystem.IsWindows())
-            return new MediaFoundationReader(path);
-        throw new PlatformNotSupportedException();
+        return Path.GetExtension(path).ToLowerInvariant() switch
+        {
+            ".wav" => new WaveFileReader(path),
+            ".ogg" => new VorbisWaveReader(path),
+            _ when OperatingSystem.IsWindows() => new MediaFoundationReader(path),
+            _ => throw new PlatformNotSupportedException()
+        };
     }
 
     private static ISampleProvider ConvertToStereo(WaveStream reader)

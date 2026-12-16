@@ -42,7 +42,9 @@
                     <TextBlock x:Name="NextFile" TextAlignment="Center" Margin="0,10,0,4"
                                TextTrimming="CharacterEllipsis" Foreground="#AFBED2"/>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                        <Button x:Name="Preload" Content="{x:Static local:Strings.Preload}" Click="OpenClick"/>
+                        <Button x:Name="Preload" Content="{x:Static local:Strings.Preload}" Click="OpenClick"
+                                ToolTip="{x:Static local:LibraryText.DropToPreload}" AllowDrop="True"
+                                PreviewDragOver="TrackDragOver" PreviewDrop="TrackDrop"/>
                         <Button x:Name="StartNext" Content="{x:Static local:Strings.StartNext}" Click="StartNextClick"
                                 Style="{StaticResource Primary}"/>
                     </StackPanel>

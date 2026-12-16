@@ -108,10 +108,22 @@
                 </ListBox>
             </DockPanel>
         </Border>
+        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+            <Label Target="{Binding ElementName=Search}" Content="{x:Static local:LibraryText.Search}"
+                   Foreground="#EAF0FA" Padding="0,0,0,4"/>
+            <TextBox x:Name="Search" Padding="6,4" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}"/>
+            <WrapPanel Margin="0,6,0,0">
+                <Button Content="{x:Static local:LibraryText.PreviewStart}" Click="PreviewStartClick"/>
+                <Button Content="{x:Static local:LibraryText.PreviewEnd}" Click="PreviewEndClick"/>
+                <Button Content="{x:Static local:LibraryText.PreviewStop}" Click="PreviewStopClick"/>
+                <TextBlock x:Name="PreviewStatus" VerticalAlignment="Center" Foreground="#FFDA90" Margin="6,0"/>
+            </WrapPanel>
+        </StackPanel>
         <DataGrid x:Name="Tracks" ItemsSource="{Binding Rows}" AutoGenerateColumns="False" IsReadOnly="True"
                   Background="#151F2E" RowBackground="#182334" AlternatingRowBackground="#1D2B40" Foreground="#EAF0FA"
                   BorderThickness="0" GridLinesVisibility="None" HeadersVisibility="Column" RowHeight="36"
                   CanUserAddRows="False" SelectionMode="Extended" SelectionUnit="FullRow" EnableRowVirtualization="True"
+                  PreviewMouseLeftButtonDown="TrackPress" PreviewMouseMove="TrackDrag"
                   RowDetailsVisibilityMode="Collapsed">
             <DataGrid.RowStyle>
                 <Style TargetType="DataGridRow">

@@ -1,5 +1,8 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using AntennaLive.Audio;
 using Microsoft.Win32;
 
 namespace AntennaLive.App;
@@ -8,12 +11,101 @@ public partial class LibraryWindow : Window
 {
     private readonly LibraryViewModel model;
 
-    public LibraryWindow(LibraryViewModel model)
+    private readonly StudioOutput output;
+    private CancellationTokenSource? previewRequest;
+    private bool ownsPreview;
+    private Point dragOrigin;
+    private MediaRow? dragRow;
+
+    public LibraryWindow(LibraryViewModel model, StudioOutput output)
     {
         InitializeComponent();
+        this.output = output;
         DataContext = this.model = model;
         Loaded += async (_, _) => await model.LoadAsync();
-        Closed += (_, _) => model.Close();
+        Closed += async (_, _) =>
+        {
+            model.Close();
+            await StopPreviewAsync();
+        };
+    }
+
+    private async void PreviewStartClick(object sender, RoutedEventArgs e) => await PreviewAsync(false);
+
+    private async void PreviewEndClick(object sender, RoutedEventArgs e) => await PreviewAsync(true);
+
+    private async void PreviewStopClick(object sender, RoutedEventArgs e) => await StopPreviewAsync();
+
+    private async Task PreviewAsync(bool fromEnd)
+    {
+        if (Tracks.SelectedItem is not MediaRow row)
+        {
+            PreviewStatus.Text = LibraryText.SelectTracks;
+            return;
+        }
+        if (output.Mode != OutputMode.XUsb)
+        {
+            PreviewStatus.Text = LibraryText.PreviewUnavailable;
+            return;
+        }
+
+        previewRequest?.Cancel();
+        using var request = new CancellationTokenSource();
+        previewRequest = request;
+        ownsPreview = true;
+        PreviewStatus.Text = "";
+        try
+        {
+            await output.PreviewAsync(row.Track.Path, fromEnd, request.Token);
+        }
+        catch (OperationCanceledException) when (request.IsCancellationRequested) { }
+        catch (Exception)
+        {
+            if (!request.IsCancellationRequested)
+                PreviewStatus.Text = LibraryText.PreviewError;
+        }
+        finally
+        {
+            if (ReferenceEquals(previewRequest, request))
+                previewRequest = null;
+        }
+    }
+
+    private async Task StopPreviewAsync()
+    {
+        previewRequest?.Cancel();
+        if (!ownsPreview)
+            return;
+
+        try
+        {
+            var stopped = output.StopPreviewAsync();
+            ownsPreview = false;
+            PreviewStatus.Text = "";
+            await stopped;
+        }
+        catch (InvalidOperationException) { PreviewStatus.Text = LibraryText.PreviewError; }
+    }
+
+    private void TrackPress(object sender, MouseButtonEventArgs e)
+    {
+        dragOrigin = e.GetPosition(Tracks);
+        var hit = e.OriginalSource as DependencyObject;
+        var container = hit is Visual ? ItemsControl.ContainerFromElement(Tracks, hit) as DataGridRow : null;
+        dragRow = container?.Item as MediaRow;
+    }
+
+    private void TrackDrag(object sender, MouseEventArgs e)
+    {
+        if (e.LeftButton != MouseButtonState.Pressed || dragRow is not { } row)
+            return;
+        var position = e.GetPosition(Tracks);
+        if (Math.Abs(position.X - dragOrigin.X) < SystemParameters.MinimumHorizontalDragDistance &&
+            Math.Abs(position.Y - dragOrigin.Y) < SystemParameters.MinimumVerticalDragDistance)
+            return;
+
+        dragRow = null;
+        DragDrop.DoDragDrop(Tracks, new DataObject(typeof(MediaRow), row), DragDropEffects.Copy);
     }
 
     private void TargetChanged(object sender, SelectionChangedEventArgs e)

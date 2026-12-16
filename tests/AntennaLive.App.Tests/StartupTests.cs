@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using AntennaLive.Data;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Xunit;
@@ -28,6 +29,7 @@ public sealed class StartupTests
             var marker = Guid.NewGuid().ToString();
             using (var host = App.BuildHost(directory.FullName, Path.Combine(directory.FullName, "studio.db")))
             {
+                await host.Services.GetRequiredService<StudioDatabase>().InitializeAsync(default);
                 await host.StartAsync();
                 host.Services.GetRequiredService<SecretProtector>().Protect(System.Text.Encoding.UTF8.GetBytes(marker));
                 host.Services.GetRequiredService<ILogger<StartupTests>>().LogInformation("StudioCheck");

@@ -21,8 +21,8 @@ public partial class App : Application
         {
             var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "AntennaLive");
             host = BuildHost(Path.Combine(directory, "logs"), Path.Combine(directory, "studio.db"));
-            await host.StartAsync(CancellationToken.None);
             await host.Services.GetRequiredService<StudioDatabase>().InitializeAsync(CancellationToken.None);
+            await host.StartAsync(CancellationToken.None);
             var window = host.Services.GetRequiredService<MainWindow>();
             await window.LoadSettingsAsync(CancellationToken.None);
             MainWindow = window;
@@ -51,6 +51,8 @@ public partial class App : Application
         builder.Services.AddSingleton<CategoryRepository>();
         builder.Services.AddSingleton<MediaRepository>();
         builder.Services.AddSingleton<MediaImporter>();
+        builder.Services.AddSingleton(TimeProvider.System);
+        builder.Services.AddHostedService<MediaAnalysisWorker>();
         builder.Services.AddTransient<LibraryViewModel>();
         builder.Services.AddTransient<LibraryWindow>();
         builder.Services.AddSingleton<Func<LibraryWindow>>(services => services.GetRequiredService<LibraryWindow>);
@@ -64,9 +66,19 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
-        using (host)
+        if (host is { } running)
         {
-            host?.StopAsync(TimeSpan.FromSeconds(3)).GetAwaiter().GetResult();
+            Task.Run(async () =>
+            {
+                try { await running.StopAsync(TimeSpan.FromSeconds(3)).ConfigureAwait(false); }
+                finally
+                {
+                    if (running is IAsyncDisposable asyncHost)
+                        await asyncHost.DisposeAsync().ConfigureAwait(false);
+                    else
+                        running.Dispose();
+                }
+            }).GetAwaiter().GetResult();
         }
         base.OnExit(e);
     }

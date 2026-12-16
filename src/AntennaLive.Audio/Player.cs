@@ -64,9 +64,13 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
     public Task PreloadAsync(string path, CancellationToken cancellationToken, FadeSettings? fades = null) =>
         OpenAsync(path, true, fades, cancellationToken);
 
-    private async Task OpenAsync(string path, bool preload, FadeSettings? fades, CancellationToken token)
+    internal Task PlayExcerptAsync(string path, bool fromEnd, Func<bool> canPlay, CancellationToken token) =>
+        OpenAsync(path, false, FadeSettings.None, token, fromEnd, canPlay);
+
+    private async Task OpenAsync(string path, bool preload, FadeSettings? fades, CancellationToken token,
+        bool? excerptFromEnd = null, Func<bool>? canPlay = null)
     {
-        var next = await DecodedTrack.OpenAsync(path, fades ?? DefaultFades, token).ConfigureAwait(false);
+        var next = await DecodedTrack.OpenAsync(path, fades ?? DefaultFades, token, excerptFromEnd).ConfigureAwait(false);
         DecodedTrack[] previous;
         try
         {
@@ -74,6 +78,8 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
             {
                 token.ThrowIfCancellationRequested();
                 ObjectDisposedException.ThrowIf(disposed, this);
+                if (canPlay?.Invoke() == false)
+                    throw new InvalidOperationException("The selected audio output is no longer active.");
                 if (preload)
                 {
                     owned.RemoveAll(item => item.Closed);
@@ -84,7 +90,8 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
                 }
                 else
                 {
-                    if (!commands.TryEnqueue(new EngineCommand(CommandKind.Load, next)))
+                    var kind = excerptFromEnd.HasValue ? CommandKind.PlayExcerpt : CommandKind.Load;
+                    if (!commands.TryEnqueue(new EngineCommand(kind, next)))
                         throw new InvalidOperationException("Audio command queue full.");
                     previous = DetachAll();
                 }
@@ -193,11 +200,17 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
     {
         switch (command.Kind)
         {
+            case CommandKind.PlayExcerpt:
             case CommandKind.Load:
             case CommandKind.Unload:
                 transition.Reset();
                 track = command.Track;
-                state = track == null ? PlayerState.Empty : PlayerState.Loaded;
+                state = command.Kind switch
+                {
+                    CommandKind.PlayExcerpt => PlayerState.Playing,
+                    CommandKind.Load => PlayerState.Loaded,
+                    _ => PlayerState.Empty
+                };
                 frames = underruns = 0;
                 break;
             case CommandKind.StartNext:

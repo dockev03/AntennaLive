@@ -1,3 +1,4 @@
+using AntennaLive.Core;
 using AntennaLive.Data;
 using AntennaLive.Library;
 using Xunit;
@@ -69,6 +70,32 @@ public sealed class LibraryViewModelTests : IDisposable
         var row = Assert.Single(model.Rows);
         Assert.Equal("Local", row.Category.Label);
         Assert.Equal("#CAFE00", row.Category.Color);
+        model.Close();
+    }
+
+    [Fact]
+    public async Task SearchCombinesWordsAcrossFieldsAndKeepsTheLatestQuery()
+    {
+        var database = new StudioDatabase(Path.Combine(directory.FullName, "library.db"));
+        await database.InitializeAsync(default);
+        var media = new MediaRepository(database);
+        var categories = new CategoryRepository(database);
+        long root = (await categories.ListAsync(default)).Single(c => c.Name == "Musiques").Id;
+        long category = await categories.AddAsync("Électro", root, "#ABCDEF", default);
+        await media.SaveBatchAsync([
+            new MediaItem(0, "a.wav", "Élysée", "Björk", null, 1997, null, 1, category),
+            new MediaItem(0, "b.wav", "Élysée", "Autre", null, 2001, null, 1, category)
+        ], default);
+        var model = await OpenAsync();
+
+        model.Search = "autre";
+        var first = model.SearchTask;
+        model.Search = "elysee BJORK musiques electro 1997";
+        await Task.WhenAll(first, model.SearchTask);
+        Assert.Equal("Björk", Assert.Single(model.Rows).Track.Artist);
+        model.Search = "";
+        await model.SearchTask;
+        Assert.Equal(2, model.Rows.Count);
         model.Close();
     }
 

@@ -45,4 +45,11 @@
   <data name="Hierarchy" xml:space="preserve"><value>{0}  /  {1}</value></data>
   <data name="ChildIndent" xml:space="preserve"><value>    ↳  {0}</value></data>
   <data name="WindowTitle" xml:space="preserve"><value>AntennaLive · Médiathèque</value></data>
+  <data name="Search" xml:space="preserve"><value>Rechercher par titre, artiste, catégorie ou année</value></data>
+  <data name="PreviewStart" xml:space="preserve"><value>PFL · Début</value></data>
+  <data name="PreviewEnd" xml:space="preserve"><value>PFL · Fin</value></data>
+  <data name="PreviewStop" xml:space="preserve"><value>Arrêter la PFL</value></data>
+  <data name="PreviewUnavailable" xml:space="preserve"><value>La pré-écoute nécessite la sortie ASIO X-USB.</value></data>
+  <data name="PreviewError" xml:space="preserve"><value>Impossible de commander la pré-écoute.</value></data>
+  <data name="DropToPreload" xml:space="preserve"><value>Déposez un titre de la médiathèque pour le précharger sur le lecteur sélectionné.</value></data>
 </root>

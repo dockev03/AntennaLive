@@ -91,6 +91,16 @@ La migration 002 ajoute `media`. La clé unique `path_key` contient le chemin ab
 
 **Recette hors antenne.** Lancer une lecture, déposer un dossier contenant plusieurs formats et un fichier illisible, puis annuler et relancer l’import. Contrôler la progression du lecteur, les compteurs d’import et les durées. Classer plusieurs titres, modifier la couleur et rouvrir la médiathèque. Vérifier la persistance et l’absence de doublon après un nouveau dépôt du même dossier.
 
+### Recherche, pré-écoute et analyse (02b, MED-04, MED-06, MED-07)
+
+La recherche combine tous les mots saisis. Chaque mot peut correspondre au titre, à l'artiste, au chemin de catégorie ou au début de l'année. La recherche ignore les accents et la casse. Dans la fenêtre principale, choisir un lecteur du conducteur, du cart wall ou du cartoucheur, puis déposer le résultat sur **Précharger**. Le lecteur garde le titre qu'il diffuse jusqu'au déclenchement explicite du suivant.
+
+Avec X-USB actif, **PFL · Début** et **PFL · Fin** lisent jusqu'à dix secondes du média sélectionné sur la paire Preview, 31/32 par défaut. **Arrêter la PFL** ou fermer la médiathèque libère le fichier. La position **Fin d'intro** dépend du marqueur MED-05 de l'étape 02c.
+
+La migration 003 met les médias existants en attente d'analyse. Un réimport incrémente leur révision. Le worker traite un fichier à la fois et enregistre la durée décodée, le niveau LUFS intégré, les silences de bord à −50 dBFS et une crête absolue de 0 à 255 toutes les 100 ms. Le dernier octet couvre la fenêtre partielle. Pour un média entièrement silencieux, les deux silences de bord valent sa durée. Les fichiers de moins de 400 ms ou sous le seuil absolu ont un loudness vide. Le réimport relance aussi les analyses en échec. La base, la recherche et le décodage restent hors du callback.
+
+**Recette hors antenne.** Pendant la diffusion sur A, chercher un titre par artiste et année, le précharger sur B et écouter ses deux extraits. Sur la X32, vérifier que les deux extraits sortent uniquement sur la paire Preview et que la piste A continue. Basculer en WASAPI et vérifier que la commande PFL signale la sortie indisponible.
+
 ## Modèle de données (SQLite, principales tables)
 | Table | Champs clés |
 |---|---|

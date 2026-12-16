@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using NAudio.Wave;
 using Xunit;
 using FakeDevice = AntennaLive.Audio.Tests.WasapiOutputTests.FakeDevice;
@@ -93,6 +94,85 @@ public sealed class StudioOutputTests
         Assert.True(driver.Disposed);
         Assert.Null(driver.Source);
         Assert.Equal(OutputMode.Offline, output.Mode);
+    }
+
+    [Theory]
+    [InlineData(false, 0.25f)]
+    [InlineData(true, 0.75f)]
+    public async Task ExcerptUsesOnlyPreviewPairAndStartsAtRequestedEnd(bool fromEnd, float expected)
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        try
+        {
+            var path = Path.Combine(directory.FullName, "preview.wav");
+            using (var writer = new WaveFileWriter(path, WaveFormat.CreateIeeeFloatWaveFormat(48000, 2)))
+            {
+                var samples = new float[48000 * 2];
+                for (int second = 0; second < 12; second++)
+                {
+                    Array.Fill(samples, second < 2 ? 0.25f : 0.75f);
+                    writer.WriteSamples(samples, 0, samples.Length);
+                }
+            }
+
+            await using var players = new StudioPlayers();
+            var driver = new SimulatedDriver();
+            await using var output = new StudioOutput(players, () => driver, _ => throw new InvalidOperationException());
+            await output.StartAsync(false, default);
+            await players[PlayerId.DeckA].LoadAsync(path, default);
+            Assert.True(players[PlayerId.DeckA].TryPlay());
+            await output.PreviewAsync(path, fromEnd, default);
+            var frame = new float[32];
+            players.Read(MemoryMarshal.AsBytes(frame.AsSpan()));
+            Assert.Equal(0.25f, frame[0]);
+            Assert.Equal(0.25f, frame[1]);
+            Assert.All(frame[2..30], sample => Assert.Equal(0, sample));
+            Assert.Equal(expected, frame[30]);
+            Assert.Equal(expected, frame[31]);
+            Assert.Equal(TimeSpan.FromSeconds(10), players[PlayerId.Preview].Snapshot.Duration);
+            Assert.Equal(1, players[PlayerId.Preview].Snapshot.Frames);
+
+            if (!fromEnd)
+            {
+                var preview = players[PlayerId.Preview];
+                var block = new float[4096 * 2];
+                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                while (preview.Snapshot.State != PlayerState.Played)
+                {
+                    if (preview.Snapshot.Frames > 10 * Player.SampleRate)
+                        Assert.Fail("Preview played beyond the excerpt.");
+                    timeout.Token.ThrowIfCancellationRequested();
+                    preview.Read(MemoryMarshal.AsBytes(block.AsSpan()));
+                    await Task.Delay(1, timeout.Token);
+                }
+
+                Assert.Equal(10 * Player.SampleRate, preview.Snapshot.Frames);
+                Assert.All(block, sample => Assert.True(sample is 0 or 0.75f));
+            }
+
+            await output.StopPreviewAsync();
+            players.Read(MemoryMarshal.AsBytes(frame.AsSpan()));
+            Assert.Equal(0.25f, frame[0]);
+            Assert.Equal(0.25f, frame[1]);
+            Assert.All(frame[2..], sample => Assert.Equal(0, sample));
+            Assert.Equal(2, players[PlayerId.DeckA].Snapshot.Frames);
+            Assert.Equal(PlayerState.Empty, players[PlayerId.Preview].Snapshot.State);
+        }
+        finally { directory.Delete(true); }
+    }
+
+    [Fact]
+    public async Task PreviewCannotPlayOnWasapi()
+    {
+        await using var players = new StudioPlayers();
+        var device = new FakeDevice();
+        await using var output = new StudioOutput(players, () => throw new InvalidOperationException(),
+            player => new WasapiOutput(player, () => device));
+        await output.StartAsync(true, default);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => output.PreviewAsync("unused.wav", false, default));
+        Assert.Same(players[PlayerId.DeckA], device.Provider);
+        Assert.Equal(PlayerState.Empty, players[PlayerId.Preview].Snapshot.State);
     }
 
     private sealed class SimulatedDriver : IXUsbDriver

@@ -1,0 +1,47 @@
+using AntennaLive.Audio;
+using AntennaLive.Core;
+using AntennaLive.Data;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+
+namespace AntennaLive.App;
+
+internal sealed class MediaAnalysisWorker(MediaRepository media, TimeProvider clock, ILogger<MediaAnalysisWorker> logger) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            try
+            {
+                var pending = await media.PendingAnalysisAsync(stoppingToken).ConfigureAwait(false);
+                foreach (var item in pending)
+                {
+                    AudioAnalysis? result;
+                    try
+                    {
+                        result = await AudioAnalyzer.AnalyzeAsync(item.Path, stoppingToken).ConfigureAwait(false);
+                    }
+                    catch (Exception error) when (error is not OperationCanceledException)
+                    {
+                        logger.LogWarning("Analyse impossible pour le média {MediaId} ({ErrorType}).",
+                            item.Id, error.GetType().Name);
+                        result = null;
+                    }
+
+                    await media.SaveAnalysisAsync(item, result, stoppingToken).ConfigureAwait(false);
+                    await Task.Delay(TimeSpan.FromMilliseconds(50), clock, stoppingToken).ConfigureAwait(false);
+                }
+
+                if (pending.Count > 0)
+                    continue;
+            }
+            catch (Exception error) when (error is not OperationCanceledException)
+            {
+                logger.LogWarning("Analyse de la médiathèque interrompue ({ErrorType}).", error.GetType().Name);
+            }
+
+            await Task.Delay(TimeSpan.FromSeconds(1), clock, stoppingToken).ConfigureAwait(false);
+        }
+    }
+}
