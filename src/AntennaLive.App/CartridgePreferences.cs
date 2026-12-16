@@ -35,6 +35,40 @@ public sealed class CartridgePreferences(SettingRepository settings)
         }
     }
 
+    internal const string AlertsKey = "cartridge.endAlerts.v1";
+
+    private object alerts = CartridgeAlertSettings.Default; // encadré : Volatile exige un type référence
+
+    internal CartridgeAlertSettings Alerts => (CartridgeAlertSettings)Volatile.Read(ref alerts);
+
+    /// <summary>Faux si le réglage enregistré est illisible ou invalide : les seuils par défaut restent alors en vigueur.</summary>
+    internal async Task<bool> LoadAlertsAsync(CancellationToken token)
+    {
+        var json = await settings.GetAsync(AlertsKey, token).ConfigureAwait(false);
+        if (json == null)
+            return true;
+        try
+        {
+            var stored = JsonSerializer.Deserialize<CartridgeAlertSettings>(json);
+            if (!stored.IsValid)
+                return false;
+            Volatile.Write(ref alerts, stored);
+            return true;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
+
+    internal async Task SaveAlertsAsync(CartridgeAlertSettings value, CancellationToken token)
+    {
+        if (!value.IsValid)
+            throw new ArgumentOutOfRangeException(nameof(value));
+        await settings.SetAsync(AlertsKey, JsonSerializer.Serialize(value), token).ConfigureAwait(false);
+        Volatile.Write(ref alerts, value);
+    }
+
     public async Task SaveAsync(int value, CancellationToken token)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(value, MinCount);

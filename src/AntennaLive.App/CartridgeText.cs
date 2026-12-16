@@ -41,4 +41,13 @@ public static class CartridgeText
     public static string MoreResults => Resources.GetString(nameof(MoreResults))!;
     public static string Cancel => Resources.GetString(nameof(Cancel))!;
     public static string Choose => Resources.GetString(nameof(Choose))!;
+    public static string ApplyAlerts => Resources.GetString(nameof(ApplyAlerts))!;
+    public static string AlertBlink => Resources.GetString(nameof(AlertBlink))!;
+    public static string AlertRed => Resources.GetString(nameof(AlertRed))!;
+    public static string AlertOrange => Resources.GetString(nameof(AlertOrange))!;
+    public static string InvalidAlerts => Resources.GetString(nameof(InvalidAlerts))!;
+    public static string AlertsSaved => Resources.GetString(nameof(AlertsSaved))!;
+    public static string AlertsLoadError => Resources.GetString(nameof(AlertsLoadError))!;
+    public static string RescueName => Resources.GetString(nameof(RescueName))!;
+    public static string EndsIn => Resources.GetString(nameof(EndsIn))!;
 }

@@ -8,8 +8,8 @@ Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité : description.
 - **CAR-02** (Cx 2) **Chargement par glisser-déposer / recherche** : Depuis la médiathèque ou par recherche rapide directement sur le 24".
 - **CAR-03** (Cx 2) **Une sortie par cartouche** : Chaque cartouche sort sur sa propre voie USB → sa propre tranche X32.
 - **CAR-04** (Cx 2) **Fader start par cartouche** : La montée du fader X32 affecté lance la cartouche, la descente l'arrête / la met en pause.
-- **CAR-05** (Cx 1) **Alertes de fin** : Compteur orange à 10 s de la fin, rouge à 3 s, réglables.
-- **CAR-06** (Cx 1) **Bouton lecture de secours** : Lancement tactile si le fader start ne répond pas.
+- **CAR-05** (Cx 1) **Alertes de fin** : Compteur orange à 10 s de la fin, rouge à 3 s, réglables. *Livré en 05b (ADR-21) : seuils propres au cartoucheur, rouge clignotant désactivable.*
+- **CAR-06** (Cx 1) **Bouton lecture de secours** : Lancement tactile si le fader start ne répond pas. *Livré en 05b (ADR-21) : le bouton Lecture existant, grand et identifiable.*
 
 ## V1
 

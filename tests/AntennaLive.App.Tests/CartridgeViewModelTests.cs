@@ -238,6 +238,8 @@ public sealed class CartridgeViewModelTests : IDisposable
         Assert.Equal(4, reopened.Slots.Count);
         await reopened.ApplyCountAsync(6);
         Assert.Equal("A", reopened.Slots[5].Title); // l'affectation hors affichage a été conservée
+        // Le chargement de la cartouche réaffichée part en tâche de fond : l'attendre avant de supprimer le dossier.
+        await RenderUntilAsync(reopened, () => reopened.Slots[5].Loaded);
     }
 
     [Fact]

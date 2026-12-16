@@ -37,6 +37,20 @@ public sealed class CartridgeSlotViewModel(int number) : ObservableObject
     public bool IsPaused { get; private set => SetProperty(ref field, value); }
     public bool IsEnding { get; private set => SetProperty(ref field, value); }
     public double Progress { get; private set => SetProperty(ref field, value); }
+    public string PlayGlyph { get; private set => SetProperty(ref field, value); } = "▶";
+    public bool IsReady { get; private set => SetProperty(ref field, value); }
+
+    /// <summary>Alerte de fin (CAR-05) : orange ou rouge, jamais les deux (le rouge est prioritaire).</summary>
+    public bool IsOrangeAlert { get; private set => SetProperty(ref field, value); }
+    public bool IsRedAlert { get; private set => SetProperty(ref field, value); }
+
+    /// <summary>Le rouge clignote (bandeau seulement) si le réglage l'autorise.</summary>
+    public bool IsBlinking { get; private set => SetProperty(ref field, value); }
+
+    /// <summary>Nom accessible du bouton Lecture, lancement de secours (CAR-06).</summary>
+    public string PlayName => string.Format(CartridgeText.RescueName, Number);
+
+    internal CartridgeAlertSettings Alerts { get; set; } = CartridgeAlertSettings.Default;
 
     /// <summary>Vrai pendant qu'un titre de la médiathèque survole la cartouche (glisser-déposer).</summary>
     public bool IsDropTarget { get; internal set => SetProperty(ref field, value); }
@@ -60,15 +74,24 @@ public sealed class CartridgeSlotViewModel(int number) : ObservableObject
         IsPaused = state.Phase == CartridgePhase.Paused;
         IsEnding = state.Phase == CartridgePhase.Ending;
         Progress = state.Progress;
+        IsReady = state.Phase == CartridgePhase.Ready;
         PlayLabel = state.IsOnAir ? CartridgeText.Pause : CartridgeText.Play;
+        PlayGlyph = state.IsOnAir ? "⏸" : "▶";
         TimeText = state.Phase == CartridgePhase.Empty ? "" : CartridgeState.Format(state.Remaining);
-        StateText = state.Phase switch
-        {
-            CartridgePhase.Empty => CartridgeText.Empty,
-            CartridgePhase.Unavailable => CartridgeText.Unavailable,
-            CartridgePhase.Ready => CartridgeText.Ready,
-            CartridgePhase.Paused => CartridgeText.Paused,
-            _ => CartridgeText.OnAir
-        };
+
+        var level = CartridgeAlert.Level(state, Slot?.Duration ?? TimeSpan.Zero, Alerts.Thresholds);
+        IsRedAlert = level == RundownAlertLevel.Red;
+        IsOrangeAlert = level == RundownAlertLevel.Orange;
+        IsBlinking = IsRedAlert && Alerts.Blink;
+        StateText = level != RundownAlertLevel.None
+            ? string.Format(CartridgeText.EndsIn, CartridgeAlert.FormatWhole(state.Remaining))
+            : state.Phase switch
+            {
+                CartridgePhase.Empty => CartridgeText.Empty,
+                CartridgePhase.Unavailable => CartridgeText.Unavailable,
+                CartridgePhase.Ready => CartridgeText.Ready,
+                CartridgePhase.Paused => CartridgeText.Paused,
+                _ => CartridgeText.OnAir
+            };
     }
 }

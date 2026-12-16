@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using System.Windows;
 using System.Windows.Media;
 using AntennaLive.Data;
@@ -72,16 +71,4 @@ public partial class MainWindow
         thresholds = new RundownAlertThresholds(orange, red);
         return thresholds.IsValid;
     }
-}
-
-internal enum RundownAlertLevel { None, Orange, Red }
-
-internal readonly record struct RundownAlertThresholds(int OrangeSeconds, int RedSeconds)
-{
-    [JsonIgnore]
-    public bool IsValid => OrangeSeconds > RedSeconds && RedSeconds > 0;
-
-    public RundownAlertLevel Level(TimeSpan remaining, bool playing) => !playing ? RundownAlertLevel.None :
-        remaining <= TimeSpan.FromSeconds(RedSeconds) ? RundownAlertLevel.Red :
-        remaining <= TimeSpan.FromSeconds(OrangeSeconds) ? RundownAlertLevel.Orange : RundownAlertLevel.None;
 }
