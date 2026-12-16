@@ -14,6 +14,7 @@ public sealed class X32ViewModelTests : IDisposable
     private readonly StudioDatabase database;
     private readonly SettingRepository settings;
     private readonly X32Preferences preferences;
+    private readonly X32Channels channels;
     private readonly X32ViewModel model;
 
     public X32ViewModelTests()
@@ -21,7 +22,51 @@ public sealed class X32ViewModelTests : IDisposable
         database = new StudioDatabase(Path.Combine(directory.FullName, "studio.db"));
         settings = new SettingRepository(database);
         preferences = new X32Preferences(settings);
-        model = new X32ViewModel(preferences, new X32StatusViewModel(console));
+        channels = new X32Channels(console, preferences, TimeProvider.System);
+        model = new X32ViewModel(preferences, new X32StatusViewModel(console), channels);
+    }
+
+    [Fact]
+    public async Task FaderStartAndMicrophonesAreSavedAndShownAgain()
+    {
+        await database.InitializeAsync(default);
+        Assert.True(model.FaderStart);
+        Assert.DoesNotContain(model.Microphones, choice => choice.IsSelected);
+        model.FaderStart = false;
+        model.Microphones[0].IsSelected = model.Microphones[2].IsSelected = true;
+        await model.SaveChannelsAsync(default);
+        Assert.Equal(Strings.Saved, model.ChannelsNote);
+
+        var reopened = new X32ViewModel(new X32Preferences(settings), new X32StatusViewModel(console), channels);
+        await reopened.LoadAsync(default);
+        Assert.False(reopened.FaderStart);
+        Assert.Equal([1, 3], reopened.Microphones.Where(choice => choice.IsSelected).Select(choice => choice.Channel));
+        reopened.Close();
+    }
+
+    [Fact]
+    public async Task ChannelOfAPlayerCannotBeAMicrophone()
+    {
+        await database.InitializeAsync(default);
+        model.Microphones[12].IsSelected = true;
+        await model.SaveChannelsAsync(default);
+        Assert.Equal(string.Format(X32Text.MicrophoneConflict, 13), model.ChannelsNote);
+        Assert.Empty(preferences.Microphones);
+    }
+
+    [Fact]
+    public void LinkedChannelsAreReportedUntilTheScreenCloses()
+    {
+        int notifications = 0;
+        model.PropertyChanged += (_, e) => notifications += e.PropertyName == nameof(model.LinkWarning) ? 1 : 0;
+        Assert.Equal("", model.LinkWarning);
+        console.Send(X32Parameter.Link, 13, 1);
+        console.Send(X32Parameter.Link, 15, 1);
+        Assert.Equal(string.Format(X32Text.LinkWarning, "14, 16"), model.LinkWarning);
+        Assert.Equal(2, notifications);
+        model.Close();
+        console.Send(X32Parameter.Link, 13, 0);
+        Assert.Equal(2, notifications);
     }
 
     [Fact]
@@ -118,6 +163,7 @@ public sealed class X32ViewModelTests : IDisposable
 
     public void Dispose()
     {
+        channels.Dispose();
         SqliteConnection.ClearAllPools();
         directory.Delete(true);
     }

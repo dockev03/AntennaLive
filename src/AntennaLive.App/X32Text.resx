@@ -17,12 +17,27 @@
   <data name="AddressHelp" xml:space="preserve"><value>Laisser vide pour chercher la console sur le réseau. Si elle n'est pas trouvée, saisir l'adresse indiquée dans ses réglages réseau.</value></data>
   <data name="InvalidAddress" xml:space="preserve"><value>Adresse invalide. Exemple : 192.168.1.50</value></data>
   <data name="Channels" xml:space="preserve"><value>Tranches</value></data>
-  <data name="ChannelsHelp" xml:space="preserve"><value>Tranche de la console associée à chaque lecteur. Le démarrage au fader n'est pas encore actif.</value></data>
+  <data name="ChannelsHelp" xml:space="preserve"><value>Tranche de la console associée à chaque lecteur. Sur le conducteur, monter le fader lance et le baisser arrête. Sur une cartouche, monter lance et baisser met en pause.</value></data>
   <data name="NoChannel" xml:space="preserve"><value>Aucune</value></data>
   <data name="Channel" xml:space="preserve"><value>Tranche {0}</value></data>
   <data name="Threshold" xml:space="preserve"><value>Seuil de déclenchement (% de la course du fader)</value></data>
   <data name="InvalidThreshold" xml:space="preserve"><value>Le seuil est un nombre entier de 1 à 95.</value></data>
   <data name="DuplicateChannel" xml:space="preserve"><value>La tranche {0} est affectée à plusieurs lecteurs.</value></data>
   <data name="InvalidSetting" xml:space="preserve"><value>Réglage enregistré invalide. Vérifiez les valeurs, puis enregistrez.</value></data>
+  <data name="FaderStart" xml:space="preserve"><value>Fader start actif</value></data>
+  <data name="FaderStartHelp" xml:space="preserve"><value>À décocher avant de rappeler une scène sur la console : des faders levés par une scène lanceraient leurs lecteurs.</value></data>
+  <data name="FaderRaised" xml:space="preserve"><value>X32 · tranche {0} · fader levé</value></data>
+  <data name="FaderLow" xml:space="preserve"><value>X32 · tranche {0} · fader bas</value></data>
+  <data name="FaderUnknown" xml:space="preserve"><value>X32 · tranche {0} · position inconnue</value></data>
+  <data name="FaderOffline" xml:space="preserve"><value>X32 · tranche {0} · hors ligne</value></data>
+  <data name="FaderStartOff" xml:space="preserve"><value>X32 · tranche {0} · fader start coupé</value></data>
+  <data name="FaderIgnored" xml:space="preserve"><value>X32 · tranche {0} · liée à la {1}, ignorée</value></data>
+  <data name="LinkWarning" xml:space="preserve"><value>Tranches liées à la précédente sur la console : {0}. Un seul geste lancerait deux lecteurs, le fader start y est donc ignoré. Affectez à chaque lecteur la tranche impaire de sa paire.</value></data>
+  <data name="Microphones" xml:space="preserve"><value>Tranches micro</value></data>
+  <data name="MicrophonesHelp" xml:space="preserve"><value>Le voyant ON AIR s'allume dès qu'une de ces tranches est ON, fader levé.</value></data>
+  <data name="MicrophoneConflict" xml:space="preserve"><value>La tranche {0} pilote un lecteur : elle ne peut pas être un micro.</value></data>
+  <data name="MicOpen" xml:space="preserve"><value>ON AIR {0:00}:{1:00}</value></data>
+  <data name="MicClosed" xml:space="preserve"><value>MICRO FERMÉ</value></data>
+  <data name="MicUnknown" xml:space="preserve"><value>MICRO : ÉTAT INCONNU</value></data>
   <data name="LoadError" xml:space="preserve"><value>Lecture des réglages impossible.</value></data>
 </root>

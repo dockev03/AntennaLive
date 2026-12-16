@@ -29,6 +29,13 @@ public sealed class StudioPlayers : IWaveProvider, IAsyncDisposable
     }
 
     public void SetRundownLaunch(RundownLaunch? launch) => rundown.Publish(launch);
+
+    /// <summary>
+    /// Départ au fader (X32-02), depuis n'importe quel thread sauf celui du rendu. Le départ préparé par
+    /// <see cref="SetRundownLaunch"/> reste en place. Un départ impossible au prochain bloc est abandonné, jamais différé.
+    /// </summary>
+    public void StartRundownNow(RundownLaunch launch) => rundown.PublishImmediate(launch);
+
     public FadeSettings DefaultFades
     {
         get => players[0].DefaultFades;
@@ -56,6 +63,7 @@ public sealed class StudioPlayers : IWaveProvider, IAsyncDisposable
         var output = MemoryMarshal.Cast<byte, float>(buffer);
         foreach (var player in players)
             player.ApplyCommands();
+        rundown.StartImmediate(stereoOnly: false);
         var launch = rundown.Request;
         while (output.Length >= stride)
         {
@@ -85,6 +93,7 @@ public sealed class StudioPlayers : IWaveProvider, IAsyncDisposable
         {
             var player = studio[PlayerId.DeckA];
             player.ApplyCommands();
+            studio.rundown.StartImmediate(stereoOnly: true);
             var launch = studio.rundown.Request;
             var output = buffer;
             int align = WaveFormat.BlockAlign;
@@ -105,6 +114,7 @@ public sealed class StudioPlayers : IWaveProvider, IAsyncDisposable
     internal void PauseAll()
     {
         SetRundownLaunch(null);
+        rundown.PublishImmediate(null);
         foreach (var player in players)
         {
             player.Read([]);

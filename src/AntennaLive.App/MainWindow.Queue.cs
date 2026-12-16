@@ -169,6 +169,8 @@ public partial class MainWindow
             }
             rundownNext++;
             rundownStartRequested = false;
+            if (faderLaunch == audio)
+                ArmAfterFader();
         }
         if (rundownNext > 0 && rundownSource is { } current &&
             SnapshotFor(current).State is PlayerState.Played or PlayerState.Loaded)
@@ -219,6 +221,8 @@ public partial class MainWindow
         PublishRundown(null);
         rundownPreparation?.Cancel();
         rundownPreparation = null;
+        faderLaunch = null;
+        faderStart.ClearPlans();
     }
 
     private void ResetRundownPreparation()
@@ -235,12 +239,15 @@ public partial class MainWindow
     private void StopSource(int index)
     {
         if (rundownSource?.Deck == (PlayerId)index || publishedLaunch?.Next.Deck == (PlayerId)index)
-        {
-            rundownPreparingAfterEdit = false;
-            rundownArmed = rundownStartRequested = false;
-            PublishRundown(null);
-        }
+            DisarmRundown();
         Report(players[(PlayerId)index].TryStop());
+    }
+
+    private void DisarmRundown()
+    {
+        rundownPreparingAfterEdit = false;
+        rundownArmed = rundownStartRequested = false;
+        PublishRundown(null);
     }
 
     private void RefreshRundownEstimates()

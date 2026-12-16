@@ -19,6 +19,7 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
+        <local:MicOnAirView x:Name="Mic" Grid.ColumnSpan="2" HorizontalAlignment="Left" Margin="0,0,0,10"/>
         <Button x:Name="X32Indicator" Grid.ColumnSpan="2" HorizontalAlignment="Right" Margin="0,0,0,10" Background="#182334"
                 ToolTip="{Binding Detail}" Click="X32Click" AutomationProperties.Name="{Binding Text}"
                 AutomationProperties.HelpText="{x:Static local:X32Text.OpenSettings}">

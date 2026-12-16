@@ -74,6 +74,11 @@ public partial class App : Application
         builder.Services.AddSingleton<IX32Console, X32Client>();
         builder.Services.AddSingleton<X32Preferences>();
         builder.Services.AddSingleton<X32StatusViewModel>();
+        builder.Services.AddSingleton<X32Channels>();
+        builder.Services.AddSingleton<MicOnAir>();
+        builder.Services.AddSingleton<FaderStartService>();
+        // Avant X32Service : les tranches doivent être écoutées dès la première connexion.
+        builder.Services.AddHostedService(services => services.GetRequiredService<FaderStartService>());
         builder.Services.AddTransient<X32ViewModel>();
         builder.Services.AddTransient<X32Window>();
         builder.Services.AddSingleton<Func<X32Window>>(services => services.GetRequiredService<X32Window>);

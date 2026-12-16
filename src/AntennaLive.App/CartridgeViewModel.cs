@@ -11,7 +11,7 @@ namespace AntennaLive.App;
 /// l'avance (état Loaded) puis Lecture, Pause, Reprise, Éjection. Le lecteur n'est touché que par ses commandes publiques.
 /// </summary>
 public sealed class CartridgeViewModel(CartridgeRepository cartridges, StudioPlayers players, Func<bool> canPlay,
-    CartridgePreferences preferences) : ObservableObject
+    CartridgePreferences preferences, Func<PlayerId, FaderLabel>? describeFader = null) : ObservableObject
 {
     private readonly CancellationTokenSource lifetime = new();
     private readonly List<CartridgeSlot> assignments = [];
@@ -217,6 +217,9 @@ public sealed class CartridgeViewModel(CartridgeRepository cartridges, StudioPla
             slot.Output = string.Format(CartridgeText.Output, left, left + 1);
             slot.Alerts = Alerts;
             slot.Apply(CartridgeState.Resolve(slot.Slot is not null, slot.Display, snapshot, slot.Slot?.Duration ?? default));
+
+            if (describeFader is not null)
+                slot.ShowFader(describeFader(slot.Player));
 
             bool finished = slot.Display is not null && ReferenceEquals(snapshot.Display, slot.Display) &&
                 snapshot.State == PlayerState.Played;

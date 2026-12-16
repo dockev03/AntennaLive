@@ -118,6 +118,7 @@ public partial class MainWindow
         int channel = players.Routing[id] + 1;
         view.Route.Text = asio ? string.Format(Strings.XUsbPair, string.Format(Strings.Pair, channel, channel + 1))
             : id == PlayerId.DeckA ? Strings.WindowsRoute : "";
+        ShowFader(view, id, playing);
         view.TitleText.Text = snapshot.DecodeFailed ? Strings.FileError : snapshot.Display?.Title ?? Strings.Empty;
         var next = queued?.Display.Title ?? preparedFiles[index];
         view.Next.Text = next is null ? Strings.NoNext : string.Format(Strings.Ready, next);

@@ -29,5 +29,20 @@ public static class X32Text
     public static string InvalidThreshold => Resources.GetString(nameof(InvalidThreshold))!;
     public static string DuplicateChannel => Resources.GetString(nameof(DuplicateChannel))!;
     public static string InvalidSetting => Resources.GetString(nameof(InvalidSetting))!;
+    public static string FaderStart => Resources.GetString(nameof(FaderStart))!;
+    public static string FaderStartHelp => Resources.GetString(nameof(FaderStartHelp))!;
+    public static string FaderRaised => Resources.GetString(nameof(FaderRaised))!;
+    public static string FaderLow => Resources.GetString(nameof(FaderLow))!;
+    public static string FaderUnknown => Resources.GetString(nameof(FaderUnknown))!;
+    public static string FaderOffline => Resources.GetString(nameof(FaderOffline))!;
+    public static string FaderStartOff => Resources.GetString(nameof(FaderStartOff))!;
+    public static string FaderIgnored => Resources.GetString(nameof(FaderIgnored))!;
+    public static string LinkWarning => Resources.GetString(nameof(LinkWarning))!;
+    public static string Microphones => Resources.GetString(nameof(Microphones))!;
+    public static string MicrophonesHelp => Resources.GetString(nameof(MicrophonesHelp))!;
+    public static string MicrophoneConflict => Resources.GetString(nameof(MicrophoneConflict))!;
+    public static string MicOpen => Resources.GetString(nameof(MicOpen))!;
+    public static string MicClosed => Resources.GetString(nameof(MicClosed))!;
+    public static string MicUnknown => Resources.GetString(nameof(MicUnknown))!;
     public static string LoadError => Resources.GetString(nameof(LoadError))!;
 }

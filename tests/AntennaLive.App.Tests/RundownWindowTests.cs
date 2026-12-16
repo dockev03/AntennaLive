@@ -40,12 +40,12 @@ public sealed class RundownWindowTests
         { IsBackground = true };
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
-        await result.Task.WaitAsync(TimeSpan.FromSeconds(30));
+        await result.Task.WaitAsync(TimeSpan.FromSeconds(60));
     }
 
     private static async Task VerifyRundownAsync()
     {
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(40));
         var token = timeout.Token;
         var app = new Application
         {
@@ -70,15 +70,21 @@ public sealed class RundownWindowTests
             var x32 = new FakeX32Console();
             var x32Status = new X32StatusViewModel(x32);
             X32Window? x32Window = null;
+            var preferences = new X32Preferences(settings);
+            using var channels = new X32Channels(x32, preferences, TimeProvider.System);
+            using var mic = new MicOnAir(x32, channels, preferences, TimeProvider.System);
+            var faders = new FaderStartService(channels, preferences, x32, players, output,
+                Microsoft.Extensions.Logging.Abstractions.NullLogger<FaderStartService>.Instance);
             using var close = new WindowScope(new MainWindow(players, output, new RoutingSettings(settings, players),
                 new FadePreferences(settings, players), () => library, new FixedClock(), settings,
                 new CartWallRepository(database), new CartridgeRepository(database),
                 () => new CartridgePickerViewModel(media, new CategoryRepository(database)), x32Status,
-                () => x32Window = new X32Window(new X32ViewModel(new X32Preferences(settings), x32Status))));
+                () => x32Window = new X32Window(new X32ViewModel(preferences, x32Status, channels)), faders, mic));
             var window = close.Window;
             HideFromDesktop(window);
             window.Show();
             await VerifyX32Async(window, x32, () => x32Window, token);
+            await VerifyMicrophoneAsync(window, x32, preferences, token);
             var orange = Assert.IsType<TextBox>(window.FindName("RundownOrangeSeconds"));
             var red = Assert.IsType<TextBox>(window.FindName("RundownRedSeconds"));
             Assert.Equal("10", orange.Text);
@@ -179,6 +185,7 @@ public sealed class RundownWindowTests
             Assert.False(replay.HasStarted);
             Assert.Null(replay.Audio);
             await VerifyCartWallAsync(database, settings, players, token);
+            await FaderStartWindowChecks.VerifyAsync(HideFromDesktop);
         }
         finally
         {
@@ -274,6 +281,24 @@ public sealed class RundownWindowTests
             await Task.Delay(10, token);
         Assert.Equal(Strings.Saved, Text(settings, "ChannelsNote"));
         settings.Close();
+    }
+
+    // X32-04 : le bandeau suit la console, depuis un autre thread que l'UI.
+    private static async Task VerifyMicrophoneAsync(MainWindow window, FakeX32Console console, X32Preferences preferences,
+        CancellationToken token)
+    {
+        var view = Assert.IsType<MicOnAirView>(window.FindName("Mic"));
+        var text = Assert.IsType<TextBlock>(view.FindName("MicText"));
+        Assert.False(text.IsVisible);
+        await preferences.SaveChannelsAsync(preferences.Channels, 5, true, [1], token);
+        await Task.Run(() => console.Connect(), token);
+        while (!text.IsVisible || text.Text != X32Text.MicClosed)
+            await Task.Delay(10, token);
+        await Task.Run(() => console.Connect(raised: [1], on: [1]), token);
+        while (text.Text != "ON AIR 00:01")
+            await Task.Delay(10, token);
+        await preferences.SaveChannelsAsync(preferences.Channels, 5, true, [], token);
+        console.Set(new X32ConsoleState(X32Status.Offline));
     }
 
     private static MediaRow Media(string title, int seconds, string? path = null, int? segueSeconds = null) =>

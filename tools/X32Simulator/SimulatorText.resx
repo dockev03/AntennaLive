@@ -9,10 +9,13 @@
   <data name="Help" xml:space="preserve"><value>Commandes :
   fader 13 0.8   place le fader de la tranche 13 (0 à 1)
   on 13 1        allume la tranche 13 (0 pour l'éteindre)
+  lier 13 1      lie les tranches 13 et 14 en stéréo (0 pour les délier)
   panne          la console ne répond plus
   reprise        la console répond de nouveau
   état           affiche la liaison et les tranches actives
   quitter</value></data>
+  <data name="Linked" xml:space="preserve"><value>Tranches {0} et {1} liées.</value></data>
+  <data name="Unlinked" xml:space="preserve"><value>Tranches {0} et {1} indépendantes.</value></data>
   <data name="Outage" xml:space="preserve"><value>Console muette.</value></data>
   <data name="Restored" xml:space="preserve"><value>Console de nouveau en ligne.</value></data>
   <data name="State" xml:space="preserve"><value>Console {0}, {1} abonné(s).</value></data>

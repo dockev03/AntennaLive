@@ -28,6 +28,11 @@
                     <TextBlock Text="{x:Static local:X32Text.Channels}" FontWeight="SemiBold" FontSize="17"/>
                     <TextBlock Text="{x:Static local:X32Text.ChannelsHelp}" Foreground="#AFBED2" FontSize="13" TextWrapping="Wrap"
                                Margin="0,2,0,8"/>
+                    <CheckBox x:Name="FaderStartBox" Content="{x:Static local:X32Text.FaderStart}" Foreground="#EAF0FA"
+                              IsChecked="{Binding FaderStart}" VerticalContentAlignment="Center" Padding="6,4"/>
+                    <TextBlock Text="{x:Static local:X32Text.FaderStartHelp}" Foreground="#AFBED2" FontSize="13" TextWrapping="Wrap"
+                               Margin="0,2,0,8"/>
+                    <TextBlock x:Name="LinkWarning" Text="{Binding LinkWarning, Mode=OneWay}" Foreground="#FFCF80" TextWrapping="Wrap"/>
                     <ItemsControl ItemsSource="{Binding Rows}" IsTabStop="False">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -47,6 +52,22 @@
                                  AutomationProperties.Name="{x:Static local:X32Text.Threshold}"/>
                         <TextBlock Text="{x:Static local:X32Text.Threshold}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,10,0"/>
                     </DockPanel>
+                    <TextBlock Text="{x:Static local:X32Text.Microphones}" FontWeight="SemiBold" Margin="0,4,0,0"/>
+                    <TextBlock Text="{x:Static local:X32Text.MicrophonesHelp}" Foreground="#AFBED2" FontSize="13" TextWrapping="Wrap"
+                               Margin="0,2,0,4"/>
+                    <ItemsControl x:Name="MicrophoneList" ItemsSource="{Binding Microphones}" IsTabStop="False" Margin="0,0,0,10">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Columns="8"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <CheckBox Content="{Binding Channel}" IsChecked="{Binding IsSelected}" Foreground="#EAF0FA"
+                                          VerticalContentAlignment="Center" Padding="4,6" AutomationProperties.Name="{Binding Name}"/>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                     <Button x:Name="SaveChannels" Style="{StaticResource Primary}" HorizontalAlignment="Left"
                             Content="{x:Static local:Strings.Apply}" Click="SaveChannelsClick"/>
                     <TextBlock x:Name="ChannelsNote" Text="{Binding ChannelsNote}" Foreground="#FFCF80" TextWrapping="Wrap" Margin="3,4"/>

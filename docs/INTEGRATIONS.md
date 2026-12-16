@@ -9,13 +9,16 @@ Toutes optionnelles (AZC-01, OAD-05), chacune : interface + implémentation rée
 | Statut / découverte | `/info` toutes les 2 s, hors ligne après 6 s sans réponse ; réponse : version serveur, nom serveur, modèle, firmware. Sans adresse fixe : diffusion sur chaque carte réseau ⚠️ à confirmer sur la vraie console |
 | Fader tranche NN (01-32) | `/ch/NN/mix/fader` float 0..1 → fader start si franchit le seuil (X32-03) |
 | ON tranche | `/ch/NN/mix/on` int 0/1 (X32-07, détection micro X32-04) |
+| Liaison stéréo | `/config/chlink/1-2` à `/config/chlink/31-32`, int 0/1 ⚠️ à confirmer sur la vraie console |
+| Lire une valeur | la même adresse sans argument. Demandé pour les 32 tranches à chaque connexion |
 | Touches User Assign | ⚠️ `/-stat/userpar/...` ou mapping MIDI selon config : à capturer sur la vraie console (Wireshark) |
 | Scène | ⚠️ `/-action/goscene` (X32-09, V2) |
-- Micro ouvert = tranche micro `on=1` **et** fader > seuil (configurable, plusieurs tranches).
-- Hystérésis sur le seuil pour éviter les rebonds ; debounce ~30 ms.
+- Micro ouvert = tranche micro `on=1` **et** fader > seuil (même seuil que les lecteurs, plusieurs tranches possibles). ⚠️ Effet des mute groups et des DCA sur `on` à vérifier au studio.
+- Fader levé au-dessus du seuil, aussitôt. Fader baissé 2 points sous le seuil (ou à la moitié d'un seuil de 1 à 3 %), après 30 ms.
+- ⚠️ Un rappel de scène déplace les faders comme un geste et peut lancer des lecteurs : décocher **Fader start actif** avant.
 - Audio : carte X-USB 32×32 via **ASIO** Behringer. Paires USB par défaut : conducteur A/B 1/2 et 3/4, cart wall voies A-D 5/6 à 11/12, cartouches 13/14 à 27/28, pré-écoute 31/32. Tranches par défaut (X32-03) : conducteur A 9, cartouches 1 à 6 sur 13 à 18. ⚠️ Câblage des paires stéréo sur les tranches à vérifier au studio : si une cartouche occupe deux tranches liées, la cartouche 2 est en 15.
 - Lib : implémentation OSC maison minimale (`OscMessage`, encode/décode float/int/string) : peu de messages, zéro dépendance (ADR-22).
-- Simulateur : `dotnet run --project tools/X32Simulator`, puis saisir `127.0.0.1` comme adresse dans la fenêtre **Console X32**. Commandes : `fader 13 0.8`, `on 13 1`, `panne`, `reprise`, `état`, `quitter`. `--reseau` le rend joignable depuis le réseau : hors antenne seulement.
+- Simulateur : `dotnet run --project tools/X32Simulator`, puis saisir `127.0.0.1` comme adresse dans la fenêtre **Console X32**. Commandes : `fader 13 0.8`, `on 13 1`, `lier 13 1`, `panne`, `reprise`, `état`, `quitter`. `--reseau` le rend joignable depuis le réseau : hors antenne seulement.
 
 ## AzuraCast (REST)
 - Auth : en-tête `X-API-Key` (jeton chiffré DPAPI).

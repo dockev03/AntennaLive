@@ -1,0 +1,126 @@
+using AntennaLive.Audio;
+using AntennaLive.Core;
+using AntennaLive.Data;
+using AntennaLive.Integrations.X32;
+using Microsoft.Extensions.Logging.Abstractions;
+using NAudio.Wave;
+
+namespace AntennaLive.App.Tests;
+
+/// <summary>Studio complet sans matériel : fausse sortie X-USB qui rend en continu, tranches et fader start réels.</summary>
+internal sealed class FaderStudio : IAsyncDisposable
+{
+    private readonly DirectoryInfo folder = Directory.CreateTempSubdirectory();
+    private long nextMedia;
+
+    public FaderStudio(IX32Console? console = null)
+    {
+        Database = new StudioDatabase(Path.Combine(folder.FullName, "studio.db"));
+        Settings = new SettingRepository(Database);
+        Preferences = new X32Preferences(Settings);
+        Output = new StudioOutput(Players, () => Driver, _ => throw new InvalidOperationException());
+        Console = new FakeX32Console();
+        var source = console ?? Console;
+        Channels = new X32Channels(source, Preferences, TimeProvider.System);
+        Faders = new FaderStartService(Channels, Preferences, source, Players, Output, NullLogger<FaderStartService>.Instance);
+    }
+
+    public StudioDatabase Database { get; }
+    public SettingRepository Settings { get; }
+    public X32Preferences Preferences { get; }
+    public StudioPlayers Players { get; } = new();
+    public StudioOutput Output { get; }
+    public RenderingDriver Driver { get; } = new();
+    public FakeX32Console Console { get; }
+    public X32Channels Channels { get; }
+    public FaderStartService Faders { get; }
+
+    /// <summary>Conducteur A en 9, B en 10, cartouches 1 à 6 en 13 à 18, tous les faders baissés.</summary>
+    public async Task StartAsync(bool online = true)
+    {
+        await Database.InitializeAsync(default);
+        await Preferences.SaveChannelsAsync(new X32ChannelMap([9, 10, 13, 14, 15, 16, 17, 18, null, null]), 5, true, [1, 2], default);
+        await Faders.StartAsync(default);
+        if (online)
+            await Output.StartAsync(false, default);
+        Console.Connect();
+    }
+
+    public string WriteWave(double seconds, float level = .25f)
+    {
+        string path = Path.Combine(folder.FullName, Guid.NewGuid() + ".wav");
+        using var writer = new WaveFileWriter(path, WaveFormat.CreateIeeeFloatWaveFormat(Player.SampleRate, 2));
+        float[] samples = [.. Enumerable.Repeat(level, (int)(seconds * Player.SampleRate) * 2)];
+        writer.WriteSamples(samples, 0, samples.Length);
+        return path;
+    }
+
+    public MediaItem Media(string title, double seconds) =>
+        new(++nextMedia, WriteWave(seconds), title, null, null, null, null, TimeSpan.FromSeconds(seconds).Ticks, null);
+
+    public PlayerState State(PlayerId player) => Players[player].Snapshot.State;
+    public bool IsPlaying(PlayerId player) => State(player) is PlayerState.Playing or PlayerState.Ending;
+
+    public Task WhenAsync(PlayerId player, PlayerState state) => UntilAsync(() => State(player) == state, $"{player} {state}");
+
+    public static async Task UntilAsync(Func<bool> condition, string what = "condition")
+    {
+        for (int i = 0; i < 500; i++)
+        {
+            if (condition())
+                return;
+            await Task.Delay(10);
+        }
+        Xunit.Assert.Fail($"Non atteint en 5 s : {what}.");
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await Faders.StopAsync(default);
+        Channels.Dispose();
+        await Output.DisposeAsync();
+        await Players.DisposeAsync();
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        folder.Delete(true);
+    }
+}
+
+/// <summary>Sortie 32 canaux qui demande un bloc à la fois depuis son propre thread, comme le pilote ASIO.</summary>
+internal sealed class RenderingDriver : IXUsbDriver
+{
+    private const int Frames = 256;
+    private Thread? thread;
+    private volatile bool running;
+
+    public int OutputChannels => RoutingMatrix.ChannelCount;
+    public bool IsOnline => running;
+
+    /// <summary>Appelé après chaque bloc rendu, sur le thread de rendu.</summary>
+    public Action<float[]>? Rendered { get; set; }
+
+    public void Start(IWaveProvider source)
+    {
+        running = true;
+        thread = new Thread(() =>
+        {
+            var samples = new float[Frames * RoutingMatrix.ChannelCount];
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            for (long block = 1; running; block++)
+            {
+                source.Read(System.Runtime.InteropServices.MemoryMarshal.AsBytes(samples.AsSpan()));
+                Rendered?.Invoke(samples);
+                // Cadence réelle : 256 trames à 48 kHz, soit 5,3 ms par bloc.
+                while (running && clock.Elapsed.TotalSeconds < (double)block * Frames / Player.SampleRate)
+                    Thread.Sleep(1);
+            }
+        })
+        { IsBackground = true, Priority = ThreadPriority.Highest };
+        thread.Start();
+    }
+
+    public void Dispose()
+    {
+        running = false;
+        thread?.Join();
+    }
+}

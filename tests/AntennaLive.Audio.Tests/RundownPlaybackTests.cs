@@ -97,6 +97,61 @@ public sealed class RundownPlaybackTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task ImmediateStartPlaysOnTheNextBlockAndKeepsThePreparedChain()
+    {
+        var first = await PrepareAsync(PlayerId.DeckA, .5f, 20);
+        var next = await PrepareAsync(PlayerId.DeckB, .25f, 4);
+        var third = await PrepareAsync(PlayerId.DeckA, .125f, 20);
+        studio.StartRundownNow(new RundownLaunch(null, first, RundownTransition.Auto, true));
+        Assert.Equal([.5f, .5f], Pair(Read(2), PlayerId.DeckA));
+        studio.SetRundownLaunch(new RundownLaunch(first, next, RundownTransition.Cut, false)
+        {
+            Following = new RundownLaunch(next, third, RundownTransition.Cut, false)
+        });
+        Assert.False(next.Started);
+        studio.StartRundownNow(new RundownLaunch(first, next, RundownTransition.Cut, true));
+        var samples = Read(6);
+        Assert.Equal([0, 0, 0, 0, .125f, .125f], Pair(samples, PlayerId.DeckA));
+        Assert.Equal([.25f, .25f, .25f, .25f, 0, 0], Pair(samples, PlayerId.DeckB));
+    }
+
+    [Fact]
+    public async Task RefusedImmediateStartIsAbandonedNotDeferred()
+    {
+        var first = await PrepareAsync(PlayerId.DeckA, .5f, 20);
+        var next = await PrepareAsync(PlayerId.DeckB, .25f, 20);
+        studio.StartRundownNow(new RundownLaunch(null, first, RundownTransition.Auto, true));
+        Read(2);
+        Assert.True(studio[PlayerId.DeckA].TryPause());
+        studio.StartRundownNow(new RundownLaunch(first, next, RundownTransition.Auto, true));
+        Read(2);
+        Assert.True(studio[PlayerId.DeckA].TryPlay());
+        Read(4);
+        Assert.False(next.Started);
+
+        studio.StartRundownNow(new RundownLaunch(first, next, RundownTransition.Auto, true));
+        studio.PauseAll(); // Perte de la sortie avant le bloc suivant.
+        Read(4);
+        Assert.False(next.Started);
+    }
+
+    [Fact]
+    public async Task ImmediateStartDoesNotAllocateInTheCallback()
+    {
+        var first = await PrepareAsync(PlayerId.DeckA, .5f, 20);
+        var samples = new float[10 * RoutingMatrix.ChannelCount];
+        long allocated = await RenderProbe.MeasureAsync(
+            () =>
+            {
+                studio.Read([]);
+                studio.StartRundownNow(new RundownLaunch(null, first, RundownTransition.Auto, true));
+            },
+            () => studio.Read(MemoryMarshal.AsBytes(samples.AsSpan())));
+        Assert.Equal(0, allocated);
+        Assert.True(first.Started);
+    }
+
+    [Fact]
     public async Task CancelledSuccessorDoesNotCutTheOnAirTrack()
     {
         var first = await PrepareAsync(PlayerId.DeckA, .5f, 9, new(Segue: Time(3)));

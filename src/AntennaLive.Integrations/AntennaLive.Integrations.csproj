@@ -2,5 +2,6 @@
   <ItemGroup>
     <ProjectReference Include="../AntennaLive.Core/AntennaLive.Core.csproj" />
     <InternalsVisibleTo Include="AntennaLive.Integrations.Tests" />
+    <InternalsVisibleTo Include="AntennaLive.App.Tests" />
   </ItemGroup>
 </Project>
