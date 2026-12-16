@@ -53,7 +53,14 @@
   <data name="FadeLoadError"><value>Réglages de fondu invalides. Fondus désactivés par défaut.</value></data>
   <data name="NoOnAirTitle"><value>Aucun titre en cours</value></data>
   <data name="PlaybackProgress"><value>Progression du titre en cours</value></data>
-  <data name="OnAirTime"><value>{0} / −{1}</value></data>
+  <data name="OnAirTime"><value>−{0}</value></data>
+  <data name="RundownRemaining"><value>Durée restante : {0}</value></data>
+  <data name="RundownFinish"><value>Fin prévue : {0}</value></data>
+  <data name="RundownAlertSettings"><value>Alertes de fin de titre</value></data>
+  <data name="RundownOrangeSeconds"><value>Orange (s)</value></data>
+  <data name="RundownRedSeconds"><value>Rouge (s)</value></data>
+  <data name="RundownAlertInvalid"><value>Saisir des secondes entières, avec un seuil orange supérieur au seuil rouge et un seuil rouge supérieur à zéro.</value></data>
+  <data name="RundownAlertLoadError"><value>Seuils enregistrés invalides. Les valeurs par défaut de 10 s et 3 s sont utilisées.</value></data>
   <data name="IntroCountdown"><value>INTRO {0}</value></data>
   <data name="XUsbPair"><value>X-USB · {0}</value></data>
   <data name="WindowsRoute"><value>WASAPI</value></data>

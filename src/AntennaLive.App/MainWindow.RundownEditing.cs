@@ -15,7 +15,7 @@ public partial class MainWindow
     private void RundownPress(object sender, MouseButtonEventArgs e)
     {
         rundownDragOrigin = e.GetPosition(RundownList);
-        rundownDragRow = EditableDragRow(e.OriginalSource);
+        rundownDragRow = GetRundownDragRow(e.OriginalSource);
     }
 
     private void RundownDrag(object sender, MouseEventArgs e)
@@ -25,20 +25,28 @@ public partial class MainWindow
             return;
 
         rundownDragRow = null;
-        DragDrop.DoDragDrop(RundownList, new DataObject(typeof(RundownRow), row), DragDropEffects.Move);
+        DragDrop.DoDragDrop(RundownList, new DataObject(typeof(RundownRow), row), row.IsPlayed ? DragDropEffects.Copy : DragDropEffects.Move);
     }
 
-    private RundownRow? EditableDragRow(object source) =>
+    private RundownRow? GetRundownDragRow(object source) =>
         GridDrag.Cell(RundownList, source) is { Column.IsReadOnly: true, DataContext: RundownRow row } &&
-        rundownRows.IndexOf(row) >= rundownNext ? row : null;
+        (row.IsPlayed || !row.HasStarted) ? row : null;
 
     private void RundownDragOver(object sender, DragEventArgs e)
     {
-        e.Effects = DropIndex(e.GetPosition(RundownList)) is null ? DragDropEffects.None :
-            e.AllowedEffects.HasFlag(DragDropEffects.Move) && e.Data.GetData(typeof(RundownRow)) is RundownRow row &&
-            !row.HasStarted && rundownRows.IndexOf(row) >= rundownNext ? DragDropEffects.Move :
-            e.AllowedEffects.HasFlag(DragDropEffects.Copy) && e.Data.GetDataPresent(typeof(MediaRow))
-                ? DragDropEffects.Copy : DragDropEffects.None;
+        e.Effects = DragDropEffects.None;
+        if (DropIndex(e.GetPosition(RundownList)) is { } index)
+        {
+            if (e.Data.GetData(typeof(RundownRow)) is RundownRow row && rundownRows.Contains(row))
+            {
+                if (row.IsPlayed && index >= rundownNext && e.AllowedEffects.HasFlag(DragDropEffects.Copy))
+                    e.Effects = DragDropEffects.Copy;
+                else if (!row.HasStarted && e.AllowedEffects.HasFlag(DragDropEffects.Move))
+                    e.Effects = DragDropEffects.Move;
+            }
+            else if (e.AllowedEffects.HasFlag(DragDropEffects.Copy) && e.Data.GetDataPresent(typeof(MediaRow)))
+                e.Effects = DragDropEffects.Copy;
+        }
         e.Handled = true;
     }
 
@@ -47,8 +55,8 @@ public partial class MainWindow
         RundownDragOver(sender, e);
         if (DropIndex(e.GetPosition(RundownList)) is not { } index)
             return;
-        if (e.Effects == DragDropEffects.Move && e.Data.GetData(typeof(RundownRow)) is RundownRow row)
-            MoveRundownRow(row, index);
+        if (e.Effects != DragDropEffects.None && e.Data.GetData(typeof(RundownRow)) is RundownRow row)
+            DropRundownRow(row, index);
         else if (e.Effects == DragDropEffects.Copy && e.Data.GetData(typeof(MediaRow)) is MediaRow track)
             InsertRundownTrack(track, index);
     }
@@ -74,11 +82,20 @@ public partial class MainWindow
             InsertRundownTrack(track, index);
     }
 
-    internal void InsertRundownTrack(MediaRow track, int index)
+    internal void DropRundownRow(RundownRow row, int index)
+    {
+        if (!row.IsPlayed)
+            MoveRundownRow(row, index);
+        else if (index >= rundownNext && rundownRows.Contains(row))
+            InsertRundownRow(row.CopyForReplay(), index);
+    }
+
+    internal void InsertRundownTrack(MediaRow track, int index) => InsertRundownRow(new RundownRow(track), index);
+
+    private void InsertRundownRow(RundownRow row, int index)
     {
         index = Math.Clamp(index, rundownNext, rundownRows.Count);
         BeginRundownEdit(index);
-        var row = new RundownRow(track);
         rundownRows.Insert(Math.Max(index, rundownNext), row);
         FinishRundownEdit(row);
     }

@@ -6,6 +6,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using AntennaLive.Audio;
 using AntennaLive.Core;
+using AntennaLive.Data;
 using Microsoft.Win32;
 
 namespace AntennaLive.App;
@@ -29,7 +30,7 @@ public partial class MainWindow : Window
     private int loadingIndex = -1;
 
     public MainWindow(StudioPlayers players, StudioOutput output, RoutingSettings settings, FadePreferences fadePreferences,
-        Func<LibraryWindow> createLibrary, IClock rundownClock)
+        Func<LibraryWindow> createLibrary, IClock rundownClock, SettingRepository rundownSettings)
     {
         InitializeComponent();
         this.players = players;
@@ -39,15 +40,18 @@ public partial class MainWindow : Window
         this.fadePreferences = fadePreferences;
         this.createLibrary = createLibrary;
         this.rundownClock = rundownClock;
+        this.rundownSettings = rundownSettings;
+        ShowRundownAlerts();
+        RefreshRundownEstimates();
         ConfigureDeck(DeckA, PlayerId.DeckA, 'A');
         ConfigureDeck(DeckB, PlayerId.DeckB, 'B');
         timer.Tick += (_, _) => Refresh();
         RundownList.ItemsSource = rundownRows;
         RundownList.SelectionChanged += RundownSelectionChanged;
-        GridDrag.EnableTouch(RundownList, EditableDragRow, (row, screen) =>
+        GridDrag.EnableTouch(RundownList, GetRundownDragRow, (row, screen) =>
         {
             if (DropIndex(RundownList.PointFromScreen(screen)) is { } index)
-                MoveRundownRow(row, index);
+                DropRundownRow(row, index);
         });
         RundownModePicker.SelectedIndex = 0;
         RundownModePicker.SelectionChanged += RundownModeChanged;
@@ -79,6 +83,7 @@ public partial class MainWindow : Window
 
     internal async Task LoadSettingsAsync(CancellationToken token)
     {
+        await LoadRundownAlertsAsync(token);
         bool validFades = await fadePreferences.LoadAsync(token);
         ShowDefaults();
         if (!validFades)
@@ -408,6 +413,13 @@ public static class Strings
     public static string RundownPreparing => Resources.GetString(nameof(RundownPreparing))!;
     public static string RundownPrepareFailed => Resources.GetString(nameof(RundownPrepareFailed))!;
     public static string RundownApproximate => Resources.GetString(nameof(RundownApproximate))!;
+    public static string RundownRemaining => Resources.GetString(nameof(RundownRemaining))!;
+    public static string RundownFinish => Resources.GetString(nameof(RundownFinish))!;
+    public static string RundownAlertSettings => Resources.GetString(nameof(RundownAlertSettings))!;
+    public static string RundownOrangeSeconds => Resources.GetString(nameof(RundownOrangeSeconds))!;
+    public static string RundownRedSeconds => Resources.GetString(nameof(RundownRedSeconds))!;
+    public static string RundownAlertInvalid => Resources.GetString(nameof(RundownAlertInvalid))!;
+    public static string RundownAlertLoadError => Resources.GetString(nameof(RundownAlertLoadError))!;
     public static string RundownTitleArtist => Resources.GetString(nameof(RundownTitleArtist))!;
     public static string PlaybackProgress => Resources.GetString(nameof(PlaybackProgress))!;
     public static string NoOnAirTitle => Resources.GetString(nameof(NoOnAirTitle))!;

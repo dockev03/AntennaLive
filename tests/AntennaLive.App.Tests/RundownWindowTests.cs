@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Threading;
 using AntennaLive.Audio;
 using AntennaLive.Core;
 using AntennaLive.Data;
@@ -16,15 +17,24 @@ public sealed class RundownWindowTests
         var result = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var thread = new Thread(() =>
         {
-            try
+            var dispatcher = Dispatcher.CurrentDispatcher;
+            dispatcher.BeginInvoke(async () =>
             {
-                VerifyRundown();
-                result.SetResult();
-            }
-            catch (Exception error)
-            {
-                result.SetException(error);
-            }
+                try
+                {
+                    await VerifyRundownAsync();
+                    result.SetResult();
+                }
+                catch (Exception error)
+                {
+                    result.SetException(error);
+                }
+                finally
+                {
+                    dispatcher.BeginInvokeShutdown(DispatcherPriority.Normal);
+                }
+            });
+            Dispatcher.Run();
         })
         { IsBackground = true };
         thread.SetApartmentState(ApartmentState.STA);
@@ -32,31 +42,57 @@ public sealed class RundownWindowTests
         await result.Task.WaitAsync(TimeSpan.FromSeconds(30));
     }
 
-    private static void VerifyRundown()
+    private static async Task VerifyRundownAsync()
     {
-        var app = new App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        app.InitializeComponent();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        var token = timeout.Token;
+        var app = new Application
+        {
+            ShutdownMode = ShutdownMode.OnExplicitShutdown,
+            Resources = new ResourceDictionary
+            {
+                Source = new Uri("/AntennaLive.App;component/Buttons.xaml", UriKind.Relative)
+            }
+        };
         var folder = Directory.CreateTempSubdirectory();
         var players = new StudioPlayers();
         var output = new StudioOutput(players);
         try
         {
             var database = new StudioDatabase(Path.Combine(folder.FullName, "studio.db"));
-            database.InitializeAsync(default).GetAwaiter().GetResult();
+            await database.InitializeAsync(token);
             var media = new MediaRepository(database);
             var settings = new SettingRepository(database);
             var library = new LibraryWindow(new LibraryViewModel(media, new CategoryRepository(database),
                 new MediaImporter(media)), output);
             HideFromDesktop(library);
             using var close = new WindowScope(new MainWindow(players, output, new RoutingSettings(settings, players),
-                new FadePreferences(settings, players), () => library, new FixedClock()));
+                new FadePreferences(settings, players), () => library, new FixedClock(), settings));
             var window = close.Window;
             HideFromDesktop(window);
             window.Show();
+            var orange = Assert.IsType<TextBox>(window.FindName("RundownOrangeSeconds"));
+            var red = Assert.IsType<TextBox>(window.FindName("RundownRedSeconds"));
+            Assert.Equal("10", orange.Text);
+            Assert.Equal("3", red.Text);
+            orange.Text = "15";
+            red.Text = "5";
+            Click(window, "SaveRundownAlerts");
+            while (Text(window, "RundownAlertStatus") == "")
+                await Task.Delay(10, token);
+            Assert.Equal(Strings.Saved, Text(window, "RundownAlertStatus"));
+            orange.Text = red.Text = "2";
+            Click(window, "SaveRundownAlerts");
+            Assert.Equal(Strings.RundownAlertInvalid, Text(window, "RundownAlertStatus"));
+            await window.LoadSettingsAsync(token);
+            Assert.Equal("15", orange.Text);
+            Assert.Equal("5", red.Text);
             Click(window, "RundownLibrary");
 
             var tracks = Assert.IsType<DataGrid>(library.FindName("Tracks"));
-            MediaRow first = Media("Premier", 10);
+            Assert.Equal("Durée restante : 0:00", Text(window, "RundownRemaining"));
+            Assert.Equal($"Fin prévue : {Strings.Empty}", Text(window, "RundownFinish"));
+            MediaRow first = Media("Premier", 10, segueSeconds: 6);
             MediaRow second = Media("Second", 20);
             tracks.ItemsSource = new[] { first, second };
             tracks.SelectedItems.Add(second);
@@ -66,7 +102,9 @@ public sealed class RundownWindowTests
             var rundown = Assert.IsType<DataGrid>(window.FindName("RundownList"));
             var rows = rundown.Items.OfType<RundownRow>().ToArray();
             Assert.Equal(["Premier", "Second"], rows.Select(row => row.Title));
-            Assert.Equal(["≈ 09:00:00", "≈ 09:00:10"], rows.Select(row => row.Estimate));
+            Assert.Equal(["≈ 09:00:00", "≈ 09:00:06"], rows.Select(row => row.Estimate));
+            Assert.Equal("Durée restante : 0:26", Text(window, "RundownRemaining"));
+            Assert.Equal("Fin prévue : ≈ 09:00:26", Text(window, "RundownFinish"));
             Assert.All(rows, row => Assert.Equal(RundownTransition.Auto, row.Transition));
 
             window.InsertRundownTrack(Media("Interlude", 5), 1);
@@ -78,6 +116,7 @@ public sealed class RundownWindowTests
             Assert.Equal(["Second", "Interlude", "Premier"], rundown.Items.OfType<RundownRow>().Select(row => row.Title));
             Assert.Equal(["≈ 09:00:00", "≈ 09:00:20", "≈ 09:00:25"],
                 rundown.Items.OfType<RundownRow>().Select(row => row.Estimate));
+            Assert.Equal("Durée restante : 0:35", Text(window, "RundownRemaining"));
             Assert.False(Assert.IsType<Button>(window.FindName("RundownPfl")).IsEnabled);
             Click(window, "RundownRemove");
             Assert.Equal(["Interlude", "Premier"], rundown.Items.OfType<RundownRow>().Select(row => row.Title));
@@ -85,8 +124,7 @@ public sealed class RundownWindowTests
             var ready = Media("Direct", 1, Path.Combine(AppContext.BaseDirectory, "Fixtures", "silence.wav"));
             window.InsertRundownTrack(ready, 0);
             var committed = Assert.IsType<RundownRow>(rundown.Items[0]);
-            var audio = players.PrepareRundownAsync(PlayerId.DeckA, committed.Media, committed.Display, default)
-                .GetAwaiter().GetResult();
+            var audio = await players.PrepareRundownAsync(PlayerId.DeckA, committed.Media, committed.Display, token);
             committed.Audio = audio;
             players.SetRundownLaunch(new RundownLaunch(null, audio, RundownTransition.Auto, true));
             players.Read(new byte[RoutingMatrix.ChannelCount * sizeof(float)]);
@@ -97,11 +135,46 @@ public sealed class RundownWindowTests
             Click(window, "RundownFirst");
             Assert.Equal(["Direct", "Premier", "Interlude"], rundown.Items.OfType<RundownRow>().Select(row => row.Title));
             Assert.Equal(1, players[PlayerId.DeckA].Snapshot.Frames);
+
+            Assert.False(committed.IsPlayed);
+            window.DropRundownRow(committed, rundown.Items.Count);
+            Assert.Equal(3, rundown.Items.Count);
+
+            var interlude = Media("Interlude", 5);
+            foreach (var upcoming in rundown.Items.OfType<RundownRow>().Skip(1).ToArray())
+            {
+                rundown.SelectedItem = upcoming;
+                Click(window, "RundownRemove");
+            }
+            var remaining = players[PlayerId.DeckA].Snapshot.Remaining;
+            Assert.True(remaining > TimeSpan.Zero);
+            Assert.Equal($"Durée restante : 0:{Math.Ceiling(remaining.TotalSeconds):00}", Text(window, "RundownRemaining"));
+            Assert.Equal($"Fin prévue : {new FixedClock().Now.Add(remaining):HH:mm:ss}", Text(window, "RundownFinish"));
+            window.InsertRundownTrack(first, 1);
+            window.InsertRundownTrack(interlude, 2);
+
+            Assert.True(players[PlayerId.DeckA].TryStop());
+            players.Read(new byte[RoutingMatrix.ChannelCount * sizeof(float)]);
+            rundown.SelectedItem = committed;
+            Click(window, "RundownRemove");
+            Assert.True(committed.IsPlayed);
+            committed.Transition = RundownTransition.Fade;
+            window.DropRundownRow(committed, 0);
+            Assert.Equal(3, rundown.Items.Count);
+            window.DropRundownRow(committed, 2);
+            Assert.Equal(["Direct", "Premier", "Direct", "Interlude"],
+                rundown.Items.OfType<RundownRow>().Select(row => row.Title));
+            Assert.Same(committed, rundown.Items[0]);
+            var replay = Assert.IsType<RundownRow>(rundown.Items[2]);
+            Assert.NotSame(committed.Display, replay.Display);
+            Assert.Equal(RundownTransition.Fade, replay.Transition);
+            Assert.False(replay.HasStarted);
+            Assert.Null(replay.Audio);
         }
         finally
         {
-            output.DisposeAsync().AsTask().GetAwaiter().GetResult();
-            players.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            await output.DisposeAsync();
+            await players.DisposeAsync();
             app.Shutdown();
             folder.Delete(true);
         }
@@ -113,6 +186,9 @@ public sealed class RundownWindowTests
         button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
     }
 
+    private static string Text(Window window, string name) =>
+        Assert.IsType<TextBlock>(window.FindName(name)).Text;
+
     private static void HideFromDesktop(Window window)
     {
         window.WindowStartupLocation = WindowStartupLocation.Manual;
@@ -120,8 +196,9 @@ public sealed class RundownWindowTests
         window.ShowActivated = window.ShowInTaskbar = false;
     }
 
-    private static MediaRow Media(string title, int seconds, string? path = null) =>
-        new(new MediaItem(seconds, path ?? title, title, null, null, null, null, TimeSpan.FromSeconds(seconds).Ticks, null),
+    private static MediaRow Media(string title, int seconds, string? path = null, int? segueSeconds = null) =>
+        new(new MediaItem(seconds, path ?? title, title, null, null, null, null, TimeSpan.FromSeconds(seconds).Ticks, null)
+        { Markers = new PlaybackMarkers(Segue: segueSeconds is { } segue ? TimeSpan.FromSeconds(segue) : null) },
             new CategoryChoice(null, "", ""));
 
     private sealed class FixedClock : IClock

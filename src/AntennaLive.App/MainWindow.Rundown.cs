@@ -72,8 +72,14 @@ public partial class MainWindow
         var current = SelectOnAir(a, b);
         OnAirTitle.Text = current.Display?.Title ?? Strings.NoOnAirTitle;
         OnAirArtist.Text = current.Display?.Artist ?? "";
-        OnAirTime.Text = current.Display is null ? "" : string.Format(Strings.OnAirTime,
-            FormatTime(current.Duration - current.Remaining), FormatTime(current.Remaining));
+        OnAirElapsed.Text = current.Display is null ? "" : FormatTime(current.Duration - current.Remaining);
+        OnAirTime.Text = current.Display is null ? "" : string.Format(Strings.OnAirTime, FormatTime(current.Remaining));
+        OnAirTime.Foreground = rundownAlerts.Level(current.Remaining, IsPlaying(current)) switch
+        {
+            RundownAlertLevel.Red => Brushes.LightCoral,
+            RundownAlertLevel.Orange => Brushes.Orange,
+            _ => Foreground
+        };
         OnAirProgress.Value = current.Duration > TimeSpan.Zero
             ? 1 - current.Remaining / current.Duration : 0;
         OnAirIntro.Text = current.IntroRemaining is { } intro

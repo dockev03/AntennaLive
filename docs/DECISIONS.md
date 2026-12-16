@@ -27,6 +27,8 @@ Format : **ADR-n : titre** · statut · décision · raison. Ajouter en bas, ne 
 
 - **ADR-16 : Édition du conducteur en direct** · acceptée · CON-07, CON-08, CON-09. Un départ validé par le rendu reste dans l'ordre de diffusion. L'édition annule les préparations devenues obsolètes et conserve la lecture en cours. Le conducteur pré-écoute la plage utile sur le même lecteur Preview que la médiathèque, avec une commande d'arrêt propre à la fenêtre qui a lancé l'écoute.
 
+- **ADR-17 : Indicateurs et historique du conducteur** · acceptée · CON-10, CON-11, CON-12. Les deux seuils de fin de titre sont enregistrés dans les réglages locaux, avec orange à 10 s et rouge à 3 s par défaut. Le rouge est prioritaire. La fin prévue est la fin utile du dernier passage estimé. Une ligne rejoint l'historique au départ du titre suivant, à la fin de sa lecture ou à son arrêt. Le glisser-déposer depuis l'historique crée une nouvelle occurrence avec le même mode d'enchaînement.
+
 ## Questions ouvertes
 À poser au moment de l'étape concernée, pas avant.
 1. Nom « AntennaLive » : vérifier INPI, domaine, GitHub.

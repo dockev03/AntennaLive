@@ -162,10 +162,18 @@ public partial class MainWindow
             rundownSource = audio;
             row.StartedAt = rundownClock.Now;
             if (rundownNext > 0)
-                rundownRows[rundownNext - 1].Audio = null;
+            {
+                var previous = rundownRows[rundownNext - 1];
+                previous.IsPlayed = true;
+                previous.Audio = null;
+            }
             rundownNext++;
             rundownStartRequested = false;
         }
+        if (rundownNext > 0 && rundownSource is { } current &&
+            SnapshotFor(current).State is PlayerState.Played or PlayerState.Loaded)
+            rundownRows[rundownNext - 1].IsPlayed = true;
+
         if (before != rundownNext)
             RefreshRundownEstimates();
     }
@@ -237,16 +245,19 @@ public partial class MainWindow
 
     private void RefreshRundownEstimates()
     {
-        var estimate = rundownClock.Now;
+        var now = rundownClock.Now;
+        var estimate = now;
+        var snapshot = rundownSource is { } active ? SnapshotFor(active) : default;
+        bool hasPlayingTime = IsPlaying(snapshot) || snapshot.State == PlayerState.Paused;
         bool provisional = rundownSource is null && !rundownArmed;
-        if (rundownSource is { } active && rundownNext < rundownRows.Count)
+        if (rundownSource is not null && rundownNext < rundownRows.Count)
         {
-            var snapshot = SnapshotFor(active);
             var current = rundownRows[rundownNext - 1];
             var next = rundownRows[rundownNext];
             var offset = RundownTiming.NextOffset(current.Transition, current.Duration, current.Segue,
                 next.Audio?.Crossfade ?? players.DefaultFades.Crossfade, next.Duration);
-            estimate = RundownTiming.EstimateNext(estimate, offset, snapshot.Position);
+            if (hasPlayingTime)
+                estimate = RundownTiming.EstimateNext(estimate, offset, snapshot.Position);
             provisional = !rundownArmed || !IsPlaying(snapshot) || !RundownTiming.CanAdvance(rundownMode, current.Transition);
         }
         for (int i = 0; i < rundownRows.Count; i++)
@@ -263,18 +274,32 @@ public partial class MainWindow
                 next.Audio?.Crossfade ?? players.DefaultFades.Crossfade, next.Duration);
             provisional |= !RundownTiming.CanAdvance(rundownMode, row.Transition);
         }
+
+        bool hasUpcoming = NextRundownRow is not null;
+        var end = hasUpcoming
+            ? estimate + rundownRows[^1].Duration
+            : now + (hasPlayingTime ? snapshot.Remaining : TimeSpan.Zero);
+        RundownRemaining.Text = string.Format(Strings.RundownRemaining,
+            FormatTime(TimeSpan.FromSeconds(Math.Ceiling((end - now).TotalSeconds)), tenths: false));
+        string finish = end.ToString("HH:mm:ss");
+        if (hasUpcoming ? provisional : snapshot.State == PlayerState.Paused)
+            finish = string.Format(Strings.RundownApproximate, finish);
+        RundownFinish.Text = string.Format(Strings.RundownFinish, hasUpcoming || hasPlayingTime ? finish : Strings.Empty);
     }
 }
 
 public sealed class RundownRow(MediaRow track) : ObservableObject
 {
     private string estimate = "";
+    private bool isPlayed;
     public MediaItem Media => track.Track;
     public PlaybackDisplay Display { get; } = new(track.Track.Title, track.Track.Artist, track.Category.Value?.Color);
     public string Title => string.IsNullOrWhiteSpace(Display.Artist) ? Display.Title :
         string.Format(Strings.RundownTitleArtist, Display.Title, Display.Artist);
     public string Estimate { get => estimate; set => SetProperty(ref estimate, value); }
+    public bool IsPlayed { get => isPlayed; internal set => SetProperty(ref isPlayed, value); }
     public RundownTransition Transition { get; set; }
+    internal RundownRow CopyForReplay() => new(track) { Transition = Transition };
     public RundownAudio? Audio { get; set; }
     public DateTimeOffset? StartedAt { get; set; }
     internal bool HasStarted => StartedAt is not null || Audio?.Started == true;
