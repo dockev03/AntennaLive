@@ -58,6 +58,9 @@
                     <local:DeckView x:Name="DeckB" Margin="0,0,0,10"/>
                     <DataGrid x:Name="RundownList" AutoGenerateColumns="False" CanUserAddRows="False"
                               CanUserDeleteRows="False" CanUserSortColumns="False" CanUserReorderColumns="False"
+                              SelectionMode="Single" AllowDrop="True"
+                              PreviewMouseLeftButtonDown="RundownPress" PreviewMouseMove="RundownDrag"
+                              PreviewDragOver="RundownDragOver" PreviewDrop="RundownDrop"
                               HeadersVisibility="Column" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#34465C"
                               Background="#182334" RowBackground="#182334" AlternatingRowBackground="#202E41"
                               Foreground="#EAF0FA" BorderBrush="#34465C" MinHeight="86" MaxHeight="240"
@@ -87,6 +90,19 @@
                         <Button x:Name="StartRundownButton" Style="{StaticResource Primary}" IsEnabled="False"
                                 Content="{x:Static local:Strings.RundownStart}" Click="StartRundownClick"/>
                         <TextBlock x:Name="RundownStatus" Foreground="#FFCF80" VerticalAlignment="Center"
+                                   TextWrapping="Wrap" Margin="6,0"/>
+                    </WrapPanel>
+                    <WrapPanel Margin="0,0,0,10">
+                        <Button x:Name="RundownFirst" Content="{x:Static local:Strings.RundownPutFirst}"
+                                IsEnabled="False" Click="RundownFirstClick"/>
+                        <Button x:Name="RundownRemove" Content="{x:Static local:Strings.RundownRemove}"
+                                IsEnabled="False" Click="RundownRemoveClick"/>
+                        <Button x:Name="RundownPfl" Content="{x:Static local:Strings.RundownPfl}"
+                                IsEnabled="False" Click="RundownPflClick"
+                                ToolTipService.ShowOnDisabled="True"/>
+                        <Button x:Name="RundownPflStop" Content="{x:Static local:LibraryText.PreviewStop}"
+                                IsEnabled="False" Click="RundownPflStopClick"/>
+                        <TextBlock x:Name="RundownPflStatus" Foreground="#FFCF80" VerticalAlignment="Center"
                                    TextWrapping="Wrap" Margin="6,0"/>
                     </WrapPanel>
                     <ComboBox x:Name="SourcePicker" Width="220" SelectionChanged="SourceChanged"/>

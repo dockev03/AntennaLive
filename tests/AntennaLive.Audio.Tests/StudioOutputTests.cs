@@ -196,6 +196,7 @@ public sealed class StudioOutputTests
     [InlineData(PreviewPoint.End, 8, 14, 8, 6)]
     [InlineData(PreviewPoint.IntroEnd, 2, 14, 3, 10)]
     [InlineData(PreviewPoint.IntroEnd, 2, 12, 3, 9)]
+    [InlineData(PreviewPoint.Full, 2, 14, 2, 12)]
     public async Task MarkedPreviewUsesItsOwnPairAndPlaysOnlyTheRequestedWindow(PreviewPoint point,
         int cueIn, int cueOut, int firstSecond, int length)
     {
@@ -269,6 +270,8 @@ public sealed class StudioOutputTests
         await output.StartAsync(true, default);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => output.PreviewAsync("unused.wav", false, default));
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            output.PreviewAsync("unused.wav", default, PreviewPoint.Full, default));
         Assert.Same(players[PlayerId.DeckA], device.Provider);
         Assert.Equal(PlayerState.Empty, players[PlayerId.Preview].Snapshot.State);
     }

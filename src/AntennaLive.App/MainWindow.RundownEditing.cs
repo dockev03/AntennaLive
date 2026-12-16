@@ -1,0 +1,186 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using AntennaLive.Audio;
+using AntennaLive.Core;
+
+namespace AntennaLive.App;
+
+public partial class MainWindow
+{
+    private Point rundownDragOrigin;
+    private RundownRow? rundownDragRow;
+
+    private void RundownPress(object sender, MouseButtonEventArgs e)
+    {
+        rundownDragOrigin = e.GetPosition(RundownList);
+        rundownDragRow = EditableDragRow(e.OriginalSource);
+    }
+
+    private void RundownDrag(object sender, MouseEventArgs e)
+    {
+        if (e.LeftButton != MouseButtonState.Pressed || rundownDragRow is not { } row ||
+            !GridDrag.PastThreshold(rundownDragOrigin, e.GetPosition(RundownList)))
+            return;
+
+        rundownDragRow = null;
+        DragDrop.DoDragDrop(RundownList, new DataObject(typeof(RundownRow), row), DragDropEffects.Move);
+    }
+
+    private RundownRow? EditableDragRow(object source) =>
+        GridDrag.Cell(RundownList, source) is { Column.IsReadOnly: true, DataContext: RundownRow row } &&
+        rundownRows.IndexOf(row) >= rundownNext ? row : null;
+
+    private void RundownDragOver(object sender, DragEventArgs e)
+    {
+        e.Effects = DropIndex(e.GetPosition(RundownList)) is null ? DragDropEffects.None :
+            e.AllowedEffects.HasFlag(DragDropEffects.Move) && e.Data.GetData(typeof(RundownRow)) is RundownRow row &&
+            !row.HasStarted && rundownRows.IndexOf(row) >= rundownNext ? DragDropEffects.Move :
+            e.AllowedEffects.HasFlag(DragDropEffects.Copy) && e.Data.GetDataPresent(typeof(MediaRow))
+                ? DragDropEffects.Copy : DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    private void RundownDrop(object sender, DragEventArgs e)
+    {
+        RundownDragOver(sender, e);
+        if (DropIndex(e.GetPosition(RundownList)) is not { } index)
+            return;
+        if (e.Effects == DragDropEffects.Move && e.Data.GetData(typeof(RundownRow)) is RundownRow row)
+            MoveRundownRow(row, index);
+        else if (e.Effects == DragDropEffects.Copy && e.Data.GetData(typeof(MediaRow)) is MediaRow track)
+            InsertRundownTrack(track, index);
+    }
+
+    private int? DropIndex(Point point)
+    {
+        if (!new Rect(RundownList.RenderSize).Contains(point))
+            return null;
+        var source = RundownList.InputHitTest(point);
+        if (GridDrag.Ancestor<DataGridColumnHeader>(RundownList, source) is not null ||
+            GridDrag.Ancestor<ScrollBar>(RundownList, source) is not null)
+            return null;
+
+        if (GridDrag.Ancestor<DataGridRow>(RundownList, source) is not { Item: RundownRow row } container)
+            return rundownRows.Count;
+        double y = RundownList.TranslatePoint(point, container).Y;
+        return rundownRows.IndexOf(row) + (y >= container.ActualHeight / 2 ? 1 : 0);
+    }
+
+    private void DropLibraryTouch(MediaRow track, Point screen)
+    {
+        if (DropIndex(RundownList.PointFromScreen(screen)) is { } index)
+            InsertRundownTrack(track, index);
+    }
+
+    internal void InsertRundownTrack(MediaRow track, int index)
+    {
+        index = Math.Clamp(index, rundownNext, rundownRows.Count);
+        BeginRundownEdit(index);
+        var row = new RundownRow(track);
+        rundownRows.Insert(Math.Max(index, rundownNext), row);
+        FinishRundownEdit(row);
+    }
+
+    internal void MoveRundownRow(RundownRow row, int insertionIndex)
+    {
+        ObserveRundownStarts();
+        int index = rundownRows.IndexOf(row);
+        if (index < rundownNext)
+            return;
+        int destination = Math.Clamp(insertionIndex > index ? insertionIndex - 1 : insertionIndex,
+            rundownNext, rundownRows.Count - 1);
+        if (index == destination)
+            return;
+
+        BeginRundownEdit(Math.Min(index, destination));
+        if (index >= rundownNext)
+        {
+            rundownRows.Move(index, Math.Max(destination, rundownNext));
+            FinishRundownEdit(row);
+        }
+        else
+            FinishRundownEdit(null);
+    }
+
+    private void RundownFirstClick(object sender, RoutedEventArgs e)
+    {
+        if (RundownList.SelectedItem is RundownRow row)
+            MoveRundownRow(row, rundownNext);
+    }
+
+    private void RundownRemoveClick(object sender, RoutedEventArgs e)
+    {
+        if (RundownList.SelectedItem is not RundownRow row)
+            return;
+        ObserveRundownStarts();
+        int index = rundownRows.IndexOf(row);
+        if (index < rundownNext)
+            return;
+        BeginRundownEdit(index);
+        if (index >= rundownNext)
+            rundownRows.RemoveAt(index);
+        FinishRundownEdit(null);
+    }
+
+    private void BeginRundownEdit(int index)
+    {
+        if (index - rundownNext >= 2)
+            return;
+        rundownPreparation?.Cancel();
+        rundownPreparation = null;
+        // Cancel arbitrates against the callback without withdrawing an unaffected first launch.
+        for (int i = index; i < Math.Min(rundownNext + 2, rundownRows.Count); i++)
+        {
+            var row = rundownRows[i];
+            row.Audio?.Cancel();
+            if (row.Audio?.Started != true)
+                row.Audio = null;
+        }
+        ObserveRundownStarts();
+        if (rundownArmed && rundownSource is { } source &&
+            RundownTiming.CanAdvance(rundownMode, rundownRows[rundownNext - 1].Transition) &&
+            (publishedLaunch is not null || IsPlaying(SnapshotFor(source))))
+            rundownPreparingAfterEdit = true;
+    }
+
+    private void FinishRundownEdit(RundownRow? selected)
+    {
+        if (selected is not null)
+        {
+            RundownList.SelectedItem = selected;
+            RundownList.ScrollIntoView(selected);
+        }
+        RefreshRundownEstimates();
+        if (timer.IsEnabled)
+            RefreshRundownQueue();
+        RefreshRundownActions();
+    }
+
+    private void RundownSelectionChanged(object sender, SelectionChangedEventArgs e) => RefreshRundownActions();
+
+    private async void RundownPflClick(object sender, RoutedEventArgs e)
+    {
+        if (RundownList.SelectedItem is RundownRow row)
+        {
+            RundownPflStatus.Text = "";
+            RundownPflStatus.Text = await preview.PlayAsync(this, row.Media, PreviewPoint.Full, lifetime.Token);
+        }
+    }
+
+    private async void RundownPflStopClick(object sender, RoutedEventArgs e) =>
+        RundownPflStatus.Text = await preview.StopAsync(this);
+
+    private void RefreshRundownActions()
+    {
+        bool selected = RundownList.SelectedItem is RundownRow;
+        int index = RundownList.SelectedIndex;
+        bool editable = selected && index >= rundownNext && RundownList.SelectedItem is RundownRow { HasStarted: false };
+        RundownFirst.IsEnabled = editable && index > rundownNext;
+        RundownRemove.IsEnabled = editable;
+        RundownPfl.IsEnabled = selected && output.Mode == OutputMode.XUsb;
+        RundownPfl.ToolTip = output.Mode == OutputMode.Wasapi ? LibraryText.PreviewUnavailable : null;
+        RundownPflStop.IsEnabled = output.Mode == OutputMode.XUsb;
+    }
+}

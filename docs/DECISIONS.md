@@ -25,6 +25,8 @@ Format : **ADR-n : titre** · statut · décision · raison. Ajouter en bas, ne 
 
 - **ADR-15 : Départs automatiques du conducteur** · acceptée · CON-05, CON-06, CON-04. Stop marque une fin de séquence en Assisté et un départ à la fin utile en Auto. Les enchaînements préparés se déclenchent à la trame dans le rendu, avec les paires A/B distinctes sur X-USB et une seule paire sur WASAPI. Les heures de passage utilisent la même règle de calcul que les départs automatiques. Une perte de sortie demande une reprise explicite.
 
+- **ADR-16 : Édition du conducteur en direct** · acceptée · CON-07, CON-08, CON-09. Un départ validé par le rendu reste dans l'ordre de diffusion. L'édition annule les préparations devenues obsolètes et conserve la lecture en cours. Le conducteur pré-écoute la plage utile sur le même lecteur Preview que la médiathèque, avec une commande d'arrêt propre à la fenêtre qui a lancé l'écoute.
+
 ## Questions ouvertes
 À poser au moment de l'étape concernée, pas avant.
 1. Nom « AntennaLive » : vérifier INPI, domaine, GitHub.

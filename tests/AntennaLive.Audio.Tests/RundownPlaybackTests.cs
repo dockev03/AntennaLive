@@ -110,6 +110,33 @@ public sealed class RundownPlaybackTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task EditingAfterACommittedStartKeepsItPlayingAndReplacesTheFollowingLaunch()
+    {
+        var first = await PrepareAsync(PlayerId.DeckA, .5f, 4, new(Segue: Time(2)));
+        var committed = await PrepareAsync(PlayerId.DeckB, .25f, 6, new(Segue: Time(4)));
+        var removed = await PrepareAsync(PlayerId.DeckA, .125f, 8);
+        var replacement = await PrepareAsync(PlayerId.DeckA, .75f, 8);
+        studio.SetRundownLaunch(new RundownLaunch(null, first, RundownTransition.Auto, true)
+        {
+            Following = new RundownLaunch(first, committed, RundownTransition.Cut, false)
+            {
+                Following = new RundownLaunch(committed, removed, RundownTransition.Cut, false)
+            }
+        });
+        Read(3);
+        Assert.True(committed.Started);
+
+        studio.SetRundownLaunch(null);
+        committed.Cancel();
+        removed.Cancel();
+        Assert.Equal([.25f, .25f, .25f], Pair(Read(3), PlayerId.DeckB));
+        Assert.False(removed.Started);
+        studio.SetRundownLaunch(new RundownLaunch(committed, replacement, RundownTransition.Cut, false));
+        Assert.Equal([.75f, .75f], Pair(Read(2), PlayerId.DeckA));
+        Assert.True(replacement.Started);
+    }
+
+    [Fact]
     public async Task PreparedLinksAdvanceWithinOneCallbackWithoutAllocations()
     {
         var first = await PrepareAsync(PlayerId.DeckA, .5f, 2);

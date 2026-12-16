@@ -10,6 +10,8 @@ Logo · nom station · « Studio 1 · Émission X » · sélecteur de mode **Man
 - **Lecteur B (suivant)** : titre, intro, durée, état `PRÊT · ENCHAÎNE AUTO`.
 - **Liste** colonnes `HEURE | TYPE | TITRE/ARTISTE | INTRO | DURÉE | ENCHAÎNEMENT` (Auto/Stop/Fondu/Coupe sèche, puis Fixe dure pour les heures fixes). Types : JINGLE, MUSIQUE, MICRO, CHRONIQUE, HEURE FIXE, PUB. Ligne heure fixe mise en évidence (« coupe ce qui joue »).
 - La médiathèque propose **Ajouter au conducteur** pour la sélection. **Lancer le suivant** lance la prochaine ligne ou reprend le titre en pause. Le signe ≈ indique une heure dont le départ dépend d'une intervention de l'animateur.
+- Avec la médiathèque et le conducteur visibles côte à côte, faire glisser un titre vers le haut ou le bas d'une ligne pour l'insérer avant ou après, ou sous la liste pour l'ajouter à la fin. Le même geste déplace une ligne à venir dans le conducteur, à la souris ou au tactile. **Mettre en tête** et **Retirer du conducteur** agissent sur la ligne sélectionnée parmi les titres à venir. Un départ déjà engagé reste acquis. Si le nouveau suivant est encore en préparation au point d'enchaînement, il peut partir plus tard.
+- **Pré-écoute PFL** lit la plage cue in à cue out de la ligne sélectionnée sur la paire Preview X-USB. La médiathèque partage cette paire pour ses extraits. **Arrêter la PFL** agit sur la lecture demandée depuis la même fenêtre. Le PFL est indisponible en WASAPI.
 - Pied : boutons `Médiathèque`, `+ Stop`, `+ Micro`, `Charger conducteur OnAir-Desk` (OAD-08).
 
 ## 34" droite : Cart wall

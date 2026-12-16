@@ -74,4 +74,7 @@
   <data name="RundownPrepareFailed" xml:space="preserve"><value>Suivant indisponible. Relancer pour réessayer.</value></data>
   <data name="RundownApproximate" xml:space="preserve"><value>≈ {0}</value></data>
   <data name="RundownTitleArtist" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="RundownPutFirst" xml:space="preserve"><value>Mettre en tête</value></data>
+  <data name="RundownRemove" xml:space="preserve"><value>Retirer du conducteur</value></data>
+  <data name="RundownPfl" xml:space="preserve"><value>Pré-écoute PFL</value></data>
 </root>

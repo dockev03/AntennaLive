@@ -1,7 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Media;
 using AntennaLive.Audio;
 using Microsoft.Win32;
 
@@ -11,18 +10,22 @@ public partial class LibraryWindow : Window
 {
     private readonly LibraryViewModel model;
 
-    private readonly StudioOutput output;
-    private CancellationTokenSource? previewRequest;
-    private bool ownsPreview;
+    internal StudioPreview Preview { get; set; }
     private Point dragOrigin;
     private MediaRow? dragRow;
     internal event Action<IReadOnlyList<MediaRow>>? AddToRundownRequested;
+    internal event Action<MediaRow, Point>? TrackTouchDropped;
 
     public LibraryWindow(LibraryViewModel model, StudioOutput output)
     {
         InitializeComponent();
-        this.output = output;
+        Preview = new StudioPreview(output);
         DataContext = this.model = model;
+        GridDrag.EnableTouch(Tracks, source => GridDrag.Cell(Tracks, source)?.DataContext as MediaRow, (row, screen) =>
+        {
+            if (!new Rect(RenderSize).Contains(PointFromScreen(screen)))
+                TrackTouchDropped?.Invoke(row, screen);
+        });
         Loaded += async (_, _) => await model.LoadAsync();
         Closed += async (_, _) =>
         {
@@ -53,32 +56,8 @@ public partial class LibraryWindow : Window
             PreviewStatus.Text = LibraryText.SelectTracks;
             return;
         }
-        if (output.Mode != OutputMode.XUsb)
-        {
-            PreviewStatus.Text = LibraryText.PreviewUnavailable;
-            return;
-        }
-
-        previewRequest?.Cancel();
-        using var request = new CancellationTokenSource();
-        previewRequest = request;
-        ownsPreview = true;
         PreviewStatus.Text = "";
-        try
-        {
-            await output.PreviewAsync(row.Track.Path, row.Track.Markers, point, request.Token);
-        }
-        catch (OperationCanceledException) when (request.IsCancellationRequested) { }
-        catch (Exception)
-        {
-            if (!request.IsCancellationRequested)
-                PreviewStatus.Text = LibraryText.PreviewError;
-        }
-        finally
-        {
-            if (ReferenceEquals(previewRequest, request))
-                previewRequest = null;
-        }
+        PreviewStatus.Text = await Preview.PlayAsync(this, row.Track, point, CancellationToken.None);
     }
 
     private async void EditMarkersClick(object sender, RoutedEventArgs e)
@@ -95,37 +74,19 @@ public partial class LibraryWindow : Window
             Tracks.SelectedItem = updated;
     }
 
-    private async Task StopPreviewAsync()
-    {
-        previewRequest?.Cancel();
-        if (!ownsPreview)
-            return;
-
-        try
-        {
-            var stopped = output.StopPreviewAsync();
-            ownsPreview = false;
-            PreviewStatus.Text = "";
-            await stopped;
-        }
-        catch (InvalidOperationException) { PreviewStatus.Text = LibraryText.PreviewError; }
-    }
+    private async Task StopPreviewAsync() => PreviewStatus.Text = await Preview.StopAsync(this);
 
     private void TrackPress(object sender, MouseButtonEventArgs e)
     {
         dragOrigin = e.GetPosition(Tracks);
-        var hit = e.OriginalSource as DependencyObject;
-        var container = hit is Visual ? ItemsControl.ContainerFromElement(Tracks, hit) as DataGridRow : null;
-        dragRow = container?.Item as MediaRow;
+        dragRow = GridDrag.Cell(Tracks, e.OriginalSource)?.DataContext as MediaRow;
     }
 
     private void TrackDrag(object sender, MouseEventArgs e)
     {
         if (e.LeftButton != MouseButtonState.Pressed || dragRow is not { } row)
             return;
-        var position = e.GetPosition(Tracks);
-        if (Math.Abs(position.X - dragOrigin.X) < SystemParameters.MinimumHorizontalDragDistance &&
-            Math.Abs(position.Y - dragOrigin.Y) < SystemParameters.MinimumVerticalDragDistance)
+        if (!GridDrag.PastThreshold(dragOrigin, e.GetPosition(Tracks)))
             return;
 
         dragRow = null;
