@@ -2,6 +2,7 @@
 using System.Windows;
 using AntennaLive.Audio;
 using AntennaLive.Data;
+using AntennaLive.Library;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -48,6 +49,11 @@ public partial class App : Application
         builder.Services.AddSingleton(new StudioDatabase(databasePath));
         builder.Services.AddSingleton<SettingRepository>();
         builder.Services.AddSingleton<CategoryRepository>();
+        builder.Services.AddSingleton<MediaRepository>();
+        builder.Services.AddSingleton<MediaImporter>();
+        builder.Services.AddTransient<LibraryViewModel>();
+        builder.Services.AddTransient<LibraryWindow>();
+        builder.Services.AddSingleton<Func<LibraryWindow>>(services => services.GetRequiredService<LibraryWindow>);
         builder.Services.AddSingleton<StudioPlayers>();
         builder.Services.AddSingleton<StudioOutput>();
         builder.Services.AddSingleton<RoutingSettings>();
