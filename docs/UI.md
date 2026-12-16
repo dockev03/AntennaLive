@@ -7,10 +7,13 @@ Logo · nom station · « Studio 1 · Émission X » · sélecteur de mode **Man
 
 ## 34" gauche : Conducteur
 - **Lecteur A (en cours)** : titre, artiste · année · catégorie · BPM, compteur d'intro (`INTRO 0:08`), restant (`02:14.6`), écoulé, barre/forme d'onde avec marqueurs *Fin d'intro* et *Point d'enchaînement*, info `X32 · tranche 9 · fader start`.
+- Le temps restant du titre en cours devient orange puis rouge. Le panneau **Alertes de fin de titre** enregistre les deux seuils en secondes entières. Par défaut, l'orange s'affiche à 10 s et le rouge à 3 s.
 - **Lecteur B (suivant)** : titre, intro, durée, état `PRÊT · ENCHAÎNE AUTO`.
 - **Liste** colonnes `HEURE | TYPE | TITRE/ARTISTE | INTRO | DURÉE | ENCHAÎNEMENT` (Auto/Stop/Fondu/Coupe sèche, puis Fixe dure pour les heures fixes). Types : JINGLE, MUSIQUE, MICRO, CHRONIQUE, HEURE FIXE, PUB. Ligne heure fixe mise en évidence (« coupe ce qui joue »).
 - La médiathèque propose **Ajouter au conducteur** pour la sélection. **Lancer le suivant** lance la prochaine ligne ou reprend le titre en pause. Le signe ≈ indique une heure dont le départ dépend d'une intervention de l'animateur.
+- Sous la liste, **Durée restante** et **Fin prévue** s'appuient sur les heures de passage et la durée utile du dernier titre. Lorsqu'il ne reste que le titre en cours, elles suivent sa position de lecture. La fin prévue porte le signe ≈ si elle dépend d'un départ manuel ou d'une reprise.
 - Avec la médiathèque et le conducteur visibles côte à côte, faire glisser un titre vers le haut ou le bas d'une ligne pour l'insérer avant ou après, ou sous la liste pour l'ajouter à la fin. Le même geste déplace une ligne à venir dans le conducteur, à la souris ou au tactile. **Mettre en tête** et **Retirer du conducteur** agissent sur la ligne sélectionnée parmi les titres à venir. Un départ déjà engagé reste acquis. Si le nouveau suivant est encore en préparation au point d'enchaînement, il peut partir plus tard.
+- Les lignes jouées restent grisées en haut du conducteur. Glisser une ligne jouée dans les titres à venir, ou à la fin du conducteur, insère une nouvelle occurrence avec le même mode d'enchaînement et conserve la ligne d'origine.
 - **Pré-écoute PFL** lit la plage cue in à cue out de la ligne sélectionnée sur la paire Preview X-USB. La médiathèque partage cette paire pour ses extraits. **Arrêter la PFL** agit sur la lecture demandée depuis la même fenêtre. Le PFL est indisponible en WASAPI.
 - Pied : boutons `Médiathèque`, `+ Stop`, `+ Micro`, `Charger conducteur OnAir-Desk` (OAD-08).
 

@@ -6,6 +6,23 @@ namespace AntennaLive.App.Tests;
 public sealed class RundownTimingTests
 {
     [Theory]
+    [InlineData(12.1, true, (int)RundownAlertLevel.None)]
+    [InlineData(12, true, (int)RundownAlertLevel.Orange)]
+    [InlineData(4.1, true, (int)RundownAlertLevel.Orange)]
+    [InlineData(4, true, (int)RundownAlertLevel.Red)]
+    [InlineData(1, false, (int)RundownAlertLevel.None)]
+    public void CountdownUsesConfiguredThresholdsWhilePlaying(double seconds, bool playing, int expected) =>
+        Assert.Equal((RundownAlertLevel)expected, new RundownAlertThresholds(12, 4).Level(TimeSpan.FromSeconds(seconds), playing));
+
+    [Theory]
+    [InlineData(10, 3, true)]
+    [InlineData(3, 10, false)]
+    [InlineData(3, 3, false)]
+    [InlineData(10, 0, false)]
+    public void CountdownRequiresPositiveOrderedThresholds(int orange, int red, bool valid) =>
+        Assert.Equal(valid, new RundownAlertThresholds(orange, red).IsValid);
+
+    [Theory]
     [InlineData(RundownMode.Manual, RundownTransition.Auto, false)]
     [InlineData(RundownMode.Manual, RundownTransition.Fade, false)]
     [InlineData(RundownMode.Manual, RundownTransition.Cut, false)]
