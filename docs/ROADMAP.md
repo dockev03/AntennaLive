@@ -42,7 +42,7 @@ Une sous-étape = une session = une PR (≤ 3 fonctionnalités). Cocher `[x]` un
 | [x] | 03c | Glisser-déposer, PFL, mettre en tête | CON-07 CON-08 CON-09 |
 | [x] | 03d | Fin de titre, durée totale, éléments joués | CON-10 CON-11 CON-12 |
 | [x] | 04a | Grille, pages, états de bouton | CW-01 CW-02 CW-03 |
-| [ ] | 04b | Modes de bouton, fondu à l'arrêt, DnD | CW-04 CW-05 CW-06 |
+| [x] | 04b | Modes de bouton, fondu à l'arrêt, DnD | CW-04 CW-05 CW-06 |
 | [ ] | 05a | Cartouches, chargement, sortie dédiée | CAR-01 CAR-02 CAR-03 |
 | [ ] | 05b | Alertes de fin, lecture de secours | CAR-05 CAR-06 |
 | [ ] | 06a 🧠 | Simulateur X32, OSC + statut, affectation tranches | X32-05 X32-01 X32-03 |

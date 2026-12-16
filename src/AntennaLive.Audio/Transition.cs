@@ -11,19 +11,21 @@ internal sealed class Transition
     private long outgoingStart;
     private long mixedFrames;
     private bool naturalOverlap;
+    private bool hardStart;
     private long releaseStart;
     private long releaseLength;
     private FadeSettings? releaseCurve;
 
     public void Start(DecodedTrack? current, long position, DecodedTrack next, bool playing,
-        long? forcedOverlap = null, bool natural = false)
+        long? forcedOverlap = null, bool natural = false, bool hardStart = false)
     {
         long length = current?.Length ?? 0;
         long count = Math.Min(forcedOverlap ?? FadeSettings.Frames(next.Fades.Crossfade),
             natural ? length - position : Math.Min(length - position, next.Length));
         var envelope = current == null ? default :
-            new Envelope(current.Fades, length, naturalOverlap ? 0 : overlap, current.FadeOutFrame);
+            new Envelope(current.Fades, length, AttackOverlap, current.FadeOutFrame);
         Reset();
+        this.hardStart = hardStart;
         if (playing && current?.Buffer != null && !current.Failed && count > 0)
         {
             outgoing = current;
@@ -44,8 +46,14 @@ internal sealed class Transition
         overlap = 0;
         mixedFrames = 0;
         naturalOverlap = false;
+        hardStart = false;
         releaseCurve = null;
     }
+
+    // A hard start (cart replacement) plays the incoming track at full gain while the outgoing one fades.
+    private long AttackOverlap => naturalOverlap || hardStart ? 0 : overlap;
+
+    public bool IsReleasing => releaseCurve is not null;
 
     public void SetAttack(long length) => overlap = length;
 
@@ -62,7 +70,7 @@ internal sealed class Transition
     public bool Apply(DecodedTrack track, long position, Span<float> samples)
     {
         var fades = track.Fades;
-        var envelope = new Envelope(fades, track.Length, naturalOverlap ? 0 : overlap, track.FadeOutFrame);
+        var envelope = new Envelope(fades, track.Length, AttackOverlap, track.FadeOutFrame);
         if (outgoing is null && releaseCurve is null && envelope.IsFlat(position, samples.Length / 2))
             return true;
 

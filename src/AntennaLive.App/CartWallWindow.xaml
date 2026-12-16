@@ -2,9 +2,11 @@
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  xmlns:local="clr-namespace:AntennaLive.App"
+ xmlns:core="clr-namespace:AntennaLive.Core;assembly=AntennaLive.Core"
  Title="{x:Static local:CartWallText.Title}" Width="1040" Height="660" MinWidth="640" MinHeight="460"
  WindowStartupLocation="CenterOwner" Background="#101721" Foreground="#EAF0FA" FontSize="14">
     <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="Show"/>
         <Style x:Key="Pad" TargetType="Button">
             <Setter Property="Margin" Value="4"/>
             <Setter Property="Foreground" Value="White"/>
@@ -24,6 +26,9 @@
                                     <DockPanel DockPanel.Dock="Top">
                                         <TextBlock DockPanel.Dock="Right" Text="{Binding StateText}" FontSize="11"
                                                    Foreground="#D6E0EE" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{x:Static local:CartWallText.Loop}" FontSize="10" FontWeight="Bold" Foreground="#101721"
+                                                   Background="#52E1BE" Padding="4,0" Margin="0,0,6,0" DockPanel.Dock="Right"
+                                                   VerticalAlignment="Center" Visibility="{Binding IsLoop, Converter={StaticResource Show}}"/>
                                         <TextBlock Text="{Binding Number}" FontWeight="SemiBold" FontSize="12"
                                                    Foreground="#AFBED2"/>
                                     </DockPanel>
@@ -49,7 +54,7 @@
                             <DataTrigger Binding="{Binding IsEnding}" Value="True">
                                 <Setter TargetName="Surface" Property="Background" Value="#F0344F"/>
                             </DataTrigger>
-                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                            <DataTrigger Binding="{Binding IsDropTarget}" Value="True">
                                 <Setter TargetName="Surface" Property="BorderBrush" Value="#52E1BE"/>
                             </DataTrigger>
                             <Trigger Property="IsPressed" Value="True">
@@ -105,10 +110,7 @@
         <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
             <DockPanel LastChildFill="False">
                 <Button Content="{x:Static local:CartWallText.Stop}" Click="StopClick" DockPanel.Dock="Left"/>
-                <CheckBox x:Name="AssignMode" IsChecked="{Binding IsAssigning, Mode=TwoWay}"
-                          Content="{x:Static local:CartWallText.AssignMode}" VerticalAlignment="Center"
-                          Foreground="#EAF0FA" Margin="14,0" DockPanel.Dock="Left"/>
-                <TextBlock Text="{Binding Status}" Foreground="#FFCF80" VerticalAlignment="Center" TextWrapping="Wrap"
+                <TextBlock Text="{Binding Status}" Foreground="#FFCF80" VerticalAlignment="Center" TextWrapping="Wrap" Margin="14,0"
                            DockPanel.Dock="Left"/>
             </DockPanel>
             <TextBlock Text="{x:Static local:CartWallText.Offline}" Foreground="#FFB69F" Margin="4,4,0,0">
@@ -139,6 +141,10 @@
                     <TextBox x:Name="GridRows" Width="42" Padding="6,4" Text="{Binding SelectedPage.Rows, Mode=OneWay}"
                              AutomationProperties.Name="{x:Static local:CartWallText.Rows}"/>
                     <Button Content="{x:Static local:CartWallText.ApplyGrid}" Click="ApplyGridClick"/>
+                    <TextBlock Text="{x:Static local:CartWallText.StopFade}" VerticalAlignment="Center" Margin="16,0,6,0"/>
+                    <TextBox x:Name="StopFadeBox" Width="56" Padding="6,4" Text="{Binding StopFadeMilliseconds, Mode=OneWay}"
+                             AutomationProperties.Name="{x:Static local:CartWallText.StopFade}"/>
+                    <Button Content="{x:Static local:CartWallText.ApplyStopFade}" Click="ApplyStopFadeClick"/>
                 </WrapPanel>
             </Expander>
         </StackPanel>
@@ -151,7 +157,24 @@
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                    <Button Style="{StaticResource Pad}" Click="PadClick" MinHeight="64"/>
+                    <Button Style="{StaticResource Pad}" Click="PadClick" MinHeight="64" AllowDrop="True"
+                            DragEnter="PadDragOver" DragOver="PadDragOver" DragLeave="PadDragLeave" Drop="PadDrop">
+                        <Button.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="{x:Static local:CartWallText.ModeMenu}" IsEnabled="False"/>
+                                <MenuItem Header="{x:Static local:CartWallText.ModeOneShot}" Tag="{x:Static core:CartButtonMode.OneShot}"
+                                          IsChecked="{Binding IsOneShotMode, Mode=OneWay}" IsEnabled="{Binding HasSound}" Click="ModeClick"/>
+                                <MenuItem Header="{x:Static local:CartWallText.ModeLoop}" Tag="{x:Static core:CartButtonMode.Loop}"
+                                          IsChecked="{Binding IsLoop, Mode=OneWay}" IsEnabled="{Binding HasSound}" Click="ModeClick"/>
+                                <MenuItem Header="{x:Static local:CartWallText.ModeToggle}" Tag="{x:Static core:CartButtonMode.Toggle}"
+                                          IsChecked="{Binding IsToggleMode, Mode=OneWay}" IsEnabled="{Binding HasSound}" Click="ModeClick"/>
+                                <MenuItem Header="{x:Static local:CartWallText.ModeRestart}" Tag="{x:Static core:CartButtonMode.Restart}"
+                                          IsChecked="{Binding IsRestartMode, Mode=OneWay}" IsEnabled="{Binding HasSound}" Click="ModeClick"/>
+                                <Separator/>
+                                <MenuItem Header="{x:Static local:CartWallText.ClearCell}" IsEnabled="{Binding HasSound}" Click="ClearClick"/>
+                            </ContextMenu>
+                        </Button.ContextMenu>
+                    </Button>
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>

@@ -171,6 +171,7 @@ public sealed class RundownWindowTests
             Assert.Equal(RundownTransition.Fade, replay.Transition);
             Assert.False(replay.HasStarted);
             Assert.Null(replay.Audio);
+            await VerifyCartWallAsync(database, settings, players, token);
         }
         finally
         {
@@ -178,6 +179,57 @@ public sealed class RundownWindowTests
             await players.DisposeAsync();
             app.Shutdown();
             folder.Delete(true);
+        }
+    }
+
+    // CW-04 et CW-06 dans la vraie fenêtre : le XAML se charge, le dépôt tactile atteint la case, le badge suit le mode.
+    private static async Task VerifyCartWallAsync(StudioDatabase database, SettingRepository settings,
+        StudioPlayers players, CancellationToken token)
+    {
+        var media = new MediaRepository(database);
+        await media.SaveBatchAsync([new(0, "wall.wav", "Bed", null, null, null, null, TimeSpan.FromSeconds(9).Ticks, null)], token);
+        var item = (await media.ListAsync(token)).Single(track => track.Title == "Bed");
+        var model = new CartWallViewModel(new CartWallRepository(database), players, () => true,
+            new CartWallPreferences(settings));
+        var wall = new CartWallWindow(model);
+        HideFromDesktop(wall);
+        try
+        {
+            wall.Show();
+            while (model.Buttons.Count != 24)
+                await Task.Delay(10, token);
+            await Task.Delay(50, token);
+            var pads = Descendants<Button>(wall).Where(button => button.DataContext is CartButtonViewModel).ToArray();
+            Assert.Equal(24, pads.Length);
+            Assert.All(pads, pad => Assert.True(pad.AllowDrop));
+            Assert.Equal(7, pads[0].ContextMenu!.Items.Count);
+
+            var screen = pads[2].PointToScreen(new Point(10, 10));
+            Assert.True(wall.TryDropTouch(new MediaRow(item, new CategoryChoice(null, "", "")), screen));
+            while (model.Buttons[2].IsEmpty)
+                await Task.Delay(10, token);
+            Assert.Equal("Bed", model.Buttons[2].Title);
+
+            Assert.False(Descendants<TextBlock>(pads[2]).Single(text => text.Text == CartWallText.Loop).IsVisible);
+            await model.SetModeAsync(model.Buttons[2], CartButtonMode.Loop);
+            wall.UpdateLayout();
+            Assert.True(Descendants<TextBlock>(pads[2]).Single(text => text.Text == CartWallText.Loop).IsVisible);
+        }
+        finally
+        {
+            wall.Close();
+        }
+    }
+
+    private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
+    {
+        for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+            if (child is T match)
+                yield return match;
+            foreach (var nested in Descendants<T>(child))
+                yield return nested;
         }
     }
 

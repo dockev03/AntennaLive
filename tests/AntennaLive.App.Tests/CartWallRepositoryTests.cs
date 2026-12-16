@@ -143,5 +143,63 @@ public sealed class CartWallRepositoryTests : IDisposable
         Assert.Empty(await wall.ListButtonsAsync(home.Id, default));
     }
 
+    [Fact]
+    public async Task ButtonsDefaultToOneShotAndTheModeIsStoredPerCell()
+    {
+        var (_, wall, media) = await OpenAsync();
+        var page = Assert.Single(await wall.ListPagesAsync(default));
+        long id = await AddMediaAsync(media, "a.wav", "Premier");
+        await wall.AssignAsync(page.Id, 0, 0, id, default);
+        await wall.AssignAsync(page.Id, 0, 1, id, default);
+        Assert.All(await wall.ListButtonsAsync(page.Id, default), slot => Assert.Equal(CartButtonMode.OneShot, slot.Mode));
+
+        Assert.True(await wall.SetModeAsync(page.Id, 0, 1, CartButtonMode.Loop, default));
+        var slots = await wall.ListButtonsAsync(page.Id, default);
+        Assert.Equal(CartButtonMode.OneShot, slots[0].Mode);
+        Assert.Equal(CartButtonMode.Loop, slots[1].Mode);
+    }
+
+    [Fact]
+    public async Task ReassigningACellKeepsItsMode()
+    {
+        var (_, wall, media) = await OpenAsync();
+        var page = Assert.Single(await wall.ListPagesAsync(default));
+        long first = await AddMediaAsync(media, "a.wav", "Premier");
+        long second = await AddMediaAsync(media, "b.wav", "Second");
+        await wall.AssignAsync(page.Id, 0, 0, first, default);
+        await wall.SetModeAsync(page.Id, 0, 0, CartButtonMode.Toggle, default);
+
+        await wall.AssignAsync(page.Id, 0, 0, second, default);
+        var slot = Assert.Single(await wall.ListButtonsAsync(page.Id, default));
+        Assert.Equal(("Second", CartButtonMode.Toggle), (slot.Title, slot.Mode));
+    }
+
+    [Fact]
+    public async Task ModeRejectsUnknownValuesAndEmptyCells()
+    {
+        var (_, wall, media) = await OpenAsync();
+        var page = Assert.Single(await wall.ListPagesAsync(default));
+        Assert.False(await wall.SetModeAsync(page.Id, 0, 0, CartButtonMode.Loop, default));
+        await wall.AssignAsync(page.Id, 0, 0, await AddMediaAsync(media, "a.wav", "Premier"), default);
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
+            wall.SetModeAsync(page.Id, 0, 0, (CartButtonMode)9, default));
+    }
+
+    [Fact]
+    public async Task ClearingRemovesTheAssignmentAndItsMode()
+    {
+        var (_, wall, media) = await OpenAsync();
+        var page = Assert.Single(await wall.ListPagesAsync(default));
+        long id = await AddMediaAsync(media, "a.wav", "Premier");
+        await wall.AssignAsync(page.Id, 0, 0, id, default);
+        await wall.SetModeAsync(page.Id, 0, 0, CartButtonMode.Loop, default);
+
+        Assert.True(await wall.ClearAsync(page.Id, 0, 0, default));
+        Assert.False(await wall.ClearAsync(page.Id, 0, 0, default));
+        Assert.Empty(await wall.ListButtonsAsync(page.Id, default));
+        await wall.AssignAsync(page.Id, 0, 0, id, default);
+        Assert.Equal(CartButtonMode.OneShot, Assert.Single(await wall.ListButtonsAsync(page.Id, default)).Mode);
+    }
+
     public void Dispose() => directory.Delete(true);
 }
