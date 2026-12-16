@@ -20,10 +20,12 @@ internal sealed class FakeMonitors(params MonitorInfo[] initial) : IMonitorProvi
 /// </summary>
 internal static class ScreenLayoutWindowChecks
 {
-    private static readonly MonitorInfo Wide = new("WIDE", new PixelRect(-20000, -20000, 2400, 900),
-        new PixelRect(-20000, -20000, 2400, 860), true);
-    private static readonly MonitorInfo Small = new("SMALL", new PixelRect(-17000, -20000, 1280, 900),
-        new PixelRect(-17000, -20000, 1280, 900), false);
+    // Écrans simulés sous 1024 x 768 : Windows plafonne une fenêtre à la taille de l'écran réel (1024 sur un
+    // runner CI) plus ses bordures, et refuserait des zones plus grandes. Ils restent au-dessus des tailles minimales.
+    private static readonly MonitorInfo Wide = new("WIDE", new PixelRect(-20000, -20000, 1600, 640),
+        new PixelRect(-20000, -20000, 1600, 600), true);
+    private static readonly MonitorInfo Small = new("SMALL", new PixelRect(-17000, -20000, 720, 640),
+        new PixelRect(-17000, -20000, 720, 640), false);
 
     public static async Task VerifyAsync(Action<Window> hide)
     {
@@ -52,9 +54,15 @@ internal static class ScreenLayoutWindowChecks
             var wall = window.ShowCartWall();
             var cartridges = window.ShowCartridges();
 
+            // Les tailles minimales des fenêtres (en DIP, donc fonction du DPI réel) et le plafond de taille de Windows
+            // (écran réel) dépendent du poste : le test les neutralise pour ne mesurer que le placement.
+            foreach (var each in new Window[] { window, wall, cartridges })
+                each.MinWidth = each.MinHeight = 0;
+            layout.ApplyAll();
+
             // Placement réel : chaque module sur sa zone, sans bordure, le plein écran étant la valeur par défaut à deux écrans.
-            Near(new PixelRect(-20000, -20000, 1200, 860), Bounds(window));
-            Near(new PixelRect(-18800, -20000, 1200, 860), Bounds(wall));
+            Near(new PixelRect(-20000, -20000, 800, 600), Bounds(window));
+            Near(new PixelRect(-19200, -20000, 800, 600), Bounds(wall));
             Near(Small.WorkArea, Bounds(cartridges));
             Assert.Equal(WindowStyle.None, wall.WindowStyle);
             Assert.True(layout.IsFullscreen);
@@ -78,7 +86,7 @@ internal static class ScreenLayoutWindowChecks
             { RoutedEvent = Keyboard.PreviewKeyDownEvent });
             Assert.False(layout.IsFullscreen);
             Assert.Equal(WindowStyle.SingleBorderWindow, wall.WindowStyle);
-            Near(new PixelRect(-18800, -20000, 1200, 860), Bounds(wall));
+            Near(new PixelRect(-19200, -20000, 800, 600), Bounds(wall));
 
             // Mémorisation : relue telle quelle par un autre exemplaire des préférences.
             Assert.True(await layout.SaveCurrentAsync(default));
