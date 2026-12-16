@@ -19,6 +19,7 @@ public partial class MainWindow
     private bool rundownStartRequested;
     private CancellationTokenSource? rundownPreparation;
     private bool rundownSuspended;
+    private bool rundownPreparingAfterEdit;
 
     private RundownRow? NextRundownRow => rundownNext < rundownRows.Count ? rundownRows[rundownNext] : null;
 
@@ -45,6 +46,7 @@ public partial class MainWindow
         if (RundownModePicker.SelectedIndex < 0)
             return;
         rundownMode = (RundownMode)RundownModePicker.SelectedIndex;
+        rundownPreparingAfterEdit = false;
         var snapshot = rundownSource is { } source ? SnapshotFor(source) : default;
         rundownStartRequested = false;
         rundownArmed = !rundownSuspended && timer.IsEnabled &&
@@ -108,7 +110,8 @@ public partial class MainWindow
         bool currentOnDeck = current != null && snapshot.Display != null;
         bool queued = next?.Audio is { } pending &&
             (publishedLaunch?.Next == pending || publishedLaunch?.Following?.Next == pending);
-        if (currentOnDeck && snapshot.State == PlayerState.Played && !queued && !rundownStartRequested)
+        if (currentOnDeck && snapshot.State == PlayerState.Played && !queued && !rundownStartRequested &&
+            !rundownPreparingAfterEdit)
             rundownArmed = false;
 
         var transition = currentOnDeck ? rundownRows[rundownNext - 1].Transition : RundownTransition.Auto;
@@ -129,6 +132,8 @@ public partial class MainWindow
             }
         }
         PublishRundown(launch);
+        if (launch is not null || !rundownArmed)
+            rundownPreparingAfterEdit = false;
 
         StartRundownButton.IsEnabled = snapshot.State == PlayerState.Paused || next is not null;
         StartRundownButton.Content = snapshot.State == PlayerState.Paused ? Strings.Play : Strings.RundownStart;
@@ -201,6 +206,7 @@ public partial class MainWindow
     private void SuspendRundown()
     {
         rundownSuspended = true;
+        rundownPreparingAfterEdit = false;
         rundownArmed = rundownStartRequested = false;
         PublishRundown(null);
         rundownPreparation?.Cancel();
@@ -222,6 +228,7 @@ public partial class MainWindow
     {
         if (rundownSource?.Deck == (PlayerId)index || publishedLaunch?.Next.Deck == (PlayerId)index)
         {
+            rundownPreparingAfterEdit = false;
             rundownArmed = rundownStartRequested = false;
             PublishRundown(null);
         }
@@ -270,6 +277,7 @@ public sealed class RundownRow(MediaRow track) : ObservableObject
     public RundownTransition Transition { get; set; }
     public RundownAudio? Audio { get; set; }
     public DateTimeOffset? StartedAt { get; set; }
+    internal bool HasStarted => StartedAt is not null || Audio?.Started == true;
     public bool Failed { get; private set; }
 
     private (TimeSpan Start, TimeSpan End) Range => RundownTiming.PlaybackRange(Media.Duration, Media.Markers);

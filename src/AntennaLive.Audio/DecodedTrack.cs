@@ -116,7 +116,7 @@ internal sealed class DecodedTrack : IAsyncDisposable
         PreviewPoint? preview)
     {
         var (start, end) = RundownTiming.PlaybackRange(duration, markers);
-        if (preview is null)
+        if (preview is null or PreviewPoint.Full)
             return (start, end);
 
         var excerptLength = TimeSpan.FromSeconds(ExcerptSeconds);

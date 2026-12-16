@@ -14,6 +14,7 @@ public partial class MainWindow : Window
 {
     private readonly StudioPlayers players;
     private readonly StudioOutput output;
+    private readonly StudioPreview preview;
     private readonly RoutingSettings settings;
     private readonly FadePreferences fadePreferences;
     private readonly Func<LibraryWindow> createLibrary;
@@ -33,6 +34,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         this.players = players;
         this.output = output;
+        preview = new StudioPreview(output);
         this.settings = settings;
         this.fadePreferences = fadePreferences;
         this.createLibrary = createLibrary;
@@ -41,6 +43,12 @@ public partial class MainWindow : Window
         ConfigureDeck(DeckB, PlayerId.DeckB, 'B');
         timer.Tick += (_, _) => Refresh();
         RundownList.ItemsSource = rundownRows;
+        RundownList.SelectionChanged += RundownSelectionChanged;
+        GridDrag.EnableTouch(RundownList, EditableDragRow, (row, screen) =>
+        {
+            if (DropIndex(RundownList.PointFromScreen(screen)) is { } index)
+                MoveRundownRow(row, index);
+        });
         RundownModePicker.SelectedIndex = 0;
         RundownModePicker.SelectionChanged += RundownModeChanged;
         estimatesTimer.Tick += (_, _) => RefreshRundownEstimates();
@@ -53,7 +61,9 @@ public partial class MainWindow : Window
         {
             library = createLibrary();
             library.Owner = this;
+            library.Preview = preview;
             library.AddToRundownRequested += AddToRundown;
+            library.TrackTouchDropped += DropLibraryTouch;
             library.Closed += (_, _) => library = null;
             library.Show();
         }
@@ -163,6 +173,7 @@ public partial class MainWindow : Window
     {
         timer.Stop();
         SuspendRundown();
+        RundownPfl.IsEnabled = RundownPflStop.IsEnabled = false;
         Transport.Visibility = Visibility.Collapsed;
         Status.Text = Strings.Status;
         Status.Foreground = Brushes.LightSteelBlue;
@@ -340,6 +351,7 @@ public partial class MainWindow : Window
         }
 
         RefreshRundownQueue();
+        RefreshRundownActions();
         RefreshRundown();
         for (int i = 0; i < labels.Length; i++)
         {
@@ -389,6 +401,9 @@ public static class Strings
     public static string RundownDuration => Resources.GetString(nameof(RundownDuration))!;
     public static string RundownTransition => Resources.GetString(nameof(RundownTransition))!;
     public static string RundownStart => Resources.GetString(nameof(RundownStart))!;
+    public static string RundownPutFirst => Resources.GetString(nameof(RundownPutFirst))!;
+    public static string RundownRemove => Resources.GetString(nameof(RundownRemove))!;
+    public static string RundownPfl => Resources.GetString(nameof(RundownPfl))!;
     public static string RundownAdd => Resources.GetString(nameof(RundownAdd))!;
     public static string RundownPreparing => Resources.GetString(nameof(RundownPreparing))!;
     public static string RundownPrepareFailed => Resources.GetString(nameof(RundownPrepareFailed))!;

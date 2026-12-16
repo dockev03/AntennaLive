@@ -11,7 +11,7 @@ namespace AntennaLive.App.Tests;
 public sealed class RundownWindowTests
 {
     [Fact]
-    public async Task LibrarySelectionPopulatesTheRundownInDisplayOrder()
+    public async Task LibrarySelectionAndRundownEditsKeepDisplayAndEstimatesInOrder()
     {
         var result = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var thread = new Thread(() =>
@@ -68,6 +68,35 @@ public sealed class RundownWindowTests
             Assert.Equal(["Premier", "Second"], rows.Select(row => row.Title));
             Assert.Equal(["≈ 09:00:00", "≈ 09:00:10"], rows.Select(row => row.Estimate));
             Assert.All(rows, row => Assert.Equal(RundownTransition.Auto, row.Transition));
+
+            window.InsertRundownTrack(Media("Interlude", 5), 1);
+            Assert.Equal(["Premier", "Interlude", "Second"], rundown.Items.OfType<RundownRow>().Select(row => row.Title));
+            window.MoveRundownRow(rows[0], rundown.Items.Count);
+            Assert.Equal(["Interlude", "Second", "Premier"], rundown.Items.OfType<RundownRow>().Select(row => row.Title));
+            rundown.SelectedItem = rows[1];
+            Click(window, "RundownFirst");
+            Assert.Equal(["Second", "Interlude", "Premier"], rundown.Items.OfType<RundownRow>().Select(row => row.Title));
+            Assert.Equal(["≈ 09:00:00", "≈ 09:00:20", "≈ 09:00:25"],
+                rundown.Items.OfType<RundownRow>().Select(row => row.Estimate));
+            Assert.False(Assert.IsType<Button>(window.FindName("RundownPfl")).IsEnabled);
+            Click(window, "RundownRemove");
+            Assert.Equal(["Interlude", "Premier"], rundown.Items.OfType<RundownRow>().Select(row => row.Title));
+
+            var ready = Media("Direct", 1, Path.Combine(AppContext.BaseDirectory, "Fixtures", "silence.wav"));
+            window.InsertRundownTrack(ready, 0);
+            var committed = Assert.IsType<RundownRow>(rundown.Items[0]);
+            var audio = players.PrepareRundownAsync(PlayerId.DeckA, committed.Media, committed.Display, default)
+                .GetAwaiter().GetResult();
+            committed.Audio = audio;
+            players.SetRundownLaunch(new RundownLaunch(null, audio, RundownTransition.Auto, true));
+            players.Read(new byte[RoutingMatrix.ChannelCount * sizeof(float)]);
+            Assert.True(audio.Started);
+
+            Click(window, "RundownRemove");
+            rundown.SelectedItem = rows[0];
+            Click(window, "RundownFirst");
+            Assert.Equal(["Direct", "Premier", "Interlude"], rundown.Items.OfType<RundownRow>().Select(row => row.Title));
+            Assert.Equal(1, players[PlayerId.DeckA].Snapshot.Frames);
         }
         finally
         {
@@ -91,8 +120,8 @@ public sealed class RundownWindowTests
         window.ShowActivated = window.ShowInTaskbar = false;
     }
 
-    private static MediaRow Media(string title, int seconds) =>
-        new(new MediaItem(seconds, title, title, null, null, null, null, TimeSpan.FromSeconds(seconds).Ticks, null),
+    private static MediaRow Media(string title, int seconds, string? path = null) =>
+        new(new MediaItem(seconds, path ?? title, title, null, null, null, null, TimeSpan.FromSeconds(seconds).Ticks, null),
             new CategoryChoice(null, "", ""));
 
     private sealed class FixedClock : IClock

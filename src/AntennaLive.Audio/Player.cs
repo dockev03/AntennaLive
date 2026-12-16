@@ -77,7 +77,7 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
         PlaybackMarkers markers = default, PlaybackDisplay? display = null) =>
         OpenAsync(path, true, fades, cancellationToken, markers, display: display);
 
-    internal Task PlayExcerptAsync(string path, PlaybackMarkers markers, PreviewPoint point,
+    internal Task PlayPreviewAsync(string path, PlaybackMarkers markers, PreviewPoint point,
         Func<bool> canPlay, CancellationToken token) => OpenAsync(path, false, FadeSettings.None, token, markers, point, canPlay);
 
     internal async Task<DecodedTrack> PrepareRundownAsync(MediaItem media, PlaybackDisplay display,
@@ -127,7 +127,7 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
                 }
                 else
                 {
-                    var kind = preview.HasValue ? CommandKind.PlayExcerpt : CommandKind.Load;
+                    var kind = preview.HasValue ? CommandKind.PlayPreview : CommandKind.Load;
                     if (!commands.TryEnqueue(new EngineCommand(kind, next)))
                         throw new InvalidOperationException("Audio command queue full.");
                     previous = DetachAll();
@@ -303,7 +303,7 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
     {
         switch (command.Kind)
         {
-            case CommandKind.PlayExcerpt:
+            case CommandKind.PlayPreview:
             case CommandKind.Load:
             case CommandKind.Unload:
                 transition.Reset();
@@ -312,13 +312,13 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
                 track = command.Track;
                 state = command.Kind switch
                 {
-                    CommandKind.PlayExcerpt => PlayerState.Playing,
+                    CommandKind.PlayPreview => PlayerState.Playing,
                     CommandKind.Load => PlayerState.Loaded,
                     _ => PlayerState.Empty
                 };
                 frames = underruns = 0;
                 startOrder = 0;
-                starting = command.Kind == CommandKind.PlayExcerpt;
+                starting = command.Kind == CommandKind.PlayPreview;
                 break;
             case CommandKind.StartNext:
                 var next = command.Track!;
