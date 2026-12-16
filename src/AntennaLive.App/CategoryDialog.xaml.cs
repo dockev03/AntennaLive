@@ -17,7 +17,7 @@ public partial class CategoryDialog : Window
         string[] colors = ["#52E1BE", "#FFB86A", "#75B9FF", "#FF8494", "#BEA1FF", "#FFDA70", "#70D6FF", "#F6A2DC"];
         foreach (var color in colors)
         {
-            var button = new Button { Background = BrushOf(color), ToolTip = color, MinWidth = 0, Height = 32 };
+            var button = new Button { Background = BrushOf(color), ToolTip = color, MinWidth = 0, Height = TouchTargets.Minimum };
             button.Click += (_, _) => Hex.Text = color;
             Palette.Children.Add(button);
         }

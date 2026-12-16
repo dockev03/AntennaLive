@@ -1,6 +1,5 @@
 using System.Windows;
 using System.Windows.Media;
-using System.Windows.Threading;
 using AntennaLive.Data;
 
 namespace AntennaLive.App;
@@ -9,7 +8,6 @@ public partial class CartridgeWindow : Window
 {
     private readonly CartridgeViewModel model;
     private readonly Func<CartridgePickerViewModel> createPicker;
-    private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(1.0 / 30) };
 
     public CartridgeWindow(CartridgeViewModel model, Func<CartridgePickerViewModel> createPicker, MicOnAir? mic = null)
     {
@@ -17,17 +15,8 @@ public partial class CartridgeWindow : Window
         DataContext = this.model = model;
         Mic.DataContext = mic;
         this.createPicker = createPicker;
-        timer.Tick += (_, _) => model.Refresh();
-        Loaded += async (_, _) =>
-        {
-            await model.LoadAsync();
-            timer.Start();
-        };
-        Closed += (_, _) =>
-        {
-            timer.Stop();
-            model.Close();
-        };
+        // Chargement, rafraîchissement et fermeture du modèle appartiennent à la fenêtre principale (PER-01) :
+        // fermer cette fenêtre la masque, les cartouches restent chargées pour le fader start.
     }
 
     /// <summary>Dépôt tactile d'un titre de la médiathèque : vrai si le point écran tombe dans cette fenêtre.</summary>

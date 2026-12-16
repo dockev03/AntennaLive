@@ -186,6 +186,7 @@ public sealed class RundownWindowTests
             Assert.Null(replay.Audio);
             await VerifyCartWallAsync(database, settings, players, token);
             await FaderStartWindowChecks.VerifyAsync(HideFromDesktop);
+            await ScreenLayoutWindowChecks.VerifyAsync(HideFromDesktop);
         }
         finally
         {

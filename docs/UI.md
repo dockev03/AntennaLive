@@ -44,7 +44,9 @@ Logo · nom station · « Studio 1 · Émission X » · sélecteur de mode **Man
 - Colonne régie : messages OnAir-Desk avec « Vu » (OAD-12), **CHRONO** et **AVANCE/RETARD** (ANI-04, CON-20), **NOTES D'ÉMISSION** (ANI-05), **NOTE TITRE EN COURS** (MED-14).
 - Pied : `H24 AZURACAST · REPREND À 23:00`, état en ligne, prochain titre H24, auditeurs (AZC-02/05).
 
+- **Livré en 07a** : au démarrage, la fenêtre principale prend la moitié gauche du 34", le cart wall la moitié droite et le cartoucheur le 24", en plein écran sur la zone de travail. Le bouton **Disposition** (en haut à droite) ouvre un menu à grandes touches : plein écran ou fenêtre (F11), **Replacer les fenêtres**, **Mémoriser la disposition**, **Réglages et routage** (masqués en plein écran), **Quitter l'application** (confirmation si la sortie est active). Un bandeau signale un écran absent ou retrouvé. La médiathèque s'ouvre en fenêtre sur le 24". Le cart wall gagne **Modes et cases** : en mode cases, un appui ouvre le menu de la case sans la lancer. Cibles tactiles de 48 au moins, 56 en antenne ; listes déplaçables au doigt, le glisser-déposer tactile demandant un appui maintenu. Le cartoucheur charge ses cartouches au démarrage, sa fenêtre ne fait que les afficher.
+
 ## Principes
 - Infos critiques (restant, ON AIR, heure fixe) lisibles à 2 m ; alertes de fin par couleur/clignotement (CAR-05).
 - Glisser-déposer universel : médiathèque/Explorateur → conducteur, bouton, cartouche.
-- Disposition fenêtre/écran sauvegardée (PER-05).
+- Disposition fenêtre/écran sauvegardée (PER-01 : positions mémorisées ; PER-05 : choix du module par écran et ratio du 34" réglables, V1).

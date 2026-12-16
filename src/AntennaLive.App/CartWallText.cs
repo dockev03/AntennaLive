@@ -43,5 +43,7 @@ public static class CartWallText
     public static string CellPlaying => Resources.GetString(nameof(CellPlaying))!;
     public static string StopFade => Resources.GetString(nameof(StopFade))!;
     public static string ApplyStopFade => Resources.GetString(nameof(ApplyStopFade))!;
+    public static string EditCells => Resources.GetString(nameof(EditCells))!;
+    public static string EditCellsHint => Resources.GetString(nameof(EditCellsHint))!;
     public static string InvalidFade => Resources.GetString(nameof(InvalidFade))!;
 }

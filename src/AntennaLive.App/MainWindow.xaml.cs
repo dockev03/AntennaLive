@@ -35,16 +35,18 @@ public partial class MainWindow : Window
     public MainWindow(StudioPlayers players, StudioOutput output, RoutingSettings settings, FadePreferences fadePreferences,
         Func<LibraryWindow> createLibrary, IClock rundownClock, SettingRepository rundownSettings,
         CartWallRepository cartWallPages, CartridgeRepository cartridgeSlots, Func<CartridgePickerViewModel> createCartridgePicker,
-        X32StatusViewModel x32Status, Func<X32Window> createX32Window, FaderStartService faderStart, MicOnAir micOnAir)
+        X32StatusViewModel x32Status, Func<X32Window> createX32Window, FaderStartService faderStart, MicOnAir micOnAir,
+        ScreenLayoutService? layout = null)
     {
         InitializeComponent();
+        InitializeLayout(layout);
         this.faderStart = faderStart;
         Mic.DataContext = this.micOnAir = micOnAir;
         this.cartWallPages = cartWallPages;
         this.cartridgeSlots = cartridgeSlots;
         this.createCartridgePicker = createCartridgePicker;
         this.createX32Window = createX32Window;
-        X32Indicator.DataContext = x32Status;
+        X32Indicator.DataContext = X32Detail.DataContext = x32Status;
         this.players = players;
         this.output = output;
         preview = new StudioPreview(output);
@@ -77,6 +79,7 @@ public partial class MainWindow : Window
         {
             library = createLibrary();
             library.Owner = this;
+            layout?.Register(StudioModule.Library, library);
             library.Preview = preview;
             library.AddToRundownRequested += AddToRundown;
             library.TrackTouchDropped += DropLibraryTouch;
@@ -95,6 +98,7 @@ public partial class MainWindow : Window
 
     internal async Task LoadSettingsAsync(CancellationToken token)
     {
+        await LoadLayoutAsync(token);
         await LoadRundownAlertsAsync(token);
         bool validFades = await fadePreferences.LoadAsync(token);
         ShowDefaults();
@@ -403,6 +407,8 @@ public partial class MainWindow : Window
         timer.Stop();
         estimatesTimer.Stop();
         SuspendRundown();
+        cartridgeTimer.Stop();
+        cartridgeModel?.Close();
         lifetime.Cancel();
         lifetime.Dispose();
         base.OnClosed(e);
