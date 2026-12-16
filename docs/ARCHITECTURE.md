@@ -119,6 +119,14 @@ Déposer un titre de la médiathèque sur **Précharger** dans le bloc A ou B. O
 
 En cas de recouvrement, le bandeau suit le dernier lecteur du conducteur à avoir commencé à fournir des échantillons. Si le titre se termine et que l'autre lecteur continue, le bandeau revient à ce dernier. La position et les métadonnées proviennent du même instantané. Le temps écoulé part du cue in et le restant s'arrête au cue out ou à la fin du fichier. Le compteur d'intro utilise le repère MED-05, exprimé depuis le début du fichier. Il se fige en pause et disparaît lorsque la position atteint le repère ou si le repère est absent.
 
+### Enchaînements du conducteur (03b, CON-05, CON-06, CON-04)
+
+Le conducteur vit en mémoire et prépare jusqu'à deux lignes à venir. L'application publie les départs préparés. Le rendu découpe le bloc à la trame du départ, sans décoder, allouer ni appeler WPF. Sur X-USB, chaque lecteur conserve sa paire, y compris pendant le chevauchement. En secours WASAPI, les deux médias du chevauchement passent par le seul lecteur A.
+
+Le mode Manuel attend une commande à chaque titre. Le mode Assisté attend une commande initiale et s'arrête après une ligne Stop. Le mode Auto démarre à son activation si la sortie est disponible et reprend après le Stop à la fin utile du titre. Auto et Coupe sèche prennent le segue relatif au cue in, avec la fin utile comme repli. Auto laisse finir le sortant. Coupe sèche le coupe au départ de l'entrant. Fondu programme le départ avant la fin utile, avec un recouvrement borné par les deux durées et la durée Enchaîné configurée. La courbe configurée s'applique aux deux lecteurs. Un départ explicite au clic utilise l'enchaînement immédiatement.
+
+Les estimations sont actualisées chaque seconde à partir de l'horloge locale, de la position rendue et des mêmes offsets de transition. Elles restent indicatives au-delà d'une attente manuelle. Si le suivant est indisponible, le titre en cours finit. Une ligne en échec demande un nouveau départ explicite. Une perte de sortie désarme les départs préparés. La reprise reste explicite après réactivation de la sortie.
+
 ## Modèle de données (SQLite, principales tables)
 | Table | Champs clés |
 |---|---|

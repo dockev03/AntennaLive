@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Media;
 using AntennaLive.Audio;
+using AntennaLive.Core;
 using Microsoft.Win32;
 
 namespace AntennaLive.App;
@@ -34,7 +35,9 @@ public partial class MainWindow
         };
         view.PlayButton.Click += (_, _) =>
         {
-            if (player.Snapshot.State != PlayerState.Paused && player.HasNext)
+            if (NextRundownRow?.Audio?.Deck == id && player.Snapshot.State != PlayerState.Paused)
+                StartRundown();
+            else if (!RundownOwnsDecks && player.Snapshot.State != PlayerState.Paused && player.HasNext)
             {
                 if (loadingIndex != index)
                     StartPrepared(index);
@@ -43,7 +46,7 @@ public partial class MainWindow
                 PlayCurrent(index);
         };
         view.PauseButton.Click += (_, _) => Report(player.TryPause());
-        view.StopButton.Click += (_, _) => Report(player.TryStop());
+        view.StopButton.Click += (_, _) => StopSource(index);
     }
 
     private void PlayCurrent(int index)
@@ -52,6 +55,8 @@ public partial class MainWindow
         bool resuming = player.Snapshot.State == PlayerState.Paused;
         bool accepted = player.TryPlay();
         Report(accepted);
+        if (accepted && resuming && rundownSource?.Deck == (PlayerId)index)
+            rundownArmed = rundownMode != RundownMode.Manual;
         if (accepted && !resuming && index <= 1 && output.Mode == OutputMode.XUsb)
             SourcePicker.SelectedIndex = 1 - index;
     }
@@ -99,18 +104,22 @@ public partial class MainWindow
         int index = (int)id;
         var player = players[id];
         bool playing = IsPlaying(snapshot);
-        bool startNext = snapshot.State != PlayerState.Paused && preparedFiles[index] is not null;
+        var queued = NextRundownRow is { Audio: { } audio } row && audio.Deck == id ? row : null;
+        bool startNext = snapshot.State != PlayerState.Paused && (queued != null ||
+            (!RundownOwnsDecks && preparedFiles[index] is not null));
         view.IsEnabled = available;
         view.Heading.Foreground = playing ? Brushes.Turquoise : Brushes.White;
         int channel = players.Routing[id] + 1;
         view.Route.Text = asio ? string.Format(Strings.XUsbPair, string.Format(Strings.Pair, channel, channel + 1))
             : id == PlayerId.DeckA ? Strings.WindowsRoute : "";
         view.TitleText.Text = snapshot.DecodeFailed ? Strings.FileError : snapshot.Display?.Title ?? Strings.Empty;
-        view.Next.Text = preparedFiles[index] is { } next ? string.Format(Strings.Ready, next) : Strings.NoNext;
+        var next = queued?.Display.Title ?? preparedFiles[index];
+        view.Next.Text = next is null ? Strings.NoNext : string.Format(Strings.Ready, next);
         view.LoadButton.IsEnabled = CanLoad(index);
         view.PlayButton.Content = startNext ? Strings.StartNext : Strings.Play;
         view.PlayButton.IsEnabled = loadingIndex != index &&
-            (startNext || (!playing && snapshot.State != PlayerState.Empty));
+            (startNext || (!playing && snapshot.State != PlayerState.Empty &&
+                (!RundownOwnsDecks || snapshot.State == PlayerState.Paused)));
         view.PauseButton.IsEnabled = playing;
         view.StopButton.IsEnabled = playing || snapshot.State is PlayerState.Paused or PlayerState.Played;
     }

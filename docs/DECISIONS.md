@@ -23,6 +23,8 @@ Format : **ADR-n : titre** · statut · décision · raison. Ajouter en bas, ne 
 
 - **ADR-14 : Marqueurs de lecture** · acceptée · MED-05, MED-06. La saisie de temps en médiathèque fait partie du MVP. Cette décision précise l'ADR-8 : MED-08 porte l'éditeur avec forme d'onde et MED-09 la proposition automatique des cues. Les six repères sont facultatifs, en ticks depuis le début du fichier. Le cue out est exclusif. Le décodeur borne la lecture et prépare les positions avant le rendu. Le marqueur fade out donne le départ du fondu et reprend la courbe du lecteur. Le mode Auto de CON-05 utilisera le segue.
 
+- **ADR-15 : Départs automatiques du conducteur** · acceptée · CON-05, CON-06, CON-04. Stop marque une fin de séquence en Assisté et un départ à la fin utile en Auto. Les enchaînements préparés se déclenchent à la trame dans le rendu, avec les paires A/B distinctes sur X-USB et une seule paire sur WASAPI. Les heures de passage utilisent la même règle de calcul que les départs automatiques. Une perte de sortie demande une reprise explicite.
+
 ## Questions ouvertes
 À poser au moment de l'étape concernée, pas avant.
 1. Nom « AntennaLive » : vérifier INPI, domaine, GitHub.

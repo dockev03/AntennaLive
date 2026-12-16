@@ -1,0 +1,301 @@
+using System.Collections.ObjectModel;
+using System.Windows;
+using System.Windows.Controls;
+using AntennaLive.Audio;
+using AntennaLive.Core;
+using CommunityToolkit.Mvvm.ComponentModel;
+
+namespace AntennaLive.App;
+
+public partial class MainWindow
+{
+    private readonly ObservableCollection<RundownRow> rundownRows = [];
+    private readonly IClock rundownClock;
+    private RundownAudio? rundownSource;
+    private RundownLaunch? publishedLaunch;
+    private RundownMode rundownMode;
+    private int rundownNext;
+    private bool rundownArmed;
+    private bool rundownStartRequested;
+    private CancellationTokenSource? rundownPreparation;
+    private bool rundownSuspended;
+
+    private RundownRow? NextRundownRow => rundownNext < rundownRows.Count ? rundownRows[rundownNext] : null;
+
+    private bool RundownOwnsDecks => (rundownArmed && NextRundownRow != null) || rundownStartRequested ||
+        (rundownSource is { } source && SnapshotFor(source).State is PlayerState.Playing or PlayerState.Ending or PlayerState.Paused);
+
+    private PlayerSnapshot SnapshotFor(RundownAudio audio)
+    {
+        var snapshot = players[audio.Deck].Snapshot;
+        return ReferenceEquals(snapshot.Display, audio.TrackDisplay) ? snapshot : default;
+    }
+
+    private void AddToRundown(IReadOnlyList<MediaRow> tracks)
+    {
+        foreach (var track in tracks)
+            rundownRows.Add(new RundownRow(track));
+        RefreshRundownEstimates();
+        if (timer.IsEnabled)
+            RefreshRundownQueue();
+    }
+
+    private void RundownModeChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (RundownModePicker.SelectedIndex < 0)
+            return;
+        rundownMode = (RundownMode)RundownModePicker.SelectedIndex;
+        var snapshot = rundownSource is { } source ? SnapshotFor(source) : default;
+        rundownStartRequested = false;
+        rundownArmed = !rundownSuspended && timer.IsEnabled &&
+            (RundownTiming.CanStartFromIdle(rundownMode) ||
+                (rundownMode == RundownMode.Assisted && IsPlaying(snapshot)));
+        if (rundownArmed && rundownMode == RundownMode.Auto &&
+            snapshot.State is PlayerState.Empty or PlayerState.Loaded or PlayerState.Played &&
+            NextRundownRow is { } next)
+        {
+            next.Retry();
+            rundownStartRequested = true;
+        }
+        if (timer.IsEnabled)
+            RefreshRundownQueue();
+        RefreshRundownEstimates();
+    }
+
+    private void StartRundownClick(object sender, RoutedEventArgs e) => StartRundown();
+
+    private void StartRundown()
+    {
+        if (output.Mode == OutputMode.Offline)
+            return;
+        if (rundownSource is { } source && SnapshotFor(source).State == PlayerState.Paused)
+        {
+            if (source.Deck == PlayerId.DeckA || output.Mode == OutputMode.XUsb)
+            {
+                rundownArmed = rundownMode != RundownMode.Manual;
+                Report(players[source.Deck].TryPlay());
+                return;
+            }
+        }
+        if (NextRundownRow is not { } next)
+            return;
+        next.Retry();
+        rundownStartRequested = true;
+        rundownArmed = rundownMode != RundownMode.Manual;
+        RefreshRundownQueue();
+    }
+
+    private void RefreshRundownQueue()
+    {
+        if (rundownSuspended || output.Mode == OutputMode.Offline)
+            return;
+        ObserveRundownStarts();
+        if (rundownSource is { } source &&
+            (source.Failed || (source.Deck == PlayerId.DeckB && output.Mode == OutputMode.Wasapi)))
+        {
+            rundownArmed = rundownStartRequested = false;
+            rundownSource = null;
+        }
+
+        var next = NextRundownRow;
+        if (next is { Audio.Failed: true })
+            next.MarkFailed();
+        if ((next is null && rundownSource != null) || next?.Failed == true)
+            rundownArmed = rundownStartRequested = false;
+
+        var current = rundownSource;
+        var snapshot = current is null ? default : SnapshotFor(current);
+        bool currentOnDeck = current != null && snapshot.Display != null;
+        bool queued = next?.Audio is { } pending &&
+            (publishedLaunch?.Next == pending || publishedLaunch?.Following?.Next == pending);
+        if (currentOnDeck && snapshot.State == PlayerState.Played && !queued && !rundownStartRequested)
+            rundownArmed = false;
+
+        var transition = currentOnDeck ? rundownRows[rundownNext - 1].Transition : RundownTransition.Auto;
+        RundownLaunch? launch = null;
+        if (next is { Audio: { } audio, Failed: false } && loadingIndex is not (0 or 1))
+        {
+            bool autoInitial = rundownArmed && current is null && RundownTiming.CanStartFromIdle(rundownMode);
+            if (rundownStartRequested || autoInitial ||
+                (rundownArmed && currentOnDeck && RundownTiming.CanAdvance(rundownMode, transition)))
+            {
+                var following = rundownArmed && RundownTiming.CanAdvance(rundownMode, next.Transition) &&
+                    rundownNext + 1 < rundownRows.Count && rundownRows[rundownNext + 1].Audio is { Failed: false } prepared
+                    ? new RundownLaunch(audio, prepared, next.Transition, false) : null;
+                launch = new RundownLaunch(currentOnDeck ? current : null, audio, transition, rundownStartRequested || autoInitial)
+                {
+                    Following = following
+                };
+            }
+        }
+        PublishRundown(launch);
+
+        StartRundownButton.IsEnabled = snapshot.State == PlayerState.Paused || next is not null;
+        StartRundownButton.Content = snapshot.State == PlayerState.Paused ? Strings.Play : Strings.RundownStart;
+        RundownStatus.Text = next?.Failed == true ? Strings.RundownPrepareFailed :
+            next != null && next.Audio is null ? Strings.RundownPreparing : "";
+
+        if (rundownPreparation is null && next is not null)
+        {
+            var firstDeck = output.Mode == OutputMode.Wasapi ? PlayerId.DeckA :
+                current?.Deck == PlayerId.DeckA ? PlayerId.DeckB : PlayerId.DeckA;
+            if (next.Audio is null && !next.Failed)
+                _ = PrepareRundownAsync(next, firstDeck, lifetime.Token);
+            else if (next.Audio is not null && rundownNext + 1 < rundownRows.Count &&
+                rundownRows[rundownNext + 1] is { Audio: null, Failed: false } following)
+                _ = PrepareRundownAsync(following,
+                    output.Mode == OutputMode.Wasapi || firstDeck == PlayerId.DeckB ? PlayerId.DeckA : PlayerId.DeckB,
+                    lifetime.Token);
+        }
+    }
+
+    private void ObserveRundownStarts()
+    {
+        int before = rundownNext;
+        while (rundownNext < rundownRows.Count && rundownRows[rundownNext] is { Audio: { Started: true } audio } row)
+        {
+            rundownSource = audio;
+            row.StartedAt = rundownClock.Now;
+            if (rundownNext > 0)
+                rundownRows[rundownNext - 1].Audio = null;
+            rundownNext++;
+            rundownStartRequested = false;
+        }
+        if (before != rundownNext)
+            RefreshRundownEstimates();
+    }
+
+    private void PublishRundown(RundownLaunch? launch)
+    {
+        if (publishedLaunch == launch)
+            return;
+        publishedLaunch = launch;
+        players.SetRundownLaunch(launch);
+    }
+
+    private async Task PrepareRundownAsync(RundownRow row, PlayerId deck, CancellationToken token)
+    {
+        using var request = CancellationTokenSource.CreateLinkedTokenSource(token);
+        rundownPreparation = request;
+        try
+        {
+            var audio = await players.PrepareRundownAsync(deck, row.Media, row.Display, request.Token);
+            if (request.IsCancellationRequested)
+                audio.Cancel();
+            else
+                row.Audio = audio;
+        }
+        catch (OperationCanceledException) when (request.IsCancellationRequested) { }
+        catch (Exception)
+        {
+            if (!request.IsCancellationRequested)
+                row.MarkFailed();
+        }
+        finally
+        {
+            if (rundownPreparation == request)
+                rundownPreparation = null;
+        }
+    }
+
+    private void SuspendRundown()
+    {
+        rundownSuspended = true;
+        rundownArmed = rundownStartRequested = false;
+        PublishRundown(null);
+        rundownPreparation?.Cancel();
+        rundownPreparation = null;
+    }
+
+    private void ResetRundownPreparation()
+    {
+        ObserveRundownStarts();
+        for (int i = rundownNext; i < rundownRows.Count; i++)
+        {
+            rundownRows[i].Audio?.Cancel();
+            rundownRows[i].Audio = null;
+        }
+        rundownSuspended = false;
+    }
+
+    private void StopSource(int index)
+    {
+        if (rundownSource?.Deck == (PlayerId)index || publishedLaunch?.Next.Deck == (PlayerId)index)
+        {
+            rundownArmed = rundownStartRequested = false;
+            PublishRundown(null);
+        }
+        Report(players[(PlayerId)index].TryStop());
+    }
+
+    private void RefreshRundownEstimates()
+    {
+        var estimate = rundownClock.Now;
+        bool provisional = rundownSource is null && !rundownArmed;
+        if (rundownSource is { } active && rundownNext < rundownRows.Count)
+        {
+            var snapshot = SnapshotFor(active);
+            var current = rundownRows[rundownNext - 1];
+            var next = rundownRows[rundownNext];
+            var offset = RundownTiming.NextOffset(current.Transition, current.Duration, current.Segue,
+                next.Audio?.Crossfade ?? players.DefaultFades.Crossfade, next.Duration);
+            estimate = RundownTiming.EstimateNext(estimate, offset, snapshot.Position);
+            provisional = !rundownArmed || !IsPlaying(snapshot) || !RundownTiming.CanAdvance(rundownMode, current.Transition);
+        }
+        for (int i = 0; i < rundownRows.Count; i++)
+        {
+            var row = rundownRows[i];
+            string time = (row.StartedAt ?? estimate).ToString("HH:mm:ss");
+            row.Estimate = provisional && row.StartedAt is null ? string.Format(Strings.RundownApproximate, time) : time;
+            if (row.StartedAt is not null)
+                continue;
+            if (i + 1 == rundownRows.Count)
+                continue;
+            var next = rundownRows[i + 1];
+            estimate += RundownTiming.NextOffset(row.Transition, row.Duration, row.Segue,
+                next.Audio?.Crossfade ?? players.DefaultFades.Crossfade, next.Duration);
+            provisional |= !RundownTiming.CanAdvance(rundownMode, row.Transition);
+        }
+    }
+}
+
+public sealed class RundownRow(MediaRow track) : ObservableObject
+{
+    private string estimate = "";
+    public MediaItem Media => track.Track;
+    public PlaybackDisplay Display { get; } = new(track.Track.Title, track.Track.Artist, track.Category.Value?.Color);
+    public string Title => string.IsNullOrWhiteSpace(Display.Artist) ? Display.Title :
+        string.Format(Strings.RundownTitleArtist, Display.Title, Display.Artist);
+    public string Estimate { get => estimate; set => SetProperty(ref estimate, value); }
+    public RundownTransition Transition { get; set; }
+    public RundownAudio? Audio { get; set; }
+    public DateTimeOffset? StartedAt { get; set; }
+    public bool Failed { get; private set; }
+
+    private (TimeSpan Start, TimeSpan End) Range => RundownTiming.PlaybackRange(Media.Duration, Media.Markers);
+    public TimeSpan Duration => Audio?.Duration ?? Range.End - Range.Start;
+    public TimeSpan? Segue => Audio is { } audio ? audio.Segue : RundownTiming.SegueOffset(Media.Markers, Range.Start, Range.End);
+    public string DurationText => FormatDuration(Duration);
+    public string IntroText => Media.Markers.IntroEnd is { } intro && intro > Range.Start && intro < Range.End
+        ? FormatDuration(intro - Range.Start) : "";
+
+    private static string FormatDuration(TimeSpan time) => time.TotalHours >= 1
+        ? time.ToString(@"h\:mm\:ss") : time.ToString(@"m\:ss");
+
+    public void MarkFailed()
+    {
+        Audio?.Cancel();
+        Audio = null;
+        Failed = true;
+    }
+
+    public void Retry() => Failed = false;
+
+    public static IReadOnlyList<TransitionChoice> Choices { get; } =
+    [
+        new(RundownTransition.Auto, Strings.RundownAuto), new(RundownTransition.Stop, Strings.Stop),
+        new(RundownTransition.Fade, Strings.RundownFade), new(RundownTransition.Cut, Strings.RundownCut)
+    ];
+
+    public sealed record TransitionChoice(RundownTransition Value, string Label);
+}
