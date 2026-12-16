@@ -6,10 +6,17 @@ namespace AntennaLive.Audio;
 
 public enum PlayerState { Empty, Loaded, Playing, Paused, Ending, Played }
 
+public sealed record PlaybackDisplay(string Title, string? Artist = null, string? CategoryColor = null);
+
 public readonly record struct PlayerSnapshot(PlayerState State, long Frames, TimeSpan Duration,
     long Underruns, bool DecodeFailed)
 {
     public TimeSpan Position => TimeSpan.FromSeconds((double)Frames / Player.SampleRate);
+    public PlaybackDisplay? Display { get; init; }
+    public long StartOrder { get; init; }
+    public TimeSpan? IntroLength { get; init; }
+    public TimeSpan? IntroRemaining => IntroLength is { } length && Position < length ? length - Position : null;
+    public TimeSpan Remaining => Position < Duration ? Duration - Position : TimeSpan.Zero;
 }
 
 public sealed class Player : IWaveProvider, IAsyncDisposable
@@ -43,6 +50,9 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
     private long underruns;
     private int version;
     private PlayerSnapshot snapshot;
+    private static long playbackOrder;
+    private long startOrder;
+    private bool starting;
 
     public PlayerSnapshot Snapshot
     {
@@ -59,19 +69,21 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
         }
     }
 
-    public Task LoadAsync(string path, CancellationToken cancellationToken, FadeSettings? fades = null) =>
-        OpenAsync(path, false, fades, cancellationToken);
+    public Task LoadAsync(string path, CancellationToken cancellationToken, FadeSettings? fades = null,
+        PlaybackDisplay? display = null) => OpenAsync(path, false, fades, cancellationToken, display: display);
 
     public Task PreloadAsync(string path, CancellationToken cancellationToken, FadeSettings? fades = null,
-        PlaybackMarkers markers = default) => OpenAsync(path, true, fades, cancellationToken, markers);
+        PlaybackMarkers markers = default, PlaybackDisplay? display = null) =>
+        OpenAsync(path, true, fades, cancellationToken, markers, display: display);
 
     internal Task PlayExcerptAsync(string path, PlaybackMarkers markers, PreviewPoint point,
         Func<bool> canPlay, CancellationToken token) => OpenAsync(path, false, FadeSettings.None, token, markers, point, canPlay);
 
     private async Task OpenAsync(string path, bool preload, FadeSettings? fades, CancellationToken token,
-        PlaybackMarkers markers = default, PreviewPoint? preview = null, Func<bool>? canPlay = null)
+        PlaybackMarkers markers = default, PreviewPoint? preview = null, Func<bool>? canPlay = null,
+        PlaybackDisplay? display = null)
     {
-        var next = await DecodedTrack.OpenAsync(path, fades ?? DefaultFades, token, markers, preview).ConfigureAwait(false);
+        var next = await DecodedTrack.OpenAsync(path, fades ?? DefaultFades, token, markers, preview, display).ConfigureAwait(false);
         DecodedTrack[] previous;
         try
         {
@@ -176,6 +188,11 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
             int aligned = buffer.Length - buffer.Length % WaveFormat.BlockAlign;
             var output = MemoryMarshal.Cast<byte, float>(buffer[..aligned]);
             int samples = pcm.Read(output);
+            if (starting && samples > 0)
+            {
+                startOrder = Interlocked.Increment(ref playbackOrder);
+                starting = false;
+            }
             bool supplied = transition.Apply(track, frames, output[..samples]);
             frames += samples / 2;
             bytes = samples * sizeof(float);
@@ -192,7 +209,12 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
 
         buffer[bytes..].Clear();
         Interlocked.Increment(ref version);
-        snapshot = new(state, frames, track?.Duration ?? TimeSpan.Zero, underruns, failed);
+        snapshot = new(state, frames, track?.Duration ?? TimeSpan.Zero, underruns, failed)
+        {
+            Display = track?.Display,
+            IntroLength = track?.IntroLength,
+            StartOrder = startOrder
+        };
         Volatile.Write(ref version, unchecked(version + 1));
         return buffer.Length;
     }
@@ -213,6 +235,8 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
                     _ => PlayerState.Empty
                 };
                 frames = underruns = 0;
+                startOrder = 0;
+                starting = command.Kind == CommandKind.PlayExcerpt;
                 break;
             case CommandKind.StartNext:
                 var next = command.Track!;
@@ -220,10 +244,14 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
                 track = next;
                 state = PlayerState.Playing;
                 frames = underruns = 0;
+                startOrder = 0;
+                starting = true;
                 break;
             case CommandKind.Play when track != null:
                 if (state == PlayerState.Played)
                     Reset();
+                if (state is not (PlayerState.Playing or PlayerState.Ending))
+                    starting = true;
                 state = PlayerState.Playing;
                 break;
             case CommandKind.Pause when state is PlayerState.Playing or PlayerState.Ending:
@@ -242,6 +270,8 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
         if (frames > 0)
             track?.Rewind();
         frames = 0;
+        startOrder = 0;
+        starting = false;
     }
 
     public ValueTask DisposeAsync()

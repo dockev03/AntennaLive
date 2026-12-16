@@ -51,4 +51,10 @@
   <data name="InvalidFades"><value>Durées attendues en millisecondes entières, positives ou nulles.</value></data>
   <data name="FadeSaveError"><value>Échec de l’enregistrement des fondus. Valeurs globales inchangées.</value></data>
   <data name="FadeLoadError"><value>Réglages de fondu invalides. Fondus désactivés par défaut.</value></data>
+  <data name="NoOnAirTitle"><value>Aucun titre en cours</value></data>
+  <data name="PlaybackProgress"><value>Progression du titre en cours</value></data>
+  <data name="OnAirTime"><value>{0} / −{1}</value></data>
+  <data name="IntroCountdown"><value>INTRO {0}</value></data>
+  <data name="XUsbPair"><value>X-USB · {0}</value></data>
+  <data name="WindowsRoute"><value>WASAPI</value></data>
 </root>

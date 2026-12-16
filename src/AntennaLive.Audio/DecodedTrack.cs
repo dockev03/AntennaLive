@@ -17,9 +17,11 @@ internal sealed class DecodedTrack : IAsyncDisposable
     private volatile PcmBuffer? buffer;
     private volatile bool failed;
 
-    private DecodedTrack(string path, FadeSettings fades, PlaybackMarkers markers, PreviewPoint? preview)
+    private DecodedTrack(string path, FadeSettings fades, PlaybackMarkers markers, PreviewPoint? preview,
+        PlaybackDisplay? display)
     {
         Fades = fades;
+        Display = display;
         worker = Task.Factory.StartNew(() => Decode(path, markers, preview), CancellationToken.None,
             TaskCreationOptions.LongRunning, TaskScheduler.Default);
     }
@@ -31,13 +33,15 @@ internal sealed class DecodedTrack : IAsyncDisposable
     public long? FadeOutFrame { get; private set; }
     public bool Failed => failed;
     public TimeSpan Duration { get; private set; }
+    public TimeSpan? IntroLength { get; private set; }
+    public PlaybackDisplay? Display { get; }
     private long expectedFrames;
 
     public static async Task<DecodedTrack> OpenAsync(string path, FadeSettings fades, CancellationToken cancellationToken,
-        PlaybackMarkers markers, PreviewPoint? preview)
+        PlaybackMarkers markers, PreviewPoint? preview, PlaybackDisplay? display)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var track = new DecodedTrack(path, fades, markers, preview);
+        var track = new DecodedTrack(path, fades, markers, preview, display);
         try
         {
             await track.ready.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -65,6 +69,8 @@ internal sealed class DecodedTrack : IAsyncDisposable
             var (start, end) = PlaybackRange(reader.TotalTime, markers, preview);
             long firstFrame = FadeSettings.Frames(start);
             Duration = end - start;
+            if (preview is null && markers.IntroEnd is { } intro && intro > start && intro <= end)
+                IntroLength = intro - start;
             expectedFrames = FadeSettings.Frames(end) - firstFrame;
             long frameLimit = preview.HasValue || markers.CueOut == end ? expectedFrames : long.MaxValue;
             if (preview is null && markers.FadeOut is { } fade && fade >= start && fade < end)
