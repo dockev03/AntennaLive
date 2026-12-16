@@ -56,6 +56,9 @@ public partial class App : Application
         builder.Services.AddSingleton<CategoryRepository>();
         builder.Services.AddSingleton<MediaRepository>();
         builder.Services.AddSingleton<CartWallRepository>();
+        builder.Services.AddSingleton<CartridgeRepository>();
+        builder.Services.AddTransient<CartridgePickerViewModel>();
+        builder.Services.AddSingleton<Func<CartridgePickerViewModel>>(services => services.GetRequiredService<CartridgePickerViewModel>);
         builder.Services.AddSingleton<MediaImporter>();
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddSingleton<IClock>(new LocalClock());

@@ -1,0 +1,74 @@
+using AntennaLive.Audio;
+using AntennaLive.Data;
+using CommunityToolkit.Mvvm.ComponentModel;
+
+namespace AntennaLive.App;
+
+public sealed class CartridgeSlotViewModel(int number) : ObservableObject
+{
+    public const string DefaultColor = "#AFBED2";
+
+    public int Number { get; } = number;
+    public PlayerId Player => PlayerId.Cartridge1 + Number - 1;
+    public CartridgeSlot? Slot { get; private set; }
+
+    /// <summary>Instance transmise au lecteur : sert à reconnaître cette cartouche dans l'instantané.</summary>
+    public PlaybackDisplay? Display { get; private set; }
+
+    public CartridgeState State { get; private set; }
+
+    /// <summary>Le chargement a réussi : le lecteur porte ce fichier (même s'il n'est pas encore rendu).</summary>
+    internal bool Loaded { get; set; }
+    internal bool Failed { get; set; }
+    internal bool Loading { get; set; }
+    internal bool Rewinding { get; set; }
+    internal bool NeedsLoad => Slot is not null && !Loaded && !Failed && !Loading;
+
+    public string Title { get; private set => SetProperty(ref field, value); } = "";
+    public string Artist { get; private set => SetProperty(ref field, value); } = "";
+    public string Color { get; private set => SetProperty(ref field, value); } = DefaultColor;
+    public string Output { get; internal set => SetProperty(ref field, value); } = "";
+    public string TimeText { get; private set => SetProperty(ref field, value); } = "";
+    public string StateText { get; private set => SetProperty(ref field, value); } = CartridgeText.Empty;
+    public string PlayLabel { get; private set => SetProperty(ref field, value); } = CartridgeText.Play;
+    public bool IsEmpty { get; private set { if (SetProperty(ref field, value)) OnPropertyChanged(nameof(HasSound)); } } = true;
+    public bool HasSound => !IsEmpty;
+    public bool IsOnAir { get; private set => SetProperty(ref field, value); }
+    public bool IsPaused { get; private set => SetProperty(ref field, value); }
+    public bool IsEnding { get; private set => SetProperty(ref field, value); }
+    public double Progress { get; private set => SetProperty(ref field, value); }
+
+    /// <summary>Vrai pendant qu'un titre de la médiathèque survole la cartouche (glisser-déposer).</summary>
+    public bool IsDropTarget { get; internal set => SetProperty(ref field, value); }
+
+    public void Assign(CartridgeSlot? slot)
+    {
+        Slot = slot;
+        Display = slot is null ? null : new PlaybackDisplay(slot.Title, slot.Artist, slot.CategoryColor);
+        Loaded = Failed = Loading = Rewinding = false;
+        Title = slot?.Title ?? "";
+        Artist = slot?.Artist ?? "";
+        Color = slot?.CategoryColor ?? DefaultColor;
+        IsEmpty = slot is null;
+        Apply(CartridgeState.Resolve(slot is not null, Display, default, slot?.Duration ?? TimeSpan.Zero));
+    }
+
+    public void Apply(CartridgeState state)
+    {
+        State = state;
+        IsOnAir = state.IsOnAir;
+        IsPaused = state.Phase == CartridgePhase.Paused;
+        IsEnding = state.Phase == CartridgePhase.Ending;
+        Progress = state.Progress;
+        PlayLabel = state.IsOnAir ? CartridgeText.Pause : CartridgeText.Play;
+        TimeText = state.Phase == CartridgePhase.Empty ? "" : CartridgeState.Format(state.Remaining);
+        StateText = state.Phase switch
+        {
+            CartridgePhase.Empty => CartridgeText.Empty,
+            CartridgePhase.Unavailable => CartridgeText.Unavailable,
+            CartridgePhase.Ready => CartridgeText.Ready,
+            CartridgePhase.Paused => CartridgeText.Paused,
+            _ => CartridgeText.OnAir
+        };
+    }
+}

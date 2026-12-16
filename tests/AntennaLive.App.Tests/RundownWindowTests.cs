@@ -68,7 +68,8 @@ public sealed class RundownWindowTests
             HideFromDesktop(library);
             using var close = new WindowScope(new MainWindow(players, output, new RoutingSettings(settings, players),
                 new FadePreferences(settings, players), () => library, new FixedClock(), settings,
-                new CartWallRepository(database)));
+                new CartWallRepository(database), new CartridgeRepository(database),
+                () => new CartridgePickerViewModel(media, new CategoryRepository(database))));
             var window = close.Window;
             HideFromDesktop(window);
             window.Show();

@@ -1,0 +1,39 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Title" xml:space="preserve"><value>AntennaLive · Cartoucheur</value></data>
+  <data name="Cartridges" xml:space="preserve"><value>Cartoucheur</value></data>
+  <data name="Header" xml:space="preserve"><value>CARTOUCHEUR · {0} cartouches</value></data>
+  <data name="Output" xml:space="preserve"><value>USB {0}/{1}</value></data>
+  <data name="Number" xml:space="preserve"><value>CARTOUCHE {0}</value></data>
+  <data name="Empty" xml:space="preserve"><value>VIDE</value></data>
+  <data name="Ready" xml:space="preserve"><value>PRÊT</value></data>
+  <data name="OnAir" xml:space="preserve"><value>À L'ANTENNE</value></data>
+  <data name="Paused" xml:space="preserve"><value>EN PAUSE</value></data>
+  <data name="Unavailable" xml:space="preserve"><value>NON CHARGÉE</value></data>
+  <data name="EmptyHint" xml:space="preserve"><value>Déposez un titre ou cherchez-le</value></data>
+  <data name="Play" xml:space="preserve"><value>Lecture</value></data>
+  <data name="Pause" xml:space="preserve"><value>Pause</value></data>
+  <data name="Eject" xml:space="preserve"><value>Éject.</value></data>
+  <data name="Load" xml:space="preserve"><value>Charger…</value></data>
+  <data name="Offline" xml:space="preserve"><value>Hors sortie X-USB : les cartouches sont indisponibles.</value></data>
+  <data name="Assigned" xml:space="preserve"><value>« {0} » chargé sur la cartouche {1}.</value></data>
+  <data name="Ejected" xml:space="preserve"><value>Cartouche {0} éjectée.</value></data>
+  <data name="Locked" xml:space="preserve"><value>Cartouche {0} en lecture ou en pause : éjectez-la d'abord.</value></data>
+  <data name="PlayingNoEject" xml:space="preserve"><value>Cartouche {0} en lecture : mettez-la en pause avant de l'éjecter.</value></data>
+  <data name="FileError" xml:space="preserve"><value>Cartouche {0} : fichier introuvable ou illisible.</value></data>
+  <data name="Busy" xml:space="preserve"><value>Commande audio refusée, réessayez.</value></data>
+  <data name="SaveError" xml:space="preserve"><value>Enregistrement impossible.</value></data>
+  <data name="LoadError" xml:space="preserve"><value>Chargement du cartoucheur impossible.</value></data>
+  <data name="Settings" xml:space="preserve"><value>Réglages</value></data>
+  <data name="Count" xml:space="preserve"><value>Nombre de cartouches (4 à 8)</value></data>
+  <data name="ApplyCount" xml:space="preserve"><value>Appliquer</value></data>
+  <data name="InvalidCount" xml:space="preserve"><value>Nombre invalide (4 à 8).</value></data>
+  <data name="CountBlocked" xml:space="preserve"><value>Une cartouche à retirer est en lecture ou en pause.</value></data>
+  <data name="PickerTitle" xml:space="preserve"><value>Charger sur la cartouche {0}</value></data>
+  <data name="Search" xml:space="preserve"><value>Rechercher (titre, artiste, catégorie, année)</value></data>
+  <data name="NoResult" xml:space="preserve"><value>Aucun résultat.</value></data>
+  <data name="MoreResults" xml:space="preserve"><value>Affinez la recherche : seuls les {0} premiers résultats sont affichés.</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Annuler</value></data>
+  <data name="Choose" xml:space="preserve"><value>Charger</value></data>
+</root>
