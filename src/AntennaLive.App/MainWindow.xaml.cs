@@ -20,6 +20,7 @@ public partial class MainWindow : Window
     private LibraryWindow? library;
     private readonly CancellationTokenSource lifetime = new();
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(1.0 / 30) };
+    private readonly DispatcherTimer estimatesTimer = new() { Interval = TimeSpan.FromSeconds(1) };
     private readonly ComboBox[] pairs = new ComboBox[RoutingMatrix.PlayerCount];
     private readonly TextBlock[] labels = new TextBlock[RoutingMatrix.PlayerCount];
     private readonly string?[] files = new string?[RoutingMatrix.PlayerCount];
@@ -27,7 +28,7 @@ public partial class MainWindow : Window
     private int loadingIndex = -1;
 
     public MainWindow(StudioPlayers players, StudioOutput output, RoutingSettings settings, FadePreferences fadePreferences,
-        Func<LibraryWindow> createLibrary)
+        Func<LibraryWindow> createLibrary, IClock rundownClock)
     {
         InitializeComponent();
         this.players = players;
@@ -35,9 +36,15 @@ public partial class MainWindow : Window
         this.settings = settings;
         this.fadePreferences = fadePreferences;
         this.createLibrary = createLibrary;
+        this.rundownClock = rundownClock;
         ConfigureDeck(DeckA, PlayerId.DeckA, 'A');
         ConfigureDeck(DeckB, PlayerId.DeckB, 'B');
         timer.Tick += (_, _) => Refresh();
+        RundownList.ItemsSource = rundownRows;
+        RundownModePicker.SelectedIndex = 0;
+        RundownModePicker.SelectionChanged += RundownModeChanged;
+        estimatesTimer.Tick += (_, _) => RefreshRundownEstimates();
+        estimatesTimer.Start();
     }
 
     private void LibraryClick(object sender, RoutedEventArgs e)
@@ -46,6 +53,7 @@ public partial class MainWindow : Window
         {
             library = createLibrary();
             library.Owner = this;
+            library.AddToRundownRequested += AddToRundown;
             library.Closed += (_, _) => library = null;
             library.Show();
         }
@@ -154,6 +162,7 @@ public partial class MainWindow : Window
     private async void Disconnect(bool lost)
     {
         timer.Stop();
+        SuspendRundown();
         Transport.Visibility = Visibility.Collapsed;
         Status.Text = Strings.Status;
         Status.Foreground = Brushes.LightSteelBlue;
@@ -166,6 +175,8 @@ public partial class MainWindow : Window
         }
         catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
         catch (Exception) { Error.Text = Strings.DeviceError; }
+        ResetRundownPreparation();
+        StartRundownButton.IsEnabled = false;
         Connection.Visibility = Visibility.Visible;
     }
 
@@ -255,6 +266,7 @@ public partial class MainWindow : Window
     }
 
     private bool CanLoad(int index) => timer.IsEnabled && loadingIndex < 0 && index >= 0 &&
+        (index > 1 || !RundownOwnsDecks) &&
         (output.Mode == OutputMode.XUsb || index == 0);
 
     private Task PreloadMediaAsync(int index, MediaRow row) => LoadFileAsync(index, row.Track.Path,
@@ -300,6 +312,8 @@ public partial class MainWindow : Window
 
     private void StartPrepared(int index)
     {
+        if (index <= 1 && RundownOwnsDecks)
+            return;
         bool accepted = players[(PlayerId)index].TryStartNext();
         Report(accepted);
         if (!accepted)
@@ -314,7 +328,7 @@ public partial class MainWindow : Window
 
     private void PlayClick(object sender, RoutedEventArgs e) => PlayCurrent(SourcePicker.SelectedIndex);
     private void PauseClick(object sender, RoutedEventArgs e) => Report(SelectedPlayer.TryPause());
-    private void StopClick(object sender, RoutedEventArgs e) => Report(SelectedPlayer.TryStop());
+    private void StopClick(object sender, RoutedEventArgs e) => StopSource(SourcePicker.SelectedIndex);
     private void Report(bool accepted) => Error.Text = accepted ? "" : Strings.Busy;
 
     private void Refresh()
@@ -325,6 +339,7 @@ public partial class MainWindow : Window
             return;
         }
 
+        RefreshRundownQueue();
         RefreshRundown();
         for (int i = 0; i < labels.Length; i++)
         {
@@ -336,8 +351,11 @@ public partial class MainWindow : Window
 
         var snapshot = SelectedPlayer.Snapshot;
         bool playing = snapshot.State is PlayerState.Playing or PlayerState.Ending;
-        Play.IsEnabled = !playing && snapshot.State != PlayerState.Empty;
-        StartNext.IsEnabled = SourcePicker.SelectedIndex != loadingIndex && SelectedPlayer.HasNext;
+        Play.IsEnabled = !playing && snapshot.State != PlayerState.Empty &&
+            (SourcePicker.SelectedIndex > 1 || !RundownOwnsDecks || snapshot.State == PlayerState.Paused);
+        StartNext.IsEnabled = SourcePicker.SelectedIndex != loadingIndex && SelectedPlayer.HasNext &&
+            (SourcePicker.SelectedIndex > 1 || !RundownOwnsDecks);
+        Open.IsEnabled = Preload.IsEnabled = CanLoad(SourcePicker.SelectedIndex);
         Pause.IsEnabled = playing;
         Stop.IsEnabled = playing || snapshot.State is PlayerState.Paused or PlayerState.Played;
         Time.Text = string.Format(Strings.Progress, snapshot.Position, snapshot.Duration);
@@ -348,6 +366,8 @@ public partial class MainWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         timer.Stop();
+        estimatesTimer.Stop();
+        SuspendRundown();
         lifetime.Cancel();
         lifetime.Dispose();
         base.OnClosed(e);
@@ -357,6 +377,23 @@ public partial class MainWindow : Window
 public static class Strings
 {
     private static readonly ResourceManager Resources = new("AntennaLive.App.Strings", typeof(Strings).Assembly);
+    public static string RundownMode => Resources.GetString(nameof(RundownMode))!;
+    public static string RundownManual => Resources.GetString(nameof(RundownManual))!;
+    public static string RundownAssisted => Resources.GetString(nameof(RundownAssisted))!;
+    public static string RundownAuto => Resources.GetString(nameof(RundownAuto))!;
+    public static string RundownFade => Resources.GetString(nameof(RundownFade))!;
+    public static string RundownCut => Resources.GetString(nameof(RundownCut))!;
+    public static string RundownTitle => Resources.GetString(nameof(RundownTitle))!;
+    public static string RundownTime => Resources.GetString(nameof(RundownTime))!;
+    public static string RundownIntro => Resources.GetString(nameof(RundownIntro))!;
+    public static string RundownDuration => Resources.GetString(nameof(RundownDuration))!;
+    public static string RundownTransition => Resources.GetString(nameof(RundownTransition))!;
+    public static string RundownStart => Resources.GetString(nameof(RundownStart))!;
+    public static string RundownAdd => Resources.GetString(nameof(RundownAdd))!;
+    public static string RundownPreparing => Resources.GetString(nameof(RundownPreparing))!;
+    public static string RundownPrepareFailed => Resources.GetString(nameof(RundownPrepareFailed))!;
+    public static string RundownApproximate => Resources.GetString(nameof(RundownApproximate))!;
+    public static string RundownTitleArtist => Resources.GetString(nameof(RundownTitleArtist))!;
     public static string PlaybackProgress => Resources.GetString(nameof(PlaybackProgress))!;
     public static string NoOnAirTitle => Resources.GetString(nameof(NoOnAirTitle))!;
     public static string OnAirTime => Resources.GetString(nameof(OnAirTime))!;

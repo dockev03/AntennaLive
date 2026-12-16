@@ -57,4 +57,21 @@
   <data name="IntroCountdown"><value>INTRO {0}</value></data>
   <data name="XUsbPair"><value>X-USB · {0}</value></data>
   <data name="WindowsRoute"><value>WASAPI</value></data>
+  <data name="RundownMode" xml:space="preserve"><value>Mode du conducteur</value></data>
+  <data name="RundownManual" xml:space="preserve"><value>Manuel</value></data>
+  <data name="RundownAssisted" xml:space="preserve"><value>Assisté</value></data>
+  <data name="RundownAuto" xml:space="preserve"><value>Auto</value></data>
+  <data name="RundownFade" xml:space="preserve"><value>Fondu</value></data>
+  <data name="RundownCut" xml:space="preserve"><value>Coupe sèche</value></data>
+  <data name="RundownTitle" xml:space="preserve"><value>Titre / artiste</value></data>
+  <data name="RundownTime" xml:space="preserve"><value>Heure est.</value></data>
+  <data name="RundownIntro" xml:space="preserve"><value>Intro</value></data>
+  <data name="RundownDuration" xml:space="preserve"><value>Durée</value></data>
+  <data name="RundownTransition" xml:space="preserve"><value>Enchaînement</value></data>
+  <data name="RundownStart" xml:space="preserve"><value>Lancer le suivant</value></data>
+  <data name="RundownAdd" xml:space="preserve"><value>Ajouter au conducteur</value></data>
+  <data name="RundownPreparing" xml:space="preserve"><value>Préchargement du suivant…</value></data>
+  <data name="RundownPrepareFailed" xml:space="preserve"><value>Suivant indisponible. Relancer pour réessayer.</value></data>
+  <data name="RundownApproximate" xml:space="preserve"><value>≈ {0}</value></data>
+  <data name="RundownTitleArtist" xml:space="preserve"><value>{0} · {1}</value></data>
 </root>

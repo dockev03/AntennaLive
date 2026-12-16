@@ -16,6 +16,7 @@ public partial class LibraryWindow : Window
     private bool ownsPreview;
     private Point dragOrigin;
     private MediaRow? dragRow;
+    internal event Action<IReadOnlyList<MediaRow>>? AddToRundownRequested;
 
     public LibraryWindow(LibraryViewModel model, StudioOutput output)
     {
@@ -37,6 +38,13 @@ public partial class LibraryWindow : Window
     private async void PreviewEndClick(object sender, RoutedEventArgs e) => await PreviewAsync(PreviewPoint.End);
 
     private async void PreviewStopClick(object sender, RoutedEventArgs e) => await StopPreviewAsync();
+
+    private void AddToRundownClick(object sender, RoutedEventArgs e)
+    {
+        var selected = Tracks.SelectedItems.Cast<MediaRow>().ToHashSet();
+        if (selected.Count > 0)
+            AddToRundownRequested?.Invoke(Tracks.Items.OfType<MediaRow>().Where(selected.Contains).ToArray());
+    }
 
     private async Task PreviewAsync(PreviewPoint point)
     {

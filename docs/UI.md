@@ -8,7 +8,8 @@ Logo · nom station · « Studio 1 · Émission X » · sélecteur de mode **Man
 ## 34" gauche : Conducteur
 - **Lecteur A (en cours)** : titre, artiste · année · catégorie · BPM, compteur d'intro (`INTRO 0:08`), restant (`02:14.6`), écoulé, barre/forme d'onde avec marqueurs *Fin d'intro* et *Point d'enchaînement*, info `X32 · tranche 9 · fader start`.
 - **Lecteur B (suivant)** : titre, intro, durée, état `PRÊT · ENCHAÎNE AUTO`.
-- **Liste** colonnes `HEURE | TYPE | TITRE/ARTISTE | INTRO | DURÉE | ENCHAÎNEMENT` (Auto/Stop/Fondu/Fixe dure). Types : JINGLE, MUSIQUE, MICRO, CHRONIQUE, HEURE FIXE, PUB. Ligne heure fixe mise en évidence (« coupe ce qui joue »).
+- **Liste** colonnes `HEURE | TYPE | TITRE/ARTISTE | INTRO | DURÉE | ENCHAÎNEMENT` (Auto/Stop/Fondu/Coupe sèche, puis Fixe dure pour les heures fixes). Types : JINGLE, MUSIQUE, MICRO, CHRONIQUE, HEURE FIXE, PUB. Ligne heure fixe mise en évidence (« coupe ce qui joue »).
+- La médiathèque propose **Ajouter au conducteur** pour la sélection. **Lancer le suivant** lance la prochaine ligne ou reprend le titre en pause. Le signe ≈ indique une heure dont le départ dépend d'une intervention de l'animateur.
 - Pied : boutons `Médiathèque`, `+ Stop`, `+ Micro`, `Charger conducteur OnAir-Desk` (OAD-08).
 
 ## 34" droite : Cart wall

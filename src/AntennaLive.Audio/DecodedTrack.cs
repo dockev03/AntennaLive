@@ -34,6 +34,7 @@ internal sealed class DecodedTrack : IAsyncDisposable
     public bool Failed => failed;
     public TimeSpan Duration { get; private set; }
     public TimeSpan? IntroLength { get; private set; }
+    public TimeSpan? SegueOffset { get; private set; }
     public PlaybackDisplay? Display { get; }
     private long expectedFrames;
 
@@ -69,6 +70,8 @@ internal sealed class DecodedTrack : IAsyncDisposable
             var (start, end) = PlaybackRange(reader.TotalTime, markers, preview);
             long firstFrame = FadeSettings.Frames(start);
             Duration = end - start;
+            if (RundownTiming.SegueOffset(markers, start, end) is { } segue)
+                SegueOffset = TimeSpan.FromSeconds((double)(FadeSettings.Frames(start + segue) - firstFrame) / Player.SampleRate);
             if (preview is null && markers.IntroEnd is { } intro && intro > start && intro <= end)
                 IntroLength = intro - start;
             expectedFrames = FadeSettings.Frames(end) - firstFrame;
@@ -112,9 +115,7 @@ internal sealed class DecodedTrack : IAsyncDisposable
     private static (TimeSpan Start, TimeSpan End) PlaybackRange(TimeSpan duration, PlaybackMarkers markers,
         PreviewPoint? preview)
     {
-        var end = markers.CueOut is { } cueOut && cueOut > TimeSpan.Zero && cueOut < duration ? cueOut : duration;
-        var cueIn = markers.CueIn.GetValueOrDefault();
-        var start = cueIn > TimeSpan.Zero && cueIn < end ? cueIn : TimeSpan.Zero;
+        var (start, end) = RundownTiming.PlaybackRange(duration, markers);
         if (preview is null)
             return (start, end);
 

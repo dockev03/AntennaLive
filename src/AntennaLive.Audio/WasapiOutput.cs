@@ -6,14 +6,16 @@ namespace AntennaLive.Audio;
 [SupportedOSPlatform("windows")]
 public sealed class WasapiOutput : IDisposable
 {
-    private readonly Player player;
+    private readonly IWaveProvider player;
     private readonly Func<IWavePlayer> createDevice;
     private readonly Lock lifecycle = new();
     private IWavePlayer? device;
     private IWavePlayer? active;
     private bool disposed;
 
-    public WasapiOutput(Player player) : this(player, () => new WasapiPlayerBuilder()
+    public WasapiOutput(Player player) : this((IWaveProvider)player) { }
+
+    internal WasapiOutput(IWaveProvider player) : this(player, () => new WasapiPlayerBuilder()
         .WithSharedMode()
         .WithEventSync()
         .WithLatency(20)
@@ -22,7 +24,7 @@ public sealed class WasapiOutput : IDisposable
     {
     }
 
-    internal WasapiOutput(Player player, Func<IWavePlayer> createDevice)
+    internal WasapiOutput(IWaveProvider player, Func<IWavePlayer> createDevice)
     {
         this.player = player;
         this.createDevice = createDevice;

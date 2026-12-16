@@ -1,6 +1,7 @@
 ﻿using System.IO;
 using System.Windows;
 using AntennaLive.Audio;
+using AntennaLive.Core;
 using AntennaLive.Data;
 using AntennaLive.Library;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,6 +14,10 @@ namespace AntennaLive.App;
 public partial class App : Application
 {
     private IHost? host;
+    private sealed class LocalClock : IClock
+    {
+        public DateTimeOffset Now => DateTimeOffset.Now;
+    }
 
     protected override async void OnStartup(StartupEventArgs e)
     {
@@ -52,6 +57,7 @@ public partial class App : Application
         builder.Services.AddSingleton<MediaRepository>();
         builder.Services.AddSingleton<MediaImporter>();
         builder.Services.AddSingleton(TimeProvider.System);
+        builder.Services.AddSingleton<IClock>(new LocalClock());
         builder.Services.AddHostedService<MediaAnalysisWorker>();
         builder.Services.AddTransient<LibraryViewModel>();
         builder.Services.AddTransient<LibraryWindow>();
