@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
 using AntennaLive.Audio;
+using AntennaLive.Core;
 using Microsoft.Win32;
 
 namespace AntennaLive.App;
@@ -248,10 +249,10 @@ public partial class MainWindow : Window
     {
         TrackDragOver(sender, e);
         if (e.Effects == DragDropEffects.Copy && e.Data.GetData(typeof(MediaRow)) is MediaRow row)
-            await LoadFileAsync(row.Track.Path, row.Track.Title, true);
+            await LoadFileAsync(row.Track.Path, row.Track.Title, true, row.Track.Markers);
     }
 
-    private async Task LoadFileAsync(string path, string name, bool preload)
+    private async Task LoadFileAsync(string path, string name, bool preload, PlaybackMarkers markers = default)
     {
         if (!timer.IsEnabled || loadingIndex >= 0 || ReadFades() is not { } fades)
             return;
@@ -264,7 +265,7 @@ public partial class MainWindow : Window
             var player = players[(PlayerId)index];
             if (preload)
             {
-                await player.PreloadAsync(path, lifetime.Token, fades);
+                await player.PreloadAsync(path, lifetime.Token, fades, markers);
                 preparedFiles[index] = name;
             }
             else

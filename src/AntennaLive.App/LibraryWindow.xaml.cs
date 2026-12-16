@@ -30,13 +30,15 @@ public partial class LibraryWindow : Window
         };
     }
 
-    private async void PreviewStartClick(object sender, RoutedEventArgs e) => await PreviewAsync(false);
+    private async void PreviewStartClick(object sender, RoutedEventArgs e) => await PreviewAsync(PreviewPoint.Start);
 
-    private async void PreviewEndClick(object sender, RoutedEventArgs e) => await PreviewAsync(true);
+    private async void PreviewIntroClick(object sender, RoutedEventArgs e) => await PreviewAsync(PreviewPoint.IntroEnd);
+
+    private async void PreviewEndClick(object sender, RoutedEventArgs e) => await PreviewAsync(PreviewPoint.End);
 
     private async void PreviewStopClick(object sender, RoutedEventArgs e) => await StopPreviewAsync();
 
-    private async Task PreviewAsync(bool fromEnd)
+    private async Task PreviewAsync(PreviewPoint point)
     {
         if (Tracks.SelectedItem is not MediaRow row)
         {
@@ -56,7 +58,7 @@ public partial class LibraryWindow : Window
         PreviewStatus.Text = "";
         try
         {
-            await output.PreviewAsync(row.Track.Path, fromEnd, request.Token);
+            await output.PreviewAsync(row.Track.Path, row.Track.Markers, point, request.Token);
         }
         catch (OperationCanceledException) when (request.IsCancellationRequested) { }
         catch (Exception)
@@ -69,6 +71,20 @@ public partial class LibraryWindow : Window
             if (ReferenceEquals(previewRequest, request))
                 previewRequest = null;
         }
+    }
+
+    private async void EditMarkersClick(object sender, RoutedEventArgs e)
+    {
+        if (Tracks.SelectedItems.Count != 1 || Tracks.SelectedItem is not MediaRow row)
+        {
+            PreviewStatus.Text = LibraryText.SelectOneTrack;
+            return;
+        }
+
+        PreviewStatus.Text = "";
+        var dialog = new MarkersDialog(row.Track) { Owner = this };
+        if (dialog.ShowDialog() == true && await model.SaveMarkersAsync(row.Track, dialog.Markers) is { } updated)
+            Tracks.SelectedItem = updated;
     }
 
     private async Task StopPreviewAsync()

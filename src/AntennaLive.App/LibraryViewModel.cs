@@ -12,7 +12,10 @@ public sealed record CategoryChoice(Category? Value, string Label, string FullNa
     public string Color => Value?.Color ?? "#AFBED2";
 }
 
-public sealed record MediaRow(MediaItem Track, CategoryChoice Category);
+public sealed record MediaRow(MediaItem Track, CategoryChoice Category)
+{
+    public bool HasIntroEnd => Track.Markers.IntroEnd.HasValue;
+}
 
 public sealed partial class LibraryViewModel(MediaRepository media, CategoryRepository categories,
     MediaImporter importer) : ObservableObject
@@ -167,6 +170,19 @@ public sealed partial class LibraryViewModel(MediaRepository media, CategoryRepo
         await ReloadAsync(categoryId, token);
         Status = LibraryText.Assigned;
     });
+
+    public async Task<MediaRow?> SaveMarkersAsync(MediaItem item, PlaybackMarkers markers)
+    {
+        MediaRow? updated = null;
+        await RunAsync(async token =>
+        {
+            bool saved = await media.SaveMarkersAsync(item, markers, token);
+            await ReloadAsync(Target?.Value?.Id, token);
+            Status = saved ? LibraryText.Saved : LibraryText.MarkersChanged;
+            updated = Rows.FirstOrDefault(row => row.Track.Id == item.Id);
+        });
+        return updated;
+    }
 
     public Task SaveCategoryAsync(long? id, long? parentId, string name, string color) => RunAsync(async token =>
     {

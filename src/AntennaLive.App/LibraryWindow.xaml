@@ -114,8 +114,12 @@
             <TextBox x:Name="Search" Padding="6,4" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}"/>
             <WrapPanel Margin="0,6,0,0">
                 <Button Content="{x:Static local:LibraryText.PreviewStart}" Click="PreviewStartClick"/>
+                <Button Content="{x:Static local:LibraryText.PreviewIntro}" Click="PreviewIntroClick"
+                        IsEnabled="{Binding SelectedItem.HasIntroEnd, ElementName=Tracks, FallbackValue=False}"/>
                 <Button Content="{x:Static local:LibraryText.PreviewEnd}" Click="PreviewEndClick"/>
                 <Button Content="{x:Static local:LibraryText.PreviewStop}" Click="PreviewStopClick"/>
+                <Button Content="{x:Static local:LibraryText.EditMarkers}" Click="EditMarkersClick"
+                        IsEnabled="{Binding IsReady}"/>
                 <TextBlock x:Name="PreviewStatus" VerticalAlignment="Center" Foreground="#FFDA90" Margin="6,0"/>
             </WrapPanel>
         </StackPanel>
