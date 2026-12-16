@@ -17,6 +17,8 @@ Format : **ADR-n : titre** · statut · décision · raison. Ajouter en bas, ne 
 
 - **ADR-11 : Préchargement et fondus** · acceptée · AUD-03, AUD-05. Chaque lecteur garde un suivant prêt à déclencher explicitement au prochain bloc. Le fondu enchaîné est calculé dans la paire de ce lecteur pour préserver la matrice X-USB et le secours WASAPI limité à A. Le titre entrant porte la durée et la courbe de la transition. Les réglages globaux sont persistés dans SQLite et copiés au chargement, avec remplacement possible par élément. Le décodage et la fermeture des fichiers restent hors du rendu.
 
+- **ADR-12 : Médiathèque locale** · acceptée · MED-01, MED-02, MED-03. Les fichiers restent à leur emplacement. Le chemin absolu sans distinction de casse identifie un média. Un réimport actualise ses tags et sa durée en conservant son identifiant et son classement. [TagLibSharp 2.3.0](https://www.nuget.org/packages/TagLibSharp/2.3.0) (LGPL-2.1-only) lit les tags et les propriétés audio hors rendu. Pour l’AAC brut, compter les trames ADTS évite une estimation erronée à débit variable. [CommunityToolkit.Mvvm 8.4.0](https://www.nuget.org/packages/CommunityToolkit.Mvvm/8.4.0) (MIT) fournit les notifications de propriétés et la commande d’import annulable de WPF.
+
 ## Questions ouvertes
 À poser au moment de l'étape concernée, pas avant.
 1. Nom « AntennaLive » : vérifier INPI, domaine, GitHub.

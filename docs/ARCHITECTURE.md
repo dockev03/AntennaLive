@@ -79,6 +79,18 @@ Les deux signaux restent sur la paire du lecteur. En linéaire, les gains suiven
 
 **Recette hors antenne.** Précharger deux signaux distincts à tour de rôle, essayer une coupe puis un enchaînement de 2 000 ms sur chaque courbe. Vérifier la pause, la reprise, la fin naturelle et la persistance des valeurs globales. Sur X32, contrôler l'absence de fuite vers les autres paires et mesurer le délai entre la commande et la sortie. En secours WASAPI, vérifier le conducteur A seul.
 
+### Médiathèque (02a, MED-01, MED-02, MED-03)
+
+Le bouton **Médiathèque** ouvre une fenêtre indépendante, même sans sortie audio active. Sélectionner la catégorie cible, puis déposer des fichiers ou des dossiers depuis l’Explorateur. Les boutons **Fichiers…** et **Dossiers…** acceptent aussi une sélection multiple. Les fichiers restent à leur emplacement. En l’absence de titre, le nom sans extension sert de titre.
+
+La liste propose huit catégories initiales. **Ajouter** crée une catégorie principale et **+ Sous-catégorie** crée un enfant de la catégorie sélectionnée. Chaque niveau a sa propre couleur. **Classer la sélection** affecte les lignes sélectionnées à la cible, y compris **Sans catégorie**. Supprimer une catégorie sans enfant conserve ses titres sans classement. Supprimer d’abord les sous-catégories pour retirer leur parent.
+
+`MediaImporter` parcourt les dossiers hors UI et ignore les répertoires de jonction et les liens de répertoire pour éviter les cycles. Il lit les MP3, WAV, FLAC, AAC brut, M4A et OGG. Les extensions non retenues sont comptées comme ignorées, les fichiers illisibles comme erreurs. Le traitement continue avec les autres fichiers. L’import ne vérifie pas la disponibilité du décodeur de lecture Windows.
+
+La migration 002 ajoute `media`. La clé unique `path_key` contient le chemin absolu en majuscules invariantes. Le réimport du même chemin conserve le classement même si la cible a changé. La durée est enregistrée en ticks de `TimeSpan` (100 ns). Les transactions de 64 titres au maximum excluent toute lecture de fichier. L’annulation conserve les lots validés. Ni le moteur ni le callback audio ne sont sollicités.
+
+**Recette hors antenne.** Lancer une lecture, déposer un dossier contenant plusieurs formats et un fichier illisible, puis annuler et relancer l’import. Contrôler la progression du lecteur, les compteurs d’import et les durées. Classer plusieurs titres, modifier la couleur et rouvrir la médiathèque. Vérifier la persistance et l’absence de doublon après un nouveau dépôt du même dossier.
+
 ## Modèle de données (SQLite, principales tables)
 | Table | Champs clés |
 |---|---|

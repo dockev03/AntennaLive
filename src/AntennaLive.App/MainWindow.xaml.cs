@@ -15,6 +15,8 @@ public partial class MainWindow : Window
     private readonly StudioOutput output;
     private readonly RoutingSettings settings;
     private readonly FadePreferences fadePreferences;
+    private readonly Func<LibraryWindow> createLibrary;
+    private LibraryWindow? library;
     private readonly CancellationTokenSource lifetime = new();
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(1.0 / 30) };
     private readonly ComboBox[] pairs = new ComboBox[RoutingMatrix.PlayerCount];
@@ -23,14 +25,33 @@ public partial class MainWindow : Window
     private readonly string?[] preparedFiles = new string?[RoutingMatrix.PlayerCount];
     private int loadingIndex = -1;
 
-    public MainWindow(StudioPlayers players, StudioOutput output, RoutingSettings settings, FadePreferences fadePreferences)
+    public MainWindow(StudioPlayers players, StudioOutput output, RoutingSettings settings, FadePreferences fadePreferences,
+        Func<LibraryWindow> createLibrary)
     {
         InitializeComponent();
         this.players = players;
         this.output = output;
         this.settings = settings;
         this.fadePreferences = fadePreferences;
+        this.createLibrary = createLibrary;
         timer.Tick += (_, _) => Refresh();
+    }
+
+    private void LibraryClick(object sender, RoutedEventArgs e)
+    {
+        if (library is null)
+        {
+            library = createLibrary();
+            library.Owner = this;
+            library.Closed += (_, _) => library = null;
+            library.Show();
+        }
+        else
+        {
+            if (library.WindowState == WindowState.Minimized)
+                library.WindowState = WindowState.Normal;
+            library.Activate();
+        }
     }
 
     private Player SelectedPlayer => players[(PlayerId)SourcePicker.SelectedIndex];

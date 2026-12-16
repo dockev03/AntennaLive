@@ -1,0 +1,48 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Library" xml:space="preserve"><value>Médiathèque</value></data>
+  <data name="Files" xml:space="preserve"><value>Fichiers…</value></data>
+  <data name="Folders" xml:space="preserve"><value>Dossiers…</value></data>
+  <data name="Filter" xml:space="preserve"><value>Fichiers audio|*.mp3;*.wav;*.flac;*.aac;*.m4a;*.ogg</value></data>
+  <data name="Drop" xml:space="preserve"><value>Déposez des fichiers ou des dossiers ici</value></data>
+  <data name="DropHint" xml:space="preserve"><value>MP3, WAV, FLAC, AAC, M4A et OGG · Les fichiers restent à leur emplacement.</value></data>
+  <data name="Categories" xml:space="preserve"><value>Catégorie cible</value></data>
+  <data name="CategoryHint" xml:space="preserve"><value>Pour les nouveaux imports et le classement de la sélection.</value></data>
+  <data name="Unclassified" xml:space="preserve"><value>Sans catégorie</value></data>
+  <data name="Add" xml:space="preserve"><value>Ajouter</value></data>
+  <data name="AddChild" xml:space="preserve"><value>+ Sous-catégorie</value></data>
+  <data name="Edit" xml:space="preserve"><value>Modifier</value></data>
+  <data name="Delete" xml:space="preserve"><value>Supprimer</value></data>
+  <data name="ConfirmDelete" xml:space="preserve"><value>Supprimer « {0} » ? Les titres seront conservés sans catégorie.</value></data>
+  <data name="HasChildren" xml:space="preserve"><value>Supprimez d’abord les sous-catégories.</value></data>
+  <data name="Assign" xml:space="preserve"><value>Classer la sélection</value></data>
+  <data name="SelectTracks" xml:space="preserve"><value>Sélectionnez au moins un titre à classer.</value></data>
+  <data name="Assigned" xml:space="preserve"><value>Classement enregistré.</value></data>
+  <data name="Name" xml:space="preserve"><value>Nom</value></data>
+  <data name="Color" xml:space="preserve"><value>Couleur (#RRGGBB)</value></data>
+  <data name="Create" xml:space="preserve"><value>Nouvelle catégorie</value></data>
+  <data name="Child" xml:space="preserve"><value>Sous-catégorie de {0}</value></data>
+  <data name="Save" xml:space="preserve"><value>Enregistrer</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Annuler</value></data>
+  <data name="StopImport" xml:space="preserve"><value>Annuler l’import</value></data>
+  <data name="Invalid" xml:space="preserve"><value>Saisissez un nom unique à ce niveau et une couleur au format #RRGGBB.</value></data>
+  <data name="Saved" xml:space="preserve"><value>Catégorie enregistrée.</value></data>
+  <data name="Deleted" xml:space="preserve"><value>Catégorie supprimée.</value></data>
+  <data name="Title" xml:space="preserve"><value>Titre</value></data>
+  <data name="Artist" xml:space="preserve"><value>Artiste</value></data>
+  <data name="Album" xml:space="preserve"><value>Album</value></data>
+  <data name="Year" xml:space="preserve"><value>Année</value></data>
+  <data name="Genre" xml:space="preserve"><value>Genre</value></data>
+  <data name="Duration" xml:space="preserve"><value>Durée</value></data>
+  <data name="Category" xml:space="preserve"><value>Catégorie</value></data>
+  <data name="Path" xml:space="preserve"><value>Fichier</value></data>
+  <data name="Count" xml:space="preserve"><value>Titres en base · {0:N0}</value></data>
+  <data name="Importing" xml:space="preserve"><value>Import en cours…</value></data>
+  <data name="Summary" xml:space="preserve"><value>Titres ajoutés ou actualisés · {0}     Ignorés · {1}     Erreurs · {2}</value></data>
+  <data name="Cancelled" xml:space="preserve"><value>Import annulé. Les lots déjà enregistrés sont conservés.</value></data>
+  <data name="Error" xml:space="preserve"><value>Opération interrompue. Vérifiez l’accès à la base, puis rouvrez la médiathèque.</value></data>
+  <data name="Hierarchy" xml:space="preserve"><value>{0}  /  {1}</value></data>
+  <data name="ChildIndent" xml:space="preserve"><value>    ↳  {0}</value></data>
+  <data name="WindowTitle" xml:space="preserve"><value>AntennaLive · Médiathèque</value></data>
+</root>

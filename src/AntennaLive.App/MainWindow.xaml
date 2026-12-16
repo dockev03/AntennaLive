@@ -5,40 +5,6 @@
  Title="{x:Static local:Strings.Title}" Width="850" Height="750" MinWidth="780" MinHeight="540"
  WindowStartupLocation="CenterScreen" Background="#101721" Foreground="#EAF0FA" FontSize="14">
     <Window.Resources>
-        <Style TargetType="Button">
-            <Setter Property="Padding" Value="10,7"/>
-            <Setter Property="Margin" Value="3"/>
-            <Setter Property="MinWidth" Value="74"/>
-            <Setter Property="Background" Value="#28384E"/>
-            <Setter Property="Foreground" Value="White"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="Surface" CornerRadius="5" Background="{TemplateBinding Background}"
-                                Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Surface" Property="Opacity" Value=".8"/>
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Surface" Property="Opacity" Value=".6"/>
-                            </Trigger>
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="Surface" Property="Opacity" Value=".4"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-        <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-            <Setter Property="Background" Value="#52E1BE"/>
-            <Setter Property="Foreground" Value="#101721"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-        </Style>
         <Style TargetType="ComboBox">
             <Setter Property="Padding" Value="8,4"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
@@ -121,6 +87,7 @@
                         <TextBlock x:Name="FadeStatus" Foreground="#FFB69F" TextWrapping="Wrap" TextAlignment="Center"/>
                     </StackPanel>
                 </Border>
+                <Button HorizontalAlignment="Center" Content="{x:Static local:LibraryText.Library}" Click="LibraryClick"/>
                 <Button HorizontalAlignment="Center" Content="{x:Static local:Strings.Disconnect}" Click="DisconnectClick"
                         Visibility="{Binding Visibility, ElementName=Transport}"/>
             </StackPanel>

@@ -34,7 +34,7 @@ Une sous-étape = une session = une PR (≤ 3 fonctionnalités). Cocher `[x]` un
 | [x] | 01a 🧠 | Player + thread audio + WASAPI (dev sans X32, avancé de V1) | AUD-04 AUD-07 AUD-06 |
 | [x] | 01b 🧠 | ASIO X-USB, matrice de routage | AUD-01 AUD-02 |
 | [x] | 01c 🧠 | Pré-chargement, fondus / crossfades | AUD-03 AUD-05 |
-| [ ] | 02a | Import, tags, catégories | MED-01 MED-02 MED-03 |
+| [x] | 02a | Import, tags, catégories | MED-01 MED-02 MED-03 |
 | [ ] | 02b | Recherche, pré-écoute, analyse de fond | MED-04 MED-06 MED-07 |
 | [ ] | 02c | Marqueurs de lecture | MED-05 |
 | [ ] | 03a | Lecteurs A/B, bandeau, compteur d'intro | CON-01 CON-02 CON-03 |
