@@ -113,6 +113,12 @@ La migration 004 ajoute six colonnes facultatives en ticks `TimeSpan`. Un réimp
 
 **Recette hors antenne.** Pendant la diffusion sur A, renseigner les six temps, puis écouter Début, Fin d'intro et Fin en vérifiant la paire Preview sur la X32. Précharger le média sur B et contrôler ses bornes et son fondu de sortie. Rouvrir la médiathèque et vérifier les valeurs enregistrées.
 
+### Lecteurs du conducteur (03a, CON-01 à CON-03)
+
+Déposer un titre de la médiathèque sur **Précharger** dans le bloc A ou B. On peut aussi choisir le lecteur dans le sélecteur commun, qui propose l'autre lecteur après un lancement sur X-USB. Chaque bloc commande sa propre paire. En secours WASAPI, seul A est disponible.
+
+En cas de recouvrement, le bandeau suit le dernier lecteur du conducteur à avoir commencé à fournir des échantillons. Si le titre se termine et que l'autre lecteur continue, le bandeau revient à ce dernier. La position et les métadonnées proviennent du même instantané. Le temps écoulé part du cue in et le restant s'arrête au cue out ou à la fin du fichier. Le compteur d'intro utilise le repère MED-05, exprimé depuis le début du fichier. Il se fige en pause et disparaît lorsque la position atteint le repère ou si le repère est absent.
+
 ## Modèle de données (SQLite, principales tables)
 | Table | Champs clés |
 |---|---|

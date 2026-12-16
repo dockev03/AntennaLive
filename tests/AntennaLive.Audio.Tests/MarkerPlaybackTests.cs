@@ -10,6 +10,90 @@ public sealed class MarkerPlaybackTests : IAsyncDisposable
     private readonly DirectoryInfo directory = Directory.CreateTempSubdirectory();
     private readonly Player player = new();
 
+    [Theory]
+    [InlineData(0, 24)]
+    [InlineData(6, 18)]
+    public async Task IntroUsesThePositionRelativeToCueIn(int cueIn, int remaining)
+    {
+        await StartAsync(WriteTrack(_ => 1), new(CueIn: cueIn == 0 ? null : AtFrame(cueIn), IntroEnd: AtFrame(30)));
+        Render(6);
+        Assert.Equal(AtFrame(remaining), player.Snapshot.IntroRemaining);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(4)]
+    public async Task IntroIsHiddenWhenMissingOrAlreadyReachedAtCueIn(int? intro)
+    {
+        await StartAsync(WriteTrack(_ => 1), new(CueIn: AtFrame(4), IntroEnd: intro is int frame ? AtFrame(frame) : null));
+        Render(1);
+        Assert.Null(player.Snapshot.IntroRemaining);
+    }
+
+    [Fact]
+    public async Task IntroIsHiddenAtTheMarker()
+    {
+        await StartAsync(WriteTrack(_ => 1), new(IntroEnd: AtFrame(10)));
+        Render(9);
+        Assert.NotNull(player.Snapshot.IntroRemaining);
+        Render(1);
+        Assert.Null(player.Snapshot.IntroRemaining);
+    }
+
+    [Fact]
+    public async Task IntroTimingFreezesOnPauseAndAdvancesOnResume()
+    {
+        await StartAsync(WriteTrack(_ => 1), new(IntroEnd: AtFrame(10)));
+        Render(1);
+        var before = player.Snapshot.IntroRemaining;
+        Assert.True(player.TryPause());
+        Render(20);
+        Assert.Equal(before, player.Snapshot.IntroRemaining);
+        Assert.True(player.TryPlay());
+        Render(1);
+        Assert.Equal(AtFrame(10) - AtFrame(2), player.Snapshot.IntroRemaining);
+    }
+
+    [Fact]
+    public async Task StopResetsIntroTimingToCueIn()
+    {
+        await StartAsync(WriteTrack(_ => 1), new(CueIn: AtFrame(4), IntroEnd: AtFrame(10)));
+        Render(3);
+        Assert.True(player.TryStop());
+        Render(1);
+        Assert.Equal(AtFrame(10) - AtFrame(4), player.Snapshot.IntroRemaining);
+        Assert.Equal(0, player.Snapshot.StartOrder);
+    }
+
+    [Fact]
+    public async Task RemainingEndsAtCueOut()
+    {
+        await StartAsync(WriteTrack(_ => 1), new(CueIn: AtFrame(6), CueOut: AtFrame(24)));
+        Render(6);
+        Assert.Equal(AtFrame(12), player.Snapshot.Remaining);
+        Render(20);
+        Assert.Equal(TimeSpan.Zero, player.Snapshot.Remaining);
+    }
+
+    [Fact]
+    public async Task DisplayChangesOnlyWhenThePreparedTrackReachesTheRenderThread()
+    {
+        var path = WriteTrack(_ => 1);
+        var first = new PlaybackDisplay("First");
+        var next = new PlaybackDisplay("Next", "Artist", "#123456");
+        await player.PreloadAsync(path, default, display: first);
+        Assert.True(player.TryStartNext());
+        Render(1);
+        var previous = player.Snapshot;
+        Assert.Same(first, previous.Display);
+        await player.PreloadAsync(path, default, display: next);
+        Assert.True(player.TryStartNext());
+        Assert.Equal(previous, player.Snapshot);
+        Render(1);
+        Assert.Same(next, player.Snapshot.Display);
+        Assert.True(player.Snapshot.StartOrder > previous.StartOrder);
+    }
+
     [Fact]
     public async Task CueInIsTheFirstFrameOnStartAndAfterRewind()
     {

@@ -37,7 +37,7 @@ Une sous-étape = une session = une PR (≤ 3 fonctionnalités). Cocher `[x]` un
 | [x] | 02a | Import, tags, catégories | MED-01 MED-02 MED-03 |
 | [x] | 02b | Recherche, pré-écoute, analyse de fond | MED-04 MED-06 MED-07 |
 | [x] | 02c | Marqueurs de lecture | MED-05 |
-| [ ] | 03a | Lecteurs A/B, bandeau, compteur d'intro | CON-01 CON-02 CON-03 |
+| [x] | 03a | Lecteurs A/B, bandeau, compteur d'intro | CON-01 CON-02 CON-03 |
 | [ ] | 03b 🧠 | Enchaînements, modes Manuel/Assisté/Auto, heures estimées | CON-05 CON-06 CON-04 |
 | [ ] | 03c | Glisser-déposer, PFL, mettre en tête | CON-07 CON-08 CON-09 |
 | [ ] | 03d | Fin de titre, durée totale, éléments joués | CON-10 CON-11 CON-12 |

@@ -35,6 +35,8 @@ public partial class MainWindow : Window
         this.settings = settings;
         this.fadePreferences = fadePreferences;
         this.createLibrary = createLibrary;
+        ConfigureDeck(DeckA, PlayerId.DeckA, 'A');
+        ConfigureDeck(DeckB, PlayerId.DeckB, 'B');
         timer.Tick += (_, _) => Refresh();
     }
 
@@ -234,13 +236,13 @@ public partial class MainWindow : Window
     {
         var dialog = new OpenFileDialog { Filter = Strings.Filter };
         if (dialog.ShowDialog(this) == true)
-            await LoadFileAsync(dialog.FileName, dialog.SafeFileName, sender == Preload);
+            await LoadFileAsync(SourcePicker.SelectedIndex, dialog.FileName, new(dialog.SafeFileName), sender == Preload);
     }
 
     private void TrackDragOver(object sender, DragEventArgs e)
     {
-        e.Effects = timer.IsEnabled && loadingIndex < 0 && SourcePicker.SelectedIndex >= 0 &&
-            SourcePicker.SelectedIndex < (int)PlayerId.Preview && e.Data.GetDataPresent(typeof(MediaRow))
+        e.Effects = CanLoad(SourcePicker.SelectedIndex) && SourcePicker.SelectedIndex < (int)PlayerId.Preview &&
+            e.Data.GetDataPresent(typeof(MediaRow))
             ? DragDropEffects.Copy : DragDropEffects.None;
         e.Handled = true;
     }
@@ -249,15 +251,22 @@ public partial class MainWindow : Window
     {
         TrackDragOver(sender, e);
         if (e.Effects == DragDropEffects.Copy && e.Data.GetData(typeof(MediaRow)) is MediaRow row)
-            await LoadFileAsync(row.Track.Path, row.Track.Title, true, row.Track.Markers);
+            await PreloadMediaAsync(SourcePicker.SelectedIndex, row);
     }
 
-    private async Task LoadFileAsync(string path, string name, bool preload, PlaybackMarkers markers = default)
+    private bool CanLoad(int index) => timer.IsEnabled && loadingIndex < 0 && index >= 0 &&
+        (output.Mode == OutputMode.XUsb || index == 0);
+
+    private Task PreloadMediaAsync(int index, MediaRow row) => LoadFileAsync(index, row.Track.Path,
+        new(row.Track.Title, row.Track.Artist, row.Category.Value?.Color), true, row.Track.Markers);
+
+    private async Task LoadFileAsync(int index, string path, PlaybackDisplay display, bool preload,
+        PlaybackMarkers markers = default)
     {
-        if (!timer.IsEnabled || loadingIndex >= 0 || ReadFades() is not { } fades)
+        if (!CanLoad(index) || ReadFades() is not { } fades)
             return;
 
-        int index = loadingIndex = SourcePicker.SelectedIndex;
+        loadingIndex = index;
         FadeEditor.IsEnabled = Open.IsEnabled = Preload.IsEnabled = StartNext.IsEnabled = false;
         Error.Text = "";
         try
@@ -265,13 +274,13 @@ public partial class MainWindow : Window
             var player = players[(PlayerId)index];
             if (preload)
             {
-                await player.PreloadAsync(path, lifetime.Token, fades, markers);
-                preparedFiles[index] = name;
+                await player.PreloadAsync(path, lifetime.Token, fades, markers, display);
+                preparedFiles[index] = display.Title;
             }
             else
             {
-                await player.LoadAsync(path, lifetime.Token, fades);
-                files[index] = name;
+                await player.LoadAsync(path, lifetime.Token, fades, display);
+                files[index] = display.Title;
                 preparedFiles[index] = null;
             }
             ShowDefaults();
@@ -287,20 +296,23 @@ public partial class MainWindow : Window
         }
     }
 
-    private void StartNextClick(object sender, RoutedEventArgs e)
+    private void StartNextClick(object sender, RoutedEventArgs e) => StartPrepared(SourcePicker.SelectedIndex);
+
+    private void StartPrepared(int index)
     {
-        bool accepted = SelectedPlayer.TryStartNext();
+        bool accepted = players[(PlayerId)index].TryStartNext();
         Report(accepted);
         if (!accepted)
             return;
-        int index = SourcePicker.SelectedIndex;
         files[index] = preparedFiles[index];
         preparedFiles[index] = null;
         StartNext.IsEnabled = false;
+        if (index <= 1 && output.Mode == OutputMode.XUsb)
+            SourcePicker.SelectedIndex = 1 - index;
         ShowFiles();
     }
 
-    private void PlayClick(object sender, RoutedEventArgs e) => Report(SelectedPlayer.TryPlay());
+    private void PlayClick(object sender, RoutedEventArgs e) => PlayCurrent(SourcePicker.SelectedIndex);
     private void PauseClick(object sender, RoutedEventArgs e) => Report(SelectedPlayer.TryPause());
     private void StopClick(object sender, RoutedEventArgs e) => Report(SelectedPlayer.TryStop());
     private void Report(bool accepted) => Error.Text = accepted ? "" : Strings.Busy;
@@ -313,6 +325,7 @@ public partial class MainWindow : Window
             return;
         }
 
+        RefreshRundown();
         for (int i = 0; i < labels.Length; i++)
         {
             bool active = players[(PlayerId)i].Snapshot.State is PlayerState.Playing or PlayerState.Ending;
@@ -344,6 +357,12 @@ public partial class MainWindow : Window
 public static class Strings
 {
     private static readonly ResourceManager Resources = new("AntennaLive.App.Strings", typeof(Strings).Assembly);
+    public static string PlaybackProgress => Resources.GetString(nameof(PlaybackProgress))!;
+    public static string NoOnAirTitle => Resources.GetString(nameof(NoOnAirTitle))!;
+    public static string OnAirTime => Resources.GetString(nameof(OnAirTime))!;
+    public static string IntroCountdown => Resources.GetString(nameof(IntroCountdown))!;
+    public static string XUsbPair => Resources.GetString(nameof(XUsbPair))!;
+    public static string WindowsRoute => Resources.GetString(nameof(WindowsRoute))!;
     public static string Title => Resources.GetString(nameof(Title))!;
     public static string Status => Resources.GetString(nameof(Status))!;
     public static string Online => Resources.GetString(nameof(Online))!;
