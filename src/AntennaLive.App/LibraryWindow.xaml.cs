@@ -15,6 +15,7 @@ public partial class LibraryWindow : Window
     private MediaRow? dragRow;
     internal event Action<IReadOnlyList<MediaRow>>? AddToRundownRequested;
     internal event Action<MediaRow, Point>? TrackTouchDropped;
+    internal event Action<MediaRow>? AssignToWallRequested;
 
     public LibraryWindow(LibraryViewModel model, StudioOutput output)
     {
@@ -47,6 +48,17 @@ public partial class LibraryWindow : Window
         var selected = Tracks.SelectedItems.Cast<MediaRow>().ToHashSet();
         if (selected.Count > 0)
             AddToRundownRequested?.Invoke(Tracks.Items.OfType<MediaRow>().Where(selected.Contains).ToArray());
+    }
+
+    private void AssignToWallClick(object sender, RoutedEventArgs e)
+    {
+        if (Tracks.SelectedItems.Count != 1 || Tracks.SelectedItem is not MediaRow row)
+        {
+            PreviewStatus.Text = LibraryText.SelectOneTrack;
+            return;
+        }
+        PreviewStatus.Text = "";
+        AssignToWallRequested?.Invoke(row);
     }
 
     private async Task PreviewAsync(PreviewPoint point)

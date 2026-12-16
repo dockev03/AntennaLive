@@ -122,6 +122,8 @@
                         IsEnabled="{Binding IsReady}"/>
                 <Button x:Name="AddToRundown" Content="{x:Static local:Strings.RundownAdd}" Click="AddToRundownClick"
                         IsEnabled="{Binding IsReady}"/>
+                <Button Content="{x:Static local:CartWallText.AssignToWall}" Click="AssignToWallClick"
+                        IsEnabled="{Binding IsReady}"/>
                 <TextBlock x:Name="PreviewStatus" VerticalAlignment="Center" Foreground="#FFDA90" Margin="6,0"/>
             </WrapPanel>
         </StackPanel>

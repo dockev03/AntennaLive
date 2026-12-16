@@ -67,7 +67,8 @@ public sealed class RundownWindowTests
                 new MediaImporter(media)), output);
             HideFromDesktop(library);
             using var close = new WindowScope(new MainWindow(players, output, new RoutingSettings(settings, players),
-                new FadePreferences(settings, players), () => library, new FixedClock(), settings));
+                new FadePreferences(settings, players), () => library, new FixedClock(), settings,
+                new CartWallRepository(database)));
             var window = close.Window;
             HideFromDesktop(window);
             window.Show();

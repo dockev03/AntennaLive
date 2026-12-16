@@ -212,6 +212,7 @@
                     </StackPanel>
                 </Expander>
                 <Button HorizontalAlignment="Center" Content="{x:Static local:LibraryText.Library}" Click="LibraryClick"/>
+                <Button HorizontalAlignment="Center" Content="{x:Static local:CartWallText.CartWall}" Click="CartWallClick"/>
                 <Button HorizontalAlignment="Center" Content="{x:Static local:Strings.Disconnect}" Click="DisconnectClick"
                         Visibility="{Binding Visibility, ElementName=Transport}"/>
             </StackPanel>

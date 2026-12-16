@@ -20,6 +20,7 @@ public partial class MainWindow : Window
     private readonly FadePreferences fadePreferences;
     private readonly Func<LibraryWindow> createLibrary;
     private LibraryWindow? library;
+    private readonly CartWallRepository cartWallPages;
     private readonly CancellationTokenSource lifetime = new();
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(1.0 / 30) };
     private readonly DispatcherTimer estimatesTimer = new() { Interval = TimeSpan.FromSeconds(1) };
@@ -30,9 +31,11 @@ public partial class MainWindow : Window
     private int loadingIndex = -1;
 
     public MainWindow(StudioPlayers players, StudioOutput output, RoutingSettings settings, FadePreferences fadePreferences,
-        Func<LibraryWindow> createLibrary, IClock rundownClock, SettingRepository rundownSettings)
+        Func<LibraryWindow> createLibrary, IClock rundownClock, SettingRepository rundownSettings,
+        CartWallRepository cartWallPages)
     {
         InitializeComponent();
+        this.cartWallPages = cartWallPages;
         this.players = players;
         this.output = output;
         preview = new StudioPreview(output);
@@ -67,6 +70,7 @@ public partial class MainWindow : Window
             library.Owner = this;
             library.Preview = preview;
             library.AddToRundownRequested += AddToRundown;
+            library.AssignToWallRequested += AssignToCartWall;
             library.TrackTouchDropped += DropLibraryTouch;
             library.Closed += (_, _) => library = null;
             library.Show();
