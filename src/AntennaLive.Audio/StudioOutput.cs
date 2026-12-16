@@ -89,6 +89,18 @@ public sealed class StudioOutput : IAsyncDisposable
         }
     }
 
+    public async Task PreviewAsync(string path, bool fromEnd, CancellationToken token)
+    {
+        var activeDriver = driver;
+        if (activeDriver?.IsOnline != true)
+            throw new InvalidOperationException("PFL requires the X-USB output.");
+
+        await players[PlayerId.Preview].PlayExcerptAsync(path, fromEnd,
+            () => ReferenceEquals(driver, activeDriver) && activeDriver.IsOnline, token).ConfigureAwait(false);
+    }
+
+    public ValueTask StopPreviewAsync() => players[PlayerId.Preview].UnloadAsync();
+
     public Task StopAsync(CancellationToken token) => Task.Run(() => StopAsync(false, token), token);
 
     private async Task StopAsync(bool disposing, CancellationToken token)

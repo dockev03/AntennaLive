@@ -3,6 +3,8 @@ using Dapper;
 
 namespace AntennaLive.Data;
 
+public sealed record PendingAnalysis(long Id, string Path, long Revision);
+
 public sealed class MediaRepository(StudioDatabase database)
 {
     public Task<List<MediaItem>> ListAsync(CancellationToken token) =>
@@ -25,7 +27,8 @@ public sealed class MediaRepository(StudioDatabase database)
                     VALUES (@Path, @Key, @Title, @Artist, @Album, @Year, @Genre, @DurationTicks, @CategoryId)
                     ON CONFLICT(path_key) DO UPDATE SET
                         path=excluded.path, title=excluded.title, artist=excluded.artist, album=excluded.album,
-                        year=excluded.year, genre=excluded.genre, duration_ticks=excluded.duration_ticks
+                        year=excluded.year, genre=excluded.genre, duration_ticks=excluded.duration_ticks,
+                        revision=media.revision + 1
                     """, new
                 {
                     item.Path,
@@ -43,6 +46,31 @@ public sealed class MediaRepository(StudioDatabase database)
             transaction.Commit();
             return true;
         }, token);
+
+    public Task<List<PendingAnalysis>> PendingAnalysisAsync(CancellationToken token) =>
+        database.RunAsync(connection => connection.Query<PendingAnalysis>("""
+            SELECT id, path, revision FROM media
+            WHERE revision <> analyzed_revision ORDER BY id LIMIT 32
+            """).AsList(), token);
+
+    public Task SaveAnalysisAsync(PendingAnalysis item, AudioAnalysis? analysis, CancellationToken token) =>
+        database.RunAsync(connection => connection.Execute("""
+            UPDATE media SET analyzed_revision = @Revision, analysis_failed = @Failed,
+                loudness_lufs = @LoudnessLufs, analyzed_duration_ticks = @DurationTicks,
+                leading_silence_ticks = @LeadingSilenceTicks, trailing_silence_ticks = @TrailingSilenceTicks,
+                waveform = @Waveform
+            WHERE id = @Id AND revision = @Revision AND analyzed_revision <> @Revision
+            """, new
+        {
+            item.Id,
+            item.Revision,
+            Failed = analysis is null,
+            LoudnessLufs = analysis?.LoudnessLufs,
+            DurationTicks = analysis?.DurationTicks,
+            LeadingSilenceTicks = analysis?.LeadingSilenceTicks,
+            TrailingSilenceTicks = analysis?.TrailingSilenceTicks,
+            Waveform = analysis?.Waveform
+        }), token);
 
     public Task AssignAsync(IReadOnlyList<long> ids, long? categoryId, CancellationToken token) =>
         database.RunAsync(connection =>

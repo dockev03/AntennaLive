@@ -231,10 +231,29 @@ public partial class MainWindow : Window
 
     private async void OpenClick(object sender, RoutedEventArgs e)
     {
-        if (ReadFades() is not { } fades)
-            return;
         var dialog = new OpenFileDialog { Filter = Strings.Filter };
-        if (dialog.ShowDialog(this) != true || !timer.IsEnabled)
+        if (dialog.ShowDialog(this) == true)
+            await LoadFileAsync(dialog.FileName, dialog.SafeFileName, sender == Preload);
+    }
+
+    private void TrackDragOver(object sender, DragEventArgs e)
+    {
+        e.Effects = timer.IsEnabled && loadingIndex < 0 && SourcePicker.SelectedIndex >= 0 &&
+            SourcePicker.SelectedIndex < (int)PlayerId.Preview && e.Data.GetDataPresent(typeof(MediaRow))
+            ? DragDropEffects.Copy : DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    private async void TrackDrop(object sender, DragEventArgs e)
+    {
+        TrackDragOver(sender, e);
+        if (e.Effects == DragDropEffects.Copy && e.Data.GetData(typeof(MediaRow)) is MediaRow row)
+            await LoadFileAsync(row.Track.Path, row.Track.Title, true);
+    }
+
+    private async Task LoadFileAsync(string path, string name, bool preload)
+    {
+        if (!timer.IsEnabled || loadingIndex >= 0 || ReadFades() is not { } fades)
             return;
 
         int index = loadingIndex = SourcePicker.SelectedIndex;
@@ -243,15 +262,15 @@ public partial class MainWindow : Window
         try
         {
             var player = players[(PlayerId)index];
-            if (sender == Preload)
+            if (preload)
             {
-                await player.PreloadAsync(dialog.FileName, lifetime.Token, fades);
-                preparedFiles[index] = dialog.SafeFileName;
+                await player.PreloadAsync(path, lifetime.Token, fades);
+                preparedFiles[index] = name;
             }
             else
             {
-                await player.LoadAsync(dialog.FileName, lifetime.Token, fades);
-                files[index] = dialog.SafeFileName;
+                await player.LoadAsync(path, lifetime.Token, fades);
+                files[index] = name;
                 preparedFiles[index] = null;
             }
             ShowDefaults();

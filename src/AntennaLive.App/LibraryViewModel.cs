@@ -1,3 +1,4 @@
+using System.Globalization;
 using AntennaLive.Core;
 using AntennaLive.Data;
 using AntennaLive.Library;
@@ -17,6 +18,20 @@ public sealed partial class LibraryViewModel(MediaRepository media, CategoryRepo
     MediaImporter importer) : ObservableObject
 {
     private readonly CancellationTokenSource lifetime = new();
+    private MediaRow[] allRows = [];
+    private CancellationTokenSource? searchCancellation;
+
+    public string Search
+    {
+        get;
+        set
+        {
+            if (SetProperty(ref field, value))
+                SearchTask = FilterAsync();
+        }
+    } = "";
+
+    internal Task SearchTask { get; private set; } = Task.CompletedTask;
 
     public IReadOnlyList<CategoryChoice> Choices { get; private set => SetProperty(ref field, value); } = [];
 
@@ -44,6 +59,7 @@ public sealed partial class LibraryViewModel(MediaRepository media, CategoryRepo
 
     public void Close()
     {
+        searchCancellation?.Cancel();
         lifetime.Cancel();
         lifetime.Dispose();
     }
@@ -71,7 +87,46 @@ public sealed partial class LibraryViewModel(MediaRepository media, CategoryRepo
         token.ThrowIfCancellationRequested();
         Choices = choices;
         Target = choices.FirstOrDefault(c => c.Value?.Id == selectedId) ?? unclassified;
-        Rows = rows;
+        allRows = rows;
+        await (SearchTask = FilterAsync());
+    }
+
+    private async Task FilterAsync()
+    {
+        searchCancellation?.Cancel();
+        if (lifetime.IsCancellationRequested)
+            return;
+
+        using var request = new CancellationTokenSource();
+        searchCancellation = request;
+        var source = allRows;
+        var words = Search.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        try
+        {
+            var results = words.Length == 0 ? source : await Task.Run(() =>
+            {
+                var compare = CultureInfo.CurrentCulture.CompareInfo;
+                return source.Where(row =>
+                {
+                    request.Token.ThrowIfCancellationRequested();
+                    string year = row.Track.Year?.ToString(CultureInfo.InvariantCulture) ?? "";
+                    return words.All(word => Contains(row.Track.Title, word) ||
+                        Contains(row.Track.Artist, word) || Contains(row.Category.FullName, word) ||
+                        year.StartsWith(word, StringComparison.Ordinal));
+                }).ToArray();
+
+                bool Contains(string? value, string word) => value is not null &&
+                    compare.IndexOf(value, word, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0;
+            }, request.Token);
+            if (!request.IsCancellationRequested)
+                Rows = results;
+        }
+        catch (OperationCanceledException) when (request.IsCancellationRequested) { }
+        finally
+        {
+            if (ReferenceEquals(searchCancellation, request))
+                searchCancellation = null;
+        }
     }
 
     [RelayCommand(IncludeCancelCommand = true)]
