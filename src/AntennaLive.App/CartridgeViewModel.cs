@@ -1,0 +1,211 @@
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using AntennaLive.Audio;
+using AntennaLive.Data;
+using CommunityToolkit.Mvvm.ComponentModel;
+
+namespace AntennaLive.App;
+
+/// <summary>
+/// Cartoucheur (CAR-01 à CAR-03) : une cartouche = un lecteur dédié, sa propre paire USB, un fichier chargé à
+/// l'avance (état Loaded) puis Lecture, Pause, Reprise, Éjection. Le lecteur n'est touché que par ses commandes publiques.
+/// </summary>
+public sealed class CartridgeViewModel(CartridgeRepository cartridges, StudioPlayers players, Func<bool> canPlay,
+    CartridgePreferences preferences) : ObservableObject
+{
+    private readonly CancellationTokenSource lifetime = new();
+    private readonly List<CartridgeSlot> assignments = [];
+
+    public ObservableCollection<CartridgeSlotViewModel> Slots { get; } = [];
+
+    public int Count { get; private set => SetProperty(ref field, value); } = CartridgePreferences.DefaultCount;
+    public int Columns { get; private set => SetProperty(ref field, value); } = 3;
+    public int Rows { get; private set => SetProperty(ref field, value); } = 2;
+    public string Header { get; private set => SetProperty(ref field, value); } = "";
+    public string Status { get; private set => SetProperty(ref field, value); } = "";
+    public bool IsOnline { get; private set => SetProperty(ref field, value); } = true;
+
+    /// <summary>Durée du dernier appui sur Lecture jusqu'à la commande envoyée au moteur, pour la mesure au studio.</summary>
+    public TimeSpan LastStartLatency { get; private set => SetProperty(ref field, value); }
+
+    public void Close() => lifetime.Cancel();
+
+    private Player PlayerOf(CartridgeSlotViewModel slot) => players[slot.Player];
+
+    public Task LoadAsync() => GuardAsync(async token =>
+    {
+        await preferences.LoadAsync(token);
+        assignments.Clear();
+        assignments.AddRange(await cartridges.ListAsync(token));
+        Slots.Clear();
+        SetCount(preferences.Count);
+        Refresh();
+    }, CartridgeText.LoadError);
+
+    /// <summary>Ajoute ou retire des cartouches affichées sans toucher à celles qui restent.</summary>
+    private void SetCount(int count)
+    {
+        while (Slots.Count > count)
+            Slots.RemoveAt(Slots.Count - 1);
+        while (Slots.Count < count)
+        {
+            var slot = new CartridgeSlotViewModel(Slots.Count + 1);
+            slot.Assign(assignments.FirstOrDefault(a => a.Slot == slot.Number));
+            Slots.Add(slot);
+        }
+        Count = count;
+        Columns = count <= 4 ? 2 : 3;
+        Rows = (count + Columns - 1) / Columns;
+        Header = string.Format(CartridgeText.Header, count);
+    }
+
+    /// <summary>Lecture/Pause : démarre, met en pause ou reprend selon l'état. Une cartouche finie est déjà revenue à PRÊT.</summary>
+    public void PlayPause(CartridgeSlotViewModel slot)
+    {
+        if (slot.Slot is null)
+            return;
+        if (!canPlay())
+        {
+            Status = CartridgeText.Offline;
+            return;
+        }
+        if (slot.State.Phase == CartridgePhase.Unavailable)
+        {
+            Status = slot.Failed ? string.Format(CartridgeText.FileError, slot.Number) : CartridgeText.Busy;
+            return;
+        }
+
+        var player = PlayerOf(slot);
+        var watch = Stopwatch.StartNew();
+        bool sent = slot.State.IsOnAir ? player.TryPause() : player.TryPlay();
+        if (sent && !slot.State.IsOnAir)
+        {
+            LastStartLatency = watch.Elapsed;
+            Debug.WriteLine($"Cartoucheur: démarrage en {LastStartLatency.TotalMilliseconds:F1} ms");
+        }
+        Status = sent ? "" : CartridgeText.Busy;
+    }
+
+    /// <summary>Glisser-déposer ou sélecteur (CAR-02). Refusé en lecture et en pause : il faut éjecter d'abord.</summary>
+    public Task DropAsync(CartridgeSlotViewModel slot, long mediaId) => GuardAsync(async token =>
+    {
+        if (slot.State.IsLocked)
+        {
+            Status = string.Format(CartridgeText.Locked, slot.Number);
+            return;
+        }
+        if (slot.Loading)
+        {
+            Status = CartridgeText.Busy;
+            return;
+        }
+        await cartridges.AssignAsync(slot.Number, mediaId, token);
+        var stored = (await cartridges.ListAsync(token)).FirstOrDefault(a => a.Slot == slot.Number);
+        assignments.RemoveAll(a => a.Slot == slot.Number);
+        if (stored is not null)
+            assignments.Add(stored);
+        slot.Assign(stored);
+        Status = string.Format(CartridgeText.Assigned, slot.Title, slot.Number);
+        if (canPlay())
+            await LoadIntoPlayerAsync(slot, token);
+        Refresh();
+    }, CartridgeText.SaveError);
+
+    /// <summary>Éjecte une cartouche à l'arrêt, prête ou en pause. Une cartouche en lecture est refusée.</summary>
+    public Task EjectAsync(CartridgeSlotViewModel slot) => GuardAsync(async token =>
+    {
+        if (slot.Slot is null)
+            return;
+        if (slot.State.IsOnAir)
+        {
+            Status = string.Format(CartridgeText.PlayingNoEject, slot.Number);
+            return;
+        }
+        await cartridges.ClearAsync(slot.Number, token);
+        assignments.RemoveAll(a => a.Slot == slot.Number);
+        slot.Assign(null);
+        await PlayerOf(slot).UnloadAsync();
+        Status = string.Format(CartridgeText.Ejected, slot.Number);
+        Refresh();
+    }, CartridgeText.SaveError);
+
+    public Task ApplyCountAsync(int count) => GuardAsync(async token =>
+    {
+        if (count is < CartridgePreferences.MinCount or > CartridgePreferences.MaxCount)
+            throw new ArgumentOutOfRangeException(nameof(count));
+        if (Slots.Skip(count).Any(slot => slot.State.IsLocked))
+        {
+            Status = CartridgeText.CountBlocked;
+            return;
+        }
+        await preferences.SaveAsync(count, token);
+        var removed = Slots.Skip(count).ToArray();
+        SetCount(count);
+        foreach (var slot in removed)
+            await players[slot.Player].UnloadAsync();
+        Refresh();
+    }, CartridgeText.InvalidCount);
+
+    private async Task LoadIntoPlayerAsync(CartridgeSlotViewModel slot, CancellationToken token)
+    {
+        if (slot.Slot is not { } data)
+            return;
+        slot.Loading = true;
+        try
+        {
+            await PlayerOf(slot).LoadAsync(data.Path, token, FadeSettings.None, slot.Display);
+            slot.Loaded = true;
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (Exception)
+        {
+            slot.Failed = true;
+            Status = string.Format(CartridgeText.FileError, slot.Number);
+        }
+        finally
+        {
+            slot.Loading = false;
+        }
+    }
+
+    /// <summary>
+    /// Appelé à 30 Hz par la fenêtre : lit les instantanés sans verrou. Ramène à PRÊT une cartouche arrivée au bout
+    /// (rembobinage du lecteur) et charge celles qui attendaient la sortie. Rien ne touche au callback audio.
+    /// </summary>
+    public void Refresh()
+    {
+        bool online = IsOnline = canPlay();
+        var outputs = players.Routing;
+        foreach (var slot in Slots)
+        {
+            var player = PlayerOf(slot);
+            var snapshot = player.Snapshot;
+            int left = outputs[slot.Player];
+            slot.Output = string.Format(CartridgeText.Output, left, left + 1);
+            slot.Apply(CartridgeState.Resolve(slot.Slot is not null, slot.Display, snapshot, slot.Slot?.Duration ?? default));
+
+            bool finished = slot.Display is not null && ReferenceEquals(snapshot.Display, slot.Display) &&
+                snapshot.State == PlayerState.Played;
+            if (!finished)
+                slot.Rewinding = false;
+            else if (!slot.Rewinding && player.TryStop())
+                slot.Rewinding = true;
+
+            if (online && slot.NeedsLoad)
+                _ = GuardAsync(token => LoadIntoPlayerAsync(slot, token), CartridgeText.LoadError, keepStatus: true);
+        }
+    }
+
+    private async Task GuardAsync(Func<CancellationToken, Task> action, string invalidMessage, bool keepStatus = false)
+    {
+        if (!keepStatus)
+            Status = "";
+        try
+        {
+            await action(lifetime.Token);
+        }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+        catch (ArgumentException) { Status = invalidMessage; }
+        catch (Exception) { Status = CartridgeText.SaveError; }
+    }
+}

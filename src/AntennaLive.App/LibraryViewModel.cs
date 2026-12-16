@@ -1,4 +1,3 @@
-using System.Globalization;
 using AntennaLive.Core;
 using AntennaLive.Data;
 using AntennaLive.Library;
@@ -103,24 +102,15 @@ public sealed partial class LibraryViewModel(MediaRepository media, CategoryRepo
         using var request = new CancellationTokenSource();
         searchCancellation = request;
         var source = allRows;
-        var words = Search.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        var words = MediaSearch.Words(Search);
         try
         {
-            var results = words.Length == 0 ? source : await Task.Run(() =>
+            var results = words.Length == 0 ? source : await Task.Run(() => source.Where(row =>
             {
-                var compare = CultureInfo.CurrentCulture.CompareInfo;
-                return source.Where(row =>
-                {
-                    request.Token.ThrowIfCancellationRequested();
-                    string year = row.Track.Year?.ToString(CultureInfo.InvariantCulture) ?? "";
-                    return words.All(word => Contains(row.Track.Title, word) ||
-                        Contains(row.Track.Artist, word) || Contains(row.Category.FullName, word) ||
-                        year.StartsWith(word, StringComparison.Ordinal));
-                }).ToArray();
-
-                bool Contains(string? value, string word) => value is not null &&
-                    compare.IndexOf(value, word, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0;
-            }, request.Token);
+                request.Token.ThrowIfCancellationRequested();
+                return MediaSearch.Matches(row.Track.Title, row.Track.Artist, row.Category.FullName,
+                    row.Track.Year, words);
+            }).ToArray(), request.Token);
             if (!request.IsCancellationRequested)
                 Rows = results;
         }
