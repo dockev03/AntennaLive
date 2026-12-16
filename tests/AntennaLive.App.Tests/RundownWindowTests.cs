@@ -198,7 +198,7 @@ public sealed class RundownWindowTests
 
     private static MediaRow Media(string title, int seconds, string? path = null, int? segueSeconds = null) =>
         new(new MediaItem(seconds, path ?? title, title, null, null, null, null, TimeSpan.FromSeconds(seconds).Ticks, null)
-            { Markers = new PlaybackMarkers(Segue: segueSeconds is { } segue ? TimeSpan.FromSeconds(segue) : null) },
+        { Markers = new PlaybackMarkers(Segue: segueSeconds is { } segue ? TimeSpan.FromSeconds(segue) : null) },
             new CategoryChoice(null, "", ""));
 
     private sealed class FixedClock : IClock
