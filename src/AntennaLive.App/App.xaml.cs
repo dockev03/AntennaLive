@@ -33,6 +33,7 @@ public partial class App : Application
             await window.LoadSettingsAsync(CancellationToken.None);
             MainWindow = window;
             window.Show();
+            await window.StartStudioAsync();
         }
         catch (Exception ex)
         {
@@ -83,6 +84,9 @@ public partial class App : Application
         builder.Services.AddTransient<X32Window>();
         builder.Services.AddSingleton<Func<X32Window>>(services => services.GetRequiredService<X32Window>);
         builder.Services.AddHostedService<X32Service>();
+        builder.Services.AddSingleton<IMonitorProvider, Win32MonitorProvider>();
+        builder.Services.AddSingleton<LayoutPreferences>();
+        builder.Services.AddSingleton<ScreenLayoutService>();
         builder.Services.AddSingleton<MainWindow>();
         return builder.Build();
     }

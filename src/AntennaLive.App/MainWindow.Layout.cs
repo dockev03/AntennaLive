@@ -1,0 +1,118 @@
+using System.ComponentModel;
+using System.Windows;
+
+namespace AntennaLive.App;
+
+/// <summary>Disposition multi-écrans (PER-01) : menu Disposition, réglages repliés, ouverture des modules au démarrage.</summary>
+public partial class MainWindow
+{
+    private ScreenLayoutService? layout;
+    private bool settingsVisible = true;
+
+    private void InitializeLayout(ScreenLayoutService? service)
+    {
+        layout = service;
+        if (service is null)
+        {
+            LayoutMenuButton.Visibility = Visibility.Collapsed;
+            return;
+        }
+        service.PropertyChanged += (_, _) => ShowLayoutState();
+    }
+
+    private async Task LoadLayoutAsync(CancellationToken token)
+    {
+        if (layout is null)
+            return;
+        await layout.LoadAsync(token);
+        layout.Register(StudioModule.Rundown, this);
+        // En plein écran, routage et réglages quittent l'écran d'antenne : le menu Disposition les rouvre.
+        settingsVisible = !layout.IsFullscreen;
+        ApplySettingsVisibility();
+        ShowLayoutState();
+    }
+
+    /// <summary>Appelé après l'affichage de la fenêtre principale : ouvre les modules prévus et démarre le cartoucheur.</summary>
+    internal async Task StartStudioAsync()
+    {
+        if (layout is not null)
+        {
+            if (layout.Layout.Find(StudioModule.CartWall)?.OpenAtStartup == true)
+                ShowCartWall();
+            if (layout.Layout.Find(StudioModule.Cartridges)?.OpenAtStartup == true)
+                ShowCartridges();
+            Activate();
+        }
+        await EnsureCartridgesStarted();
+    }
+
+    private void ApplySettingsVisibility()
+    {
+        var visibility = settingsVisible ? Visibility.Visible : Visibility.Collapsed;
+        SettingsPanel.Visibility = FadeEditor.Visibility = AlertSettings.Visibility = visibility;
+        SettingsColumn.Width = settingsVisible ? new GridLength(324) : new GridLength(0);
+        SettingsToggle.Content = settingsVisible ? LayoutText.HideSettings : LayoutText.ShowSettings;
+    }
+
+    private void ShowLayoutState()
+    {
+        if (layout is null)
+            return;
+        FullscreenToggle.Content = layout.IsFullscreen ? LayoutText.ExitFullscreen : LayoutText.EnterFullscreen;
+        LayoutStatus.Text = layout.Notice;
+        LayoutBanner.Visibility = layout.Notice.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void LayoutMenuClick(object sender, RoutedEventArgs e) => LayoutMenu.IsOpen = !LayoutMenu.IsOpen;
+
+    private void FullscreenClick(object sender, RoutedEventArgs e)
+    {
+        LayoutMenu.IsOpen = false;
+        layout?.ToggleFullscreen();
+    }
+
+    private void ReplaceWindowsClick(object sender, RoutedEventArgs e)
+    {
+        LayoutMenu.IsOpen = false;
+        layout?.ApplyAll();
+    }
+
+    private async void RememberLayoutClick(object sender, RoutedEventArgs e)
+    {
+        LayoutMenu.IsOpen = false;
+        if (layout is not null)
+            await layout.SaveCurrentAsync(lifetime.Token);
+    }
+
+    private void SettingsToggleClick(object sender, RoutedEventArgs e)
+    {
+        LayoutMenu.IsOpen = false;
+        settingsVisible = !settingsVisible;
+        ApplySettingsVisibility();
+    }
+
+    private void QuitClick(object sender, RoutedEventArgs e)
+    {
+        LayoutMenu.IsOpen = false;
+        Close();
+    }
+
+    /// <summary>Quitter pendant que la sortie audio est active coupe l'antenne : une confirmation est demandée.</summary>
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        base.OnClosing(e);
+        if (e.Cancel || layout is null)
+            return;
+        if (Transport.Visibility == Visibility.Visible && !layout.ShuttingDown)
+        {
+            var answer = MessageBox.Show(this, LayoutText.ConfirmQuit, LayoutText.ConfirmQuitTitle, MessageBoxButton.YesNo,
+                MessageBoxImage.Warning, MessageBoxResult.No);
+            if (answer != MessageBoxResult.Yes)
+            {
+                e.Cancel = true;
+                return;
+            }
+        }
+        layout.ShuttingDown = true;
+    }
+}

@@ -5,7 +5,9 @@ Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité : description.
 ## MVP
 
 - **PER-01** (Cx 3) **Interface multi-écrans** : Chaque module affecté à un écran (34" coupé en 2 + 24"), plein écran, positions mémorisées.
+  - **Livré en 07a** : un module par zone (conducteur et cart wall en moitiés du 34", cartoucheur sur le 24", médiathèque en fenêtre), plein écran sur la zone de travail, position mémorisée et rouverte au démarrage, cart wall et cartoucheur ouverts automatiquement. Voir ADR-24. Reste pour PER-05 (V1) : choix module vers écran et ratio du 34" réglables à l'écran.
 - **PER-02** (Cx 2) **Interface tactile** : Grandes zones cliquables, aucune action cachée au survol, défilement au doigt.
+  - **Livré en 07a** : cibles d'au moins 48 (56 en antenne), aucune action au survol seul, défilement au doigt, glisser après appui maintenu, mode Modes et cases du cart wall.
 
 ## V1
 

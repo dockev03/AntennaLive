@@ -9,7 +9,7 @@ src/
   AntennaLive.Data         SQLite (WAL) + Dapper, migrations SQL versionnées, repositories.
   AntennaLive.Library      Import, tags (TagLib#), analyse en tâche de fond (durée, silences, loudness R128, BPM), dossiers surveillés.
   AntennaLive.Integrations X32 (OSC), AzuraCast (REST), OnAir-Desk (client), webhooks. Chacun derrière une interface + simulateur.
-  AntennaLive.App          WPF / MVVM : fenêtres multi-écrans, ViewModels, DI (Microsoft.Extensions.Hosting).
+  AntennaLive.App          WPF / MVVM : fenêtres multi-écrans, ViewModels, DI (Microsoft.Extensions.Hosting). `ScreenLayoutService` place les fenêtres (calcul pur dans `LayoutPlanner`, P/Invoke dans `Win32MonitorProvider`), sur le thread de l'interface uniquement.
 tests/
   AntennaLive.Core.Tests, AntennaLive.Audio.Tests, AntennaLive.Integrations.Tests
 tools/

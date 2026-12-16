@@ -28,12 +28,35 @@ internal static class GridDrag
         return null;
     }
 
+    public static ScrollViewer? FindScrollViewer(DependencyObject root)
+    {
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is ScrollViewer viewer)
+                return viewer;
+            if (FindScrollViewer(child) is { } nested)
+                return nested;
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// Touche une ligne : un appui sélectionne, un glissement vertical immédiat fait défiler la liste, un appui maintenu
+    /// (ou un geste horizontal) lance le glisser-déposer (PER-02). Le défilement est pris en charge ici, car la capture du
+    /// doigt par la liste empêche celui de WPF.
+    /// </summary>
     public static void EnableTouch<T>(DataGrid grid, Func<object, T?> getRow, Action<T, Point> drop) where T : class
     {
+        VirtualizingPanel.SetScrollUnit(grid, ScrollUnit.Pixel);
         TouchDevice? device = null;
         T? row = null;
+        var tracker = new TouchGestureTracker();
         Point origin = default;
-        bool moved = false;
+        double startOffset = 0;
+        ScrollViewer? viewer = null;
+        static TimeSpan Now() => TimeSpan.FromMilliseconds(Environment.TickCount64);
+
         grid.PreviewTouchDown += (_, e) =>
         {
             if (device is not null || getRow(e.OriginalSource) is not { } target || !e.TouchDevice.Capture(grid))
@@ -41,7 +64,9 @@ internal static class GridDrag
             device = e.TouchDevice;
             row = target;
             origin = e.GetTouchPoint(grid).Position;
-            moved = false;
+            viewer = FindScrollViewer(grid);
+            startOffset = viewer?.VerticalOffset ?? 0;
+            tracker.Down(origin, Now());
             grid.SelectedItem = row;
             e.Handled = true;
         };
@@ -49,17 +74,20 @@ internal static class GridDrag
         {
             if (e.TouchDevice != device)
                 return;
-            moved |= PastThreshold(origin, e.GetTouchPoint(grid).Position);
+            var position = e.GetTouchPoint(grid).Position;
+            if (tracker.Move(position, Now()) == TouchGestureKind.Pan)
+                viewer?.ScrollToVerticalOffset(startOffset - (position.Y - origin.Y));
             e.Handled = true;
         };
         grid.PreviewTouchUp += (_, e) =>
         {
             if (e.TouchDevice != device || row is not { } target)
                 return;
-            Point position = e.GetTouchPoint(grid).Position;
-            bool dragged = moved || PastThreshold(origin, position);
+            var position = e.GetTouchPoint(grid).Position;
+            bool dragged = tracker.Move(position, Now()) == TouchGestureKind.Drag;
             device = null;
             row = null;
+            tracker.Up();
             e.TouchDevice.Capture(null);
             e.Handled = true;
             if (dragged)
@@ -71,6 +99,7 @@ internal static class GridDrag
                 return;
             device = null;
             row = null;
+            tracker.Cancel();
         };
     }
 }

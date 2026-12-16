@@ -77,6 +77,7 @@
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                     <ListBox.ItemContainerStyle>
                         <Style TargetType="ListBoxItem">
+                            <Setter Property="MinHeight" Value="{x:Static local:TouchTargets.Minimum}"/>
                             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
                             <Setter Property="Template">
                                 <Setter.Value>
@@ -127,12 +128,12 @@
         </StackPanel>
         <DataGrid x:Name="Tracks" ItemsSource="{Binding Rows}" AutoGenerateColumns="False" IsReadOnly="True"
                   Background="#151F2E" RowBackground="#182334" AlternatingRowBackground="#1D2B40" Foreground="#EAF0FA"
-                  BorderThickness="0" GridLinesVisibility="None" HeadersVisibility="Column" RowHeight="36"
+                  BorderThickness="0" GridLinesVisibility="None" HeadersVisibility="Column" RowHeight="48"
                   CanUserAddRows="False" SelectionMode="Extended" SelectionUnit="FullRow" EnableRowVirtualization="True"
                   PreviewMouseLeftButtonDown="TrackPress" PreviewMouseMove="TrackDrag"
                   RowDetailsVisibilityMode="Collapsed">
             <DataGrid.RowStyle>
-                <Style TargetType="DataGridRow">
+                <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
                     <Setter Property="ToolTip" Value="{Binding Track.Path}"/>
                 </Style>
             </DataGrid.RowStyle>

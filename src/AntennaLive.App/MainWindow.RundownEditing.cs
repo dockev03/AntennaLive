@@ -200,7 +200,11 @@ public partial class MainWindow
         RundownFirst.IsEnabled = editable && index > rundownNext;
         RundownRemove.IsEnabled = editable;
         RundownPfl.IsEnabled = selected && output.Mode == OutputMode.XUsb;
-        RundownPfl.ToolTip = output.Mode == OutputMode.Wasapi ? LibraryText.PreviewUnavailable : null;
+        // La raison de l'indisponibilité reste affichée, pas seulement en info-bulle (PER-02).
+        if (output.Mode == OutputMode.Wasapi)
+            RundownPflStatus.Text = LibraryText.PreviewUnavailable;
+        else if (RundownPflStatus.Text == LibraryText.PreviewUnavailable)
+            RundownPflStatus.Text = "";
         RundownPflStop.IsEnabled = output.Mode == OutputMode.XUsb;
     }
 }

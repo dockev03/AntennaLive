@@ -4,47 +4,68 @@
  xmlns:local="clr-namespace:AntennaLive.App"
  Title="{x:Static local:Strings.Title}" Width="850" Height="750" MinWidth="780" MinHeight="540"
  WindowStartupLocation="CenterScreen" Background="#101721" Foreground="#EAF0FA" FontSize="14">
-    <Window.Resources>
-        <Style TargetType="ComboBox">
-            <Setter Property="Padding" Value="8,4"/>
-            <Setter Property="VerticalContentAlignment" Value="Center"/>
-        </Style>
-    </Window.Resources>
     <Grid Margin="24">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*"/>
-            <ColumnDefinition Width="324"/>
+            <ColumnDefinition x:Name="SettingsColumn" Width="324"/>
         </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
-        <local:MicOnAirView x:Name="Mic" Grid.ColumnSpan="2" HorizontalAlignment="Left" Margin="0,0,0,10"/>
-        <Button x:Name="X32Indicator" Grid.ColumnSpan="2" HorizontalAlignment="Right" Margin="0,0,0,10" Background="#182334"
-                ToolTip="{Binding Detail}" Click="X32Click" AutomationProperties.Name="{Binding Text}"
-                AutomationProperties.HelpText="{x:Static local:X32Text.OpenSettings}">
-            <StackPanel Orientation="Horizontal">
-                <Ellipse Width="12" Height="12" Margin="0,0,8,0" VerticalAlignment="Center">
-                    <Ellipse.Style>
-                        <Style TargetType="Ellipse">
-                            <Setter Property="Fill" Value="#7A8799"/>
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding Status}" Value="Searching">
-                                    <Setter Property="Fill" Value="#FFCF80"/>
-                                </DataTrigger>
-                                <DataTrigger Binding="{Binding Status}" Value="Connected">
-                                    <Setter Property="Fill" Value="#52E1BE"/>
-                                </DataTrigger>
-                                <DataTrigger Binding="{Binding Status}" Value="Offline">
-                                    <Setter Property="Fill" Value="#FF6B5E"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Ellipse.Style>
-                </Ellipse>
-                <TextBlock x:Name="X32IndicatorText" Text="{Binding Text}" FontWeight="SemiBold"/>
-            </StackPanel>
-        </Button>
+        <StackPanel Grid.ColumnSpan="2">
+            <DockPanel Margin="0,0,0,10">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <TextBlock x:Name="X32Detail" Text="{Binding Detail}" Foreground="#AFBED2" FontSize="12" MaxWidth="260"
+                               TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <Button x:Name="X32Indicator" Background="#182334" Click="X32Click"
+                            AutomationProperties.Name="{Binding Text}"
+                            AutomationProperties.HelpText="{x:Static local:X32Text.OpenSettings}">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Width="12" Height="12" Margin="0,0,8,0" VerticalAlignment="Center">
+                                <Ellipse.Style>
+                                    <Style TargetType="Ellipse">
+                                        <Setter Property="Fill" Value="#7A8799"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Status}" Value="Searching">
+                                                <Setter Property="Fill" Value="#FFCF80"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Status}" Value="Connected">
+                                                <Setter Property="Fill" Value="#52E1BE"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Status}" Value="Offline">
+                                                <Setter Property="Fill" Value="#FF6B5E"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Ellipse.Style>
+                            </Ellipse>
+                            <TextBlock x:Name="X32IndicatorText" Text="{Binding Text}" FontWeight="SemiBold"/>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="LayoutMenuButton" Content="{x:Static local:LayoutText.Menu}" Background="#182334"
+                            Click="LayoutMenuClick" AutomationProperties.Name="{x:Static local:LayoutText.Menu}"/>
+                    <Popup x:Name="LayoutMenu" PlacementTarget="{Binding ElementName=LayoutMenuButton}" Placement="Bottom"
+                           StaysOpen="False" HorizontalOffset="-120">
+                        <Border Background="#182334" BorderBrush="#52E1BE" BorderThickness="2" CornerRadius="8" Padding="8" MinWidth="320">
+                            <StackPanel>
+                                <Button x:Name="FullscreenToggle" Click="FullscreenClick" MinHeight="56" HorizontalContentAlignment="Left"/>
+                                <Button Content="{x:Static local:LayoutText.Replace}" Click="ReplaceWindowsClick" MinHeight="56"/>
+                                <Button Content="{x:Static local:LayoutText.Remember}" Click="RememberLayoutClick" MinHeight="56"/>
+                                <Button x:Name="SettingsToggle" Click="SettingsToggleClick" MinHeight="56"/>
+                                <Button Content="{x:Static local:LayoutText.QuitApp}" Click="QuitClick" MinHeight="56" Background="#7A2E3A"
+                                        Margin="4,16,4,4"/>
+                            </StackPanel>
+                        </Border>
+                    </Popup>
+                </StackPanel>
+                <local:MicOnAirView x:Name="Mic" HorizontalAlignment="Left"/>
+            </DockPanel>
+            <Border x:Name="LayoutBanner" Visibility="Collapsed" Background="#3A2F14" BorderBrush="#FFCF80" BorderThickness="2"
+                    CornerRadius="6" Padding="12,8" Margin="0,0,0,10">
+                <TextBlock x:Name="LayoutStatus" Foreground="#FFE3A8" TextWrapping="Wrap"/>
+            </Border>
+        </StackPanel>
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,0,20,0">
             <StackPanel VerticalAlignment="Center" Margin="0,0,4,0">
                 <Path Visibility="{Binding Visibility, ElementName=Connection}"
@@ -99,7 +120,7 @@
                               Foreground="#EAF0FA" BorderBrush="#34465C" MinHeight="86" MaxHeight="240"
                               AutomationProperties.Name="{x:Static local:Strings.RundownTitle}">
                         <DataGrid.RowStyle>
-                            <Style TargetType="DataGridRow">
+                            <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding IsPlayed}" Value="True">
                                         <Setter Property="Background" Value="#2B3038"/>
@@ -190,7 +211,7 @@
                                    FontSize="13" Margin="0,2,0,8"/>
                         <UniformGrid Columns="3">
                             <UniformGrid.Resources>
-                                <Style TargetType="TextBox">
+                                <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
                                     <Setter Property="Margin" Value="0,4,6,0"/>
                                     <Setter Property="Padding" Value="6,4"/>
                                 </Style>
@@ -222,7 +243,7 @@
                         <TextBlock x:Name="FadeStatus" Foreground="#FFB69F" TextWrapping="Wrap" TextAlignment="Center"/>
                     </StackPanel>
                 </Border>
-                <Expander Header="{x:Static local:Strings.RundownAlertSettings}" Margin="0,0,4,10">
+                <Expander x:Name="AlertSettings" Header="{x:Static local:Strings.RundownAlertSettings}" Margin="0,0,4,10">
                     <StackPanel x:Name="RundownAlertEditor" Margin="12,6,0,0">
                         <UniformGrid Columns="2">
                             <StackPanel Margin="0,0,6,0">
@@ -248,7 +269,7 @@
                         Visibility="{Binding Visibility, ElementName=Transport}"/>
             </StackPanel>
         </ScrollViewer>
-        <Border Grid.Row="1" Grid.Column="1" Background="#182334" CornerRadius="12" Padding="18">
+        <Border x:Name="SettingsPanel" Grid.Row="1" Grid.Column="1" Background="#182334" CornerRadius="12" Padding="18">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Top">
                     <TextBlock Text="{x:Static local:Strings.Matrix}" FontWeight="SemiBold" FontSize="20"/>

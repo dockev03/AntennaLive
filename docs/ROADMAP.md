@@ -47,7 +47,7 @@ Une sous-étape = une session = une PR (≤ 3 fonctionnalités). Cocher `[x]` un
 | [x] | 05b | Alertes de fin, lecture de secours | CAR-05 CAR-06 |
 | [x] | 06a 🧠 | Simulateur X32, OSC + statut, affectation tranches | X32-05 X32-01 X32-03 |
 | [x] | 06b 🧠 | Fader start (lecteurs + cartouches), ON AIR micro | X32-02 CAR-04 X32-04 |
-| [ ] | 07a | Multi-écrans, tactile | PER-01 PER-02 |
+| [x] | 07a | Multi-écrans, tactile | PER-01 PER-02 |
 | [ ] | 07b | Horloge, compteur de parole, bouton panique | ANI-01 ANI-02 ANI-03 |
 | [ ] | 08a | Mode autonome, liaison sécurisée, mode dégradé | AZC-01 OAD-04 OAD-05 |
 | [ ] | 08b 🔗 | Connecteur OnAir-Desk, track temps réel, ON AIR + webhooks | OAD-01 OAD-02 OAD-03 |

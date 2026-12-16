@@ -1,0 +1,20 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="LoadError" xml:space="preserve"><value>Disposition des fenêtres illisible : la disposition par défaut est utilisée.</value></data>
+  <data name="SaveError" xml:space="preserve"><value>La disposition n'a pas pu être enregistrée.</value></data>
+  <data name="Saved" xml:space="preserve"><value>Disposition mémorisée.</value></data>
+  <data name="SavedPartial" xml:space="preserve"><value>Disposition mémorisée, sauf {0} fenêtre(s) placée(s) en secours.</value></data>
+  <data name="ScreenMissing" xml:space="preserve"><value>Écran absent : {0} fenêtre(s) en secours sur l'écran principal. Rebranchez l'écran puis choisissez Replacer les fenêtres.</value></data>
+  <data name="ScreenBack" xml:space="preserve"><value>Écran retrouvé. Choisissez Replacer les fenêtres quand l'antenne le permet.</value></data>
+  <data name="Menu" xml:space="preserve"><value>Disposition</value></data>
+  <data name="EnterFullscreen" xml:space="preserve"><value>Passer en plein écran</value></data>
+  <data name="ExitFullscreen" xml:space="preserve"><value>Quitter le plein écran</value></data>
+  <data name="Replace" xml:space="preserve"><value>Replacer les fenêtres</value></data>
+  <data name="Remember" xml:space="preserve"><value>Mémoriser la disposition</value></data>
+  <data name="ShowSettings" xml:space="preserve"><value>Réglages et routage</value></data>
+  <data name="HideSettings" xml:space="preserve"><value>Masquer les réglages</value></data>
+  <data name="QuitApp" xml:space="preserve"><value>Quitter l'application</value></data>
+  <data name="ConfirmQuit" xml:space="preserve"><value>La sortie audio est active : quitter l'application coupe l'antenne. Quitter ?</value></data>
+  <data name="ConfirmQuitTitle" xml:space="preserve"><value>Quitter AntennaLive</value></data>
+</root>

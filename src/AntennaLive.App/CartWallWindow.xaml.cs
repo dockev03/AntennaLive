@@ -49,8 +49,18 @@ public partial class CartWallWindow : Window
         return true; // Sur la fenêtre mais pas sur une case : le dépôt est absorbé, il ne tombe pas sur le conducteur dessous.
     }
 
+    private void EditCellsChanged(object sender, RoutedEventArgs e) =>
+        EditCellsStatus.Text = EditCells.IsChecked == true ? CartWallText.EditCellsHint : "";
+
     private async void PadClick(object sender, RoutedEventArgs e)
     {
+        if (EditCells.IsChecked == true && sender is Button { ContextMenu: { } menu } pad)
+        {
+            // Mode cases : l'appui ouvre le menu de la case, sans la lancer (alternative visible à l'appui long).
+            menu.PlacementTarget = pad;
+            menu.IsOpen = true;
+            return;
+        }
         if (sender is FrameworkElement { DataContext: CartButtonViewModel button })
             await model.PressAsync(button);
     }
