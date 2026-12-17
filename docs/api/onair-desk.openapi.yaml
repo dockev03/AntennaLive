@@ -1,0 +1,117 @@
+openapi: 3.0.3
+info:
+  title: Contrat AntennaLive vers OnAir-Desk
+  version: "1"
+  description: >
+    Échange poussé par AntennaLive vers OnAir-Desk (OAD-01, OAD-02, OAD-03, OAD-11).
+    Toutes les routes sont en HTTPS, sur le réseau interne, avec un jeton Bearer dédié
+    (type `antennalive`) généré par OnAir-Desk. Les durées sont en millisecondes entières.
+    AntennaLive n'envoie jamais son heure locale : OnAir-Desk calcule `startedAt` avec sa
+    propre horloge (`startedAt = now() - elapsedMs`).
+    Statut : contrat proposé par AntennaLive en 08b, à implémenter côté OnAir-Desk.
+servers:
+  - url: https://onair-desk.lan
+security:
+  - bearer: []
+paths:
+  /api/connectors/antennalive:
+    get:
+      summary: Vérification de la liaison (jeton valide, source active)
+      responses:
+        "200":
+          description: Liaison valide.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Probe" }
+        "401": { description: Jeton absent ou invalide. }
+  /api/connectors/antennalive/state:
+    put:
+      summary: Remplace l'état complet (titre en cours, titre suivant)
+      description: >
+        Idempotent. Renvoyé tel quel à chaque changement et à chaque reconnexion, même
+        identique (OAD-05). `elapsedMs` est le temps déjà écoulé au moment de l'envoi.
+        Les messages de plus de 4 Kio sont refusés.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/State" }
+      responses:
+        "204": { description: État pris en compte. }
+        "400": { description: Corps invalide ou version inconnue. }
+        "401": { description: Jeton absent ou invalide. }
+        "429": { description: Trop de requêtes. }
+  /api/onair:
+    post:
+      summary: Voyant ON AIR micro (existe déjà dans OnAir-Desk)
+      description: >
+        AntennaLive n'envoie que `on` ou `off`, jamais `toggle`. Un micro dont l'état est
+        inconnu n'est pas envoyé. Doit être idempotent : un `on` répété ne remet pas
+        `since` à zéro. Le jeton `antennalive` doit être accepté en plus du jeton `onair`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [state]
+              additionalProperties: false
+              properties:
+                state: { type: string, enum: [on, off] }
+      responses:
+        "200":
+          description: État courant.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  on: { type: boolean }
+                  since: { type: integer, nullable: true }
+        "400": { description: Corps invalide. }
+        "401": { description: Jeton absent ou invalide. }
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+  schemas:
+    Probe:
+      type: object
+      required: [ok, version]
+      properties:
+        ok: { type: boolean }
+        version: { type: integer, enum: [1] }
+    State:
+      type: object
+      required: [version, nowPlaying, next]
+      additionalProperties: false
+      properties:
+        version: { type: integer, enum: [1] }
+        nowPlaying: { allOf: [{ $ref: "#/components/schemas/Track" }], nullable: true }
+        next: { allOf: [{ $ref: "#/components/schemas/Track" }], nullable: true }
+    Track:
+      type: object
+      required: [title, artist, durationMs]
+      properties:
+        title: { type: string, maxLength: 500 }
+        artist: { type: string, maxLength: 500, description: Chaîne vide si inconnu. }
+        durationMs:
+          type: integer
+          minimum: 0
+          description: Durée jusqu'au départ du titre suivant (point de mix s'il est connu).
+        elapsedMs:
+          type: integer
+          minimum: 0
+          nullable: true
+          description: Temps déjà écoulé, titre en cours seulement ; null pour le titre à venir.
+        introMs:
+          type: integer
+          minimum: 0
+          nullable: true
+          description: Durée de l'intro instrumentale depuis le début.
+        outroMs:
+          type: integer
+          minimum: 0
+          nullable: true
+          description: Durée de l'outro avant la fin.

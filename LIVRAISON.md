@@ -1,13 +1,19 @@
-# Livraison étape 07c : thème unique, charte, bandeau complet, conducteur
+# Livraison étape 08b : transport OnAir-Desk, état du studio, micro ON AIR, webhooks
 
-Fonctionnalités : PER-04, PER-03. Décision : ADR-26. L'habillage du cart wall et du cartoucheur passe en 07d (ligne ajoutée à la ROADMAP).
-Branche conseillée : `feature/etape-07c-theme-bandeau` (à créer après fusion de 07b).
+Fonctionnalités : OAD-01 (côté AntennaLive), OAD-02, OAD-03, webhooks génériques (demande PO) avec leur écran de réglage. Décision : ADR-28. Contrat : `docs/api/onair-desk.openapi.yaml`.
+Branche conseillée : `feature/etape-08b-onair-desk` (à créer après fusion de 07d et 08a).
 
-Les fichiers sont à copier dans le dépôt en conservant leurs chemins relatifs (26 fichiers : 6 nouveaux dans `src/`, 14 modifiés dans `src/`, 2 dans `tests/`, 4 dans `docs/`).
-**À supprimer du dépôt** : `src/AntennaLive.App/Theme.Banner.xaml` (remplacé par `Theme.xaml`).
+Les fichiers sont à copier dans le dépôt en conservant leurs chemins relatifs (26 fichiers : 12 nouveaux dans `src/`, 6 modifiés dans `src/`, 4 nouveaux dans `tests/`, 4 dans `docs/` dont 2 nouveaux dans `docs/api/`). Rien à supprimer.
 
-Vérifications faites : `dotnet build` (0 avertissement), `dotnet test` (64 Integrations, 103 audio, 334 App dont 29 nouveaux) et `dotnet format --verify-no-changes` verts. Aucun nouveau paquet NuGet.
+Remarque de périmètre : l'étape dépasse les trois fonctionnalités de AGENTS.md (OAD-01 à OAD-03 plus webhooks et écran). Choix de l'utilisateur ; découpage possible à la revue (webhooks et écran en 08c).
 
-Non vérifié : aucun rendu à l'écran n'a été regardé (les tests chargent le XAML de la fenêtre principale, pas son aspect). À contrôler au studio : lisibilité du bandeau, du restant (48) et des lignes colorées à 2 m ; le bandeau sur fenêtre étroite (780) ; un `station.json` réel avec logo PNG et accent (à poser dans `C:\ProgramData\AntennaLive\`, par exemple `{ "name": "Ma Radio", "logo": "logo.png", "accent": "#FF8800" }`).
+Vérifications faites : `dotnet build` (0 avertissement), `dotnet test` (107 Integrations, 103 audio, 349 App) et `dotnet format --verify-no-changes` verts. Aucun nouveau paquet NuGet.
 
-Message de commit proposé : `feat(per): thème unique, charte de la station, bandeau complet et conducteur (PER-04 PER-03)`
+**Dépendance : OnAir-Desk.** Les routes appelées par AntennaLive n'existent pas encore dans OnAir-Desk. Le prompt prêt à coller est `docs/api/prompt-onair-desk-antennalive.md` (source `antennalive`, type de jeton, `GET /api/connectors/antennalive`, `PUT /api/connectors/antennalive/state`, jeton accepté sur `POST /api/onair`). Elles doivent être servies par le serveur HTTPS principal, pas par l'écoute HTTP réservée à RadioDJ. Tant qu'elles manquent, le voyant OnAir-Desk passe HORS LIGNE sans effet sur l'antenne.
+
+Non vérifié : liaison réelle avec OnAir-Desk (certificat, jeton, temps restant affiché, voyant ON AIR) ; aucun rendu de `WebhookWindow` regardé ; envoi réel d'un webhook vers une cible du studio. À contrôler au studio : bouton Intégrations, Webhooks…, Enregistrer et tester sur une cible réelle ; un micro qui s'ouvre et se ferme déclenche bien un seul événement chacun ; la perte puis le retour de la X32 ne déclenche rien.
+Limites connues : en pause, OnAir-Desk continue de compter le temps écoulé (OAD-06, V1) ; un webhook ne rejoue pas les événements manqués ; un nom de machine public est accepté à l'enregistrement mais refusé à la connexion.
+
+ROADMAP : 08b non cochée dans ce livrable, à cocher une fois la liaison réelle validée.
+
+Message de commit proposé : `feat(oad): transport OnAir-Desk, état du studio, micro ON AIR et webhooks (OAD-01 OAD-02 OAD-03)`

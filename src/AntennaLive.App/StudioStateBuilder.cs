@@ -1,0 +1,26 @@
+using AntennaLive.Core;
+using AntennaLive.Integrations.OnAirDesk;
+
+namespace AntennaLive.App;
+
+/// <summary>
+/// Construit l'état publié vers OnAir-Desk (OAD-02, OAD-03) à partir du conducteur. Fonction pure, appelée sur le thread
+/// de l'interface, jamais depuis le rendu audio.
+/// </summary>
+internal static class StudioStateBuilder
+{
+    public static StudioState Build(RundownRow? current, RundownRow? next, TimeSpan crossfade, MicState mic) =>
+        new(current is null ? null : Map(current, MixDuration(current, next, crossfade), current.StartedAt),
+            next is null ? null : Map(next, next.Duration, null),
+            mic switch { MicState.Open => true, MicState.Closed => false, _ => null });
+
+    /// <summary>Durée jusqu'au départ du suivant : le point de mix, comme dans l'estimation des heures du conducteur.</summary>
+    private static TimeSpan MixDuration(RundownRow current, RundownRow? next, TimeSpan crossfade) =>
+        next is null
+            ? current.Duration
+            : RundownTiming.NextOffset(current.Transition, current.Duration, current.Segue,
+                next.Audio?.Crossfade ?? crossfade, next.Duration);
+
+    private static StudioTrack Map(RundownRow row, TimeSpan duration, DateTimeOffset? started) =>
+        new(row.Display.Title, row.Display.Artist, duration, started, row.Intro, row.Outro);
+}

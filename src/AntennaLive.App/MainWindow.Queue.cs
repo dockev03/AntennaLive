@@ -144,6 +144,7 @@ public partial class MainWindow
         if (launch is not null || !rundownArmed)
             rundownPreparingAfterEdit = false;
 
+        PublishStudioState();
         StartRundownButton.IsEnabled = snapshot.State == PlayerState.Paused || next is not null;
         StartRundownButton.Content = snapshot.State == PlayerState.Paused ? Strings.Play : Strings.RundownStart;
         RundownStatus.Text = next?.Failed == true ? Strings.RundownPrepareFailed :
@@ -170,6 +171,7 @@ public partial class MainWindow
         {
             rundownSource = audio;
             row.StartedAt = rundownClock.Now;
+            webhooks?.TrackStarted(row.Display.Title, row.Display.Artist);
             if (rundownNext > 0)
             {
                 var previous = rundownRows[rundownNext - 1];
@@ -338,8 +340,12 @@ public sealed class RundownRow(MediaRow track) : ObservableObject
     public TimeSpan Duration => Audio?.Duration ?? Range.End - Range.Start;
     public TimeSpan? Segue => Audio is { } audio ? audio.Segue : RundownTiming.SegueOffset(Media.Markers, Range.Start, Range.End);
     public string DurationText => FormatDuration(Duration);
-    public string IntroText => Media.Markers.IntroEnd is { } intro && intro > Range.Start && intro < Range.End
-        ? FormatDuration(intro - Range.Start) : "";
+    internal TimeSpan? Intro => Media.Markers.IntroEnd is { } intro && intro > Range.Start && intro < Range.End
+        ? intro - Range.Start : null;
+    /// <summary>Durée entre le début de l'outro et la fin de lecture, si le repère existe.</summary>
+    internal TimeSpan? Outro => Media.Markers.OutroStart is { } outro && outro > Range.Start && outro < Range.End
+        ? Range.End - outro : null;
+    public string IntroText => Intro is { } intro ? FormatDuration(intro) : "";
 
     private static string FormatDuration(TimeSpan time) => time.TotalHours >= 1
         ? time.ToString(@"h\:mm\:ss") : time.ToString(@"m\:ss");

@@ -3,6 +3,7 @@ using System.Windows;
 using AntennaLive.Audio;
 using AntennaLive.Core;
 using AntennaLive.Data;
+using AntennaLive.Integrations.OnAirDesk;
 using AntennaLive.Integrations.X32;
 using AntennaLive.Library;
 using Microsoft.Extensions.DependencyInjection;
@@ -42,9 +43,12 @@ public partial class App : Application
             await host.Services.GetRequiredService<StudioDatabase>().InitializeAsync(CancellationToken.None);
             var integrations = host.Services.GetRequiredService<IntegrationPreferences>();
             await integrations.LoadAsync(CancellationToken.None);
+            var webhookPreferences = host.Services.GetRequiredService<WebhookPreferences>();
+            await webhookPreferences.LoadAsync(CancellationToken.None);
             await host.StartAsync(CancellationToken.None);
             var window = host.Services.GetRequiredService<MainWindow>();
-            window.InitializeIntegrations(integrations, host.Services.GetRequiredService<OnAirDeskSync>());
+            window.InitializeIntegrations(integrations, host.Services.GetRequiredService<OnAirDeskSync>(),
+                webhookPreferences, host.Services.GetRequiredService<WebhookService>());
             await window.LoadSettingsAsync(CancellationToken.None);
             MainWindow = window;
             window.Show();
@@ -91,6 +95,9 @@ public partial class App : Application
         builder.Services.AddSingleton<IX32Console, X32Client>();
         builder.Services.AddSingleton<X32Preferences>();
         builder.Services.AddSingleton<IntegrationPreferences>();
+        builder.Services.AddSingleton<IOnAirDeskTransport, OnAirDeskHttpTransport>();
+        builder.Services.AddSingleton<WebhookPreferences>();
+        builder.Services.AddSingleton<WebhookService>();
         builder.Services.AddSingleton<OnAirDeskSync>();
         builder.Services.AddHostedService(services => services.GetRequiredService<OnAirDeskSync>());
         builder.Services.AddSingleton<X32StatusViewModel>();
