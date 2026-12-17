@@ -7,6 +7,7 @@ public static class CartWallText
     private static readonly ResourceManager Resources = new("AntennaLive.App.CartWallText", typeof(CartWallText).Assembly);
 
     public static string Title => Resources.GetString(nameof(Title))!;
+    public static string LaneOutput => Resources.GetString(nameof(LaneOutput))!;
     public static string CartWall => Resources.GetString(nameof(CartWall))!;
     public static string PageLabel => Resources.GetString(nameof(PageLabel))!;
     public static string DefaultPageName => Resources.GetString(nameof(DefaultPageName))!;

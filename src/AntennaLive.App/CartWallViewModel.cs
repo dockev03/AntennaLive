@@ -49,6 +49,7 @@ public sealed class CartWallViewModel(CartWallRepository wall, StudioPlayers pla
     public int Columns { get; private set => SetProperty(ref field, value); } = CartGridLayout.DefaultColumns;
     public int Rows { get; private set => SetProperty(ref field, value); } = CartGridLayout.DefaultRows;
     public string PageLabel { get; private set => SetProperty(ref field, value); } = "";
+    public string LaneOutput { get; private set => SetProperty(ref field, value); } = "";
     public string Status { get; private set => SetProperty(ref field, value); } = "";
     public bool IsOnline { get; private set => SetProperty(ref field, value); } = true;
 
@@ -239,6 +240,8 @@ public sealed class CartWallViewModel(CartWallRepository wall, StudioPlayers pla
     /// <summary>Appelé à 30 Hz par la fenêtre : lecture de l'instantané sans verrou, aucun effet sur le moteur audio.</summary>
     public void Refresh()
     {
+        int left = players.Routing[Lane];
+        LaneOutput = string.Format(CartWallText.LaneOutput, left, left + 1);
         IsOnline = canPlay();
         var snapshot = players[Lane].Snapshot;
         foreach (var button in Buttons)

@@ -4,58 +4,60 @@
  xmlns:local="clr-namespace:AntennaLive.App"
  xmlns:core="clr-namespace:AntennaLive.Core;assembly=AntennaLive.Core"
  Title="{x:Static local:CartWallText.Title}" Width="1040" Height="660" MinWidth="640" MinHeight="460"
- WindowStartupLocation="CenterOwner" Background="#101721" Foreground="#EAF0FA" FontSize="14">
+ WindowStartupLocation="CenterOwner" Background="{StaticResource BackgroundBrush}" Foreground="{StaticResource TextBrush}" FontSize="{StaticResource FontSizeBody}">
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="Show"/>
         <Style x:Key="Pad" TargetType="Button">
             <Setter Property="Margin" Value="4"/>
-            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Foreground" Value="{StaticResource OnStrongBrush}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Surface" CornerRadius="8" Background="#1B2A3F" BorderBrush="#34465C"
-                                BorderThickness="2" ClipToBounds="True">
+                        <Border x:Name="Surface" CornerRadius="8" Background="{StaticResource SurfaceRaisedBrush}" BorderBrush="{StaticResource LineBrush}"
+                                BorderThickness="1,1,1,3" ClipToBounds="True">
                             <Grid>
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="6"/>
                                     <RowDefinition Height="*"/>
                                     <RowDefinition Height="Auto"/>
                                 </Grid.RowDefinitions>
-                                <Border Background="{Binding Color}"/>
+                                <Border x:Name="CategoryStripe" Background="{Binding Color}"/>
                                 <DockPanel Grid.Row="1" Margin="8,4,8,2">
                                     <DockPanel DockPanel.Dock="Top">
-                                        <TextBlock DockPanel.Dock="Right" Text="{Binding StateText}" FontSize="11"
-                                                   Foreground="#D6E0EE" VerticalAlignment="Center"/>
-                                        <TextBlock Text="{x:Static local:CartWallText.Loop}" FontSize="10" FontWeight="Bold" Foreground="#101721"
-                                                   Background="#52E1BE" Padding="4,0" Margin="0,0,6,0" DockPanel.Dock="Right"
+                                        <TextBlock x:Name="StateLabel" DockPanel.Dock="Right" Text="{Binding StateText}" FontSize="{StaticResource FontSizeSmall}"
+                                                   Foreground="{StaticResource TextBrush}" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{x:Static local:CartWallText.Loop}" FontSize="{StaticResource FontSizeSmall}" FontWeight="Bold" Foreground="{StaticResource BackgroundBrush}"
+                                                   Background="{StaticResource OkBrush}" Padding="4,0" Margin="0,0,6,0" DockPanel.Dock="Right"
                                                    VerticalAlignment="Center" Visibility="{Binding IsLoop, Converter={StaticResource Show}}"/>
-                                        <TextBlock Text="{Binding Number}" FontWeight="SemiBold" FontSize="12"
-                                                   Foreground="#AFBED2"/>
+                                        <TextBlock Text="{Binding Number}" FontWeight="SemiBold" FontSize="{StaticResource FontSizeSmall}"
+                                                   Foreground="{StaticResource MutedBrush}"/>
                                     </DockPanel>
-                                    <TextBlock DockPanel.Dock="Bottom" Text="{Binding TimeText}" FontFamily="Consolas"
-                                               FontSize="18" HorizontalAlignment="Right"/>
+                                    <TextBlock DockPanel.Dock="Bottom" Text="{Binding TimeText}" FontFamily="{StaticResource DigitsFont}"
+                                               FontSize="{StaticResource FontSizeDigits}" FontWeight="Bold" HorizontalAlignment="Right"/>
                                     <TextBlock Text="{Binding Title}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
-                                               FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                               FontWeight="SemiBold" FontSize="{StaticResource FontSizeRow}" VerticalAlignment="Center"/>
                                 </DockPanel>
                                 <ProgressBar Grid.Row="2" Height="5" Maximum="1" Value="{Binding Progress, Mode=OneWay}"
-                                             Background="Transparent" BorderThickness="0" Foreground="#FFFFFF"
+                                             Background="Transparent" BorderThickness="0" Foreground="{StaticResource OnStrongBrush}"
                                              Visibility="Hidden" x:Name="Bar"/>
                             </Grid>
                         </Border>
                         <ControlTemplate.Triggers>
                             <DataTrigger Binding="{Binding IsEmpty}" Value="True">
-                                <Setter TargetName="Surface" Property="Opacity" Value=".55"/>
+                                <Setter TargetName="Surface" Property="Background" Value="{StaticResource SurfaceBrush}"/>
+                                <Setter TargetName="CategoryStripe" Property="Visibility" Value="Hidden"/>
+                                <Setter TargetName="StateLabel" Property="Foreground" Value="{StaticResource DimBrush}"/>
                             </DataTrigger>
                             <DataTrigger Binding="{Binding IsPlaying}" Value="True">
-                                <Setter TargetName="Surface" Property="Background" Value="#C62E45"/>
-                                <Setter TargetName="Surface" Property="BorderBrush" Value="#FF8494"/>
+                                <Setter TargetName="Surface" Property="Background" Value="{StaticResource OnAirBrush}"/>
+                                <Setter TargetName="Surface" Property="BorderBrush" Value="{StaticResource OnAirBorderBrush}"/>
                                 <Setter TargetName="Bar" Property="Visibility" Value="Visible"/>
                             </DataTrigger>
                             <DataTrigger Binding="{Binding IsEnding}" Value="True">
-                                <Setter TargetName="Surface" Property="Background" Value="#F0344F"/>
+                                <Setter TargetName="Surface" Property="Background" Value="{StaticResource OnAirEndingBrush}"/>
                             </DataTrigger>
                             <DataTrigger Binding="{Binding IsDropTarget}" Value="True">
-                                <Setter TargetName="Surface" Property="BorderBrush" Value="#52E1BE"/>
+                                <Setter TargetName="Surface" Property="BorderBrush" Value="{StaticResource OkBrush}"/>
                             </DataTrigger>
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter TargetName="Surface" Property="Opacity" Value=".75"/>
@@ -66,20 +68,20 @@
             </Setter>
         </Style>
         <Style x:Key="PageTab" TargetType="ListBoxItem">
-            <Setter Property="Foreground" Value="#EAF0FA"/>
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
             <Setter Property="Padding" Value="16,9"/>
             <Setter Property="MinHeight" Value="48"/>
             <Setter Property="Margin" Value="0,0,4,0"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">
-                        <Border x:Name="Tab" CornerRadius="6" Background="#28384E" Padding="{TemplateBinding Padding}">
+                        <Border x:Name="Tab" CornerRadius="6" Background="{StaticResource ControlBrush}" Padding="{TemplateBinding Padding}">
                             <ContentPresenter/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Tab" Property="Background" Value="#52E1BE"/>
-                                <Setter Property="Foreground" Value="#101721"/>
+                                <Setter TargetName="Tab" Property="Background" Value="{StaticResource OkBrush}"/>
+                                <Setter Property="Foreground" Value="{StaticResource BackgroundBrush}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -90,7 +92,7 @@
     <DockPanel Margin="16">
         <local:StudioBanner x:Name="Banner" DockPanel.Dock="Top" Margin="0,0,0,8"/>
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-            <TextBlock DockPanel.Dock="Right" Text="{Binding PageLabel}" Foreground="#AFBED2" VerticalAlignment="Center"
+            <TextBlock DockPanel.Dock="Right" Text="{Binding PageLabel}" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"
                        Margin="12,0,0,0"/>
             <ListBox x:Name="PageTabs" ItemsSource="{Binding Pages}" SelectedItem="{Binding SelectedPage, Mode=TwoWay}"
                      ItemContainerStyle="{StaticResource PageTab}" Background="Transparent" BorderThickness="0"
@@ -110,30 +112,25 @@
             </ListBox>
         </DockPanel>
         <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
-            <DockPanel LastChildFill="False">
+            <DockPanel>
+                <Border DockPanel.Dock="Right" Background="{StaticResource SurfaceRaisedBrush}" CornerRadius="5"
+                        Padding="10,5" Margin="8,4,0,4" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding LaneOutput}" Foreground="{StaticResource MutedBrush}"/>
+                </Border>
                 <Button Content="{x:Static local:CartWallText.Stop}" Click="StopClick" DockPanel.Dock="Left"
                         MinHeight="56" MinWidth="120" FontWeight="Bold"/>
                 <ToggleButton x:Name="EditCells" DockPanel.Dock="Left" Content="{x:Static local:CartWallText.EditCells}"
                               Style="{StaticResource Toggle}" Checked="EditCellsChanged" Unchecked="EditCellsChanged"
                               MinHeight="56" Margin="8,4,4,4"/>
-                <TextBlock x:Name="EditCellsStatus" Foreground="#52E1BE" VerticalAlignment="Center" TextWrapping="Wrap"
+                <TextBlock x:Name="EditCellsStatus" Foreground="{StaticResource OkBrush}" VerticalAlignment="Center" TextWrapping="Wrap"
                            Margin="10,0" DockPanel.Dock="Left"/>
-                <TextBlock Text="{Binding Status}" Foreground="#FFCF80" VerticalAlignment="Center" TextWrapping="Wrap" Margin="14,0"
+                <TextBlock Text="{Binding Status}" Foreground="{StaticResource WarningBrush}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="14,0"
                            DockPanel.Dock="Left"/>
             </DockPanel>
-            <TextBlock Text="{x:Static local:CartWallText.Offline}" Foreground="#FFB69F" Margin="4,4,0,0">
-                <TextBlock.Style>
-                    <Style TargetType="TextBlock">
-                        <Setter Property="Visibility" Value="Collapsed"/>
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding IsOnline}" Value="False">
-                                <Setter Property="Visibility" Value="Visible"/>
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </TextBlock.Style>
-            </TextBlock>
-            <Expander Header="{x:Static local:CartWallText.PagesAndGrid}" Margin="0,6,0,0" Foreground="#EAF0FA">
+            <Border Style="{StaticResource OfflineBanner}">
+                <TextBlock Text="{x:Static local:CartWallText.Offline}" Foreground="{StaticResource ErrorTextBrush}" TextWrapping="Wrap"/>
+            </Border>
+            <Expander Header="{x:Static local:CartWallText.PagesAndGrid}" Margin="0,6,0,0" Foreground="{StaticResource TextBrush}">
                 <WrapPanel Margin="0,6,0,0">
                     <TextBlock Text="{x:Static local:CartWallText.PageName}" VerticalAlignment="Center" Margin="0,0,6,0"/>
                     <TextBox x:Name="PageName" Width="170" Padding="6,4" Margin="0,0,6,0"

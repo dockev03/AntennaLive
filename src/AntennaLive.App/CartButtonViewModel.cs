@@ -63,7 +63,7 @@ public sealed class CartButtonViewModel(int number, int row, int column) : Obser
         Progress = state.Progress;
         (TimeText, StateText) = state.Phase switch
         {
-            CartButtonPhase.Playing or CartButtonPhase.Ending => (Format(state.Remaining), CartWallText.Playing),
+            CartButtonPhase.Playing or CartButtonPhase.Ending => (CartridgeState.Format(state.Remaining), CartWallText.Playing),
             CartButtonPhase.Ready when Slot is { } slot => (Format(slot.Duration), CartWallText.Ready),
             _ => ("", CartWallText.EmptyHint)
         };

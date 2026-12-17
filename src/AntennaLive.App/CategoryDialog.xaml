@@ -3,7 +3,7 @@
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  xmlns:local="clr-namespace:AntennaLive.App"
  SizeToContent="Height" Width="390" WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
- Background="#182334" Foreground="#EAF0FA" FontSize="14">
+ Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextBrush}" FontSize="{StaticResource FontSizeBody}">
     <StackPanel Margin="24">
         <TextBlock Text="{x:Static local:LibraryText.Name}"/>
         <TextBox x:Name="CategoryName" AutomationProperties.Name="{x:Static local:LibraryText.Name}" Padding="8" Margin="0,6,0,14"/>
@@ -14,7 +14,7 @@
                      TextChanged="ColorChanged" Padding="8"/>
         </DockPanel>
         <UniformGrid x:Name="Palette" Columns="8"/>
-        <TextBlock x:Name="Error" TextWrapping="Wrap" Foreground="#FFB69F" Margin="0,8"/>
+        <TextBlock x:Name="Error" TextWrapping="Wrap" Foreground="{StaticResource ErrorTextBrush}" Margin="0,8"/>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
             <Button Content="{x:Static local:LibraryText.Cancel}" IsCancel="True"/>
             <Button Content="{x:Static local:LibraryText.Save}" Style="{StaticResource Primary}" IsDefault="True" Click="SaveClick"/>

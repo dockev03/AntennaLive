@@ -3,28 +3,28 @@
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  xmlns:local="clr-namespace:AntennaLive.App"
  Width="640" Height="560" MinWidth="420" MinHeight="360" WindowStartupLocation="CenterOwner"
- Background="#101721" Foreground="#EAF0FA" FontSize="16" ShowInTaskbar="False">
+ Background="{StaticResource BackgroundBrush}" Foreground="{StaticResource TextBrush}" FontSize="{StaticResource FontSizeRow}" ShowInTaskbar="False">
     <DockPanel Margin="16">
         <StackPanel DockPanel.Dock="Top">
-            <TextBlock Text="{x:Static local:CartridgeText.Search}" Foreground="#AFBED2" Margin="0,0,0,6"/>
-            <TextBox x:Name="SearchBox" Padding="10,8" FontSize="20" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}"
+            <TextBlock Text="{x:Static local:CartridgeText.Search}" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,6"/>
+            <TextBox x:Name="SearchBox" Padding="10,8" FontSize="{StaticResource FontSizeDigits}" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}"
                      AutomationProperties.Name="{x:Static local:CartridgeText.Search}" PreviewKeyDown="SearchKeyDown"/>
         </StackPanel>
         <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0" LastChildFill="False">
             <Button DockPanel.Dock="Right" Content="{x:Static local:CartridgeText.Cancel}" IsCancel="True" MinWidth="110"/>
             <Button DockPanel.Dock="Right" Content="{x:Static local:CartridgeText.Choose}" IsDefault="True" MinWidth="110"
                     Click="ChooseClick" Margin="0,0,8,0"/>
-            <TextBlock Text="{Binding Note}" Foreground="#FFCF80" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="360"/>
+            <TextBlock Text="{Binding Note}" Foreground="{StaticResource WarningBrush}" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="360"/>
         </DockPanel>
         <ListBox x:Name="ResultList" Margin="0,10,0,0" ItemsSource="{Binding Results}" SelectedItem="{Binding Selected, Mode=TwoWay}"
-                 Background="#182334" BorderThickness="0" Foreground="#EAF0FA" MouseDoubleClick="ResultDoubleClick"
+                 Background="{StaticResource SurfaceBrush}" BorderThickness="0" Foreground="{StaticResource TextBrush}" MouseDoubleClick="ResultDoubleClick"
                  AutomationProperties.Name="{x:Static local:CartridgeText.Choose}">
             <ListBox.ItemTemplate>
                 <DataTemplate>
                     <DockPanel Margin="4,6">
-                        <TextBlock DockPanel.Dock="Right" Text="{Binding Duration}" FontFamily="Consolas" Foreground="#AFBED2"
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding Duration}" FontFamily="{StaticResource DigitsFont}" Foreground="{StaticResource MutedBrush}"
                                    Margin="12,0,0,0"/>
-                        <TextBlock DockPanel.Dock="Bottom" FontSize="12" Foreground="#AFBED2">
+                        <TextBlock DockPanel.Dock="Bottom" FontSize="{StaticResource FontSizeSmall}" Foreground="{StaticResource MutedBrush}">
                             <Run Text="{Binding Track.Artist, Mode=OneWay}"/> · <Run Text="{Binding Category, Mode=OneWay}"/>
                         </TextBlock>
                         <TextBlock Text="{Binding Track.Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>

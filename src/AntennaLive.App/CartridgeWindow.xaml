@@ -3,57 +3,60 @@
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  xmlns:local="clr-namespace:AntennaLive.App"
  Title="{x:Static local:CartridgeText.Title}" Width="1100" Height="700" MinWidth="700" MinHeight="460"
- WindowStartupLocation="CenterOwner" Background="#101721" Foreground="#EAF0FA" FontSize="14">
+ WindowStartupLocation="CenterOwner" Background="{StaticResource BackgroundBrush}" Foreground="{StaticResource TextBrush}" FontSize="{StaticResource FontSizeBody}">
     <Window.Resources>
         <Style x:Key="Card" TargetType="Border">
             <Setter Property="Margin" Value="6"/>
             <Setter Property="CornerRadius" Value="10"/>
-            <Setter Property="Background" Value="#1B2A3F"/>
-            <Setter Property="BorderBrush" Value="#34465C"/>
+            <Setter Property="Background" Value="{StaticResource SurfaceRaisedBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
             <Setter Property="BorderThickness" Value="2"/>
             <Setter Property="ClipToBounds" Value="True"/>
             <Style.Triggers>
                 <DataTrigger Binding="{Binding IsOnAir}" Value="True">
-                    <Setter Property="Background" Value="#C62E45"/>
-                    <Setter Property="BorderBrush" Value="#FF8494"/>
+                    <Setter Property="Background" Value="{StaticResource OnAirBrush}"/>
+                    <Setter Property="BorderBrush" Value="{StaticResource OnAirBorderBrush}"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding IsPaused}" Value="True">
-                    <Setter Property="BorderBrush" Value="#FFCF80"/>
+                    <Setter Property="BorderBrush" Value="{StaticResource WarningBrush}"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding IsDropTarget}" Value="True">
-                    <Setter Property="BorderBrush" Value="#52E1BE"/>
+                    <Setter Property="BorderBrush" Value="{StaticResource OkBrush}"/>
                 </DataTrigger>
             </Style.Triggers>
         </Style>
         <Style x:Key="Action" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
             <Setter Property="MinHeight" Value="48"/>
             <Setter Property="Margin" Value="3"/>
+            <Setter Property="MinWidth" Value="0"/>
+            <Style.Triggers>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+                </Trigger>
+            </Style.Triggers>
         </Style>
         <!-- CAR-06 : le bouton Lecture est le lancement de secours, grand et repérable ; mis en avant à l'état PRÊT. -->
         <Style x:Key="Rescue" TargetType="Button" BasedOn="{StaticResource Action}">
             <Setter Property="MinHeight" Value="72"/>
             <Setter Property="BorderThickness" Value="3"/>
-            <Setter Property="BorderBrush" Value="#EAF0FA"/>
-            <Setter Property="Foreground" Value="#FFFFFF"/>
-            <Setter Property="Background" Value="#2B4A6B"/>
+            <Setter Property="BorderBrush" Value="{StaticResource TextBrush}"/>
+            <Setter Property="Foreground" Value="{StaticResource OnStrongBrush}"/>
+            <Setter Property="Background" Value="{StaticResource SelectionBrush}"/>
             <Style.Triggers>
                 <DataTrigger Binding="{Binding IsReady}" Value="True">
-                    <Setter Property="Background" Value="#1F7A63"/>
-                    <Setter Property="BorderBrush" Value="#52E1BE"/>
+                    <Setter Property="Background" Value="{StaticResource ReadyBrush}"/>
+                    <Setter Property="BorderBrush" Value="{StaticResource OkBrush}"/>
                 </DataTrigger>
-                <Trigger Property="IsEnabled" Value="False">
-                    <Setter Property="Opacity" Value="0.4"/>
-                </Trigger>
             </Style.Triggers>
         </Style>
         <!-- CAR-05 : orange fixe, rouge prioritaire ; le clignotement ne touche que le fond du bandeau, jamais le texte. -->
         <Style x:Key="AlertText" TargetType="TextBlock">
             <Style.Triggers>
                 <DataTrigger Binding="{Binding IsOrangeAlert}" Value="True">
-                    <Setter Property="Foreground" Value="#241800"/>
+                    <Setter Property="Foreground" Value="{StaticResource OnAccentBrush}"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding IsRedAlert}" Value="True">
-                    <Setter Property="Foreground" Value="#B3122B"/>
+                    <Setter Property="Foreground" Value="{StaticResource AlertRedBrush}"/>
                 </DataTrigger>
             </Style.Triggers>
         </Style>
@@ -61,14 +64,15 @@
             <Setter Property="Background" Value="Transparent"/>
             <Style.Triggers>
                 <DataTrigger Binding="{Binding IsOrangeAlert}" Value="True">
-                    <Setter Property="Background" Value="#FFB020"/>
+                    <Setter Property="Background" Value="{StaticResource OrangeBrush}"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding IsRedAlert}" Value="True">
-                    <Setter Property="Background" Value="#FFFFFF"/>
+                    <Setter Property="Background" Value="{StaticResource OnStrongBrush}"/>
                 </DataTrigger>
             </Style.Triggers>
         </Style>
         <Style x:Key="AlertBand" TargetType="Border" BasedOn="{StaticResource AlertCounter}">
+            <Setter Property="Background" Value="{StaticResource ControlBrush}"/>
             <Style.Triggers>
                 <DataTrigger Binding="{Binding IsBlinking}" Value="True">
                     <DataTrigger.EnterActions>
@@ -86,27 +90,18 @@
             </Style.Triggers>
         </Style>
     </Window.Resources>
-    <DockPanel Margin="16">
-        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-            <TextBlock DockPanel.Dock="Right" Text="{Binding Status}" Foreground="#FFCF80" VerticalAlignment="Center"
-                       TextWrapping="Wrap" MaxWidth="520"/>
-            <TextBlock Text="{Binding Header}" FontSize="18" FontWeight="Bold" Foreground="#AFBED2" VerticalAlignment="Center"/>
-        </DockPanel>
+    <DockPanel Margin="12">
         <local:StudioBanner x:Name="Banner" DockPanel.Dock="Top" Margin="0,0,0,8"/>
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <TextBlock DockPanel.Dock="Right" Text="{Binding Status}" Foreground="{StaticResource WarningBrush}" VerticalAlignment="Center"
+                       TextWrapping="Wrap" MaxWidth="520"/>
+            <TextBlock Text="{Binding Header}" FontSize="{StaticResource FontSizeSection}" FontWeight="Bold" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
+        </DockPanel>
         <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
-            <TextBlock Text="{x:Static local:CartridgeText.Offline}" Foreground="#FFB69F" Margin="4,0,0,4">
-                <TextBlock.Style>
-                    <Style TargetType="TextBlock">
-                        <Setter Property="Visibility" Value="Collapsed"/>
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding IsOnline}" Value="False">
-                                <Setter Property="Visibility" Value="Visible"/>
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </TextBlock.Style>
-            </TextBlock>
-            <Expander Header="{x:Static local:CartridgeText.Settings}" Foreground="#EAF0FA">
+            <Border Style="{StaticResource OfflineBanner}">
+                <TextBlock Text="{x:Static local:CartridgeText.Offline}" Foreground="{StaticResource ErrorTextBrush}" TextWrapping="Wrap"/>
+            </Border>
+            <Expander Header="{x:Static local:CartridgeText.Settings}" Foreground="{StaticResource TextBrush}">
                 <WrapPanel Margin="0,6,0,0">
                     <TextBlock Text="{x:Static local:CartridgeText.Count}" VerticalAlignment="Center" Margin="0,0,6,0"/>
                     <TextBox x:Name="CountBox" Width="42" Padding="6,4" Text="{Binding Count, Mode=OneWay}"
@@ -124,89 +119,91 @@
                 </WrapPanel>
             </Expander>
         </StackPanel>
-        <ItemsControl ItemsSource="{Binding Slots}" Focusable="False">
-            <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate>
-                    <UniformGrid Columns="{Binding DataContext.Columns, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                 Rows="{Binding DataContext.Rows, RelativeSource={RelativeSource AncestorType=ItemsControl}}"/>
-                </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-                <DataTemplate>
-                    <Border Style="{StaticResource Card}" AllowDrop="True"
-                            DragEnter="CardDragOver" DragOver="CardDragOver" DragLeave="CardDragLeave" Drop="CardDrop">
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="6"/>
-                                <RowDefinition Height="*"/>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                            </Grid.RowDefinitions>
-                            <Border Background="{Binding Color}"/>
-                            <DockPanel Grid.Row="1" Margin="12,8,12,2">
-                                <DockPanel DockPanel.Dock="Top">
-                                    <Grid DockPanel.Dock="Right">
-                                        <Border Style="{StaticResource AlertBand}" CornerRadius="4"/>
-                                        <TextBlock Style="{StaticResource AlertText}" Text="{Binding StateText}" FontWeight="Bold"
-                                                   FontSize="16" Margin="8,2"/>
-                                    </Grid>
-                                    <TextBlock Text="{Binding Number, StringFormat='N° {0}'}" FontWeight="SemiBold" Foreground="#D6E0EE"/>
-                                    <TextBlock Text="{Binding Output}" Foreground="#AFBED2" FontSize="12" Margin="10,2,0,0"/>
-                                </DockPanel>
-                                <TextBlock DockPanel.Dock="Top" Text="{Binding Fader}" FontSize="12" TextTrimming="CharacterEllipsis">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock">
-                                            <Setter Property="Foreground" Value="#AFBED2"/>
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsFaderWarning}" Value="True">
-                                                    <Setter Property="Foreground" Value="#FFF1B8"/>
-                                                    <Setter Property="FontWeight" Value="Bold"/>
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                                <Border DockPanel.Dock="Bottom" HorizontalAlignment="Right" CornerRadius="6" Padding="10,0"
-                                        Style="{StaticResource AlertCounter}">
-                                    <TextBlock Style="{StaticResource AlertText}" Text="{Binding TimeText}" FontFamily="Consolas"
-                                               FontWeight="Bold" FontSize="44"/>
-                                </Border>
-                                <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="18" TextWrapping="Wrap"
-                                               TextTrimming="CharacterEllipsis" MaxHeight="52"/>
-                                    <TextBlock Text="{Binding Artist}" Foreground="#D6E0EE" FontSize="12" TextTrimming="CharacterEllipsis"/>
-                                    <TextBlock Text="{x:Static local:CartridgeText.EmptyHint}" Foreground="#AFBED2" FontSize="12">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <ItemsControl ItemsSource="{Binding Slots}" Focusable="False" VerticalAlignment="Top">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid Columns="{Binding DataContext.Columns, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                     Rows="{Binding DataContext.Rows, RelativeSource={RelativeSource AncestorType=ItemsControl}}"/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource Card}" AllowDrop="True"
+                                DragEnter="CardDragOver" DragOver="CardDragOver" DragLeave="CardDragLeave" Drop="CardDrop">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="6"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <Border Background="{Binding Color}"/>
+                                <DockPanel Grid.Row="1" Margin="10,6,10,2" MinHeight="116">
+                                    <DockPanel DockPanel.Dock="Top">
+                                        <Grid DockPanel.Dock="Right">
+                                            <Border Style="{StaticResource AlertBand}" CornerRadius="4"/>
+                                            <TextBlock Style="{StaticResource AlertText}" Text="{Binding StateText}" FontWeight="Bold"
+                                                       FontSize="{StaticResource FontSizeRow}" Margin="8,2"/>
+                                        </Grid>
+                                        <TextBlock Text="{Binding Number, StringFormat='N° {0}'}" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/>
+                                        <TextBlock Text="{Binding Output}" Foreground="{StaticResource MutedBrush}" FontSize="{StaticResource FontSizeSmall}" Margin="10,2,0,0"/>
+                                    </DockPanel>
+                                    <TextBlock DockPanel.Dock="Top" Text="{Binding Fader}" FontSize="{StaticResource FontSizeSmall}" TextTrimming="CharacterEllipsis">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock">
-                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
                                                 <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding IsEmpty}" Value="True">
-                                                        <Setter Property="Visibility" Value="Visible"/>
+                                                    <DataTrigger Binding="{Binding IsFaderWarning}" Value="True">
+                                                        <Setter Property="Foreground" Value="{StaticResource WarningTextBrush}"/>
+                                                        <Setter Property="FontWeight" Value="Bold"/>
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
                                         </TextBlock.Style>
                                     </TextBlock>
-                                </StackPanel>
-                            </DockPanel>
-                            <ProgressBar Grid.Row="2" Height="6" Maximum="1" Value="{Binding Progress, Mode=OneWay}"
-                                         Background="Transparent" BorderThickness="0" Foreground="#FFFFFF"/>
-                            <UniformGrid Grid.Row="3" Rows="1" Margin="6">
-                                <Button Style="{StaticResource Rescue}" IsEnabled="{Binding HasSound}" Click="PlayClick"
-                                        AutomationProperties.Name="{Binding PlayName}">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="{Binding PlayGlyph}" FontSize="26" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                                        <TextBlock Text="{Binding PlayLabel}" FontSize="24" FontWeight="Bold" VerticalAlignment="Center"/>
+                                    <Border DockPanel.Dock="Bottom" HorizontalAlignment="Right" CornerRadius="6" Padding="10,0"
+                                            Style="{StaticResource AlertCounter}">
+                                        <TextBlock Style="{StaticResource AlertText}" Text="{Binding TimeText}" FontFamily="{StaticResource DigitsFont}"
+                                                   FontWeight="Bold" FontSize="{StaticResource FontSizeClock}"/>
+                                    </Border>
+                                    <StackPanel Margin="0,4,0,0">
+                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="{StaticResource FontSizeTitle}" TextWrapping="Wrap"
+                                                   TextTrimming="CharacterEllipsis" MaxHeight="52"/>
+                                        <TextBlock Text="{Binding Artist}" Foreground="{StaticResource TextBrush}" FontSize="{StaticResource FontSizeSmall}" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="{x:Static local:CartridgeText.EmptyHint}" Foreground="{StaticResource MutedBrush}" FontSize="{StaticResource FontSizeSmall}">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsEmpty}" Value="True">
+                                                            <Setter Property="Visibility" Value="Visible"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
                                     </StackPanel>
-                                </Button>
-                                <Button Style="{StaticResource Action}" Content="{x:Static local:CartridgeText.Eject}"
-                                        IsEnabled="{Binding HasSound}" Click="EjectClick"/>
-                                <Button Style="{StaticResource Action}" Content="{x:Static local:CartridgeText.Load}" Click="LoadClick"/>
-                            </UniformGrid>
-                        </Grid>
-                    </Border>
-                </DataTemplate>
-            </ItemsControl.ItemTemplate>
-        </ItemsControl>
+                                </DockPanel>
+                                <ProgressBar Grid.Row="2" Height="6" Maximum="1" Value="{Binding Progress, Mode=OneWay}"
+                                             Background="Transparent" BorderThickness="0" Foreground="{StaticResource OnStrongBrush}"/>
+                                <UniformGrid Grid.Row="3" Rows="1" Margin="6">
+                                    <Button Style="{StaticResource Rescue}" IsEnabled="{Binding HasSound}" Click="PlayClick"
+                                            AutomationProperties.Name="{Binding PlayName}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding PlayGlyph}" FontSize="{StaticResource FontSizeTitle}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                            <TextBlock Text="{Binding PlayLabel}" FontSize="{StaticResource FontSizeTitle}" FontWeight="Bold" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource Action}" Content="{x:Static local:CartridgeText.Eject}"
+                                            IsEnabled="{Binding HasSound}" Click="EjectClick"/>
+                                    <Button Style="{StaticResource Action}" Content="{x:Static local:CartridgeText.Load}" Click="LoadClick"/>
+                                </UniformGrid>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
     </DockPanel>
 </Window>
