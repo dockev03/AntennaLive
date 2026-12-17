@@ -23,8 +23,11 @@
             <TextBlock x:Name="SavedCredential" Text="{x:Static local:IntegrationText.TokenSaved}"
                        TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0"/>
             <TextBlock x:Name="Note" TextWrapping="Wrap" Foreground="{StaticResource WarningBrush}" Margin="0,8"/>
-            <Button Content="{x:Static local:Strings.Apply}" Click="SaveClick" Style="{StaticResource Primary}"
-                    HorizontalAlignment="Left"/>
+            <StackPanel Orientation="Horizontal">
+                <Button Content="{x:Static local:Strings.Apply}" Click="SaveClick" Style="{StaticResource Primary}"
+                        Margin="0,0,8,0"/>
+                <Button Content="{x:Static local:WebhookText.Open}" Click="WebhooksClick"/>
+            </StackPanel>
         </StackPanel>
     </ScrollViewer>
 </Window>

@@ -6,10 +6,15 @@ public partial class IntegrationWindow : Window
 {
     private readonly IntegrationPreferences preferences;
     private readonly CancellationTokenSource lifetime = new();
+    private readonly WebhookPreferences webhookPreferences;
+    private readonly WebhookService webhooks;
+    private WebhookWindow? webhookWindow;
 
-    internal IntegrationWindow(IntegrationPreferences preferences)
+    internal IntegrationWindow(IntegrationPreferences preferences, WebhookPreferences webhookPreferences, WebhookService webhooks)
     {
         this.preferences = preferences;
+        this.webhookPreferences = webhookPreferences;
+        this.webhooks = webhooks;
         InitializeComponent();
         var current = preferences.Current;
         AzuraCastEnabled.IsChecked = current.AzuraCastEnabled;
@@ -41,6 +46,18 @@ public partial class IntegrationWindow : Window
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
         catch (Exception) { Note.Text = Strings.SaveError; }
         finally { Editor.IsEnabled = true; }
+    }
+
+    private void WebhooksClick(object sender, RoutedEventArgs e)
+    {
+        if (webhookWindow is not null)
+        {
+            webhookWindow.Activate();
+            return;
+        }
+        webhookWindow = new WebhookWindow(webhookPreferences, webhooks) { Owner = this };
+        webhookWindow.Closed += (_, _) => webhookWindow = null;
+        webhookWindow.Show();
     }
 
     protected override void OnClosed(EventArgs e)

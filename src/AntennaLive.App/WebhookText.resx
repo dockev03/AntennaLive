@@ -1,0 +1,35 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Title" xml:space="preserve"><value>Webhooks</value></data>
+  <data name="Open" xml:space="preserve"><value>Webhooks…</value></data>
+  <data name="Intro" xml:space="preserve"><value>Un webhook appelle une adresse du réseau interne quand un événement du studio se produit. Une panne de la cible n’a aucune incidence sur l’antenne.</value></data>
+  <data name="Add" xml:space="preserve"><value>Ajouter</value></data>
+  <data name="Remove" xml:space="preserve"><value>Supprimer</value></data>
+  <data name="NewRule" xml:space="preserve"><value>Nouveau webhook</value></data>
+  <data name="Empty" xml:space="preserve"><value>Aucun webhook. Utilisez Ajouter.</value></data>
+  <data name="Name" xml:space="preserve"><value>Nom</value></data>
+  <data name="Enabled" xml:space="preserve"><value>Actif</value></data>
+  <data name="Event" xml:space="preserve"><value>Événement</value></data>
+  <data name="EventMicOn" xml:space="preserve"><value>Micro ouvert</value></data>
+  <data name="EventMicOff" xml:space="preserve"><value>Micro fermé</value></data>
+  <data name="EventTrackStarted" xml:space="preserve"><value>Titre démarré (conducteur)</value></data>
+  <data name="Method" xml:space="preserve"><value>Méthode</value></data>
+  <data name="Url" xml:space="preserve"><value>Adresse (http ou https, réseau interne seulement)</value></data>
+  <data name="Body" xml:space="preserve"><value>Corps (modèle)</value></data>
+  <data name="BodyHelp" xml:space="preserve"><value>Variables : {{event}}, {{title}}, {{artist}}, {{time}}. Les valeurs sont échappées pour une chaîne JSON. Sans objet pour GET.</value></data>
+  <data name="Headers" xml:space="preserve"><value>En-têtes</value></data>
+  <data name="HeaderName" xml:space="preserve"><value>Nom de l’en-tête</value></data>
+  <data name="HeaderValue" xml:space="preserve"><value>Valeur (chiffrée à l’enregistrement)</value></data>
+  <data name="HeaderValueSaved" xml:space="preserve"><value>Valeur enregistrée : laissez vide pour la conserver</value></data>
+  <data name="AddHeader" xml:space="preserve"><value>Ajouter un en-tête</value></data>
+  <data name="RemoveHeader" xml:space="preserve"><value>Retirer</value></data>
+  <data name="SaveAndTest" xml:space="preserve"><value>Enregistrer et tester</value></data>
+  <data name="InvalidInput" xml:space="preserve"><value>Vérifiez les champs : nom, adresse du réseau interne, en-têtes valides (une valeur est exigée pour un nouvel en-tête). Vingt webhooks au plus.</value></data>
+  <data name="LoadError" xml:space="preserve"><value>Les webhooks enregistrés sont illisibles. Enregistrez une nouvelle liste.</value></data>
+  <data name="TestOk" xml:space="preserve"><value>Envoi réussi : HTTP {0}.</value></data>
+  <data name="TestFailed" xml:space="preserve"><value>Échec de l’envoi : {0}.</value></data>
+  <data name="SelectFirst" xml:space="preserve"><value>Sélectionnez un webhook à tester.</value></data>
+  <data name="SampleTitle" xml:space="preserve"><value>Titre d’essai</value></data>
+  <data name="SampleArtist" xml:space="preserve"><value>Artiste d’essai</value></data>
+</root>
