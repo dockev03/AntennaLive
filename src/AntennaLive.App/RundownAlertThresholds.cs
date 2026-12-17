@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace AntennaLive.App;
 
-internal enum RundownAlertLevel { None, Orange, Red }
+public enum RundownAlertLevel { None, Orange, Red }
 
 /// <summary>Seuils de fin de titre (ADR-17), partagés par le conducteur et le cartoucheur (ADR-21).</summary>
 internal readonly record struct RundownAlertThresholds(int OrangeSeconds, int RedSeconds)

@@ -10,13 +10,15 @@ public sealed class StudioPlayers : IWaveProvider, IAsyncDisposable
     private readonly float[] scratch = new float[4096 * 2];
     private RoutingMatrix routing = RoutingMatrix.Default;
     private readonly RundownPlayback rundown;
+    private readonly TimeProvider time;
     internal IWaveProvider MixProgram { get; }
 
     /// <summary>Niveau du programme en mixage interne, mesuré avant l'écrêtage : plus de 1 = saturation (AUD-10).</summary>
     public LevelMeter ProgramLevels { get; } = new();
 
-    public StudioPlayers()
+    public StudioPlayers(TimeProvider? time = null)
     {
+        this.time = time ?? TimeProvider.System;
         rundown = new RundownPlayback(players);
         MixProgram = new StereoMix(this);
     }
@@ -38,6 +40,14 @@ public sealed class StudioPlayers : IWaveProvider, IAsyncDisposable
     /// <see cref="SetRundownLaunch"/> reste en place. Un départ impossible au prochain bloc est abandonné, jamais différé.
     /// </summary>
     public void StartRundownNow(RundownLaunch launch) => rundown.PublishImmediate(launch);
+
+    /// <summary>
+    /// Heure dure (CON-14) : <paramref name="next"/> partira dans <paramref name="dueIn"/> en coupant les lecteurs du
+    /// conducteur, même si l'interface ne répond plus. Republier recale l'échéance ; nul la retire.
+    /// </summary>
+    public void SetFixedLaunch(RundownAudio? current, RundownAudio? next, TimeSpan dueIn) =>
+        rundown.PublishFixed(next is null ? null : new(current, next,
+            time.GetTimestamp() + (long)Math.Round(dueIn.TotalSeconds * time.TimestampFrequency)));
 
     public FadeSettings DefaultFades
     {
@@ -76,9 +86,15 @@ public sealed class StudioPlayers : IWaveProvider, IAsyncDisposable
             players[i].ApplyCommands();
         rundown.StartImmediate();
         var launch = rundown.Request;
+        long untilFixed = rundown.FramesToFixed(time);
         while (output.Length >= stride)
         {
-            int frames = Math.Min(output.Length / stride, scratch.Length / 2);
+            if (untilFixed <= 0)
+            {
+                rundown.StartFixed();
+                untilFixed = long.MaxValue;
+            }
+            int frames = (int)Math.Min(Math.Min(output.Length / stride, scratch.Length / 2), untilFixed);
             frames = rundown.LimitFrames(ref launch, frames);
             var stereo = scratch.AsSpan(0, frames * 2);
             for (int i = 0; i < mixed; i++)
@@ -92,6 +108,7 @@ public sealed class StudioPlayers : IWaveProvider, IAsyncDisposable
                 }
             }
             output = output[(frames * stride)..];
+            untilFixed -= frames;
         }
     }
 
@@ -117,6 +134,7 @@ public sealed class StudioPlayers : IWaveProvider, IAsyncDisposable
     {
         SetRundownLaunch(null);
         rundown.PublishImmediate(null);
+        rundown.PublishFixed(null);
         foreach (var player in players)
         {
             player.Read([]);

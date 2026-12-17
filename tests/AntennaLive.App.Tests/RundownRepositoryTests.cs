@@ -6,7 +6,7 @@ using Xunit;
 
 namespace AntennaLive.App.Tests;
 
-/// <summary>Conducteurs en base (CON-16, migration 008).</summary>
+/// <summary>Conducteurs en base (CON-16, migration 008) et heures fixes (CON-14, migration 009).</summary>
 public sealed class RundownRepositoryTests : IDisposable
 {
     private static readonly DateTimeOffset Started = new(2026, 12, 17, 9, 0, 3, 250, TimeSpan.FromHours(1));
@@ -169,6 +169,45 @@ public sealed class RundownRepositoryTests : IDisposable
         var (rundowns, media) = await OpenAsync();
         Assert.Equal("Gardé", (await media.ListAsync(default)).Single().Title);
         Assert.Empty(await rundowns.ListAsync(default));
+    }
+
+    [Fact]
+    public async Task FixedTimesSurviveSavingAndCopying()
+    {
+        var (rundowns, _) = await OpenAsync();
+        var rundown = await rundowns.AddAsync("Test", null, default);
+        RundownItem[] items =
+        [
+            Item(RundownItemKind.Track, "Flash") with { Fixed = new(new TimeOnly(18, 0), FixedTimeMode.Hard) },
+            Item(RundownItemKind.Track, "Pub") with { Fixed = new(new TimeOnly(0, 0, 30), FixedTimeMode.Soft) },
+            Item(RundownItemKind.Track, "Titre")
+        ];
+        Assert.True(await rundowns.SaveItemsAsync(rundown.Id, items, default));
+        Assert.Equal(items, await rundowns.ListItemsAsync(rundown.Id, default));
+        var copy = await rundowns.DuplicateAsync(rundown.Id, "Copie", null, default);
+        Assert.Equal(items.Select(item => item.Fixed), (await rundowns.ListItemsAsync(copy!.Id, default)).Select(item => item.Fixed));
+    }
+
+    [Fact]
+    public async Task UpgradingFromVersionEightKeepsTheLinesWithoutAFixedTime()
+    {
+        var (rundowns, _) = await OpenAsync();
+        var rundown = await rundowns.AddAsync("Avant", null, default);
+        var item = Item(RundownItemKind.Track, "Titre", seconds: 8);
+        await rundowns.SaveItemsAsync(rundown.Id, [item], default);
+        using (var connection = Connect())
+        {
+            connection.Execute("""
+                ALTER TABLE rundown_item DROP COLUMN fixed_mode;
+                ALTER TABLE rundown_item DROP COLUMN fixed_time;
+                PRAGMA user_version=8;
+                """);
+        }
+        (rundowns, _) = await OpenAsync();
+        Assert.Equal([item], await rundowns.ListItemsAsync(rundown.Id, default));
+        using var check = Connect();
+        Assert.Throws<SqliteException>(() => check.Execute("UPDATE rundown_item SET fixed_time = '25:00:00', fixed_mode = 0"));
+        Assert.Throws<SqliteException>(() => check.Execute("UPDATE rundown_item SET fixed_time = '18:00:00'"));
     }
 
     [Fact]

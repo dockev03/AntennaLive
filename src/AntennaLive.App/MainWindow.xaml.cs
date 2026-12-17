@@ -43,6 +43,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         ConfirmRundown = ShowConfirmation;
         AskRundownItem = ShowItemDialog;
+        AskFixedTime = ShowFixedTimeDialog;
         InitializeLayout(layout);
         this.faderStart = faderStart;
         this.micOnAir = micOnAir;
@@ -404,6 +405,7 @@ public partial class MainWindow : Window
         PublishFaderPlans();
         RefreshRundownActions();
         RefreshRundown();
+        ShowFixedTime();
         RefreshMeters();
         for (int i = 0; i < labels.Length; i++)
         {

@@ -14,8 +14,8 @@
 | Outro | Fin instrumentale du titre. |
 | Bed | Fond musical en boucle sous la voix. |
 | Habillage | Jingles d'identité de la station. |
-| Heure fixe dure | Élément qui démarre à l'heure exacte en coupant ce qui joue. |
-| Heure fixe souple | Démarre à la fin de l'élément en cours après l'heure prévue. |
+| Heure fixe dure | Élément qui démarre à l'heure exacte en coupant ce qui joue. Arrivé en avance, il attend. |
+| Heure fixe souple | Démarre à la fin de l'élément en cours après l'heure prévue, ou en avance s'il n'y a rien d'autre à jouer. |
 | Backtiming | Calcul à rebours pour finir pile à l'heure. |
 | Avance / retard | Écart entre l'heure réelle et l'heure prévue au conducteur. |
 | As-run log | Journal de ce qui a réellement été diffusé. |

@@ -21,4 +21,13 @@
   <data name="Lights" xml:space="preserve"><value>États des intégrations</value></data>
   <data name="Tools" xml:space="preserve"><value>Réglages et outils</value></data>
   <data name="ErrorMarker" xml:space="preserve"><value>⚠</value></data>
+  <data name="FixedHard" xml:space="preserve"><value>FIXE {0} · {1}</value></data>
+  <data name="FixedSoft" xml:space="preserve"><value>SOUPLE {0} · {1}</value></data>
+  <data name="FixedLate" xml:space="preserve"><value>+{0}</value></data>
+  <data name="FixedWaiting" xml:space="preserve"><value>en retard</value></data>
+  <data name="FixedOver" xml:space="preserve"><value>{0} de trop</value></data>
+  <data name="FixedShort" xml:space="preserve"><value>{0} à combler</value></data>
+  <data name="FixedOnTime" xml:space="preserve"><value>à l’heure</value></data>
+  <data name="FixedUnreadable" xml:space="preserve"><value>FICHIER ILLISIBLE</value></data>
+  <data name="FixedCountdown" xml:space="preserve"><value>Prochaine heure fixe</value></data>
 </root>

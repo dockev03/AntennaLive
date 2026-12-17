@@ -10,15 +10,22 @@ public interface IRundownEntry
     TimeSpan? Segue { get; }
     /// <summary>Fondu du titre préparé ; nul tant que la durée par défaut s'applique.</summary>
     TimeSpan? Crossfade { get; }
+    /// <summary>Heure à laquelle la ligne est calée (CON-14), nulle pour une ligne qui passe à son rang.</summary>
+    FixedTime? Fixed => null;
 }
 
 /// <summary>Titre en cours : sa position n'est connue que pendant la lecture ou la pause.</summary>
 public readonly record struct RundownPlayback(IRundownEntry Entry, TimeSpan? Position, bool Advancing);
 
-public readonly record struct RundownEstimate(DateTimeOffset At, bool Provisional);
+/// <param name="Skipped">La ligne ne passera pas : une heure fixe tombe avant son tour.</param>
+public readonly record struct RundownEstimate(DateTimeOffset At, bool Provisional, bool Skipped = false);
+
+/// <summary>Prochaine heure fixe et écart prévu (CON-15) : positif si le contenu déborde, négatif s'il manque.</summary>
+public readonly record struct FixedForecast(FixedPoint Point, TimeSpan Drift);
 
 /// <param name="Upcoming">Une heure par ligne à venir, dans l'ordre du conducteur.</param>
-public sealed record RundownSchedule(IReadOnlyList<RundownEstimate> Upcoming, RundownEstimate End);
+public sealed record RundownSchedule(IReadOnlyList<RundownEstimate> Upcoming, RundownEstimate End,
+    FixedForecast? Fixed = null);
 
 /// <summary>
 /// Ordre de passage d'un conducteur qui mêle titres et lignes spéciales (CON-13). Stop et Micro retiennent la suite en
@@ -57,7 +64,8 @@ public static class RundownSequence
     }
 
     public static RundownSchedule Schedule(IReadOnlyList<IRundownEntry> entries, int next, RundownPlayback? current,
-        DateTimeOffset now, RundownMode mode, bool armed, TimeSpan crossfade)
+        DateTimeOffset now, RundownMode mode, bool armed, TimeSpan crossfade, IReadOnlyList<FixedPoint>? points = null,
+        bool fixedArmed = false)
     {
         var at = now;
         bool provisional = !armed;
@@ -68,11 +76,23 @@ public static class RundownSequence
             provisional |= !playing.Advancing || !RundownTiming.CanAdvance(mode, playing.Entry.Transition);
         }
 
+        points ??= [];
+        var target = RundownFixedTimes.Next(points, now);
+        FixedForecast? forecast = null;
+        int pointIndex = 0;
         var upcoming = new List<RundownEstimate>(Math.Max(0, entries.Count - next));
         for (int i = next; i < entries.Count; i++)
         {
             var entry = entries[i];
             bool last = i + 1 == entries.Count;
+            if (pointIndex < points.Count && points[pointIndex].Index == i)
+            {
+                var point = points[pointIndex++];
+                if (point == target)
+                    forecast = new(point, at - point.At);
+                if (mode != RundownMode.Manual) // En Manuel, une heure fixe ne fait qu'alerter.
+                    Align(point);
+            }
             upcoming.Add(new(at, provisional));
             if (entry.Kind == RundownItemKind.Track)
             {
@@ -85,7 +105,22 @@ public static class RundownSequence
                 provisional = true;
             }
         }
-        return new(upcoming, new(at, provisional));
+        return new(upcoming, new(at, provisional), forecast);
+
+        // Les titres qui partiraient après l'heure sont sautés, avec les lignes spéciales qui les suivent.
+        void Align(FixedPoint point)
+        {
+            int skipped = 0;
+            while (skipped < upcoming.Count && (upcoming[skipped].Skipped || upcoming[skipped].At < point.At ||
+                entries[next + skipped].Kind != RundownItemKind.Track))
+                skipped++;
+            if (skipped < upcoming.Count)
+                (at, provisional) = (upcoming[skipped].At, upcoming[skipped].Provisional);
+            for (int i = skipped; i < upcoming.Count; i++)
+                upcoming[i] = upcoming[i] with { Skipped = true };
+            if (point.Mode == FixedTimeMode.Hard)
+                (at, provisional) = (point.At > now ? point.At : now, !fixedArmed);
+        }
     }
 
     private static bool Holds(RundownItemKind kind, RundownMode mode) =>

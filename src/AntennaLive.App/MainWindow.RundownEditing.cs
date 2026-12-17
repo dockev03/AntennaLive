@@ -138,6 +138,7 @@ public partial class MainWindow
         int index = rundownRows.IndexOf(row);
         if (index < rundownNext)
             return;
+        ReleaseFixed(row);
         BeginRundownEdit(index);
         if (index >= rundownNext)
             rundownRows.RemoveAt(index);
@@ -201,6 +202,7 @@ public partial class MainWindow
         bool editable = selected && index >= rundownNext && RundownList.SelectedItem is RundownRow { HasStarted: false };
         RundownFirst.IsEnabled = editable && index > rundownNext;
         RundownRemove.IsEnabled = editable;
+        RundownFixed.IsEnabled = editable && RundownList.SelectedItem is RundownRow { IsTrack: true };
         RundownEdit.IsEnabled = editable && RundownList.SelectedItem is RundownRow { IsTrack: false };
         RefreshHeadphones();
     }

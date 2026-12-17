@@ -312,6 +312,13 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
             transition.SetAttack(attack);
     }
 
+    /// <summary>Heure dure (CON-14) : l'entrant part à plein niveau pendant que ce lecteur éteint ce qu'il jouait.</summary>
+    internal void StartFixed(DecodedTrack next, long release)
+    {
+        transition.Start(track, frames, next, IsRendering, release, false, hardStart: true);
+        BeginTrack(next);
+    }
+
     internal void EndRundown(RundownTransition kind, long overlap, FadeSettings fades)
     {
         IsRundownTail = true;

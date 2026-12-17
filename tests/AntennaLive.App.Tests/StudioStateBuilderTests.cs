@@ -29,6 +29,14 @@ public sealed class StudioStateBuilderTests
         Assert.Equal(6, StudioStateBuilder.Build(current, next, TimeSpan.Zero, MicState.Closed).Current!.Duration.TotalSeconds);
         Assert.Equal(10, StudioStateBuilder.Build(current, next, TimeSpan.Zero, MicState.Closed, held: true).Current!.Duration.TotalSeconds);
 
+        // Une heure dure raccourcit le titre en cours, jamais l'inverse.
+        current.StartedAt = new(2026, 12, 17, 17, 59, 56, TimeSpan.Zero);
+        Assert.Equal(4, Cut(4));
+        Assert.Equal(6, Cut(60));
+
+        double Cut(int seconds) => StudioStateBuilder.Build(current, next, TimeSpan.Zero, MicState.Closed,
+            cutAt: current.StartedAt!.Value.AddSeconds(seconds)).Current!.Duration.TotalSeconds;
+
         static RundownRow Row(int seconds, int? segue = null) => new(new MediaRow(
             new MediaItem(1, "x", "T", null, null, null, null, TimeSpan.FromSeconds(seconds).Ticks, null)
             { Markers = new PlaybackMarkers(Segue: segue is { } at ? TimeSpan.FromSeconds(at) : null) }, new CategoryChoice(null, "", "")));

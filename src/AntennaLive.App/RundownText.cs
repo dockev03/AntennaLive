@@ -57,4 +57,18 @@ public static class RundownText
     public static string ConfirmDelete => Resources.GetString(nameof(ConfirmDelete))!;
     public static string Failed => Resources.GetString(nameof(Failed))!;
     public static string Gone => Resources.GetString(nameof(Gone))!;
+    public static string BadgeSkipped => Resources.GetString(nameof(BadgeSkipped))!;
+    public static string BadgeHard => Resources.GetString(nameof(BadgeHard))!;
+    public static string BadgeSoft => Resources.GetString(nameof(BadgeSoft))!;
+    public static string WillSkip => Resources.GetString(nameof(WillSkip))!;
+    public static string SetFixed => Resources.GetString(nameof(SetFixed))!;
+    public static string FixedTitle => Resources.GetString(nameof(FixedTitle))!;
+    public static string FixedHour => Resources.GetString(nameof(FixedHour))!;
+    public static string FixedMode => Resources.GetString(nameof(FixedMode))!;
+    public static string FixedHardChoice => Resources.GetString(nameof(FixedHardChoice))!;
+    public static string FixedSoftChoice => Resources.GetString(nameof(FixedSoftChoice))!;
+    public static string FixedRemove => Resources.GetString(nameof(FixedRemove))!;
+    public static string FixedInvalid => Resources.GetString(nameof(FixedInvalid))!;
+    public static string FixedOutOfOrder => Resources.GetString(nameof(FixedOutOfOrder))!;
+    public static string FixedFailed => Resources.GetString(nameof(FixedFailed))!;
 }

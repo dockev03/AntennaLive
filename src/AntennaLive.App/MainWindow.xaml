@@ -170,15 +170,22 @@
                               PreviewDragOver="RundownDragOver" PreviewDrop="RundownDrop"
                               HeadersVisibility="Column" GridLinesVisibility="Horizontal"
                               HorizontalGridLinesBrush="{StaticResource LineBrush}"
-                              Background="{StaticResource SurfaceBrush}" RowBackground="{StaticResource SurfaceBrush}"
-                              AlternatingRowBackground="{StaticResource SurfaceBrush}"
+                              Background="{StaticResource SurfaceBrush}"
                               Foreground="{StaticResource TextBrush}" BorderBrush="{StaticResource LineBrush}"
                               FontSize="{StaticResource FontSizeRow}" MinHeight="110" MaxHeight="360"
                               ColumnHeaderStyle="{StaticResource RundownHeader}" CellStyle="{StaticResource RundownCell}"
                               AutomationProperties.Name="{x:Static local:Strings.RundownTitle}">
                         <DataGrid.RowStyle>
                             <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
+                                <!-- Sur la ligne et non sur le tableau : RowBackground l'emporterait sur les états ci-dessous. -->
+                                <Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
                                 <Style.Triggers>
+                                    <DataTrigger Binding="{Binding State}" Value="Next">
+                                        <Setter Property="Background" Value="{StaticResource RowNextBrush}"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding HasFixed}" Value="True">
+                                        <Setter Property="Background" Value="{StaticResource RowFixedBrush}"/>
+                                    </DataTrigger>
                                     <DataTrigger Binding="{Binding State}" Value="Played">
                                         <Setter Property="Background" Value="{StaticResource RowPlayedBrush}"/>
                                         <Setter Property="Opacity" Value="0.62"/>
@@ -186,9 +193,6 @@
                                     <DataTrigger Binding="{Binding State}" Value="OnAir">
                                         <Setter Property="Background" Value="{StaticResource RowOnAirBrush}"/>
                                         <Setter Property="FontWeight" Value="SemiBold"/>
-                                    </DataTrigger>
-                                    <DataTrigger Binding="{Binding State}" Value="Next">
-                                        <Setter Property="Background" Value="{StaticResource RowNextBrush}"/>
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding IsConcealed}" Value="True">
                                         <Setter Property="Visibility" Value="Collapsed"/>
@@ -244,6 +248,9 @@
                                         <DataTemplate.Triggers>
                                             <DataTrigger Binding="{Binding Badge}" Value="">
                                                 <Setter TargetName="Badge" Property="Visibility" Value="Collapsed"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding HasFixed}" Value="True">
+                                                <Setter TargetName="Badge" Property="Foreground" Value="{StaticResource ErrorTextBrush}"/>
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding Kind}" Value="Stop">
                                                 <Setter TargetName="Badge" Property="Foreground" Value="{StaticResource ErrorBrush}"/>
@@ -331,6 +338,8 @@
                                 IsEnabled="False" Click="RundownFirstClick"/>
                         <Button x:Name="RundownRemove" Content="{x:Static local:Strings.RundownRemove}"
                                 IsEnabled="False" Click="RundownRemoveClick"/>
+                        <Button x:Name="RundownFixed" Content="{x:Static local:RundownText.SetFixed}"
+                                IsEnabled="False" Click="RundownFixedClick"/>
                         <Button x:Name="RundownEdit" Content="{x:Static local:RundownText.Edit}"
                                 IsEnabled="False" Click="RundownEditClick"/>
                         <Button x:Name="RundownPfl" Content="{x:Static local:Strings.RundownPfl}"

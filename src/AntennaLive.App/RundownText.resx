@@ -52,4 +52,18 @@
   <data name="ConfirmDelete" xml:space="preserve"><value>Supprimer définitivement « {0} » et ses lignes ? Les titres restent dans la médiathèque.</value></data>
   <data name="Failed" xml:space="preserve"><value>L’opération a échoué. Réessayez.</value></data>
   <data name="Gone" xml:space="preserve"><value>Ce conducteur n’existe plus.</value></data>
+  <data name="BadgeSkipped" xml:space="preserve"><value>SAUTÉ</value></data>
+  <data name="BadgeHard" xml:space="preserve"><value>FIXE {0}</value></data>
+  <data name="BadgeSoft" xml:space="preserve"><value>SOUPLE {0}</value></data>
+  <data name="WillSkip" xml:space="preserve"><value>saut prévu</value></data>
+  <data name="SetFixed" xml:space="preserve"><value>Heure fixe…</value></data>
+  <data name="FixedTitle" xml:space="preserve"><value>Heure fixe</value></data>
+  <data name="FixedHour" xml:space="preserve"><value>Heure de départ (HH:MM ou HH:MM:SS)</value></data>
+  <data name="FixedMode" xml:space="preserve"><value>À l’heure prévue</value></data>
+  <data name="FixedHardChoice" xml:space="preserve"><value>Dure : coupe ce qui joue</value></data>
+  <data name="FixedSoftChoice" xml:space="preserve"><value>Souple : attend la fin du titre</value></data>
+  <data name="FixedRemove" xml:space="preserve"><value>Retirer l’heure</value></data>
+  <data name="FixedInvalid" xml:space="preserve"><value>Heure attendue entre 00:00 et 23:59:59, par exemple 18:00.</value></data>
+  <data name="FixedOutOfOrder" xml:space="preserve"><value>Une heure fixe est placée après une heure plus tardive : vérifiez l’ordre des lignes.</value></data>
+  <data name="FixedFailed" xml:space="preserve"><value>« {0} », calé à {1}, est illisible ou absent : il ne partira pas.</value></data>
 </root>
