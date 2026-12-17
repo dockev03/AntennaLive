@@ -24,7 +24,7 @@ internal static class RundownFileWindowChecks
         await VerifyListWindowAsync(hide);
     }
 
-    private sealed class Session : IAsyncDisposable
+    internal sealed class Session : IAsyncDisposable
     {
         private readonly MicOnAir mic;
 

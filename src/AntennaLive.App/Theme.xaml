@@ -52,6 +52,7 @@
     <SolidColorBrush x:Key="RowPlayedBrush" Color="#2B3038"/>
     <SolidColorBrush x:Key="RowOnAirBrush" Color="#0F3A30"/>
     <SolidColorBrush x:Key="RowNextBrush" Color="#22344F"/>
+    <SolidColorBrush x:Key="RowFixedBrush" Color="#4A1822"/>
 
     <!-- Polices -->
     <FontFamily x:Key="DigitsFont">Consolas</FontFamily>

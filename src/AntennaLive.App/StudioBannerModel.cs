@@ -37,6 +37,7 @@ public sealed class StudioBannerModel : ObservableObject
     public PanicService Panic { get; }
     public PanicHold Hold { get; }
     public StationIdentity Station { get; }
+    public FixedTimeView FixedTime { get; } = new();
 
     public StatusLight Audio { get; } = new("audio", BannerText.AudioLabel);
     public StatusLight X32 { get; } = new("x32", BannerText.X32Label);

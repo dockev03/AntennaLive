@@ -223,6 +223,10 @@ public sealed class RundownWindowTests
             await InternalMixWindowChecks.VerifyAsync(HideFromDesktop);
             Enter("conducteur enregistré");
             await RundownFileWindowChecks.VerifyAsync(HideFromDesktop);
+            Enter("heures fixes dures");
+            await FixedTimeWindowChecks.VerifyHardAsync(HideFromDesktop);
+            Enter("heures fixes souples");
+            await FixedTimeWindowChecks.VerifySoftAndManualAsync(HideFromDesktop);
             Enter("disposition des écrans");
             await ScreenLayoutWindowChecks.VerifyAsync(HideFromDesktop);
         }

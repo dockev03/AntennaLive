@@ -26,4 +26,13 @@ public static class BannerText
     public static string Lights => Resources.GetString(nameof(Lights))!;
     public static string Tools => Resources.GetString(nameof(Tools))!;
     public static string ErrorMarker => Resources.GetString(nameof(ErrorMarker))!;
+    public static string FixedHard => Resources.GetString(nameof(FixedHard))!;
+    public static string FixedSoft => Resources.GetString(nameof(FixedSoft))!;
+    public static string FixedLate => Resources.GetString(nameof(FixedLate))!;
+    public static string FixedWaiting => Resources.GetString(nameof(FixedWaiting))!;
+    public static string FixedOver => Resources.GetString(nameof(FixedOver))!;
+    public static string FixedShort => Resources.GetString(nameof(FixedShort))!;
+    public static string FixedOnTime => Resources.GetString(nameof(FixedOnTime))!;
+    public static string FixedUnreadable => Resources.GetString(nameof(FixedUnreadable))!;
+    public static string FixedCountdown => Resources.GetString(nameof(FixedCountdown))!;
 }

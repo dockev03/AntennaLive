@@ -10,14 +10,16 @@ public sealed record RundownInfo(long Id, string Name, DateOnly? AirDate, DateTi
 /// <param name="MediaId">Nul pour une ligne spéciale, ou pour un titre qui n'est plus dans la médiathèque.</param>
 /// <param name="Title">Titre du média, ou texte d'une ligne spéciale.</param>
 /// <param name="StartedAt">Heure réelle de départ ; nulle si la ligne n'est pas encore passée.</param>
+/// <param name="Fixed">Heure à laquelle la ligne est calée (CON-14).</param>
 public sealed record RundownItem(Guid Id, RundownItemKind Kind, long? MediaId, string Title, string? Artist,
-    TimeSpan Duration, RundownTransition Transition, DateTimeOffset? StartedAt);
+    TimeSpan Duration, RundownTransition Transition, DateTimeOffset? StartedAt, FixedTime? Fixed = null);
 
 /// <summary>Conducteurs enregistrés (CON-16). Une liste de lignes est toujours écrite en entier, dans une transaction.</summary>
 public sealed class RundownRepository(StudioDatabase database, TimeProvider time)
 {
     public const int MaxNameLength = 80;
     public const int MaxTextLength = 500;
+    private const string TimeFormat = "HH:mm:ss";
 
     private const string InfoSelect = """
         SELECT r.id AS Id, r.name AS Name, r.air_date AS AirDate, r.modified_at AS ModifiedAt,
@@ -48,9 +50,13 @@ public sealed class RundownRepository(StudioDatabase database, TimeProvider time
         public long DurationTicks { get; set; }
         public long Transition { get; set; }
         public string? StartedAt { get; set; }
+        public string? FixedTime { get; set; }
+        public long? FixedMode { get; set; }
 
         public RundownItem ToItem() => new(Guid.Parse(Id), (RundownItemKind)Kind, MediaId, Title, Artist,
-            TimeSpan.FromTicks(DurationTicks), (RundownTransition)Transition, StartedAt is null ? null : ParseTime(StartedAt));
+            TimeSpan.FromTicks(DurationTicks), (RundownTransition)Transition, StartedAt is null ? null : ParseTime(StartedAt),
+            FixedTime is null ? null : new(TimeOnly.ParseExact(FixedTime, TimeFormat, CultureInfo.InvariantCulture),
+                (FixedTimeMode)FixedMode!.Value));
     }
 
     /// <summary>Les plus récents d'abord, ceux sans date à la fin.</summary>
@@ -115,7 +121,8 @@ public sealed class RundownRepository(StudioDatabase database, TimeProvider time
     private static List<RundownItem> Read(SqliteConnection connection, long id, SqliteTransaction? transaction) =>
         connection.Query<ItemRow>("""
             SELECT id AS Id, kind AS Kind, media_id AS MediaId, title AS Title, artist AS Artist,
-                   duration_ticks AS DurationTicks, transition AS Transition, started_at AS StartedAt
+                   duration_ticks AS DurationTicks, transition AS Transition, started_at AS StartedAt,
+                   fixed_time AS FixedTime, fixed_mode AS FixedMode
             FROM rundown_item WHERE rundown_id = @id ORDER BY position
             """, new { id }, transaction).Select(row => row.ToItem()).AsList();
 
@@ -129,9 +136,9 @@ public sealed class RundownRepository(StudioDatabase database, TimeProvider time
             // Un média supprimé entre-temps laisse la ligne sans média au lieu de refuser tout le conducteur.
             connection.Execute("""
                 INSERT INTO rundown_item(id, rundown_id, position, kind, media_id, title, artist, duration_ticks,
-                                         transition, started_at)
+                                         transition, started_at, fixed_time, fixed_mode)
                 VALUES (@ItemId, @id, @position, @Kind, (SELECT id FROM media WHERE id = @MediaId), @Title, @Artist,
-                        @Ticks, @Transition, @StartedAt)
+                        @Ticks, @Transition, @StartedAt, @FixedTime, @FixedMode)
                 """, new
             {
                 ItemId = item.Id.ToString("D"),
@@ -143,7 +150,9 @@ public sealed class RundownRepository(StudioDatabase database, TimeProvider time
                 item.Artist,
                 item.Duration.Ticks,
                 Transition = (int)item.Transition,
-                StartedAt = item.StartedAt?.ToString("O", CultureInfo.InvariantCulture)
+                StartedAt = item.StartedAt?.ToString("O", CultureInfo.InvariantCulture),
+                FixedTime = item.Fixed?.Time.ToString(TimeFormat, CultureInfo.InvariantCulture),
+                FixedMode = (int?)item.Fixed?.Mode
             }, transaction);
         }
     }

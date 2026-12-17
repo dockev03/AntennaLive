@@ -1,0 +1,27 @@
+<Window x:Class="AntennaLive.App.FixedTimeDialog"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:local="clr-namespace:AntennaLive.App"
+ Title="{x:Static local:RundownText.FixedTitle}"
+ SizeToContent="Height" Width="500" WindowStartupLocation="CenterOwner" ResizeMode="NoResize" ShowInTaskbar="False"
+ Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextBrush}" FontSize="{StaticResource FontSizeBody}">
+    <StackPanel Margin="24">
+        <TextBlock x:Name="ItemTitle" FontSize="{StaticResource FontSizeSection}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                   Margin="0,0,0,14"/>
+        <TextBlock Text="{x:Static local:RundownText.FixedHour}"/>
+        <TextBox x:Name="Hour" Padding="8" Margin="0,6,0,14" Width="140" HorizontalAlignment="Left" MaxLength="8"
+                 FontFamily="{StaticResource DigitsFont}" AutomationProperties.Name="{x:Static local:RundownText.FixedHour}"/>
+        <TextBlock Text="{x:Static local:RundownText.FixedMode}"/>
+        <ComboBox x:Name="Mode" Margin="0,6,0,14" SelectedIndex="0" AutomationProperties.Name="{x:Static local:RundownText.FixedMode}">
+            <ComboBoxItem Content="{x:Static local:RundownText.FixedHardChoice}"/>
+            <ComboBoxItem Content="{x:Static local:RundownText.FixedSoftChoice}"/>
+        </ComboBox>
+        <TextBlock x:Name="Error" TextWrapping="Wrap" Foreground="{StaticResource ErrorTextBrush}" Margin="0,0,0,8"/>
+        <DockPanel LastChildFill="False">
+            <Button x:Name="Remove" Content="{x:Static local:RundownText.FixedRemove}" Click="RemoveClick"/>
+            <Button x:Name="Save" DockPanel.Dock="Right" Content="{x:Static local:RundownText.Save}" Style="{StaticResource Primary}"
+                    IsDefault="True" Click="SaveClick"/>
+            <Button DockPanel.Dock="Right" Content="{x:Static local:RundownText.Cancel}" IsCancel="True"/>
+        </DockPanel>
+    </StackPanel>
+</Window>

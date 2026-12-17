@@ -33,11 +33,49 @@ public sealed record RundownLaunch(RundownAudio? Current, RundownAudio Next, Run
     public RundownLaunch? Following { get; init; }
 }
 
+/// <summary>Départ à heure fixe (CON-14). L'échéance est sur l'horloge monotone : le rendu la tient sans l'interface.</summary>
+internal sealed record FixedLaunch(RundownAudio? Current, RundownAudio Next, long DueTimestamp);
+
 // Called only by the active render device. The control side publishes whole launch requests.
 internal sealed class RundownPlayback(Player[] players)
 {
     private RundownLaunch? requested;
     private RundownLaunch? immediate;
+    private FixedLaunch? fixedLaunch;
+    // Render thread only: the last fixed start still waiting for the control side to chain from it.
+    private RundownAudio? fixedStart;
+
+    /// <summary>Durée de sortie de ce qu'une heure dure coupe : assez courte pour l'heure, assez longue pour éviter un clic.</summary>
+    private static readonly long FixedRelease = FadeSettings.Frames(TimeSpan.FromMilliseconds(300));
+
+    public void PublishFixed(FixedLaunch? launch) => Volatile.Write(ref fixedLaunch, launch);
+
+    /// <summary>Trames avant l'heure fixe, zéro si elle est passée, <see cref="long.MaxValue"/> s'il n'y en a pas.</summary>
+    public long FramesToFixed(TimeProvider time)
+    {
+        if (Volatile.Read(ref fixedLaunch) is not { } launch || !launch.Next.Ready)
+            return long.MaxValue;
+        long left = launch.DueTimestamp - time.GetTimestamp();
+        return left <= 0 ? 0 : (long)Math.Round((double)left / time.TimestampFrequency * Player.SampleRate);
+    }
+
+    /// <summary>Coupe les deux lecteurs du conducteur et lance l'élément calé. Un titre mis en pause retient le départ.</summary>
+    public void StartFixed()
+    {
+        if (Volatile.Read(ref fixedLaunch) is not { } launch ||
+            (launch.Current is { } current && players[(int)current.Deck] is { RenderState: PlayerState.Paused } paused &&
+                paused.IsCurrent(current.Track)) ||
+            !launch.Next.TryStart())
+            return;
+        var target = players[(int)launch.Next.Deck];
+        for (int i = 0; i <= (int)PlayerId.DeckB; i++)
+        {
+            if (!ReferenceEquals(players[i], target))
+                players[i].EndRundown(RundownTransition.Fade, FixedRelease, launch.Next.Track.Fades);
+        }
+        target.StartFixed(launch.Next.Track, FixedRelease);
+        fixedStart = launch.Next;
+    }
 
     public void Publish(RundownLaunch? launch) => Volatile.Write(ref requested, launch);
 
@@ -69,7 +107,7 @@ internal sealed class RundownPlayback(Player[] players)
 
     private int Evaluate(RundownLaunch launch, int frames)
     {
-        if (!launch.Next.Ready)
+        if (!launch.Next.Ready || IsOutdated(launch))
             return frames;
 
         var target = players[(int)launch.Next.Deck];
@@ -120,15 +158,20 @@ internal sealed class RundownPlayback(Player[] players)
         return frames;
     }
 
+    // A launch prepared before the fixed start would bring back a skipped track as soon as a deck frees up.
+    private bool IsOutdated(RundownLaunch launch) => fixedStart is { } started && launch.Current is { } current &&
+        !ReferenceEquals(current, started) && players[(int)started.Deck].IsCurrent(started.Track);
+
     private static TimeSpan Time(long frames) => TimeSpan.FromSeconds((double)frames / Player.SampleRate);
 
     private static bool IsIdle(Player player) => player.RenderState is PlayerState.Empty or PlayerState.Played or PlayerState.Loaded;
 
-    private static bool Start(RundownAudio next, Player target, long overlap, bool natural, long attack)
+    private bool Start(RundownAudio next, Player target, long overlap, bool natural, long attack)
     {
         if (!next.TryStart())
             return false;
         target.StartRundown(next.Track, overlap, natural, attack);
+        fixedStart = null;
         return true;
     }
 }

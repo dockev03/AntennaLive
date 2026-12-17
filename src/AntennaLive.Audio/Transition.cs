@@ -15,6 +15,7 @@ internal sealed class Transition
     private long releaseStart;
     private long releaseLength;
     private FadeSettings? releaseCurve;
+    private float releaseGain = 1;
 
     public void Start(DecodedTrack? current, long position, DecodedTrack next, bool playing,
         long? forcedOverlap = null, bool natural = false, bool hardStart = false)
@@ -24,6 +25,7 @@ internal sealed class Transition
             natural ? length - position : Math.Min(length - position, next.Length));
         var envelope = current == null ? default :
             new Envelope(current.Fades, length, AttackOverlap, current.FadeOutFrame);
+        float release = ReleaseGain(position); // Un titre déjà en train de s'éteindre repart de son niveau réel.
         Reset();
         this.hardStart = hardStart;
         if (playing && current?.Buffer != null && !current.Failed && count > 0)
@@ -31,7 +33,7 @@ internal sealed class Transition
             outgoing = current;
             outgoingEnvelope = envelope;
             outgoingStart = position;
-            initialGain = envelope.Gain(position);
+            initialGain = envelope.Gain(position) * release;
             overlap = count;
             naturalOverlap = natural;
         }
@@ -48,6 +50,7 @@ internal sealed class Transition
         naturalOverlap = false;
         hardStart = false;
         releaseCurve = null;
+        releaseGain = 1;
     }
 
     // A hard start (cart replacement) plays the incoming track at full gain while the outgoing one fades.
@@ -59,10 +62,14 @@ internal sealed class Transition
 
     public void SetRelease(long position, long length, FadeSettings curve)
     {
+        releaseGain = ReleaseGain(position);
         releaseStart = position;
         releaseLength = length;
         releaseCurve = curve;
     }
+
+    private float ReleaseGain(long position) => releaseCurve is { } curve
+        ? releaseGain * curve.Gain(position - releaseStart, releaseLength, false) : 1;
 
     public long RenderLimit => releaseCurve is null ? long.MaxValue : releaseStart + releaseLength;
     public bool HasNaturalTail => naturalOverlap && outgoing is not null;
@@ -78,8 +85,8 @@ internal sealed class Transition
         {
             long frame = position + i / 2;
             float gain = envelope.Gain(frame);
-            if (releaseCurve is { } curve)
-                gain *= curve.Gain(frame - releaseStart, releaseLength, false);
+            if (releaseCurve is not null)
+                gain *= ReleaseGain(frame);
             samples[i] *= gain;
             samples[i + 1] *= gain;
         }

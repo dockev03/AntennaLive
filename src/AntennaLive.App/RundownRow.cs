@@ -21,6 +21,7 @@ public sealed class RundownRow : ObservableObject, IRundownEntry
     private RundownTransition transition;
     private DateTimeOffset? startedAt;
     private bool isConcealed;
+    private FixedTime? fixedTime;
 
     public RundownRow(MediaRow track) : this(Guid.NewGuid(), track) { }
 
@@ -55,12 +56,13 @@ public sealed class RundownRow : ObservableObject, IRundownEntry
             : new RundownRow(item.Id, item.Kind, item.Title, item.Artist, item.Duration);
         row.transition = item.Transition;
         row.startedAt = item.StartedAt;
+        row.fixedTime = item.Fixed;
         row.isPlayed = item.StartedAt is not null;
         return row;
     }
 
     internal RundownItem ToItem() => new(Id, Kind, track?.Track.Id, Display.Title, Display.Artist, Duration, Transition,
-        StartedAt);
+        StartedAt, Fixed);
 
     /// <summary>Identifiant enregistré, stable tant que la ligne existe.</summary>
     public Guid Id { get; }
@@ -85,10 +87,35 @@ public sealed class RundownRow : ObservableObject, IRundownEntry
         RundownItemKind.Microphone => RundownText.BadgeMicrophone,
         RundownItemKind.Note => RundownText.BadgeNote,
         RundownItemKind.Comment => RundownText.BadgeComment,
-        _ => IsMissing ? RundownText.BadgeMissing : ""
+        _ => IsSkipped ? RundownText.BadgeSkipped : IsMissing ? RundownText.BadgeMissing :
+            Fixed is { } wanted ? string.Format(wanted.Mode == FixedTimeMode.Hard ? RundownText.BadgeHard : RundownText.BadgeSoft,
+                FormatFixed(wanted.Time)) : ""
     };
+    /// <summary>Heure à laquelle la ligne est calée (CON-14).</summary>
+    public FixedTime? Fixed
+    {
+        get => fixedTime;
+        set
+        {
+            if (!SetProperty(ref fixedTime, value))
+                return;
+            OnPropertyChanged(nameof(HasFixed));
+            OnPropertyChanged(nameof(Badge));
+        }
+    }
+    public bool HasFixed => Fixed is not null;
+    /// <summary>Ligne sautée par une heure fixe : derrière la lecture sans être jamais partie. État déduit, non enregistré.</summary>
+    public bool IsSkipped => IsTrack && IsPlayed && StartedAt is null;
     public string Estimate { get => estimate; set => SetProperty(ref estimate, value); }
-    public bool IsPlayed { get => isPlayed; internal set => SetProperty(ref isPlayed, value); }
+    public bool IsPlayed
+    {
+        get => isPlayed;
+        internal set
+        {
+            if (SetProperty(ref isPlayed, value))
+                OnPropertyChanged(nameof(Badge));
+        }
+    }
     /// <summary>Commentaire de préparation masqué par l'animateur : la ligne reste dans le conducteur.</summary>
     public bool IsConcealed { get => isConcealed; internal set => SetProperty(ref isConcealed, value); }
     public RundownTransition Transition { get => transition; set => SetProperty(ref transition, value); }
@@ -97,6 +124,7 @@ public sealed class RundownRow : ObservableObject, IRundownEntry
     internal bool HasStarted => StartedAt is not null || Audio?.Started == true;
     public bool Failed { get => field || IsMissing; private set; }
 
+    /// <summary>Nouvelle occurrence à jouer, à son rang : l'heure fixe reste sur la ligne d'origine.</summary>
     internal RundownRow CopyForReplay() => track is not null
         ? new(track) { Transition = Transition }
         : new(Guid.NewGuid(), Kind, Display.Title, Display.Artist, storedDuration) { Transition = Transition };
@@ -117,6 +145,9 @@ public sealed class RundownRow : ObservableObject, IRundownEntry
     internal TimeSpan? Outro => track is not null && Media.Markers.OutroStart is { } outro && outro > Range.Start && outro < Range.End
         ? Range.End - outro : null;
     public string IntroText => Intro is { } intro ? FormatDuration(intro) : "";
+
+    internal static string FormatFixed(TimeOnly time) =>
+        time.ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);
 
     internal static string FormatDuration(TimeSpan time) => time.TotalHours >= 1
         ? time.ToString(@"h\:mm\:ss") : time.ToString(@"m\:ss");

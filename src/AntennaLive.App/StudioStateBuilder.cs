@@ -10,10 +10,16 @@ namespace AntennaLive.App;
 internal static class StudioStateBuilder
 {
     /// <param name="held">Une ligne Stop ou Micro sépare les deux titres : le titre en cours ira jusqu'à sa fin.</param>
-    public static StudioState Build(RundownRow? current, RundownRow? next, TimeSpan crossfade, MicState mic, bool held = false) =>
-        new(current is null ? null : Map(current, held ? current.Duration : MixDuration(current, next, crossfade), current.StartedAt),
+    /// <param name="cutAt">Heure dure à laquelle le suivant coupera le titre en cours (CON-14).</param>
+    public static StudioState Build(RundownRow? current, RundownRow? next, TimeSpan crossfade, MicState mic, bool held = false,
+        DateTimeOffset? cutAt = null) =>
+        new(current is null ? null : Map(current,
+                Cut(current, held ? current.Duration : MixDuration(current, next, crossfade), cutAt), current.StartedAt),
             next is null ? null : Map(next, next.Duration, null),
             mic switch { MicState.Open => true, MicState.Closed => false, _ => null });
+
+    private static TimeSpan Cut(RundownRow current, TimeSpan duration, DateTimeOffset? cutAt) =>
+        cutAt - current.StartedAt is { } left && left > TimeSpan.Zero && left < duration ? left : duration;
 
     /// <summary>Durée jusqu'au départ du suivant : le point de mix, comme dans l'estimation des heures du conducteur.</summary>
     private static TimeSpan MixDuration(RundownRow current, RundownRow? next, TimeSpan crossfade) =>

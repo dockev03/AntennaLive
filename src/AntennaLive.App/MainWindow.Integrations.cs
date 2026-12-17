@@ -55,7 +55,8 @@ public partial class MainWindow
         if (rundownSource is { } source && rundownNext > 0 &&
             SnapshotFor(source).State is PlayerState.Playing or PlayerState.Ending or PlayerState.Paused)
             current = rundownRows[rundownNext - 1];
-        studioSync.Publish(StudioStateBuilder.Build(current, NextRundownRow, players.DefaultFades.Crossfade, micOnAir.State, RundownHeld));
+        var (next, cutAt) = ForecastNext();
+        studioSync.Publish(StudioStateBuilder.Build(current, next, players.DefaultFades.Crossfade, micOnAir.State, RundownHeld, cutAt));
     }
 
     private void IntegrationSettingsClick(object sender, RoutedEventArgs e)

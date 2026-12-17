@@ -114,6 +114,7 @@ public partial class MainWindow : IRundownHost
         }
         ObserveRundownStarts();
         rundownArmed = false;
+        ForgetFixedTimes();
         faderLaunch = null;
         faderStart.ClearPlans();
 
@@ -171,7 +172,8 @@ public partial class MainWindow : IRundownHost
 
     private void RundownRowChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (!replacingRundown && e.PropertyName is nameof(RundownRow.Transition) or nameof(RundownRow.StartedAt))
+        if (!replacingRundown && e.PropertyName is nameof(RundownRow.Transition) or nameof(RundownRow.StartedAt)
+            or nameof(RundownRow.Fixed))
             rundownAutosave?.Changed();
     }
 
