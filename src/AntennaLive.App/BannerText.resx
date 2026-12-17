@@ -1,0 +1,26 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Mode" xml:space="preserve"><value>MODE {0}</value></data>
+  <data name="Degraded" xml:space="preserve"><value>MODE DÉGRADÉ</value></data>
+  <data name="DegradedHelp" xml:space="preserve"><value>Sortie de secours Windows : seul le lecteur A est audible.</value></data>
+  <data name="AudioLabel" xml:space="preserve"><value>AUDIO</value></data>
+  <data name="AudioXUsb" xml:space="preserve"><value>X-USB</value></data>
+  <data name="AudioXUsbDetail" xml:space="preserve"><value>Sortie multivoie X-USB active.</value></data>
+  <data name="AudioWasapi" xml:space="preserve"><value>WASAPI</value></data>
+  <data name="AudioWasapiDetail" xml:space="preserve"><value>Sortie de secours Windows : seul le lecteur A est audible.</value></data>
+  <data name="AudioStopped" xml:space="preserve"><value>ARRÊTÉ</value></data>
+  <data name="AudioStoppedDetail" xml:space="preserve"><value>La sortie audio n'est pas activée.</value></data>
+  <data name="X32Label" xml:space="preserve"><value>X32</value></data>
+  <data name="X32Connected" xml:space="preserve"><value>CONNECTÉ</value></data>
+  <data name="X32Searching" xml:space="preserve"><value>RECHERCHE</value></data>
+  <data name="X32Offline" xml:space="preserve"><value>HORS LIGNE</value></data>
+  <data name="X32Disabled" xml:space="preserve"><value>DÉSACTIVÉ</value></data>
+  <data name="AzuraCastLabel" xml:space="preserve"><value>AZURACAST</value></data>
+  <data name="OnAirDeskLabel" xml:space="preserve"><value>ONAIR-DESK</value></data>
+  <data name="NotConfigured" xml:space="preserve"><value>NON CONFIGURÉ</value></data>
+  <data name="NotConfiguredDetail" xml:space="preserve"><value>Pas encore configuré. Sans effet sur l'antenne.</value></data>
+  <data name="Lights" xml:space="preserve"><value>États des intégrations</value></data>
+  <data name="Tools" xml:space="preserve"><value>Réglages et outils</value></data>
+  <data name="ErrorMarker" xml:space="preserve"><value>⚠</value></data>
+</root>

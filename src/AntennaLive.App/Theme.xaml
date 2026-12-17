@@ -1,0 +1,65 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+    <!--
+        Thème unique (PER-04). Toute couleur, police et taille de l'interface vient d'ici : aucune couleur en dur dans les fenêtres
+        (un test le vérifie). Fond très sombre, accents saturés, chiffres à chasse fixe.
+        AccentBrush et AccentDimBrush sont remplacés au démarrage par la charte de la station (PER-03) : les référencer en
+        DynamicResource. Les couleurs d'état ne suivent jamais la charte, elles gardent leur sens.
+    -->
+
+    <!-- Surfaces -->
+    <SolidColorBrush x:Key="BackgroundBrush" Color="#0C1119"/>
+    <SolidColorBrush x:Key="BannerBrush" Color="#070B11"/>
+    <SolidColorBrush x:Key="SurfaceBrush" Color="#151F2E"/>
+    <SolidColorBrush x:Key="SurfaceRaisedBrush" Color="#1D2B40"/>
+    <SolidColorBrush x:Key="ControlBrush" Color="#28384E"/>
+    <SolidColorBrush x:Key="LineBrush" Color="#34465C"/>
+    <SolidColorBrush x:Key="SelectionBrush" Color="#30507A"/>
+
+    <!-- Texte -->
+    <SolidColorBrush x:Key="TextBrush" Color="#EAF0FA"/>
+    <SolidColorBrush x:Key="MutedBrush" Color="#AFBED2"/>
+    <SolidColorBrush x:Key="DimBrush" Color="#7A8799"/>
+    <SolidColorBrush x:Key="OnStrongBrush" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="OnAccentBrush" Color="#101721"/>
+
+    <!-- Accent de la station (charte) -->
+    <SolidColorBrush x:Key="AccentBrush" Color="#52E1BE"/>
+    <SolidColorBrush x:Key="AccentDimBrush" Color="#1F7A63"/>
+
+    <!-- États et alertes -->
+    <SolidColorBrush x:Key="OkBrush" Color="#52E1BE"/>
+    <SolidColorBrush x:Key="WarningBrush" Color="#FFCF80"/>
+    <SolidColorBrush x:Key="WarningSurfaceBrush" Color="#3A2F14"/>
+    <SolidColorBrush x:Key="WarningTextBrush" Color="#FFE3A8"/>
+    <SolidColorBrush x:Key="OrangeBrush" Color="#FFA726"/>
+    <SolidColorBrush x:Key="ErrorBrush" Color="#FF6B5E"/>
+    <SolidColorBrush x:Key="ErrorTextBrush" Color="#FFB69F"/>
+    <SolidColorBrush x:Key="ErrorSurfaceBrush" Color="#3B1A1E"/>
+    <SolidColorBrush x:Key="DangerBrush" Color="#7A2E3A"/>
+
+    <!-- Antenne : ON AIR et panique -->
+    <SolidColorBrush x:Key="OnAirBrush" Color="#C4281C"/>
+    <SolidColorBrush x:Key="PanicBrush" Color="#7A1F26"/>
+    <SolidColorBrush x:Key="PanicProgressBrush" Color="#E5483B"/>
+
+    <!-- Lignes du conducteur selon leur état -->
+    <SolidColorBrush x:Key="RowPlayedBrush" Color="#2B3038"/>
+    <SolidColorBrush x:Key="RowOnAirBrush" Color="#0F3A30"/>
+    <SolidColorBrush x:Key="RowNextBrush" Color="#22344F"/>
+
+    <!-- Polices -->
+    <FontFamily x:Key="DigitsFont">Consolas</FontFamily>
+
+    <!-- Tailles -->
+    <sys:Double x:Key="FontSizeSmall">12</sys:Double>
+    <sys:Double x:Key="FontSizeBody">14</sys:Double>
+    <sys:Double x:Key="FontSizeRow">16</sys:Double>
+    <sys:Double x:Key="FontSizeSection">17</sys:Double>
+    <sys:Double x:Key="FontSizeDigits">20</sys:Double>
+    <sys:Double x:Key="FontSizeTitle">23</sys:Double>
+    <sys:Double x:Key="FontSizeOnAir">30</sys:Double>
+    <sys:Double x:Key="FontSizeIntro">32</sys:Double>
+    <sys:Double x:Key="FontSizeClock">40</sys:Double>
+    <sys:Double x:Key="FontSizeRemaining">48</sys:Double>
+</ResourceDictionary>

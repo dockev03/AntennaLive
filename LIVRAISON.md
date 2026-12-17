@@ -1,12 +1,13 @@
-# Livraison étape 07b : horloge, compteur de parole, bouton panique
+# Livraison étape 07c : thème unique, charte, bandeau complet, conducteur
 
-Fonctionnalités : ANI-01, ANI-02, ANI-03. Décision : ADR-25.
-Branche conseillée : `feature/etape-07b-horloge-panique` (à créer après fusion de 07a).
+Fonctionnalités : PER-04, PER-03. Décision : ADR-26. L'habillage du cart wall et du cartoucheur passe en 07d (ligne ajoutée à la ROADMAP).
+Branche conseillée : `feature/etape-07c-theme-bandeau` (à créer après fusion de 07b).
 
-Les fichiers sont à copier dans le dépôt en conservant leurs chemins relatifs (33 fichiers : 11 nouveaux dans `src/`, 13 modifiés dans `src/`, 5 dans `tests/`, 4 dans `docs/`).
+Les fichiers sont à copier dans le dépôt en conservant leurs chemins relatifs (26 fichiers : 6 nouveaux dans `src/`, 14 modifiés dans `src/`, 2 dans `tests/`, 4 dans `docs/`).
+**À supprimer du dépôt** : `src/AntennaLive.App/Theme.Banner.xaml` (remplacé par `Theme.xaml`).
 
-Vérifications faites : `dotnet build` (0 avertissement), `dotnet test` (64 Integrations, 103 audio, 305 App) et `dotnet format --verify-no-changes` verts. Aucun nouveau paquet NuGet.
+Vérifications faites : `dotnet build` (0 avertissement), `dotnet test` (64 Integrations, 103 audio, 334 App dont 29 nouveaux) et `dotnet format --verify-no-changes` verts. Aucun nouveau paquet NuGet.
 
-À vérifier au studio : appui long tactile et souris, lisibilité de l'horloge à 2 m, enchaînement réel des titres de secours (fin de fichier, secours WASAPI), fondu à l'arrêt. La catégorie « Secours » doit exister dans la médiathèque.
+Non vérifié : aucun rendu à l'écran n'a été regardé (les tests chargent le XAML de la fenêtre principale, pas son aspect). À contrôler au studio : lisibilité du bandeau, du restant (48) et des lignes colorées à 2 m ; le bandeau sur fenêtre étroite (780) ; un `station.json` réel avec logo PNG et accent (à poser dans `C:\ProgramData\AntennaLive\`, par exemple `{ "name": "Ma Radio", "logo": "logo.png", "accent": "#FF8800" }`).
 
-Message de commit proposé : `feat(ani): horloge, compteur de parole et bouton panique (ANI-01 ANI-02 ANI-03)`
+Message de commit proposé : `feat(per): thème unique, charte de la station, bandeau complet et conducteur (PER-04 PER-03)`

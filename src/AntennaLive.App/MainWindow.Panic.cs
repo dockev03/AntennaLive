@@ -9,11 +9,11 @@ public partial class MainWindow
     private CartWallPreferences panicFade = null!;
     private CartWallViewModel? cartWallModel;
 
-    private void InitializePanic(IBackupSource? backup, TimeProvider time)
+    private void InitializePanic(IBackupSource? backup, TimeProvider time, StationIdentity? station, X32StatusViewModel x32Status)
     {
         panicFade = new CartWallPreferences(rundownSettings);
         panic = new PanicService(new PanicOutputs(this), backup, () => panicFade.StopFade, time);
-        bannerModel = new StudioBannerModel(new StudioClock(time), micOnAir, panic, new PanicHold(time));
+        bannerModel = new StudioBannerModel(new StudioClock(time), micOnAir, panic, new PanicHold(time), station, x32Status);
         Banner.DataContext = bannerModel;
     }
 

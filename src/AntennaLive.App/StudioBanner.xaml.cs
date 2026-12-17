@@ -1,6 +1,8 @@
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 
 namespace AntennaLive.App;
@@ -23,9 +25,35 @@ public partial class StudioBanner : UserControl
             timer.Stop();
             Model?.Hold.Release();
         };
+        DataContextChanged += (_, _) => ShowLogo();
     }
 
     private StudioBannerModel? Model => DataContext as StudioBannerModel;
+
+    /// <summary>Logo de la charte (PNG déjà vérifié par <see cref="StationCharter"/>) ; illisible, il laisse place au logo par défaut.</summary>
+    private void ShowLogo()
+    {
+        BitmapImage? logo = null;
+        if (Model?.Station.LogoPath is { } path)
+        {
+            try
+            {
+                logo = new BitmapImage();
+                logo.BeginInit();
+                logo.CacheOption = BitmapCacheOption.OnLoad; // Ne garde pas le fichier ouvert.
+                logo.UriSource = new Uri(path, UriKind.Absolute);
+                logo.EndInit();
+                logo.Freeze();
+            }
+            catch (Exception ex) when (ex is IOException or NotSupportedException or FileFormatException or UriFormatException)
+            {
+                logo = null;
+            }
+        }
+        LogoImage.Source = logo;
+        LogoImage.Visibility = logo is null ? Visibility.Collapsed : Visibility.Visible;
+        DefaultLogo.Visibility = logo is null ? Visibility.Visible : Visibility.Collapsed;
+    }
 
     private void Tick()
     {

@@ -1,13 +1,90 @@
+using AntennaLive.Audio;
+using AntennaLive.Integrations.X32;
+using CommunityToolkit.Mvvm.ComponentModel;
+
 namespace AntennaLive.App;
 
 /// <summary>
-/// Contexte du bandeau supérieur commun aux trois écrans (UI.md) : ON AIR et compteur de parole (ANI-02), horloge (ANI-01),
-/// bouton panique (ANI-03). Une seule instance, partagée par les fenêtres.
+/// Contexte du bandeau supérieur commun aux trois écrans (UI.md) : identité de la station (PER-03), mode, voyants d'état,
+/// ON AIR et compteur de parole (ANI-02), horloge (ANI-01), bouton panique (ANI-03). Une seule instance, partagée par les fenêtres.
+/// Une intégration en panne ou absente se voit au voyant et n'a jamais d'effet sur l'antenne.
 /// </summary>
-public sealed class StudioBannerModel(StudioClock clock, MicOnAir? mic, PanicService panic, PanicHold hold)
+public sealed class StudioBannerModel : ObservableObject
 {
-    public StudioClock Clock { get; } = clock;
-    public MicOnAir? Mic { get; } = mic;
-    public PanicService Panic { get; } = panic;
-    public PanicHold Hold { get; } = hold;
+    private readonly X32StatusViewModel? x32;
+    private string rundownModeText = "";
+    private bool isDegraded;
+
+    public StudioBannerModel(StudioClock clock, MicOnAir? mic, PanicService panic, PanicHold hold,
+        StationIdentity? station = null, X32StatusViewModel? x32 = null)
+    {
+        Clock = clock;
+        Mic = mic;
+        Panic = panic;
+        Hold = hold;
+        Station = station ?? StationIdentity.Default("");
+        Audio.Set(LightState.Off, BannerText.AudioStopped, BannerText.AudioStoppedDetail);
+        AzuraCast.Set(LightState.Off, BannerText.NotConfigured, BannerText.NotConfiguredDetail);
+        OnAirDesk.Set(LightState.Off, BannerText.NotConfigured, BannerText.NotConfiguredDetail);
+        Lights = [Audio, X32, AzuraCast, OnAirDesk];
+        this.x32 = x32;
+        RefreshX32();
+        if (x32 is not null)
+            x32.PropertyChanged += (_, _) => RefreshX32();
+    }
+
+    public StudioClock Clock { get; }
+    public MicOnAir? Mic { get; }
+    public PanicService Panic { get; }
+    public PanicHold Hold { get; }
+    public StationIdentity Station { get; }
+
+    public StatusLight Audio { get; } = new("audio", BannerText.AudioLabel);
+    public StatusLight X32 { get; } = new("x32", BannerText.X32Label);
+    public StatusLight AzuraCast { get; } = new("azuracast", BannerText.AzuraCastLabel);
+    public StatusLight OnAirDesk { get; } = new("onairdesk", BannerText.OnAirDeskLabel);
+    public IReadOnlyList<StatusLight> Lights { get; }
+
+    /// <summary>Mode du conducteur, déjà mis en forme (« MODE AUTO »).</summary>
+    public string RundownModeText { get => rundownModeText; private set => SetProperty(ref rundownModeText, value); }
+
+    /// <summary>Vrai quand la sortie est la sortie de secours Windows : le studio fonctionne, mais en mode dégradé.</summary>
+    public bool IsDegraded { get => isDegraded; private set => SetProperty(ref isDegraded, value); }
+
+    public void SetRundownMode(string localizedMode) =>
+        RundownModeText = string.Format(BannerText.Mode, localizedMode.ToUpperInvariant());
+
+    public void SetAudio(OutputMode mode)
+    {
+        switch (mode)
+        {
+            case OutputMode.XUsb:
+                Audio.Set(LightState.Ok, BannerText.AudioXUsb, BannerText.AudioXUsbDetail);
+                break;
+            case OutputMode.Wasapi:
+                Audio.Set(LightState.Warning, BannerText.AudioWasapi, BannerText.AudioWasapiDetail);
+                break;
+            default:
+                Audio.Set(LightState.Off, BannerText.AudioStopped, BannerText.AudioStoppedDetail);
+                break;
+        }
+        IsDegraded = mode == OutputMode.Wasapi;
+    }
+
+    private void RefreshX32()
+    {
+        if (x32 is null)
+        {
+            X32.Set(LightState.Off, BannerText.X32Disabled, "");
+            return;
+        }
+        var (state, text) = x32.Status switch
+        {
+            X32Status.Connected => (LightState.Ok, BannerText.X32Connected),
+            X32Status.Searching => (LightState.Warning, BannerText.X32Searching),
+            X32Status.Offline => (LightState.Error, BannerText.X32Offline),
+            _ => (LightState.Off, BannerText.X32Disabled)
+        };
+        X32.Set(state, text, x32.Detail);
+    }
 }

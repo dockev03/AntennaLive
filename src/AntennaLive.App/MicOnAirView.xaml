@@ -5,7 +5,7 @@
         <Border.Style>
             <Style TargetType="Border">
                 <Setter Property="Visibility" Value="Collapsed"/>
-                <Setter Property="Background" Value="#182334"/>
+                <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
                 <Style.Triggers>
                     <DataTrigger Binding="{Binding State, Mode=OneWay}" Value="Unknown">
                         <Setter Property="Visibility" Value="Visible"/>
@@ -15,21 +15,21 @@
                     </DataTrigger>
                     <DataTrigger Binding="{Binding State, Mode=OneWay}" Value="Open">
                         <Setter Property="Visibility" Value="Visible"/>
-                        <Setter Property="Background" Value="#C4281C"/>
+                        <Setter Property="Background" Value="{DynamicResource OnAirBrush}"/>
                     </DataTrigger>
                 </Style.Triggers>
             </Style>
         </Border.Style>
-        <TextBlock x:Name="MicText" Text="{Binding Text, Mode=OneWay}" FontFamily="{StaticResource BannerDigits}" FontSize="30" FontWeight="Bold" VerticalAlignment="Center">
+        <TextBlock x:Name="MicText" Text="{Binding Text, Mode=OneWay}" FontFamily="{StaticResource DigitsFont}" FontSize="{StaticResource FontSizeOnAir}" FontWeight="Bold" VerticalAlignment="Center">
             <TextBlock.Style>
                 <Style TargetType="TextBlock">
-                    <Setter Property="Foreground" Value="#AFBED2"/>
+                    <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding State, Mode=OneWay}" Value="Unknown">
-                            <Setter Property="Foreground" Value="#FFCF80"/>
+                            <Setter Property="Foreground" Value="{DynamicResource WarningBrush}"/>
                         </DataTrigger>
                         <DataTrigger Binding="{Binding State, Mode=OneWay}" Value="Open">
-                            <Setter Property="Foreground" Value="#FFFFFF"/>
+                            <Setter Property="Foreground" Value="{DynamicResource OnStrongBrush}"/>
                         </DataTrigger>
                     </Style.Triggers>
                 </Style>

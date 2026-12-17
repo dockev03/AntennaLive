@@ -36,7 +36,8 @@ public partial class MainWindow : Window
         Func<LibraryWindow> createLibrary, IClock rundownClock, SettingRepository rundownSettings,
         CartWallRepository cartWallPages, CartridgeRepository cartridgeSlots, Func<CartridgePickerViewModel> createCartridgePicker,
         X32StatusViewModel x32Status, Func<X32Window> createX32Window, FaderStartService faderStart, MicOnAir micOnAir,
-        ScreenLayoutService? layout = null, IBackupSource? backup = null, TimeProvider? time = null)
+        ScreenLayoutService? layout = null, IBackupSource? backup = null, TimeProvider? time = null,
+        StationIdentity? station = null)
     {
         InitializeComponent();
         InitializeLayout(layout);
@@ -46,7 +47,7 @@ public partial class MainWindow : Window
         this.cartridgeSlots = cartridgeSlots;
         this.createCartridgePicker = createCartridgePicker;
         this.createX32Window = createX32Window;
-        X32Indicator.DataContext = X32Detail.DataContext = x32Status;
+        X32Indicator.DataContext = x32Status;
         this.players = players;
         this.output = output;
         preview = new StudioPreview(output);
@@ -55,7 +56,7 @@ public partial class MainWindow : Window
         this.createLibrary = createLibrary;
         this.rundownClock = rundownClock;
         this.rundownSettings = rundownSettings;
-        InitializePanic(backup, time ?? TimeProvider.System);
+        InitializePanic(backup, time ?? TimeProvider.System, station, x32Status);
         ShowRundownAlerts();
         RefreshRundownEstimates();
         ConfigureDeck(DeckA, PlayerId.DeckA, 'A');
@@ -69,6 +70,7 @@ public partial class MainWindow : Window
                 DropRundownRow(row, index);
         });
         RundownModePicker.SelectedIndex = 0;
+        ShowRundownMode();
         RundownModePicker.SelectionChanged += RundownModeChanged;
         estimatesTimer.Tick += (_, _) => RefreshRundownEstimates();
         estimatesTimer.Start();
@@ -94,6 +96,9 @@ public partial class MainWindow : Window
             library.Activate();
         }
     }
+
+    /// <summary>Pinceau du thème unique (PER-04) ; les fenêtres ne portent aucune couleur en dur.</summary>
+    private Brush Themed(string key) => (Brush)FindResource(key);
 
     private Player SelectedPlayer => players[(PlayerId)SourcePicker.SelectedIndex];
 
@@ -128,7 +133,7 @@ public partial class MainWindow : Window
             AutomationProperties.SetName(pair, names[i]);
             pair.SelectionChanged += (_, _) =>
             {
-                RoutingStatus.Foreground = Brushes.Wheat;
+                RoutingStatus.Foreground = Themed("WarningBrush");
                 RoutingStatus.Text = Strings.Unsaved;
             };
             DockPanel.SetDock(pair, Dock.Right);
@@ -143,13 +148,13 @@ public partial class MainWindow : Window
     private async void ApplyClick(object sender, RoutedEventArgs e)
     {
         Routes.IsEnabled = Apply.IsEnabled = false;
-        RoutingStatus.Foreground = Brushes.LightSalmon;
+        RoutingStatus.Foreground = Themed("ErrorTextBrush");
         try
         {
             var matrix = new RoutingMatrix(pairs.Select(pair => 2 * pair.SelectedIndex + 1).ToArray());
             await settings.SaveAsync(matrix, lifetime.Token);
             Connect.IsEnabled = true;
-            RoutingStatus.Foreground = Brushes.Turquoise;
+            RoutingStatus.Foreground = Themed("AccentBrush");
             RoutingStatus.Text = Strings.Saved;
         }
         catch (ArgumentException) { RoutingStatus.Text = Strings.Duplicate; }
@@ -173,10 +178,11 @@ public partial class MainWindow : Window
                 return;
             bool asio = output.Mode == OutputMode.XUsb;
             Status.Text = asio ? Strings.Online : direct ? Strings.Wasapi : Strings.Fallback;
-            Status.Foreground = asio ? Brushes.Turquoise : Brushes.Wheat;
+            Status.Foreground = asio ? Themed("AccentBrush") : Themed("WarningBrush");
             if (!asio)
                 SourcePicker.SelectedIndex = 0;
             SourcePicker.IsEnabled = asio;
+            bannerModel.SetAudio(output.Mode);
             Connection.Visibility = Visibility.Collapsed;
             Transport.Visibility = Visibility.Visible;
             timer.Start();
@@ -199,16 +205,18 @@ public partial class MainWindow : Window
         RundownPfl.IsEnabled = RundownPflStop.IsEnabled = false;
         Transport.Visibility = Visibility.Collapsed;
         Status.Text = Strings.Status;
-        Status.Foreground = Brushes.LightSteelBlue;
+        Status.Foreground = Themed("MutedBrush");
         Error.Text = lost ? Strings.DeviceError : "";
         foreach (var label in labels)
-            label.Foreground = Brushes.White;
+            label.Foreground = Themed("TextBrush");
         try
         {
             await output.StopAsync(lifetime.Token);
         }
         catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
         catch (Exception) { Error.Text = Strings.DeviceError; }
+        lastOnAir = default;
+        bannerModel.SetAudio(output.Mode);
         ResetRundownPreparation();
         StartRundownButton.IsEnabled = false;
         Connection.Visibility = Visibility.Visible;
@@ -245,7 +253,7 @@ public partial class MainWindow : Window
 
     private FadeSettings? ReadFades()
     {
-        FadeStatus.Foreground = Brushes.LightSalmon;
+        FadeStatus.Foreground = Themed("ErrorTextBrush");
         if (!int.TryParse(FadeIn.Text, out int attack) || attack < 0 ||
             !int.TryParse(FadeOut.Text, out int release) || release < 0 ||
             !int.TryParse(Crossfade.Text, out int overlap) || overlap < 0)
@@ -266,7 +274,7 @@ public partial class MainWindow : Window
         try
         {
             await fadePreferences.SaveAsync(fades, lifetime.Token);
-            FadeStatus.Foreground = Brushes.Turquoise;
+            FadeStatus.Foreground = Themed("AccentBrush");
             FadeStatus.Text = Strings.FadesSaved;
         }
         catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
@@ -376,6 +384,7 @@ public partial class MainWindow : Window
             Disconnect(true);
             return;
         }
+        bannerModel.SetAudio(output.Mode);
 
         panic.Tick();
         ApplyFaderEvents();
@@ -386,7 +395,7 @@ public partial class MainWindow : Window
         for (int i = 0; i < labels.Length; i++)
         {
             bool active = players[(PlayerId)i].Snapshot.State is PlayerState.Playing or PlayerState.Ending;
-            var color = active ? Brushes.Turquoise : Brushes.White;
+            var color = active ? Themed("AccentBrush") : Themed("TextBrush");
             if (labels[i].Foreground != color)
                 labels[i].Foreground = color;
         }

@@ -54,11 +54,11 @@ public sealed class RundownWindowTests
         };
         app.Resources.MergedDictionaries.Add(new ResourceDictionary
         {
-            Source = new Uri("/AntennaLive.App;component/Buttons.xaml", UriKind.Relative)
+            Source = new Uri("/AntennaLive.App;component/Theme.xaml", UriKind.Relative)
         });
         app.Resources.MergedDictionaries.Add(new ResourceDictionary
         {
-            Source = new Uri("/AntennaLive.App;component/Theme.Banner.xaml", UriKind.Relative)
+            Source = new Uri("/AntennaLive.App;component/Buttons.xaml", UriKind.Relative)
         });
         var folder = Directory.CreateTempSubdirectory();
         var players = new StudioPlayers();

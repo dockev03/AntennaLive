@@ -46,6 +46,7 @@ public partial class MainWindow
         if (RundownModePicker.SelectedIndex < 0)
             return;
         rundownMode = (RundownMode)RundownModePicker.SelectedIndex;
+        ShowRundownMode();
         rundownPreparingAfterEdit = false;
         var snapshot = rundownSource is { } source ? SnapshotFor(source) : default;
         rundownStartRequested = false;
@@ -63,6 +64,14 @@ public partial class MainWindow
             RefreshRundownQueue();
         RefreshRundownEstimates();
     }
+
+    /// <summary>Le bandeau commun suit le mode du conducteur choisi dans la fenêtre principale.</summary>
+    private void ShowRundownMode() => bannerModel.SetRundownMode(RundownModePicker.SelectedIndex switch
+    {
+        1 => Strings.RundownAssisted,
+        2 => Strings.RundownAuto,
+        _ => Strings.RundownManual
+    });
 
     private void StartRundownClick(object sender, RoutedEventArgs e) => StartRundown();
 
@@ -284,6 +293,7 @@ public partial class MainWindow
             provisional |= !RundownTiming.CanAdvance(rundownMode, row.Transition);
         }
 
+        ShowRundownStates(lastOnAir);
         bool hasUpcoming = NextRundownRow is not null;
         var end = hasUpcoming
             ? estimate + rundownRows[^1].Duration
@@ -297,12 +307,22 @@ public partial class MainWindow
     }
 }
 
+/// <summary>État d'une ligne du conducteur, qui décide de sa couleur (UI.md, 07c).</summary>
+public enum RundownRowState { Queued, Next, OnAir, Played }
+
 public sealed class RundownRow(MediaRow track) : ObservableObject
 {
     private string estimate = "";
     private bool isPlayed;
+    private RundownRowState state;
+    private double progress;
     public MediaItem Media => track.Track;
     public PlaybackDisplay Display { get; } = new(track.Track.Title, track.Track.Artist, track.Category.Value?.Color);
+    /// <summary>Liseré de catégorie ; la couleur vient de la médiathèque, l'accent du thème sert de repli.</summary>
+    public System.Windows.Media.Brush CategoryBrush { get; } = ThemeApplier.FromHex(track.Category.Value?.Color, ThemeApplier.Accent());
+    public RundownRowState State { get => state; internal set => SetProperty(ref state, value); }
+    /// <summary>Avancement de la lecture (0 à 1), significatif sur la ligne en cours seulement.</summary>
+    public double Progress { get => progress; internal set => SetProperty(ref progress, value); }
     public string Title => string.IsNullOrWhiteSpace(Display.Artist) ? Display.Title :
         string.Format(Strings.RundownTitleArtist, Display.Title, Display.Artist);
     public string Estimate { get => estimate; set => SetProperty(ref estimate, value); }
