@@ -42,6 +42,8 @@ public sealed class FaderStartService(X32Channels channels, X32Preferences prefe
     /// <summary>Sans plan, la montée du fader de ce lecteur ne lance rien.</summary>
     internal void SetPlan(PlayerId deck, DeckFaderPlan plan) => Volatile.Write(ref plans[(int)deck], plan);
 
+    internal DeckFaderPlan? PlanOf(PlayerId deck) => Volatile.Read(ref plans[(int)deck]);
+
     internal void ClearPlans()
     {
         for (int i = 0; i < plans.Length; i++)
@@ -92,7 +94,7 @@ public sealed class FaderStartService(X32Channels channels, X32Preferences prefe
         bool playing = state is PlayerState.Playing or PlayerState.Ending;
         if (!raised)
             return playing && Send(player.TryStop(), new(deck, DeckFaderAction.Stopped));
-        if (playing || Volatile.Read(ref plans[(int)deck]) is not { } plan)
+        if (playing || PlanOf(deck) is not { } plan)
             return false;
         if (state == PlayerState.Paused)
             return Send(player.TryPlay(), new(deck, DeckFaderAction.Resumed));
