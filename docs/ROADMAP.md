@@ -62,7 +62,8 @@ Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différé
 
 | | Étape | Contenu | IDs |
 |---|---|---|---|
-| [ ] | 10a 🧠 | Mixage interne sans console (cart wall, cartouches audibles sans X32), vumètres | AUD-10 AUD-08 |
+| [x] | 10a 🧠 | Mixage interne sans console (cart wall, cartouches audibles sans X32), vumètres | AUD-10 AUD-08 |
+| [ ] | 10b | Choix de la carte son du programme, seconde carte pour la pré-écoute au casque (PFL sans X32) | AUD-10 (suite) |
 | [ ] | 11a | Conducteur enregistré et préparé à l'avance, éléments spéciaux | CON-16 CON-13 |
 | [ ] | 11b 🧠 | Heures fixes dures / souples, compteur jusqu'à la prochaine | CON-14 CON-15 |
 | [ ] | 11c | Avance / retard, éléments verrouillés, éléments à couper | CON-20 CON-18 CON-19 |
@@ -95,10 +96,10 @@ Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différé
 | [ ] | 20c | Guide animateur, guide d'installation et d'administration | INS-09 |
 | [ ] | 20d ⏳ | Recette V1 : émission complète avec heures fixes, bascule H24, blanc provoqué, relance après plantage, installation sur un poste vierge | |
 
-31 étapes de développement et une recette, contre ~25 sessions estimées : à recaler après le lot 11.
+32 étapes de développement et une recette, contre ~25 sessions estimées : à recaler après le lot 11.
 
 Raisons de l'ordre :
-- **10a d'abord** : sans X-USB, seul le lecteur A est audible (ADR-10). Le mixage interne permet d'essayer à l'oreille les étapes suivantes avant l'arrivée de la X32.
+- **10a d'abord** : sans X-USB, seul le lecteur A était audible (ADR-10). Le mixage interne (ADR-29) permet d'essayer à l'oreille les étapes suivantes avant l'arrivée de la X32.
 - **11a avant 11b à 11d** : le conducteur n'est pas encore enregistré en base, et le verrouillage, les heures fixes et l'avance / retard s'appuient sur ces données.
 - **11d avant 16b** (heures réelles), **12a avant 17b** (gain à la lecture), **13b avant 16a** (signal direct), **15a avant 16c** (recherche par étiquette).
 
@@ -113,7 +114,7 @@ Modifications d'OnAir-Desk (🔗), vérifiées dans ses sources le 17/12/2026 (v
 Sans modification d'OnAir-Desk : 13b (la bascule suit déjà AzuraCast), 11c et 18b (avance / retard, séquence et backtiming y existent déjà : reprendre les mêmes règles et seuils pour que les deux écrans concordent).
 
 À trancher au début de l'étape (en plus des questions ouvertes de `DECISIONS.md`) :
-- **10a** : sortie de la pré-écoute en mixage interne (deuxième carte son ou PFL indisponible). Révise l'ADR-10.
+- **10b** : comportement si la carte du casque disparaît en direct. La carte du casque doit être différente de celle du programme.
 - **12a** : boucle du cue in tant que l'animateur parle (question ouverte 5).
 - **14c** : processus audio séparé ou maintien dans l'application (ADR-5).
 - **16a** : priorité entre le signal direct d'AntennaLive et celui d'AzuraCast s'ils se contredisent.

@@ -35,7 +35,7 @@ Utilisé par : lecteurs A/B du conducteur, chaque bouton du cart wall (via 4 voi
 
 ### Sorties et matrice (01b, AUD-01, AUD-02)
 
-Lancer `dotnet run --project src/AntennaLive.App`. La fenêtre s'ouvre sans solliciter la carte. Vérifier les paires avant de choisir **Activer X-USB avec secours WASAPI**. Le pilote ASIO dont le nom contient « X-USB » doit fournir 32 sorties à 48 kHz. NAudio utilise la taille de bloc préférée du pilote. Le voyant indique la sortie active. Les numéros désignent les retours USB vers la console, indépendamment de leur affectation aux tranches X32.
+Lancer `dotnet run --project src/AntennaLive.App`. La fenêtre s'ouvre sans solliciter la carte. Vérifier les paires avant de choisir **Activer X-USB (secours : mixage interne)**. Le pilote ASIO dont le nom contient « X-USB » doit fournir 32 sorties à 48 kHz. NAudio utilise la taille de bloc préférée du pilote. Le voyant indique la sortie active. Les numéros désignent les retours USB vers la console, indépendamment de leur affectation aux tranches X32.
 
 | Lecteurs | Paires USB par défaut |
 |---|---|
@@ -45,17 +45,18 @@ Lancer `dotnet run --project src/AntennaLive.App`. La fenêtre s'ouvre sans soll
 | Libre | 29/30 |
 | Pré-écoute (PFL) | 31/32 |
 
-Choisir un lecteur puis **Ouvrir…** et **Lecture**. En ASIO, changer de lecteur laisse les autres jouer. Les noms des lecteurs en lecture apparaissent en turquoise. Pour permuter deux paires, modifier les deux lignes avant **Enregistrer et appliquer**. La matrice refuse les doublons. Elle est enregistrée dans `setting` sous `audio.xusb.leftChannels.v1` (canaux gauches impairs, ordre de `PlayerId`). Un échec d'écriture conserve le routage actif. Au démarrage, un réglage invalide bloque ASIO jusqu'à correction et laisse WASAPI disponible.
+Choisir un lecteur puis **Ouvrir…** et **Lecture**. En ASIO, changer de lecteur laisse les autres jouer. Les noms des lecteurs en lecture apparaissent en turquoise. Pour permuter deux paires, modifier les deux lignes avant **Enregistrer et appliquer**. La matrice refuse les doublons. Elle est enregistrée dans `setting` sous `audio.xusb.leftChannels.v1` (canaux gauches impairs, ordre de `PlayerId`). Un échec d'écriture conserve le routage actif. Au démarrage, un réglage invalide bloque ASIO jusqu'à correction et laisse le mixage interne disponible.
 
 `StudioPlayers.Read` prend une seule référence à la matrice immuable au début du bloc. Il efface les 32 canaux, lit les 15 lecteurs sur un tampon stéréo réutilisable et copie gauche et droite dans les canaux entrelacés. Une paire libre reste silencieuse. Les changements s'appliquent au bloc suivant, sans accès à SQLite, verrou ni allocation dans le rendu.
 
-**Secours.** Si l'ouverture ASIO échoue ou si l'on choisit **Activer WASAPI seul**, seul le conducteur A alimente la sortie Windows par défaut. La pré-écoute reste isolée. Après un arrêt signalé par le pilote ou une demande de réinitialisation ASIO, la fenêtre signale la perte de sortie et met les lecteurs en pause. Réactiver la sortie puis reprendre la lecture explicitement. Pour repasser du secours à ASIO, choisir **Couper la sortie et mettre en pause** puis réactiver X-USB.
+**Mixage interne (ADR-29).** Si l'ouverture ASIO échoue ou si l'on choisit **Mixage interne (sans console)**, tous les lecteurs sont additionnés sur la sortie Windows par défaut, sauf la pré-écoute. La somme est bornée à la pleine échelle et **SAT** signale un dépassement. Le badge **MODE DÉGRADÉ** n'apparaît que si X-USB était demandée. Après un arrêt signalé par le pilote ou une demande de réinitialisation ASIO, la fenêtre signale la perte de sortie et met les lecteurs en pause. Réactiver la sortie puis reprendre la lecture explicitement. Pour repasser du mixage interne à ASIO, choisir **Couper la sortie et mettre en pause** puis réactiver X-USB.
 
 **Recette hors antenne sur X32.** Configurer la carte en 32 sorties à 48 kHz, isoler la pré-écoute du programme et vérifier les retours sur la console. Lire deux contenus distincts en parallèle, vérifier gauche/droite, 31/32 et le silence de la paire libre. Permuter deux paires, vérifier la persistance après redémarrage, puis mesurer la latence et contrôler les décrochages en manipulant la fenêtre. Tester une perte du pilote et la réactivation en secours.
 
 ### Lecture et décodage (01a, AUD-04, AUD-07, AUD-06)
 
 - `WasapiOutput` demande à NAudio un thread de rendu dédié, piloté par événements, avec MMCSS « Pro Audio ». Les 20 ms demandées au pilote ne garantissent pas la latence réelle.
+- `LevelMeter` garde la crête de chaque lecteur, et du programme en mixage interne, jusqu'au relevé de l'interface. Le rendu l'alimente sans verrou ni allocation. `MeterBallistics` calcule l'affichage avec l'horloge injectée.
 - `DecodedTrack` ouvre le fichier sur un autre thread (WAV PCM ou flottant, autres formats selon les codecs Media Foundation de Windows). Il convertit en flottants stéréo à 48 kHz, avec rééchantillonnage WDL si nécessaire et duplication du mono. Chaque titre dispose d'un tampon circulaire de 500 ms au maximum.
 - Les producteurs de commandes se synchronisent entre eux. La file accepte 64 commandes. En cas de saturation, les méthodes `Try*` renvoient `false` et un changement de titre échoue sans remplacer le précédent.
 - À chaque bloc, `Player.Read` traite les commandes présentes au début du bloc, copie les échantillons disponibles et complète par du silence. Aucun accès au fichier, verrou, appel UI, log ou allocation dans ce chemin. Une sous-alimentation incrémente `Underruns` sans avancer la position pour les trames manquantes.
@@ -79,7 +80,7 @@ Pendant la lecture, la durée **Enchaîné** du titre entrant détermine le chev
 
 Les deux signaux restent sur la paire du lecteur. En linéaire, les gains suivent `1 - t` et `t`. À puissance constante, ils suivent `cos(πt/2)` et `sin(πt/2)`. Garder de la marge pour les sources corrélées, dont la somme peut dépasser le plein niveau. Le décodeur ferme le fichier sortant hors du rendu.
 
-**Recette hors antenne.** Précharger deux signaux distincts à tour de rôle, essayer une coupe puis un enchaînement de 2 000 ms sur chaque courbe. Vérifier la pause, la reprise, la fin naturelle et la persistance des valeurs globales. Sur X32, contrôler l'absence de fuite vers les autres paires et mesurer le délai entre la commande et la sortie. En secours WASAPI, vérifier le conducteur A seul.
+**Recette hors antenne.** Précharger deux signaux distincts à tour de rôle, essayer une coupe puis un enchaînement de 2 000 ms sur chaque courbe. Vérifier la pause, la reprise, la fin naturelle et la persistance des valeurs globales. Sur X32, contrôler l'absence de fuite vers les autres paires et mesurer le délai entre la commande et la sortie. En mixage interne, vérifier l'enchaînement de A vers B à l'oreille.
 
 ### Médiathèque (02a, MED-01, MED-02, MED-03)
 
@@ -101,7 +102,7 @@ Avec X-USB actif, la PFL lit jusqu'à dix secondes du média sélectionné sur l
 
 La migration 003 met les médias existants en attente d'analyse. Un réimport incrémente leur révision. Le worker traite un fichier à la fois et enregistre la durée décodée, le niveau LUFS intégré, les silences de bord à −50 dBFS et une crête absolue de 0 à 255 toutes les 100 ms. Le dernier octet couvre la fenêtre partielle. Pour un média entièrement silencieux, les deux silences de bord valent sa durée. Les fichiers de moins de 400 ms ou sous le seuil absolu ont un loudness vide. Le réimport relance aussi les analyses en échec. La base, la recherche et le décodage restent hors du callback.
 
-**Recette hors antenne.** Pendant la diffusion sur A, chercher un titre par artiste et année, le précharger sur B et écouter ses deux extraits. Sur la X32, vérifier que les deux extraits sortent uniquement sur la paire Preview et que la piste A continue. Basculer en WASAPI et vérifier que la commande PFL signale la sortie indisponible.
+**Recette hors antenne.** Pendant la diffusion sur A, chercher un titre par artiste et année, le précharger sur B et écouter ses deux extraits. Sur la X32, vérifier que les deux extraits sortent uniquement sur la paire Preview et que la piste A continue. Basculer en mixage interne et vérifier que la commande PFL signale la sortie indisponible.
 
 ### Marqueurs de lecture (02c, MED-05)
 
@@ -117,13 +118,13 @@ La migration 004 ajoute six colonnes facultatives en ticks `TimeSpan`. Un réimp
 
 ### Lecteurs du conducteur (03a, CON-01 à CON-03)
 
-Déposer un titre de la médiathèque sur **Précharger** dans le bloc A ou B. On peut aussi choisir le lecteur dans le sélecteur commun, qui propose l'autre lecteur après un lancement sur X-USB. Chaque bloc commande sa propre paire. En secours WASAPI, seul A est disponible.
+Déposer un titre de la médiathèque sur **Précharger** dans le bloc A ou B. On peut aussi choisir le lecteur dans le sélecteur commun, qui propose l'autre lecteur après un lancement. Chaque bloc commande sa propre paire. En mixage interne, les deux blocs sont disponibles et sortent ensemble.
 
 En cas de recouvrement, le bandeau suit le dernier lecteur du conducteur à avoir commencé à fournir des échantillons. Si le titre se termine et que l'autre lecteur continue, le bandeau revient à ce dernier. La position et les métadonnées proviennent du même instantané. Le temps écoulé part du cue in et le restant s'arrête au cue out ou à la fin du fichier. Le compteur d'intro utilise le repère MED-05, exprimé depuis le début du fichier. Il se fige en pause et disparaît lorsque la position atteint le repère ou si le repère est absent.
 
 ### Enchaînements du conducteur (03b, CON-05, CON-06, CON-04)
 
-Le conducteur vit en mémoire et prépare jusqu'à deux lignes à venir. L'application publie les départs préparés. Le rendu découpe le bloc à la trame du départ, sans décoder, allouer ni appeler WPF. Sur X-USB, chaque lecteur conserve sa paire, y compris pendant le chevauchement. En secours WASAPI, les deux médias du chevauchement passent par le seul lecteur A.
+Le conducteur vit en mémoire et prépare jusqu'à deux lignes à venir. L'application publie les départs préparés. Le rendu découpe le bloc à la trame du départ, sans décoder, allouer ni appeler WPF. Sur X-USB, chaque lecteur conserve sa paire, y compris pendant le chevauchement. En mixage interne, A et B alternent de la même façon et leur somme sort sur la carte Windows.
 
 Le mode Manuel attend une commande à chaque titre. Le mode Assisté attend une commande initiale et s'arrête après une ligne Stop. Le mode Auto démarre à son activation si la sortie est disponible et reprend après le Stop à la fin utile du titre. Auto et Coupe sèche prennent le segue relatif au cue in, avec la fin utile comme repli. Auto laisse finir le sortant. Coupe sèche le coupe au départ de l'entrant. Fondu programme le départ avant la fin utile, avec un recouvrement borné par les deux durées et la durée Enchaîné configurée. La courbe configurée s'applique aux deux lecteurs. Un départ explicite au clic utilise l'enchaînement immédiatement.
 

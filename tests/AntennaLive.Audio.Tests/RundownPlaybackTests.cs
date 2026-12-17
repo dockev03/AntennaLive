@@ -214,21 +214,36 @@ public sealed class RundownPlaybackTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task WasapiPreservesNaturalOverlapOnAAndExcludesB()
+    public async Task InternalMixSumsTheOverlapOfBothDecksAtTheExactFrame()
     {
         var first = await PrepareAsync(PlayerId.DeckA, .5f, 8, new(Segue: Time(3)));
-        var next = await PrepareAsync(PlayerId.DeckA, .25f, 2);
-        var b = await PrepareAsync(PlayerId.DeckB, 1, 10);
+        var next = await PrepareAsync(PlayerId.DeckB, .25f, 7);
         Start(first, next, RundownTransition.Auto);
-        var samples = new float[20];
-        Assert.Equal(2, studio.FallbackProgram.WaveFormat.Channels);
-        studio.FallbackProgram.Read(MemoryMarshal.AsBytes(samples.AsSpan()));
-        Assert.Equal([.5f, .5f, .5f, .75f, .75f, .5f, .5f, .5f, 0, 0],
-            samples.Where((_, i) => i % 2 == 0));
-        studio.SetRundownLaunch(new RundownLaunch(next, b, RundownTransition.Auto, false));
-        studio.FallbackProgram.Read(MemoryMarshal.AsBytes(samples.AsSpan()));
-        Assert.All(samples, sample => Assert.Equal(0, sample));
-        Assert.False(b.Started);
+        Assert.Equal([.5f, .5f, .5f, .75f, .75f, .75f, .75f, .75f, .25f, .25f, 0, 0], ReadMix(12));
+    }
+
+    [Theory]
+    [InlineData(FadeCurve.Linear)]
+    [InlineData(FadeCurve.EqualPower)]
+    public async Task InternalMixCrossfadesBothDecks(FadeCurve curve)
+    {
+        studio.DefaultFades = new(default, default, Time(5), curve);
+        var first = await PrepareAsync(PlayerId.DeckA, .5f, 8);
+        var next = await PrepareAsync(PlayerId.DeckB, .25f, 3);
+        Start(first, next, RundownTransition.Fade);
+        float midpoint = curve == FadeCurve.Linear ? .5f : MathF.Sqrt(.5f);
+        var samples = ReadMix(9);
+        Assert.Equal([.5f, .5f, .5f, .5f, .5f, .5f], samples[..6]);
+        Assert.Equal(.75f * midpoint, samples[6], 6);
+        Assert.Equal(.25f, samples[7], 6);
+        Assert.Equal(0, samples[8]);
+    }
+
+    private float[] ReadMix(int frames)
+    {
+        var samples = new float[frames * 2];
+        studio.MixProgram.Read(MemoryMarshal.AsBytes(samples.AsSpan()));
+        return samples.Where((_, i) => i % 2 == 0).ToArray();
     }
 
     private void Start(RundownAudio first, RundownAudio next, RundownTransition transition) =>

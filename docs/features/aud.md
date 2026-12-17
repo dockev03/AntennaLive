@@ -14,9 +14,9 @@ Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité : description.
 ## V1
 
 - **AUD-07** (Cx 2) **Sortie WASAPI de secours** : Fonctionnement sur n'importe quelle carte son si la X32 n'est pas branchée (préparation, tests, autre radio).
-- **AUD-08** (Cx 2) **Vumètres par lecteur** : Niveau de sortie de chaque lecteur affiché dans l'interface.
+- **AUD-08** (Cx 2) **Vumètres par lecteur** : Niveau de sortie de chaque lecteur affiché dans l'interface. *Livré en 10a (ADR-29) : lecteurs A et B, voie du cart wall, cartouches, et programme en mixage interne.*
 - **AUD-09** (Cx 3) **Détection de blanc + secours** : Si silence détecté > X secondes, lancement automatique d'une playlist de secours et alerte.
-- **AUD-10** (Cx 3) **Mixage interne (sans console)** : Mode où AntennaLive mixe lui-même tous les lecteurs sur une sortie programme : pour les radios sans X32.
+- **AUD-10** (Cx 3) **Mixage interne (sans console)** : Mode où AntennaLive mixe lui-même tous les lecteurs sur une sortie programme : pour les radios sans X32. *Livré en 10a (ADR-29) sur la sortie Windows par défaut, sans pré-écoute. Reste en 10b : choix de la carte du programme et seconde carte pour le casque.*
 - **AUD-11** (Cx 1) **Test des sorties** : Signal de test par voie pour vérifier le câblage et le routage X32.
 - **AUD-12** (Cx 2) **Réglages Windows pour l'audio** : Vérification du mode d'alimentation, de la mise en veille USB et de la priorité du processus audio.
 

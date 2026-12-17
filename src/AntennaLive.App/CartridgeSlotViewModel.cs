@@ -41,6 +41,14 @@ public sealed class CartridgeSlotViewModel(int number) : ObservableObject
         IsFaderWarning = label.IsLow && IsOnAir;
     }
 
+    /// <summary>Niveau de la cartouche (AUD-08).</summary>
+    public MeterReading Level { get; private set => SetProperty(ref field, value); }
+
+    private MeterBallistics? ballistics;
+
+    internal void UpdateLevel(LevelMeter meter, TimeProvider time) =>
+        Level = (ballistics ??= new MeterBallistics(meter, time)).Update();
+
     public string TimeText { get; private set => SetProperty(ref field, value); } = "";
     public string StateText { get; private set => SetProperty(ref field, value); } = CartridgeText.Empty;
     public string PlayLabel { get; private set => SetProperty(ref field, value); } = CartridgeText.Play;

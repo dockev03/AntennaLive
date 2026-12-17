@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
@@ -10,11 +11,25 @@ using Xunit;
 
 namespace AntennaLive.App.Tests;
 
+/// <summary>De vraies fenêtres et du son en temps réel : jamais en même temps que les autres tests, qui prendraient le processeur.</summary>
+[CollectionDefinition(Name, DisableParallelization = true)]
+public sealed class RealWindowCollection
+{
+    public const string Name = "Fenêtres réelles";
+}
+
+[Collection(RealWindowCollection.Name)]
 public sealed class RundownWindowTests
 {
+    // Limite par phase et non pour l'ensemble : ajouter une phase n'use pas le temps des autres, et un blocage est nommé.
+    private static readonly TimeSpan PhaseLimit = TimeSpan.FromSeconds(60);
+    private static volatile string phase = "";
+    private static long phaseStarted;
+
     [Fact]
     public async Task LibrarySelectionAndRundownEditsKeepDisplayAndEstimatesInOrder()
     {
+        Enter("conducteur");
         var result = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var thread = new Thread(() =>
         {
@@ -40,7 +55,18 @@ public sealed class RundownWindowTests
         { IsBackground = true };
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
-        await result.Task.WaitAsync(TimeSpan.FromSeconds(60));
+        while (await Task.WhenAny(result.Task, Task.Delay(500)) != result.Task)
+        {
+            if (Stopwatch.GetElapsedTime(Volatile.Read(ref phaseStarted)) > PhaseLimit)
+                throw new TimeoutException($"Phase « {phase} » non terminée en {PhaseLimit.TotalSeconds:0} s.");
+        }
+        await result.Task;
+    }
+
+    private static void Enter(string name)
+    {
+        phase = name;
+        Volatile.Write(ref phaseStarted, Stopwatch.GetTimestamp());
     }
 
     private static async Task VerifyRundownAsync()
@@ -189,8 +215,13 @@ public sealed class RundownWindowTests
             Assert.Equal(RundownTransition.Fade, replay.Transition);
             Assert.False(replay.HasStarted);
             Assert.Null(replay.Audio);
+            Enter("cart wall");
             await VerifyCartWallAsync(database, settings, players, token);
+            Enter("fader start");
             await FaderStartWindowChecks.VerifyAsync(HideFromDesktop);
+            Enter("mixage interne");
+            await InternalMixWindowChecks.VerifyAsync(HideFromDesktop);
+            Enter("disposition des écrans");
             await ScreenLayoutWindowChecks.VerifyAsync(HideFromDesktop);
         }
         finally

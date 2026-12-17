@@ -38,6 +38,9 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
         set => Volatile.Write(ref defaultFades, value ?? throw new ArgumentNullException(nameof(value)));
     }
 
+    /// <summary>Niveau de ce lecteur après ses fondus, avant tout mélange (AUD-08).</summary>
+    public LevelMeter Levels { get; } = new();
+
     public bool HasNext
     {
         get { lock (control) return prepared != null; }
@@ -275,13 +278,17 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
                 underruns++;
         }
 
+        bool audible = bytes > 0;
         buffer[bytes..].Clear();
         if (state == PlayerState.Played && transition.HasNaturalTail)
         {
+            audible = true;
             int tailBytes = buffer.Length - bytes;
             transition.RenderTail(MemoryMarshal.Cast<byte, float>(buffer.Slice(bytes,
                 tailBytes - tailBytes % WaveFormat.BlockAlign)));
         }
+        if (audible)
+            Levels.Add(MemoryMarshal.Cast<byte, float>(buffer[..(buffer.Length - buffer.Length % WaveFormat.BlockAlign)]));
         Interlocked.Increment(ref version);
         snapshot = new(state, frames, track?.Duration ?? TimeSpan.Zero, underruns, failed)
         {

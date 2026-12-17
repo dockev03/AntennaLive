@@ -1,16 +1,13 @@
-# Livraison docs : clôture de 08b et découpage de la V1
+# Correctif CI de l'étape 10a
 
-Branche conseillée : `docs/decoupage-v1` (à créer depuis `main`, après fusion de 08b et de `fix/oad-contrat-onair-desk`).
+À ajouter sur la branche de la PR 10a : `feature/etape-10a-mixage-interne`. 3 fichiers à copier en conservant leurs chemins relatifs. Ne pas copier ce fichier.
 
-Documentation seule, aucun code. 6 fichiers modifiés, à copier en conservant leurs chemins relatifs. Rien à supprimer. Ne pas copier ce fichier.
+- `tests/AntennaLive.App.Tests/RundownWindowTests.cs` : le test des fenêtres réelles ne tourne plus en même temps que les autres. Limite de 60 s par phase, avec le nom de la phase en cas de dépassement, au lieu de 60 s pour l'ensemble.
+- `tests/AntennaLive.App.Tests/FaderStartWindowChecks.cs` : attend que le départ au fader soit publié, au lieu d'un délai fixe de 100 ms.
+- `src/AntennaLive.App/FaderStartService.cs` : lecture du départ publié (`PlanOf`), sans changement de comportement.
 
-- `docs/ROADMAP.md` : 08b cochée, 09 différée jusqu'à la réception de la X32, V1 découpée en 31 étapes et une recette (10a à 20d), modifications d'OnAir-Desk par étape, points à trancher.
-- `docs/features/oad.md` : livraisons 08a et 08b, précisions sur OAD-06, OAD-08 et OAD-10 d'après les sources d'OnAir-Desk 0.12.1.
-- `docs/features/README.md` : PER-03 et PER-04 comptées dans le MVP.
-- `docs/DECISIONS.md` : statut de l'ADR-28 (appliquée des deux côtés). Aucune nouvelle décision.
-- `docs/api/prompt-onair-desk-antennalive.md` : marqué comme appliqué.
-- `README.md` : état du projet et prérequis (il annonçait encore l'étape 00a).
+Vérifications : build Release sans avertissement, 582 tests réussis, format vert. Sous charge (2 cœurs, machine saturée, rendu logiciel), le test des fenêtres passe 6 fois sur 6.
 
-Vérifications faites : chaque fonctionnalité V1 restante figure dans une seule étape, 3 au plus par étape. Build et tests non relancés (aucun code touché).
+Fragilité connue, non traitée : `LinkedPairStartsOnlyThePlayerOfTheOddChannel` (pause fixe de 150 ms) a échoué 1 fois sur 6 sous cette charge.
 
-Message de commit proposé : `docs: clôture de 08b et découpage de la V1 en étapes`
+Message de commit proposé : `test(app): isoler le test des fenêtres réelles et attendre le départ au fader`

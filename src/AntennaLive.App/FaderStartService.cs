@@ -42,6 +42,8 @@ public sealed class FaderStartService(X32Channels channels, X32Preferences prefe
     /// <summary>Sans plan, la montée du fader de ce lecteur ne lance rien.</summary>
     internal void SetPlan(PlayerId deck, DeckFaderPlan plan) => Volatile.Write(ref plans[(int)deck], plan);
 
+    internal DeckFaderPlan? PlanOf(PlayerId deck) => Volatile.Read(ref plans[(int)deck]);
+
     internal void ClearPlans()
     {
         for (int i = 0; i < plans.Length; i++)
@@ -75,10 +77,8 @@ public sealed class FaderStartService(X32Channels channels, X32Preferences prefe
         if (!preferences.FaderStart || preferences.Channels.PlayerOf(channel) is not { } player ||
             channels.IgnoredFor(channel) is not null)
             return;
-        // Hors X-USB, seul le conducteur A sonne. Sans sortie, une commande partirait au retour de la carte.
-        var mode = output.Mode;
-        bool audible = mode == OutputMode.XUsb || (mode == OutputMode.Wasapi && player == PlayerId.DeckA);
-        bool sent = audible && (player <= PlayerId.DeckB ? MoveDeck(player, raised) : MoveCartridge(player, raised));
+        // Sans sortie, une commande partirait au retour de la carte.
+        bool sent = output.IsAudible(player) && (player <= PlayerId.DeckB ? MoveDeck(player, raised) : MoveCartridge(player, raised));
         // Après la commande, et sur un autre thread : l'écriture du journal ne doit pas retarder le geste suivant.
         ThreadPool.QueueUserWorkItem(_ => logger.LogInformation("Fader start : tranche {Channel}, {Player}, {Move}, {Result}",
             channel, player, raised ? "levé" : "baissé", sent ? "commande envoyée" : "sans effet"));
@@ -94,7 +94,7 @@ public sealed class FaderStartService(X32Channels channels, X32Preferences prefe
         bool playing = state is PlayerState.Playing or PlayerState.Ending;
         if (!raised)
             return playing && Send(player.TryStop(), new(deck, DeckFaderAction.Stopped));
-        if (playing || Volatile.Read(ref plans[(int)deck]) is not { } plan)
+        if (playing || PlanOf(deck) is not { } plan)
             return false;
         if (state == PlayerState.Paused)
             return Send(player.TryPlay(), new(deck, DeckFaderAction.Resumed));

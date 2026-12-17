@@ -1,9 +1,11 @@
 using System.Runtime.Versioning;
 using AntennaLive.Core;
+using NAudio.Wave;
 
 namespace AntennaLive.Audio;
 
-public enum OutputMode { Offline, XUsb, Wasapi }
+/// <summary>XUsb : une paire par lecteur vers la console. Mix : AntennaLive mélange sur la sortie Windows (AUD-10).</summary>
+public enum OutputMode { Offline, XUsb, Mix }
 public enum PreviewPoint { Start, IntroEnd, End, Full }
 
 [SupportedOSPlatform("windows")]
@@ -11,26 +13,38 @@ public sealed class StudioOutput : IAsyncDisposable
 {
     private readonly StudioPlayers players;
     private readonly Func<IXUsbDriver> openDriver;
-    private readonly Func<Player, WasapiOutput> createFallback;
+    private readonly Func<IWaveProvider, WasapiOutput> createMix;
     private readonly SemaphoreSlim lifecycle = new(1, 1);
     private volatile IXUsbDriver? driver;
-    private volatile WasapiOutput? fallback;
+    private volatile WasapiOutput? mix;
+    private volatile bool mixRequested;
     private bool disposed;
 
     public StudioOutput(StudioPlayers players)
-        : this(players, () => new XUsbDriver(), _ => new WasapiOutput(players.FallbackProgram)) { }
+        : this(players, () => new XUsbDriver(), program => new WasapiOutput(program)) { }
 
-    internal StudioOutput(StudioPlayers players, Func<IXUsbDriver> openDriver, Func<Player, WasapiOutput> createFallback)
+    internal StudioOutput(StudioPlayers players, Func<IXUsbDriver> openDriver, Func<IWaveProvider, WasapiOutput> createMix)
     {
         this.players = players;
         this.openDriver = openDriver;
-        this.createFallback = createFallback;
+        this.createMix = createMix;
     }
 
     public OutputMode Mode => driver?.IsOnline == true ? OutputMode.XUsb
-        : fallback?.IsOnline == true ? OutputMode.Wasapi : OutputMode.Offline;
+        : mix?.IsOnline == true ? OutputMode.Mix : OutputMode.Offline;
 
-    public Task StartAsync(bool wasapiOnly, CancellationToken token) => Task.Run(async () =>
+    /// <summary>Vrai quand le mixage interne remplace une X-USB demandée mais absente : le studio est en mode dégradé.</summary>
+    public bool IsFallback => Mode == OutputMode.Mix && !mixRequested;
+
+    /// <summary>Ce lecteur est-il entendu sur la sortie active ? La pré-écoute ne l'est que sur sa paire X-USB.</summary>
+    public bool IsAudible(PlayerId id) => Mode switch
+    {
+        OutputMode.XUsb => true,
+        OutputMode.Mix => id != PlayerId.Preview,
+        _ => false
+    };
+
+    public Task StartAsync(bool mixOnly, CancellationToken token) => Task.Run(async () =>
     {
         await lifecycle.WaitAsync(token).ConfigureAwait(false);
         try
@@ -40,14 +54,15 @@ public sealed class StudioOutput : IAsyncDisposable
                 return;
 
             Close();
-            if (!wasapiOnly && TryStartDriver(token))
+            mixRequested = mixOnly;
+            if (!mixOnly && TryStartDriver(token))
                 return;
 
             token.ThrowIfCancellationRequested();
-            fallback = createFallback(players[PlayerId.DeckA]);
+            mix = createMix(players.MixProgram);
             try
             {
-                await fallback.StartAsync(token).ConfigureAwait(false);
+                await mix.StartAsync(token).ConfigureAwait(false);
             }
             catch
             {
@@ -82,7 +97,7 @@ public sealed class StudioOutput : IAsyncDisposable
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            // Missing, busy or incompatible ASIO driver. The UI reports WASAPI.
+            // Missing, busy or incompatible ASIO driver. The UI reports the fallback.
             return false;
         }
         finally
@@ -124,14 +139,14 @@ public sealed class StudioOutput : IAsyncDisposable
 
     private void Close()
     {
-        if (driver == null && fallback == null)
+        if (driver == null && mix == null)
             return;
         players.SetRundownLaunch(null);
 
         driver?.Dispose();
         driver = null;
-        fallback?.Dispose();
-        fallback = null;
+        mix?.Dispose();
+        mix = null;
         players.PauseAll();
     }
 

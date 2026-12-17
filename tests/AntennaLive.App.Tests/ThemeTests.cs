@@ -157,7 +157,11 @@ public sealed class StudioBannerLightsTests
         Assert.Equal((LightState.Ok, false), (banner.Audio.State, banner.IsDegraded));
         Assert.Equal($"{BannerText.AudioLabel} {BannerText.AudioXUsb}", banner.Audio.Text);
 
-        banner.SetAudio(OutputMode.Wasapi);
+        // Choisi sans console : mode normal. En remplacement de la X-USB : mode dégradé.
+        banner.SetAudio(OutputMode.Mix);
+        Assert.Equal((LightState.Ok, false), (banner.Audio.State, banner.IsDegraded));
+
+        banner.SetAudio(OutputMode.Mix, fallback: true);
         Assert.Equal((LightState.Warning, true), (banner.Audio.State, banner.IsDegraded));
 
         banner.SetAudio(OutputMode.Offline);

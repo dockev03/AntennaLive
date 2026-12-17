@@ -5,6 +5,7 @@
   <data name="Cartridges" xml:space="preserve"><value>Cartoucheur</value></data>
   <data name="Header" xml:space="preserve"><value>CARTOUCHEUR · {0} cartouches</value></data>
   <data name="Output" xml:space="preserve"><value>USB {0}/{1}</value></data>
+  <data name="OutputMix" xml:space="preserve"><value>MIXAGE</value></data>
   <data name="Number" xml:space="preserve"><value>CARTOUCHE {0}</value></data>
   <data name="Empty" xml:space="preserve"><value>VIDE</value></data>
   <data name="Ready" xml:space="preserve"><value>PRÊT</value></data>
@@ -16,7 +17,7 @@
   <data name="Pause" xml:space="preserve"><value>Pause</value></data>
   <data name="Eject" xml:space="preserve"><value>Éject.</value></data>
   <data name="Load" xml:space="preserve"><value>Charger…</value></data>
-  <data name="Offline" xml:space="preserve"><value>Hors sortie X-USB : les cartouches sont indisponibles.</value></data>
+  <data name="Offline" xml:space="preserve"><value>Sortie audio inactive : les cartouches sont indisponibles.</value></data>
   <data name="Assigned" xml:space="preserve"><value>« {0} » chargé sur la cartouche {1}.</value></data>
   <data name="Ejected" xml:space="preserve"><value>Cartouche {0} éjectée.</value></data>
   <data name="Locked" xml:space="preserve"><value>Cartouche {0} en lecture ou en pause : éjectez-la d'abord.</value></data>
