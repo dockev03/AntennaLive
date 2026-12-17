@@ -63,7 +63,7 @@ Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différé
 | | Étape | Contenu | IDs |
 |---|---|---|---|
 | [x] | 10a 🧠 | Mixage interne sans console (cart wall, cartouches audibles sans X32), vumètres | AUD-10 AUD-08 |
-| [ ] | 10b | Choix de la carte son du programme, seconde carte pour la pré-écoute au casque (PFL sans X32) | AUD-10 (suite) |
+| [x] | 10b | Choix de la carte son du programme, seconde carte pour la pré-écoute au casque (PFL sans X32) | AUD-10 (suite) |
 | [ ] | 11a | Conducteur enregistré et préparé à l'avance, éléments spéciaux | CON-16 CON-13 |
 | [ ] | 11b 🧠 | Heures fixes dures / souples, compteur jusqu'à la prochaine | CON-14 CON-15 |
 | [ ] | 11c | Avance / retard, éléments verrouillés, éléments à couper | CON-20 CON-18 CON-19 |
@@ -114,7 +114,7 @@ Modifications d'OnAir-Desk (🔗), vérifiées dans ses sources le 17/12/2026 (v
 Sans modification d'OnAir-Desk : 13b (la bascule suit déjà AzuraCast), 11c et 18b (avance / retard, séquence et backtiming y existent déjà : reprendre les mêmes règles et seuils pour que les deux écrans concordent).
 
 À trancher au début de l'étape (en plus des questions ouvertes de `DECISIONS.md`) :
-- **10b** : comportement si la carte du casque disparaît en direct. La carte du casque doit être différente de celle du programme.
+- ~~**10b** : comportement si la carte du casque disparaît en direct~~ : tranché, carte de secours puis coupure de la pré-écoute (ADR-30).
 - **12a** : boucle du cue in tant que l'animateur parle (question ouverte 5).
 - **14c** : processus audio séparé ou maintien dans l'application (ADR-5).
 - **16a** : priorité entre le signal direct d'AntennaLive et celui d'AzuraCast s'ils se contredisent.

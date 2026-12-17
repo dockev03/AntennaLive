@@ -13,21 +13,25 @@ public sealed class StudioOutput : IAsyncDisposable
 {
     private readonly StudioPlayers players;
     private readonly Func<IXUsbDriver> openDriver;
-    private readonly Func<IWaveProvider, WasapiOutput> createMix;
+    private readonly IAudioDevices devices;
+    private readonly HeadphoneOutput headphones;
     private readonly SemaphoreSlim lifecycle = new(1, 1);
     private volatile IXUsbDriver? driver;
     private volatile WasapiOutput? mix;
     private volatile bool mixRequested;
+    private volatile MixDevices selection = new();
+    private volatile AudioDevice? program;
     private bool disposed;
 
     public StudioOutput(StudioPlayers players)
-        : this(players, () => new XUsbDriver(), program => new WasapiOutput(program)) { }
+        : this(players, () => new XUsbDriver(), new WindowsAudioDevices()) { }
 
-    internal StudioOutput(StudioPlayers players, Func<IXUsbDriver> openDriver, Func<IWaveProvider, WasapiOutput> createMix)
+    internal StudioOutput(StudioPlayers players, Func<IXUsbDriver> openDriver, IAudioDevices devices)
     {
         this.players = players;
         this.openDriver = openDriver;
-        this.createMix = createMix;
+        this.devices = devices;
+        headphones = new HeadphoneOutput(players[PlayerId.Preview], devices);
     }
 
     public OutputMode Mode => driver?.IsOnline == true ? OutputMode.XUsb
@@ -36,13 +40,50 @@ public sealed class StudioOutput : IAsyncDisposable
     /// <summary>Vrai quand le mixage interne remplace une X-USB demandée mais absente : le studio est en mode dégradé.</summary>
     public bool IsFallback => Mode == OutputMode.Mix && !mixRequested;
 
-    /// <summary>Ce lecteur est-il entendu sur la sortie active ? La pré-écoute ne l'est que sur sa paire X-USB.</summary>
+    /// <summary>Ce lecteur est-il entendu sur la sortie active ? La pré-écoute l'est sur sa paire X-USB ou au casque.</summary>
     public bool IsAudible(PlayerId id) => Mode switch
     {
         OutputMode.XUsb => true,
-        OutputMode.Mix => id != PlayerId.Preview,
+        OutputMode.Mix => id != PlayerId.Preview || headphones.IsOnline,
         _ => false
     };
+
+    /// <summary>Casque du mixage interne (ADR-30) ; <see cref="HeadphoneState.Off"/> dans les autres modes.</summary>
+    public HeadphoneState Headphones => Mode == OutputMode.Mix ? headphones.State : HeadphoneState.Off;
+
+    /// <summary>Cartes choisies. Celle du programme ne change qu'à la prochaine activation.</summary>
+    public MixDevices Devices => selection;
+
+    /// <summary>Carte du programme réellement ouverte en mixage interne.</summary>
+    public AudioDevice? ProgramDevice => Mode == OutputMode.Mix ? program : null;
+
+    public Task<IReadOnlyList<AudioDevice>> ListDevicesAsync(CancellationToken token) => Task.Run(devices.List, token);
+
+    /// <summary>La sortie Windows par défaut du moment, pour contrôler le réglage avant de l'enregistrer.</summary>
+    public Task<AudioDevice?> DefaultDeviceAsync(CancellationToken token) => Task.Run(devices.Default, token);
+
+    /// <summary>Le casque change tout de suite, sans toucher au programme en cours.</summary>
+    public Task SelectDevicesAsync(MixDevices selected, CancellationToken token)
+    {
+        if (!selected.IsValid)
+            throw new ArgumentException("Program, headphones and backup must be distinct devices.", nameof(selected));
+        return Task.Run(async () =>
+        {
+            await lifecycle.WaitAsync(token).ConfigureAwait(false);
+            try
+            {
+                var previous = selection;
+                selection = selected;
+                if (ProgramDevice is { } current &&
+                    (previous.Headphones != selected.Headphones || previous.Backup != selected.Backup))
+                    headphones.Open(current.Id, selected);
+            }
+            finally
+            {
+                lifecycle.Release();
+            }
+        }, token);
+    }
 
     public Task StartAsync(bool mixOnly, CancellationToken token) => Task.Run(async () =>
     {
@@ -59,10 +100,13 @@ public sealed class StudioOutput : IAsyncDisposable
                 return;
 
             token.ThrowIfCancellationRequested();
-            mix = createMix(players.MixProgram);
+            var target = FindProgram();
+            program = target;
+            mix = new WasapiOutput(players.MixProgram, () => devices.Open(target.Id));
             try
             {
                 await mix.StartAsync(token).ConfigureAwait(false);
+                headphones.Open(target.Id, selection);
             }
             catch
             {
@@ -75,6 +119,13 @@ public sealed class StudioOutput : IAsyncDisposable
             lifecycle.Release();
         }
     }, token);
+
+    private AudioDevice FindProgram()
+    {
+        if (selection.Program is not { } chosen)
+            return devices.Default() ?? throw new ProgramDeviceMissingException(null);
+        return devices.IsActive(chosen.Id) ? chosen : throw new ProgramDeviceMissingException(chosen.Name);
+    }
 
     private bool TryStartDriver(CancellationToken token)
     {
@@ -111,12 +162,20 @@ public sealed class StudioOutput : IAsyncDisposable
 
     public async Task PreviewAsync(string path, PlaybackMarkers markers, PreviewPoint point, CancellationToken token)
     {
-        var activeDriver = driver;
-        if (activeDriver?.IsOnline != true)
-            throw new InvalidOperationException("PFL requires the X-USB output.");
+        Func<bool> stillActive;
+        if (driver is { IsOnline: true } activeDriver)
+            stillActive = () => ReferenceEquals(driver, activeDriver) && activeDriver.IsOnline;
+        else if (mix is { IsOnline: true } activeMix)
+        {
+            await Task.Run(headphones.PrepareExcerpt, token).ConfigureAwait(false);
+            stillActive = () => ReferenceEquals(mix, activeMix) && activeMix.IsOnline && headphones.IsOnline;
+        }
+        else
+            stillActive = () => false;
 
-        await players[PlayerId.Preview].PlayPreviewAsync(path, markers, point,
-            () => ReferenceEquals(driver, activeDriver) && activeDriver.IsOnline, token).ConfigureAwait(false);
+        if (!stillActive())
+            throw new InvalidOperationException("PFL requires the X-USB output or a headphone device.");
+        await players[PlayerId.Preview].PlayPreviewAsync(path, markers, point, stillActive, token).ConfigureAwait(false);
     }
 
     public ValueTask StopPreviewAsync() => players[PlayerId.Preview].UnloadAsync();
@@ -143,6 +202,7 @@ public sealed class StudioOutput : IAsyncDisposable
             return;
         players.SetRundownLaunch(null);
 
+        headphones.Close();
         driver?.Dispose();
         driver = null;
         mix?.Dispose();
@@ -150,5 +210,9 @@ public sealed class StudioOutput : IAsyncDisposable
         players.PauseAll();
     }
 
-    public ValueTask DisposeAsync() => new(StopAsync(true, CancellationToken.None));
+    public async ValueTask DisposeAsync()
+    {
+        await StopAsync(true, CancellationToken.None).ConfigureAwait(false);
+        headphones.Dispose();
+    }
 }

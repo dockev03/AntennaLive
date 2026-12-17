@@ -114,16 +114,18 @@
                    Foreground="{StaticResource TextBrush}" Padding="0,0,0,4"/>
             <TextBox x:Name="Search" Padding="6,4" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}"/>
             <WrapPanel Margin="0,6,0,0">
-                <Button Content="{x:Static local:LibraryText.PreviewStart}" Click="PreviewStartClick"/>
-                <Button Content="{x:Static local:LibraryText.PreviewIntro}" Click="PreviewIntroClick"
-                        IsEnabled="{Binding SelectedItem.HasIntroEnd, ElementName=Tracks, FallbackValue=False}"/>
-                <Button Content="{x:Static local:LibraryText.PreviewEnd}" Click="PreviewEndClick"/>
-                <Button Content="{x:Static local:LibraryText.PreviewStop}" Click="PreviewStopClick"/>
+                <WrapPanel x:Name="PreviewButtons">
+                    <Button Content="{x:Static local:LibraryText.PreviewStart}" Click="PreviewStartClick"/>
+                    <Button Content="{x:Static local:LibraryText.PreviewIntro}" Click="PreviewIntroClick"
+                            IsEnabled="{Binding SelectedItem.HasIntroEnd, ElementName=Tracks, FallbackValue=False}"/>
+                    <Button Content="{x:Static local:LibraryText.PreviewEnd}" Click="PreviewEndClick"/>
+                    <Button Content="{x:Static local:LibraryText.PreviewStop}" Click="PreviewStopClick"/>
+                </WrapPanel>
                 <Button Content="{x:Static local:LibraryText.EditMarkers}" Click="EditMarkersClick"
                         IsEnabled="{Binding IsReady}"/>
                 <Button x:Name="AddToRundown" Content="{x:Static local:Strings.RundownAdd}" Click="AddToRundownClick"
                         IsEnabled="{Binding IsReady}"/>
-                <TextBlock x:Name="PreviewStatus" VerticalAlignment="Center" Foreground="{StaticResource WarningBrush}" Margin="6,0"/>
+                <TextBlock x:Name="PreviewStatus" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{StaticResource WarningBrush}" Margin="6,0"/>
             </WrapPanel>
         </StackPanel>
         <DataGrid x:Name="Tracks" ItemsSource="{Binding Rows}" AutoGenerateColumns="False" IsReadOnly="True"

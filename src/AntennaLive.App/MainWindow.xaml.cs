@@ -91,6 +91,7 @@ public partial class MainWindow : Window
             library.TrackTouchDropped += DropLibraryTouch;
             library.Closed += (_, _) => library = null;
             library.Show();
+            RefreshHeadphones();
         }
         else
         {
@@ -110,6 +111,7 @@ public partial class MainWindow : Window
         await LoadLayoutAsync(token);
         await LoadRundownAlertsAsync(token);
         await LoadPanicFadeAsync(token);
+        await LoadDevicesAsync(token);
         bool validFades = await fadePreferences.LoadAsync(token);
         ShowDefaults();
         if (!validFades)
@@ -190,6 +192,10 @@ public partial class MainWindow : Window
             Refresh();
         }
         catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+        catch (ProgramDeviceMissingException ex) when (ex.DeviceName is not null)
+        {
+            Error.Text = string.Format(DeviceText.ProgramMissing, ex.DeviceName);
+        }
         catch (Exception) { Error.Text = Strings.DeviceError; }
         finally
         {
@@ -203,7 +209,6 @@ public partial class MainWindow : Window
     {
         timer.Stop();
         SuspendRundown();
-        RundownPfl.IsEnabled = RundownPflStop.IsEnabled = false;
         Transport.Visibility = Visibility.Collapsed;
         ProgramPanel.Visibility = Visibility.Collapsed;
         Status.Text = Strings.Status;
@@ -218,6 +223,7 @@ public partial class MainWindow : Window
         catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
         catch (Exception) { Error.Text = Strings.DeviceError; }
         lastOnAir = default;
+        RefreshHeadphones();
         bannerModel.SetAudio(output.Mode);
         ResetRundownPreparation();
         StartRundownButton.IsEnabled = false;

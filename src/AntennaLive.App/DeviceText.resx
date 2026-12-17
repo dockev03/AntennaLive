@@ -1,0 +1,27 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Title" xml:space="preserve"><value>Cartes du mixage interne</value></data>
+  <data name="Help" xml:space="preserve"><value>Sans console. Chaque réglage doit désigner une sortie différente. La carte du programme change à la prochaine activation, le casque tout de suite.</value></data>
+  <data name="Program" xml:space="preserve"><value>Programme (antenne)</value></data>
+  <data name="Headphones" xml:space="preserve"><value>Casque (pré-écoute PFL)</value></data>
+  <data name="Backup" xml:space="preserve"><value>Casque de secours (facultatif)</value></data>
+  <data name="WindowsDefault" xml:space="preserve"><value>Windows par défaut</value></data>
+  <data name="None" xml:space="preserve"><value>Aucune</value></data>
+  <data name="Absent" xml:space="preserve"><value>{0} (absente)</value></data>
+  <data name="Refresh" xml:space="preserve"><value>Actualiser</value></data>
+  <data name="ListError" xml:space="preserve"><value>Impossible de lister les cartes son de Windows.</value></data>
+  <data name="LoadError" xml:space="preserve"><value>Réglage des cartes illisible : programme sur la sortie Windows par défaut, sans casque. Choisissez les cartes et enregistrez.</value></data>
+  <data name="Duplicate" xml:space="preserve"><value>La même sortie est choisie deux fois. Le casque ne peut pas partager la carte du programme.</value></data>
+  <data name="DuplicateDefault" xml:space="preserve"><value>La sortie Windows par défaut est en ce moment la carte du casque ou du secours. Choisissez une carte précise pour le programme.</value></data>
+  <data name="BackupAlone" xml:space="preserve"><value>Choisissez d’abord la carte du casque, puis celle de secours.</value></data>
+  <data name="SharedAdapter" xml:space="preserve"><value>Enregistré. Attention : le casque et le programme sont deux sorties de la même carte physique. Vérifiez hors antenne que la pré-écoute ne sort pas sur le programme.</value></data>
+  <data name="ProgramMissing" xml:space="preserve"><value>Carte du programme absente : {0}. Rebranchez-la ou choisissez-en une autre dans « Cartes du mixage interne ».</value></data>
+  <data name="ProgramActive" xml:space="preserve"><value>PROGRAMME · {0}</value></data>
+  <data name="HeadphonesMain" xml:space="preserve"><value>CASQUE · {0}</value></data>
+  <data name="HeadphonesBackup" xml:space="preserve"><value>CASQUE : SECOURS · {0}</value></data>
+  <data name="HeadphonesMissing" xml:space="preserve"><value>CASQUE ABSENT</value></data>
+  <data name="HeadphonesRefused" xml:space="preserve"><value>CASQUE REFUSÉ : MÊME CARTE QUE LE PROGRAMME</value></data>
+  <data name="PreviewMissing" xml:space="preserve"><value>Pré-écoute coupée : carte du casque absente.</value></data>
+  <data name="PreviewRefused" xml:space="preserve"><value>Pré-écoute refusée : la carte du casque est celle du programme.</value></data>
+</root>

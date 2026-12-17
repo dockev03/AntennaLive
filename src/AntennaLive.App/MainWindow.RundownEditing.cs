@@ -199,12 +199,6 @@ public partial class MainWindow
         bool editable = selected && index >= rundownNext && RundownList.SelectedItem is RundownRow { HasStarted: false };
         RundownFirst.IsEnabled = editable && index > rundownNext;
         RundownRemove.IsEnabled = editable;
-        RundownPfl.IsEnabled = selected && output.Mode == OutputMode.XUsb;
-        // La raison de l'indisponibilité reste affichée, pas seulement en info-bulle (PER-02).
-        if (output.Mode == OutputMode.Mix)
-            RundownPflStatus.Text = LibraryText.PreviewUnavailable;
-        else if (RundownPflStatus.Text == LibraryText.PreviewUnavailable)
-            RundownPflStatus.Text = "";
-        RundownPflStop.IsEnabled = output.Mode == OutputMode.XUsb;
+        RefreshHeadphones();
     }
 }

@@ -24,7 +24,7 @@ public sealed class StudioOutputTests
         var first = new SimulatedDriver();
         var second = new SimulatedDriver();
         var drivers = new Queue<SimulatedDriver>([first, second]);
-        await using (var output = new StudioOutput(players, drivers.Dequeue, _ => throw new InvalidOperationException()))
+        await using (var output = new StudioOutput(players, drivers.Dequeue, new FakeAudioDevices()))
         {
             await Task.WhenAll(output.StartAsync(false, default), output.StartAsync(false, default));
             Assert.Equal(OutputMode.XUsb, output.Mode);
@@ -51,7 +51,7 @@ public sealed class StudioOutputTests
         var device = new FakeDevice();
         await using var output = new StudioOutput(players,
             () => channels == 0 ? throw new IOException() : driver,
-            program => new WasapiOutput(program, () => device));
+            new FakeAudioDevices(("program", device)));
         await output.StartAsync(false, default);
         Assert.Equal(channels != 0, driver.Disposed);
         Assert.Equal(channels == 32, driver.Source != null);
@@ -73,7 +73,7 @@ public sealed class StudioOutputTests
         var device = new FakeDevice();
         var driver = new SimulatedDriver();
         await using var output = new StudioOutput(players, () => driver,
-            program => new WasapiOutput(program, () => device));
+            new FakeAudioDevices(("program", device)));
         await output.StartAsync(true, default);
         Assert.Equal(OutputMode.Mix, output.Mode);
         Assert.Null(driver.Source);
@@ -96,7 +96,7 @@ public sealed class StudioOutputTests
         {
             cancellation.Cancel();
             return driver;
-        }, _ => throw new InvalidOperationException());
+        }, new FakeAudioDevices());
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => output.StartAsync(false, cancellation.Token));
         Assert.True(driver.Disposed);
         Assert.Null(driver.Source);
@@ -124,7 +124,7 @@ public sealed class StudioOutputTests
 
             await using var players = new StudioPlayers();
             var driver = new SimulatedDriver();
-            await using var output = new StudioOutput(players, () => driver, _ => throw new InvalidOperationException());
+            await using var output = new StudioOutput(players, () => driver, new FakeAudioDevices());
             await output.StartAsync(false, default);
             await players[PlayerId.DeckA].LoadAsync(path, default);
             Assert.True(players[PlayerId.DeckA].TryPlay());
@@ -172,7 +172,7 @@ public sealed class StudioOutputTests
     public async Task IntroPreviewWithoutMarkerDoesNotReplaceCurrentPreview()
     {
         await using var players = new StudioPlayers();
-        await using var output = new StudioOutput(players, () => new SimulatedDriver(), _ => throw new InvalidOperationException());
+        await using var output = new StudioOutput(players, () => new SimulatedDriver(), new FakeAudioDevices());
         await output.StartAsync(false, default);
         var directory = Directory.CreateTempSubdirectory();
         try
@@ -211,7 +211,7 @@ public sealed class StudioOutputTests
         {
             string path = WritePreviewTrack(directory);
             await using var players = new StudioPlayers();
-            await using var output = new StudioOutput(players, () => new SimulatedDriver(), _ => throw new InvalidOperationException());
+            await using var output = new StudioOutput(players, () => new SimulatedDriver(), new FakeAudioDevices());
             await output.StartAsync(false, default);
             await players[PlayerId.DeckA].LoadAsync(path, default);
             Assert.True(players[PlayerId.DeckA].TryPlay());
@@ -267,12 +267,12 @@ public sealed class StudioOutputTests
     }
 
     [Fact]
-    public async Task PreviewCannotPlayOnTheInternalMix()
+    public async Task PreviewCannotPlayOnTheInternalMixWithoutHeadphones()
     {
         await using var players = new StudioPlayers();
         var device = new FakeDevice();
         await using var output = new StudioOutput(players, () => throw new InvalidOperationException(),
-            program => new WasapiOutput(program, () => device));
+            new FakeAudioDevices(("program", device)));
         await output.StartAsync(true, default);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => output.PreviewAsync("unused.wav", false, default));

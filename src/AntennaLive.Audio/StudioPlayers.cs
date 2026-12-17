@@ -65,16 +65,17 @@ public sealed class StudioPlayers : IWaveProvider, IAsyncDisposable
     }
 
     // Each player adds to its own pair (console) or to the same pair (internal mix, no routes).
-    // Preview never reaches the mix: it would go on air.
+    // Preview never reaches the mix: it would go on air. The headphone device is then its only consumer (ADR-30),
+    // so not even its commands may be read here.
     private void Render(Span<byte> buffer, int stride, RoutingMatrix? routes)
     {
         buffer.Clear();
         var output = MemoryMarshal.Cast<byte, float>(buffer);
-        foreach (var player in players)
-            player.ApplyCommands();
+        int mixed = routes is null ? (int)PlayerId.Preview : players.Length;
+        for (int i = 0; i < mixed; i++)
+            players[i].ApplyCommands();
         rundown.StartImmediate();
         var launch = rundown.Request;
-        int mixed = routes is null ? (int)PlayerId.Preview : players.Length;
         while (output.Length >= stride)
         {
             int frames = Math.Min(output.Length / stride, scratch.Length / 2);

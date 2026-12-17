@@ -13,17 +13,6 @@ public sealed class WasapiOutput : IDisposable
     private IWavePlayer? active;
     private bool disposed;
 
-    public WasapiOutput(Player player) : this((IWaveProvider)player) { }
-
-    internal WasapiOutput(IWaveProvider player) : this(player, () => new WasapiPlayerBuilder()
-        .WithSharedMode()
-        .WithEventSync()
-        .WithLatency(20)
-        .WithMmcssThreadPriority("Pro Audio")
-        .Build())
-    {
-    }
-
     internal WasapiOutput(IWaveProvider player, Func<IWavePlayer> createDevice)
     {
         this.player = player;
@@ -32,9 +21,14 @@ public sealed class WasapiOutput : IDisposable
 
     public bool IsOnline => Volatile.Read(ref active) != null;
 
+    /// <summary>La carte s'est arrêtée d'elle-même. Levé sur le thread de rendu : ne pas fermer la sortie depuis ce rappel.</summary>
+    internal event Action<WasapiOutput>? Lost;
+
     // Device activation must not capture the WPF synchronization context.
     // NAudio owns the dedicated event-driven MMCSS thread that calls Player.Read.
-    public Task StartAsync(CancellationToken cancellationToken) => Task.Run(() =>
+    public Task StartAsync(CancellationToken cancellationToken) => Task.Run(() => Start(cancellationToken), cancellationToken);
+
+    internal void Start(CancellationToken cancellationToken)
     {
         lock (lifecycle)
         {
@@ -58,12 +52,12 @@ public sealed class WasapiOutput : IDisposable
                 throw;
             }
         }
-    }, cancellationToken);
+    }
 
     private void OnPlaybackStopped(object? sender, StoppedEventArgs args)
     {
-        if (sender is IWavePlayer stopped)
-            Interlocked.CompareExchange(ref active, null, stopped);
+        if (sender is IWavePlayer stopped && Interlocked.CompareExchange(ref active, null, stopped) == stopped)
+            Lost?.Invoke(this);
     }
 
     private void CloseDevice()

@@ -10,10 +10,18 @@ internal sealed class StudioPreview(StudioOutput output)
     private object? pendingOwner;
     private object? playingOwner;
 
+    /// <summary>Pourquoi la pré-écoute ne peut pas être entendue.</summary>
+    public static string Unavailable(StudioOutput output) => output.Headphones switch
+    {
+        HeadphoneState.Missing => DeviceText.PreviewMissing,
+        HeadphoneState.Refused => DeviceText.PreviewRefused,
+        _ => LibraryText.PreviewUnavailable
+    };
+
     public async Task<string> PlayAsync(object owner, MediaItem track, PreviewPoint point, CancellationToken token)
     {
-        if (output.Mode != OutputMode.XUsb)
-            return LibraryText.PreviewUnavailable;
+        if (!output.IsAudible(PlayerId.Preview))
+            return Unavailable(output);
 
         pending?.Cancel();
         using var request = CancellationTokenSource.CreateLinkedTokenSource(token);
