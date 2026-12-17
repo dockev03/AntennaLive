@@ -39,7 +39,7 @@ public partial class MainWindow
 
     private async void SaveRundownAlertsClick(object sender, RoutedEventArgs e)
     {
-        RundownAlertStatus.Foreground = Brushes.LightSalmon;
+        RundownAlertStatus.Foreground = Themed("ErrorTextBrush");
         if (!int.TryParse(RundownOrangeSeconds.Text, out int orange) ||
             !int.TryParse(RundownRedSeconds.Text, out int red) ||
             !TryCreateThresholds(orange, red, out var thresholds))
@@ -55,7 +55,7 @@ public partial class MainWindow
             await rundownSettings.SetAsync(RundownAlertsKey, JsonSerializer.Serialize(thresholds), lifetime.Token);
             rundownAlerts = thresholds;
             ShowRundownAlerts();
-            RundownAlertStatus.Foreground = Brushes.Turquoise;
+            RundownAlertStatus.Foreground = Themed("AccentBrush");
             RundownAlertStatus.Text = Strings.Saved;
         }
         catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }

@@ -61,9 +61,11 @@ Cible :
 - **Cart wall** : grille dense, boutons en relief, case active rouge pleine avec barre de progression et restant au dixième, case vide discrète, voies A à D en pied.
 - **Cartoucheur** : cartes compactes, titre et restant en grand, état en pastille, boutons lisibles même désactivés.
 - **États d'erreur** en voyants et bandeaux, pas en texte libre.
-- Pas de nouveau paquet : styles et modèles WPF uniquement. Si l'étape déborde d'une session, la couper en 07c (thème, bandeau, conducteur) et 07d (cart wall, cartoucheur).
+- Pas de nouveau paquet : styles et modèles WPF uniquement. L'étape a été coupée : 07c (thème, charte, bandeau, conducteur) et 07d (cart wall, cartoucheur, migration des dernières fenêtres).
 
 - **Livré en 07b** : le bandeau supérieur commun (`StudioBanner`) occupe le haut de la fenêtre principale, du cart wall et du cartoucheur : ON AIR et compteur de parole, état du secours, grande horloge, bouton **PANIQUE** (appui long 1,5 s). Ses couleurs et sa police viennent de `Theme.Banner.xaml` ; l'étape 07c les rebranche sur le thème unique et y ajoute le logo, le mode et les voyants d'état.
+
+- **Livré en 07c** : thème unique `Theme.xaml` (ADR-26) et charte `station.json` (PER-03). Le bandeau gagne une première ligne : logo et nom de la station, mode du conducteur, voyants AUDIO, X32, AZURACAST et ONAIR-DESK (état en texte, couleur en renfort), pastille MODE DÉGRADÉ en secours WASAPI. Le conducteur : lignes colorées par état (jouée grisée, en cours verte avec progression dans la cellule du titre, suivante en bleu), liseré de catégorie, restant en 48 et intro en 32 sur la bande de lecture, lecteurs A et B côte à côte, erreurs en bandeau. L'activation audio tient sur une ligne ; le lecteur manuel, les fondus, les seuils d'alerte et la déconnexion sont dans le panneau replié **Réglages et outils**. Les accès Médiathèque, Cart wall, Cartoucheur et Console X32 sont en haut de la fenêtre principale. **Pas encore** : ligne à heure fixe rouge (CON-13), cart wall et cartoucheur (07d), mode Autonome (08a).
 
 ## Principes
 - Infos critiques (restant, ON AIR, heure fixe) lisibles à 2 m ; alertes de fin par couleur/clignotement (CAR-05).

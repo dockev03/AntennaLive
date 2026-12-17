@@ -2,62 +2,148 @@
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  xmlns:local="clr-namespace:AntennaLive.App">
-    <Border Background="{StaticResource BannerBackground}" CornerRadius="8" Padding="10,4">
+    <Border Background="{StaticResource BannerBrush}" CornerRadius="8" Padding="10,4">
         <Grid>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-            <local:MicOnAirView x:Name="Mic" Grid.Column="0" DataContext="{Binding Mic}" VerticalAlignment="Center"/>
-            <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="12,0" VerticalAlignment="Center">
-                <StackPanel.Style>
-                    <Style TargetType="StackPanel">
-                        <Setter Property="Visibility" Value="Collapsed"/>
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding Panic.Phase}" Value="Backup">
-                                <Setter Property="Visibility" Value="Visible"/>
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </StackPanel.Style>
-                <TextBlock Text="{Binding Panic.Status}" Foreground="{StaticResource BannerBackup}" FontSize="16"
-                           FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxWidth="320" VerticalAlignment="Center"/>
-                <Button Content="{x:Static local:PanicText.StopBackup}" Click="StopBackupClick"
-                        AutomationProperties.Name="{x:Static local:PanicText.StopBackup}"/>
-            </StackPanel>
-            <TextBlock Grid.Column="1" Text="{Binding Panic.Status}" Foreground="{StaticResource BannerBackup}" FontSize="13"
-                       TextWrapping="Wrap" VerticalAlignment="Center" Margin="12,0" x:Name="PanicNotice">
-                <TextBlock.Style>
-                    <Style TargetType="TextBlock">
-                        <Setter Property="Visibility" Value="Visible"/>
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding Panic.Phase}" Value="Backup">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <!-- Ligne 1 : station (PER-03), mode, voyants d'état. Aucun de ces éléments n'est une cible : l'état est dans le texte. -->
+            <Grid Grid.Row="0" Margin="0,0,0,2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,18,0">
+                    <Grid Width="40" Height="28" Margin="0,0,10,0" VerticalAlignment="Center">
+                        <Image x:Name="LogoImage" Visibility="Collapsed" Stretch="Uniform"
+                               RenderOptions.BitmapScalingMode="HighQuality"
+                               AutomationProperties.Name="{Binding Station.Name}"/>
+                        <Path x:Name="DefaultLogo" Stroke="{DynamicResource AccentBrush}" StrokeThickness="3.5" Stretch="Uniform"
+                              StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                              Data="M0,20 V30 M11,10 V40 M22,0 V50 M33,14 V36 M44,6 V44 M55,20 V30"/>
+                    </Grid>
+                    <TextBlock x:Name="StationName" Text="{Binding Station.Name}" Foreground="{StaticResource TextBrush}"
+                               FontSize="{StaticResource FontSizeSection}" FontWeight="Bold" MaxWidth="260"
+                               TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding RundownModeText}" Foreground="{StaticResource MutedBrush}"
+                               FontSize="{StaticResource FontSizeSmall}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    <Border Background="{StaticResource WarningBrush}" CornerRadius="10" Padding="8,1" Margin="10,0,0,0"
+                            ToolTip="{x:Static local:BannerText.DegradedHelp}"
+                            AutomationProperties.HelpText="{x:Static local:BannerText.DegradedHelp}">
+                        <Border.Style>
+                            <Style TargetType="Border">
                                 <Setter Property="Visibility" Value="Collapsed"/>
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </TextBlock.Style>
-            </TextBlock>
-            <TextBlock Grid.Column="2" Text="{Binding Clock.Text, Mode=OneWay}" FontFamily="{StaticResource BannerDigits}"
-                       FontSize="40" FontWeight="Bold" Foreground="{StaticResource BannerClock}" VerticalAlignment="Center"
-                       Margin="12,0" AutomationProperties.Name="{x:Static local:PanicText.Clock}"/>
-            <Border Grid.Column="3" x:Name="PanicSurface" Background="{StaticResource PanicBackground}" CornerRadius="6"
-                    MinWidth="150" MinHeight="{x:Static local:TouchTargets.OnAir}" Margin="4" Focusable="True" Cursor="Hand"
-                    AutomationProperties.Name="{x:Static local:PanicText.Button}"
-                    AutomationProperties.HelpText="{x:Static local:PanicText.ButtonHelp}"
-                    ToolTip="{x:Static local:PanicText.ButtonHelp}"
-                    MouseLeftButtonDown="PanicDown" MouseLeftButtonUp="PanicUp" LostMouseCapture="PanicLost"
-                    KeyDown="PanicKeyDown" KeyUp="PanicKeyUp">
-                <Grid>
-                    <ProgressBar x:Name="PanicProgressBar" Maximum="1" Background="Transparent" BorderThickness="0"
-                                 Foreground="{StaticResource PanicProgress}" IsHitTestVisible="False"/>
-                    <TextBlock Text="{x:Static local:PanicText.Button}" Foreground="{StaticResource PanicText}" FontSize="20"
-                               FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"
-                               IsHitTestVisible="False"/>
-                </Grid>
-            </Border>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsDegraded}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <TextBlock Text="{x:Static local:BannerText.Degraded}" Foreground="{StaticResource OnAccentBrush}"
+                                   FontSize="{StaticResource FontSizeSmall}" FontWeight="Bold"/>
+                    </Border>
+                </StackPanel>
+                <ItemsControl Grid.Column="2" ItemsSource="{Binding Lights}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                              Focusable="False" AutomationProperties.Name="{x:Static local:BannerText.Lights}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel Orientation="Horizontal" HorizontalAlignment="Right"/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="{StaticResource SurfaceBrush}" CornerRadius="11" Padding="9,2" Margin="3,1"
+                                    ToolTip="{Binding Detail}" AutomationProperties.Name="{Binding Text}"
+                                    AutomationProperties.HelpText="{Binding Detail}">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Width="10" Height="10" Margin="0,0,7,0" VerticalAlignment="Center">
+                                        <Ellipse.Style>
+                                            <Style TargetType="Ellipse">
+                                                <Setter Property="Fill" Value="{StaticResource DimBrush}"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding State}" Value="Ok">
+                                                        <Setter Property="Fill" Value="{StaticResource OkBrush}"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding State}" Value="Warning">
+                                                        <Setter Property="Fill" Value="{StaticResource WarningBrush}"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding State}" Value="Error">
+                                                        <Setter Property="Fill" Value="{StaticResource ErrorBrush}"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Ellipse.Style>
+                                    </Ellipse>
+                                    <TextBlock Text="{Binding Text}" Foreground="{StaticResource TextBrush}"
+                                               FontSize="{StaticResource FontSizeSmall}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Grid>
+            <!-- Ligne 2 : ON AIR, secours, grande horloge, panique. -->
+            <Grid Grid.Row="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <local:MicOnAirView x:Name="Mic" Grid.Column="0" DataContext="{Binding Mic}" VerticalAlignment="Center"/>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="12,0" VerticalAlignment="Center">
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Panic.Phase}" Value="Backup">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    <TextBlock Text="{Binding Panic.Status}" Foreground="{StaticResource WarningBrush}" FontSize="{StaticResource FontSizeSection}"
+                               FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxWidth="320" VerticalAlignment="Center"/>
+                    <Button Content="{x:Static local:PanicText.StopBackup}" Click="StopBackupClick"
+                            AutomationProperties.Name="{x:Static local:PanicText.StopBackup}"/>
+                </StackPanel>
+                <TextBlock Grid.Column="1" Text="{Binding Panic.Status}" Foreground="{StaticResource WarningBrush}" FontSize="13"
+                           TextWrapping="Wrap" VerticalAlignment="Center" Margin="12,0" x:Name="PanicNotice">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Visible"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Panic.Phase}" Value="Backup">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+                <TextBlock Grid.Column="2" Text="{Binding Clock.Text, Mode=OneWay}" FontFamily="{StaticResource DigitsFont}"
+                           FontSize="{StaticResource FontSizeClock}" FontWeight="Bold" Foreground="{StaticResource TextBrush}"
+                           VerticalAlignment="Center" Margin="12,0" AutomationProperties.Name="{x:Static local:PanicText.Clock}"/>
+                <Border Grid.Column="3" x:Name="PanicSurface" Background="{StaticResource PanicBrush}" CornerRadius="6"
+                        MinWidth="150" MinHeight="{x:Static local:TouchTargets.OnAir}" Margin="4" Focusable="True" Cursor="Hand"
+                        AutomationProperties.Name="{x:Static local:PanicText.Button}"
+                        AutomationProperties.HelpText="{x:Static local:PanicText.ButtonHelp}"
+                        ToolTip="{x:Static local:PanicText.ButtonHelp}"
+                        MouseLeftButtonDown="PanicDown" MouseLeftButtonUp="PanicUp" LostMouseCapture="PanicLost"
+                        KeyDown="PanicKeyDown" KeyUp="PanicKeyUp">
+                    <Grid>
+                        <ProgressBar x:Name="PanicProgressBar" Maximum="1" Background="Transparent" BorderThickness="0"
+                                     Foreground="{StaticResource PanicProgressBrush}" IsHitTestVisible="False"/>
+                        <TextBlock Text="{x:Static local:PanicText.Button}" Foreground="{StaticResource OnStrongBrush}"
+                                   FontSize="{StaticResource FontSizeDigits}" FontWeight="Bold" HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" IsHitTestVisible="False"/>
+                    </Grid>
+                </Border>
+            </Grid>
         </Grid>
     </Border>
 </UserControl>

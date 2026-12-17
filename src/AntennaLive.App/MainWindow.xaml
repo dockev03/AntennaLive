@@ -3,8 +3,9 @@
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  xmlns:local="clr-namespace:AntennaLive.App"
  Title="{x:Static local:Strings.Title}" Width="850" Height="750" MinWidth="780" MinHeight="540"
- WindowStartupLocation="CenterScreen" Background="#101721" Foreground="#EAF0FA" FontSize="14">
-    <Grid Margin="24">
+ WindowStartupLocation="CenterScreen" Background="{StaticResource BackgroundBrush}"
+ Foreground="{StaticResource TextBrush}" FontSize="{StaticResource FontSizeBody}">
+    <Grid Margin="16">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*"/>
             <ColumnDefinition x:Name="SettingsColumn" Width="324"/>
@@ -14,75 +15,123 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
         <StackPanel Grid.ColumnSpan="2">
-            <local:StudioBanner x:Name="Banner" Margin="0,0,0,10"/>
-            <DockPanel Margin="0,0,0,10">
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
-                    <TextBlock x:Name="X32Detail" Text="{Binding Detail}" Foreground="#AFBED2" FontSize="12" MaxWidth="260"
-                               TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                    <Button x:Name="X32Indicator" Background="#182334" Click="X32Click"
-                            AutomationProperties.Name="{Binding Text}"
-                            AutomationProperties.HelpText="{x:Static local:X32Text.OpenSettings}">
-                        <StackPanel Orientation="Horizontal">
-                            <Ellipse Width="12" Height="12" Margin="0,0,8,0" VerticalAlignment="Center">
-                                <Ellipse.Style>
-                                    <Style TargetType="Ellipse">
-                                        <Setter Property="Fill" Value="#7A8799"/>
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding Status}" Value="Searching">
-                                                <Setter Property="Fill" Value="#FFCF80"/>
-                                            </DataTrigger>
-                                            <DataTrigger Binding="{Binding Status}" Value="Connected">
-                                                <Setter Property="Fill" Value="#52E1BE"/>
-                                            </DataTrigger>
-                                            <DataTrigger Binding="{Binding Status}" Value="Offline">
-                                                <Setter Property="Fill" Value="#FF6B5E"/>
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Ellipse.Style>
-                            </Ellipse>
-                            <TextBlock x:Name="X32IndicatorText" Text="{Binding Text}" FontWeight="SemiBold"/>
+            <local:StudioBanner x:Name="Banner" Margin="0,0,0,8"/>
+            <!-- Accès aux écrans et à la console : une seule rangée, qui passe à la ligne si la fenêtre est étroite. -->
+            <WrapPanel Margin="0,0,0,8">
+                <Button Content="{x:Static local:LibraryText.Library}" Click="LibraryClick"/>
+                <Button Content="{x:Static local:CartWallText.CartWall}" Click="CartWallClick"/>
+                <Button Content="{x:Static local:CartridgeText.Cartridges}" Click="CartridgeClick"/>
+                <Button x:Name="X32Indicator" Background="{StaticResource SurfaceBrush}" Click="X32Click"
+                        ToolTip="{Binding Detail}"
+                        AutomationProperties.Name="{Binding Text}"
+                        AutomationProperties.HelpText="{x:Static local:X32Text.OpenSettings}">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="12" Height="12" Margin="0,0,8,0" VerticalAlignment="Center">
+                            <Ellipse.Style>
+                                <Style TargetType="Ellipse">
+                                    <Setter Property="Fill" Value="{StaticResource DimBrush}"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Status}" Value="Searching">
+                                            <Setter Property="Fill" Value="{StaticResource WarningBrush}"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding Status}" Value="Connected">
+                                            <Setter Property="Fill" Value="{StaticResource OkBrush}"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding Status}" Value="Offline">
+                                            <Setter Property="Fill" Value="{StaticResource ErrorBrush}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Ellipse.Style>
+                        </Ellipse>
+                        <TextBlock x:Name="X32IndicatorText" Text="{Binding Text}" FontWeight="SemiBold"/>
+                    </StackPanel>
+                </Button>
+                <Button x:Name="LayoutMenuButton" Content="{x:Static local:LayoutText.Menu}" Background="{StaticResource SurfaceBrush}"
+                        Click="LayoutMenuClick" AutomationProperties.Name="{x:Static local:LayoutText.Menu}"/>
+                <Popup x:Name="LayoutMenu" PlacementTarget="{Binding ElementName=LayoutMenuButton}" Placement="Bottom"
+                       StaysOpen="False" HorizontalOffset="-120">
+                    <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="2"
+                            CornerRadius="8" Padding="8" MinWidth="320">
+                        <StackPanel>
+                            <Button x:Name="FullscreenToggle" Click="FullscreenClick" MinHeight="56" HorizontalContentAlignment="Left"/>
+                            <Button Content="{x:Static local:LayoutText.Replace}" Click="ReplaceWindowsClick" MinHeight="56"/>
+                            <Button Content="{x:Static local:LayoutText.Remember}" Click="RememberLayoutClick" MinHeight="56"/>
+                            <Button x:Name="SettingsToggle" Click="SettingsToggleClick" MinHeight="56"/>
+                            <Button Content="{x:Static local:LayoutText.QuitApp}" Click="QuitClick" MinHeight="56"
+                                    Background="{StaticResource DangerBrush}" Margin="4,16,4,4"/>
                         </StackPanel>
-                    </Button>
-                    <Button x:Name="LayoutMenuButton" Content="{x:Static local:LayoutText.Menu}" Background="#182334"
-                            Click="LayoutMenuClick" AutomationProperties.Name="{x:Static local:LayoutText.Menu}"/>
-                    <Popup x:Name="LayoutMenu" PlacementTarget="{Binding ElementName=LayoutMenuButton}" Placement="Bottom"
-                           StaysOpen="False" HorizontalOffset="-120">
-                        <Border Background="#182334" BorderBrush="#52E1BE" BorderThickness="2" CornerRadius="8" Padding="8" MinWidth="320">
-                            <StackPanel>
-                                <Button x:Name="FullscreenToggle" Click="FullscreenClick" MinHeight="56" HorizontalContentAlignment="Left"/>
-                                <Button Content="{x:Static local:LayoutText.Replace}" Click="ReplaceWindowsClick" MinHeight="56"/>
-                                <Button Content="{x:Static local:LayoutText.Remember}" Click="RememberLayoutClick" MinHeight="56"/>
-                                <Button x:Name="SettingsToggle" Click="SettingsToggleClick" MinHeight="56"/>
-                                <Button Content="{x:Static local:LayoutText.QuitApp}" Click="QuitClick" MinHeight="56" Background="#7A2E3A"
-                                        Margin="4,16,4,4"/>
-                            </StackPanel>
-                        </Border>
-                    </Popup>
-                </StackPanel>
-            </DockPanel>
-            <Border x:Name="LayoutBanner" Visibility="Collapsed" Background="#3A2F14" BorderBrush="#FFCF80" BorderThickness="2"
-                    CornerRadius="6" Padding="12,8" Margin="0,0,0,10">
-                <TextBlock x:Name="LayoutStatus" Foreground="#FFE3A8" TextWrapping="Wrap"/>
+                    </Border>
+                </Popup>
+            </WrapPanel>
+            <Border x:Name="LayoutBanner" Visibility="Collapsed" Background="{StaticResource WarningSurfaceBrush}"
+                    BorderBrush="{StaticResource WarningBrush}" BorderThickness="2" CornerRadius="6" Padding="12,8" Margin="0,0,0,8">
+                <TextBlock x:Name="LayoutStatus" Foreground="{StaticResource WarningTextBrush}" TextWrapping="Wrap"/>
             </Border>
         </StackPanel>
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,0,20,0">
-            <StackPanel VerticalAlignment="Center" Margin="0,0,4,0">
-                <Path Visibility="{Binding Visibility, ElementName=Connection}"
-                      Stroke="#52E1BE" StrokeThickness="5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
-                      HorizontalAlignment="Center" Data="M0,20 V30 M11,10 V40 M22,0 V50 M33,14 V36 M44,6 V44 M55,20 V30"/>
-                <TextBlock Text="{x:Static local:Strings.Title}" HorizontalAlignment="Center"
-                           FontSize="38" FontWeight="SemiBold" Margin="0,10,0,6"/>
-                <TextBlock x:Name="Status" Text="{x:Static local:Strings.Status}" TextAlignment="Center"
-                           TextWrapping="Wrap" Foreground="#AFBED2" FontSize="15" Margin="0,0,0,14"/>
-                <StackPanel x:Name="Connection" HorizontalAlignment="Center">
-                    <Button x:Name="Connect" Style="{StaticResource Primary}" Content="{x:Static local:Strings.Connect}" Click="ConnectClick"/>
-                    <Button x:Name="Backup" Content="{x:Static local:Strings.Backup}" Click="ConnectClick"/>
-                </StackPanel>
-                <StackPanel x:Name="Transport" Visibility="Collapsed">
-                    <DockPanel Margin="0,0,4,8" LastChildFill="False">
-                        <TextBlock Text="{x:Static local:Strings.RundownMode}" Margin="0,0,10,0"
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,0,16,0">
+            <StackPanel Margin="0,0,4,0">
+                <!-- Audio : compact, hors de l'écran d'antenne dès qu'il est activé. -->
+                <DockPanel Margin="0,0,4,8">
+                    <StackPanel x:Name="Connection" DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button x:Name="Connect" Style="{StaticResource Primary}" Content="{x:Static local:Strings.Connect}" Click="ConnectClick"/>
+                        <Button x:Name="Backup" Content="{x:Static local:Strings.Backup}" Click="ConnectClick"/>
+                    </StackPanel>
+                    <TextBlock x:Name="Status" Text="{x:Static local:Strings.Status}" TextWrapping="Wrap"
+                               Foreground="{StaticResource MutedBrush}" FontSize="{StaticResource FontSizeSection}"
+                               VerticalAlignment="Center"/>
+                </DockPanel>
+                <!-- États d'erreur : bandeau, visible seulement quand il y a un message. -->
+                <Border x:Name="ErrorBanner" Background="{StaticResource ErrorSurfaceBrush}" BorderBrush="{StaticResource ErrorBrush}"
+                        BorderThickness="5,0,0,0" CornerRadius="6" Padding="12,8" Margin="0,0,4,8">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="Visibility" Value="Visible"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Text, ElementName=Error}" Value="">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{x:Static local:BannerText.ErrorMarker}" Foreground="{StaticResource ErrorBrush}"
+                                   FontSize="{StaticResource FontSizeSection}" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="Error" Foreground="{StaticResource ErrorTextBrush}" TextWrapping="Wrap"
                                    VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
+                <StackPanel x:Name="Transport" Visibility="Collapsed">
+                    <Border x:Name="OnAirBanner" Background="{StaticResource SurfaceBrush}" BorderBrush="{DynamicResource AccentBrush}"
+                            BorderThickness="6,0,0,0" CornerRadius="8" Padding="16,10" Margin="0,0,4,8">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock x:Name="OnAirTitle" FontSize="{StaticResource FontSizeTitle}" FontWeight="SemiBold"
+                                           TextTrimming="CharacterEllipsis"/>
+                                <TextBlock x:Name="OnAirArtist" Foreground="{StaticResource MutedBrush}"
+                                           FontSize="{StaticResource FontSizeRow}" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock x:Name="OnAirElapsed" FontFamily="{StaticResource DigitsFont}"
+                                           FontSize="{StaticResource FontSizeDigits}" Foreground="{StaticResource MutedBrush}"
+                                           Margin="0,4,0,6"/>
+                                <ProgressBar x:Name="OnAirProgress" Maximum="1" Height="8" Foreground="{DynamicResource AccentBrush}"
+                                             Background="{StaticResource ControlBrush}" BorderThickness="0"
+                                             AutomationProperties.Name="{x:Static local:Strings.PlaybackProgress}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="20,0,0,0">
+                                <TextBlock x:Name="OnAirTime" FontFamily="{StaticResource DigitsFont}" FontWeight="Bold"
+                                           FontSize="{StaticResource FontSizeRemaining}" HorizontalAlignment="Right"/>
+                                <TextBlock x:Name="OnAirIntro" Foreground="{StaticResource WarningBrush}" FontFamily="{StaticResource DigitsFont}"
+                                           FontSize="{StaticResource FontSizeIntro}" FontWeight="Bold" HorizontalAlignment="Right"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <DockPanel Margin="0,0,4,4" LastChildFill="False">
+                        <TextBlock Text="{x:Static local:Strings.RundownMode}" Margin="0,0,10,0" VerticalAlignment="Center"
+                                   Foreground="{StaticResource MutedBrush}"/>
                         <ComboBox x:Name="RundownModePicker" Width="140"
                                   AutomationProperties.Name="{x:Static local:Strings.RundownMode}">
                             <ComboBoxItem Content="{x:Static local:Strings.RundownManual}"/>
@@ -90,55 +139,83 @@
                             <ComboBoxItem Content="{x:Static local:Strings.RundownAuto}"/>
                         </ComboBox>
                     </DockPanel>
-                    <Border x:Name="OnAirBanner" Background="#182334" BorderBrush="#52E1BE"
-                            BorderThickness="5,0,0,0" CornerRadius="8" Padding="14" Margin="0,0,4,6">
-                        <StackPanel>
-                            <TextBlock x:Name="OnAirTitle" FontSize="23" FontWeight="SemiBold"
-                                       TextTrimming="CharacterEllipsis"/>
-                            <TextBlock x:Name="OnAirArtist" Foreground="#AFBED2" TextTrimming="CharacterEllipsis"/>
-                            <DockPanel Margin="0,6,0,6">
-                                <TextBlock x:Name="OnAirIntro" DockPanel.Dock="Right" Foreground="#FFCF80"
-                                           FontFamily="Consolas" FontSize="21" FontWeight="SemiBold"/>
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock x:Name="OnAirElapsed" FontFamily="Consolas" FontSize="20" Margin="0,0,10,0"/>
-                                    <TextBlock x:Name="OnAirTime" FontFamily="Consolas" FontSize="20"/>
-                                </StackPanel>
-                            </DockPanel>
-                            <ProgressBar x:Name="OnAirProgress" Maximum="1" Height="6" Foreground="#52E1BE"
-                                         AutomationProperties.Name="{x:Static local:Strings.PlaybackProgress}"/>
-                        </StackPanel>
-                    </Border>
-                    <local:DeckView x:Name="DeckA"/>
-                    <local:DeckView x:Name="DeckB" Margin="0,0,0,10"/>
+                    <UniformGrid Columns="2">
+                        <local:DeckView x:Name="DeckA"/>
+                        <local:DeckView x:Name="DeckB"/>
+                    </UniformGrid>
                     <DataGrid x:Name="RundownList" AutoGenerateColumns="False" CanUserAddRows="False"
                               CanUserDeleteRows="False" CanUserSortColumns="False" CanUserReorderColumns="False"
-                              SelectionMode="Single" AllowDrop="True"
+                              SelectionMode="Single" AllowDrop="True" Margin="0,4,4,0"
                               PreviewMouseLeftButtonDown="RundownPress" PreviewMouseMove="RundownDrag"
                               PreviewDragOver="RundownDragOver" PreviewDrop="RundownDrop"
-                              HeadersVisibility="Column" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#34465C"
-                              Background="#182334" RowBackground="#182334" AlternatingRowBackground="#202E41"
-                              Foreground="#EAF0FA" BorderBrush="#34465C" MinHeight="86" MaxHeight="240"
+                              HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                              HorizontalGridLinesBrush="{StaticResource LineBrush}"
+                              Background="{StaticResource SurfaceBrush}" RowBackground="{StaticResource SurfaceBrush}"
+                              AlternatingRowBackground="{StaticResource SurfaceBrush}"
+                              Foreground="{StaticResource TextBrush}" BorderBrush="{StaticResource LineBrush}"
+                              FontSize="{StaticResource FontSizeRow}" MinHeight="110" MaxHeight="360"
+                              ColumnHeaderStyle="{StaticResource RundownHeader}" CellStyle="{StaticResource RundownCell}"
                               AutomationProperties.Name="{x:Static local:Strings.RundownTitle}">
                         <DataGrid.RowStyle>
                             <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
                                 <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsPlayed}" Value="True">
-                                        <Setter Property="Background" Value="#2B3038"/>
+                                    <DataTrigger Binding="{Binding State}" Value="Played">
+                                        <Setter Property="Background" Value="{StaticResource RowPlayedBrush}"/>
                                         <Setter Property="Opacity" Value="0.62"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding State}" Value="OnAir">
+                                        <Setter Property="Background" Value="{StaticResource RowOnAirBrush}"/>
+                                        <Setter Property="FontWeight" Value="SemiBold"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding State}" Value="Next">
+                                        <Setter Property="Background" Value="{StaticResource RowNextBrush}"/>
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
                         </DataGrid.RowStyle>
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="{x:Static local:Strings.RundownTime}" Width="82"
-                                                Binding="{Binding Estimate, Mode=OneWay}" IsReadOnly="True"/>
-                            <DataGridTextColumn Header="{x:Static local:Strings.RundownTitle}" Width="*" MinWidth="70"
-                                                Binding="{Binding Title, Mode=OneWay}" IsReadOnly="True"/>
-                            <DataGridTextColumn Header="{x:Static local:Strings.RundownIntro}" Width="45"
-                                                Binding="{Binding IntroText, Mode=OneWay}" IsReadOnly="True"/>
-                            <DataGridTextColumn Header="{x:Static local:Strings.RundownDuration}" Width="48"
-                                                Binding="{Binding DurationText, Mode=OneWay}" IsReadOnly="True"/>
-                            <DataGridTemplateColumn Header="{x:Static local:Strings.RundownTransition}" Width="112">
+                            <!-- Liseré : couleur de la catégorie. -->
+                            <DataGridTemplateColumn Width="14" IsReadOnly="True">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{Binding CategoryBrush}" Width="6" CornerRadius="3" Margin="0,6" HorizontalAlignment="Left"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="{x:Static local:Strings.RundownTime}" Width="96"
+                                                Binding="{Binding Estimate, Mode=OneWay}" IsReadOnly="True"
+                                                ElementStyle="{StaticResource DigitsCell}"/>
+                            <!-- Titre : sur la ligne en cours, la progression remplit la cellule. -->
+                            <DataGridTemplateColumn Header="{x:Static local:Strings.RundownTitle}" Width="*" MinWidth="70" IsReadOnly="True">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Grid>
+                                            <ProgressBar Maximum="1" Value="{Binding Progress, Mode=OneWay}" Background="Transparent"
+                                                         BorderThickness="0" Foreground="{DynamicResource AccentDimBrush}" Opacity="0.7"
+                                                         Margin="-8,0" IsHitTestVisible="False">
+                                                <ProgressBar.Style>
+                                                    <Style TargetType="ProgressBar">
+                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding State}" Value="OnAir">
+                                                                <Setter Property="Visibility" Value="Visible"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </ProgressBar.Style>
+                                            </ProgressBar>
+                                            <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="{x:Static local:Strings.RundownIntro}" Width="56"
+                                                Binding="{Binding IntroText, Mode=OneWay}" IsReadOnly="True"
+                                                ElementStyle="{StaticResource DigitsCell}"/>
+                            <DataGridTextColumn Header="{x:Static local:Strings.RundownDuration}" Width="64"
+                                                Binding="{Binding DurationText, Mode=OneWay}" IsReadOnly="True"
+                                                ElementStyle="{StaticResource DigitsCell}"/>
+                            <DataGridTemplateColumn Header="{x:Static local:Strings.RundownTransition}" Width="128">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <ComboBox ItemsSource="{x:Static local:RundownRow.Choices}" DisplayMemberPath="Label"
@@ -159,15 +236,16 @@
                             </DataGridTemplateColumn>
                         </DataGrid.Columns>
                     </DataGrid>
-                    <WrapPanel Margin="4,5,4,0">
-                        <TextBlock x:Name="RundownRemaining" Margin="0,0,16,0"/>
-                        <TextBlock x:Name="RundownFinish"/>
+                    <WrapPanel Margin="4,6,4,0">
+                        <TextBlock x:Name="RundownRemaining" Margin="0,0,16,0" FontSize="{StaticResource FontSizeSection}"
+                                   FontWeight="SemiBold"/>
+                        <TextBlock x:Name="RundownFinish" FontSize="{StaticResource FontSizeSection}" Foreground="{StaticResource MutedBrush}"/>
                     </WrapPanel>
-                    <WrapPanel Margin="0,4,0,10">
+                    <WrapPanel Margin="0,4,0,0">
                         <Button x:Name="RundownLibrary" Content="{x:Static local:LibraryText.Library}" Click="LibraryClick"/>
                         <Button x:Name="StartRundownButton" Style="{StaticResource Primary}" IsEnabled="False"
                                 Content="{x:Static local:Strings.RundownStart}" Click="StartRundownClick"/>
-                        <TextBlock x:Name="RundownStatus" Foreground="#FFCF80" VerticalAlignment="Center"
+                        <TextBlock x:Name="RundownStatus" Foreground="{StaticResource WarningBrush}" VerticalAlignment="Center"
                                    TextWrapping="Wrap" Margin="6,0"/>
                     </WrapPanel>
                     <WrapPanel Margin="0,0,0,10">
@@ -180,103 +258,103 @@
                                 ToolTipService.ShowOnDisabled="True"/>
                         <Button x:Name="RundownPflStop" Content="{x:Static local:LibraryText.PreviewStop}"
                                 IsEnabled="False" Click="RundownPflStopClick"/>
-                        <TextBlock x:Name="RundownPflStatus" Foreground="#FFCF80" VerticalAlignment="Center"
+                        <TextBlock x:Name="RundownPflStatus" Foreground="{StaticResource WarningBrush}" VerticalAlignment="Center"
                                    TextWrapping="Wrap" Margin="6,0"/>
                     </WrapPanel>
-                    <ComboBox x:Name="SourcePicker" Width="220" SelectionChanged="SourceChanged"/>
-                    <TextBlock x:Name="FileName" TextAlignment="Center" Margin="0,16,0,4" TextTrimming="CharacterEllipsis"/>
-                    <TextBlock x:Name="Time" Foreground="#52E1BE" FontFamily="Consolas"
-                               HorizontalAlignment="Center" FontSize="20"/>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10,0,0">
-                        <Button x:Name="Open" Content="{x:Static local:Strings.Open}" Click="OpenClick"/>
-                        <Button x:Name="Play" Style="{StaticResource Primary}" Content="{x:Static local:Strings.Play}" Click="PlayClick"/>
-                        <Button x:Name="Pause" Content="{x:Static local:Strings.Pause}" Click="PauseClick"/>
-                        <Button x:Name="Stop" Content="{x:Static local:Strings.Stop}" Click="StopClick"/>
-                    </StackPanel>
-                    <TextBlock x:Name="NextFile" TextAlignment="Center" Margin="0,10,0,4"
-                               TextTrimming="CharacterEllipsis" Foreground="#AFBED2"/>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                        <Button x:Name="Preload" Content="{x:Static local:Strings.Preload}" Click="OpenClick"
-                                ToolTip="{x:Static local:LibraryText.DropToPreload}" AllowDrop="True"
-                                PreviewDragOver="TrackDragOver" PreviewDrop="TrackDrop"/>
-                        <Button x:Name="StartNext" Content="{x:Static local:Strings.StartNext}" Click="StartNextClick"
-                                Style="{StaticResource Primary}"/>
-                    </StackPanel>
-                </StackPanel>
-                <TextBlock x:Name="Error" Foreground="#FFB69F" TextAlignment="Center" TextWrapping="Wrap" Margin="0,8,0,0"/>
-                <Border x:Name="FadeEditor" Background="#182334" CornerRadius="12" Padding="14" Margin="0,8,0,10">
-                    <StackPanel>
-                        <TextBlock Text="{x:Static local:Strings.FadeTitle}" FontWeight="SemiBold" FontSize="17"/>
-                        <TextBlock Text="{x:Static local:Strings.FadeHelp}" TextWrapping="Wrap" Foreground="#AFBED2"
-                                   FontSize="13" Margin="0,2,0,8"/>
-                        <UniformGrid Columns="3">
-                            <UniformGrid.Resources>
-                                <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
-                                    <Setter Property="Margin" Value="0,4,6,0"/>
-                                    <Setter Property="Padding" Value="6,4"/>
-                                </Style>
-                            </UniformGrid.Resources>
-                            <StackPanel>
-                                <TextBlock Text="{x:Static local:Strings.FadeIn}"/>
-                                <TextBox x:Name="FadeIn" AutomationProperties.Name="{x:Static local:Strings.FadeIn}"/>
-                            </StackPanel>
-                            <StackPanel>
-                                <TextBlock Text="{x:Static local:Strings.FadeOut}"/>
-                                <TextBox x:Name="FadeOut" AutomationProperties.Name="{x:Static local:Strings.FadeOut}"/>
-                            </StackPanel>
-                            <StackPanel>
-                                <TextBlock Text="{x:Static local:Strings.Crossfade}"/>
-                                <TextBox x:Name="Crossfade" AutomationProperties.Name="{x:Static local:Strings.Crossfade}"/>
-                            </StackPanel>
-                        </UniformGrid>
-                        <DockPanel Margin="0,10,6,6">
-                            <TextBlock Text="{x:Static local:Strings.Curve}" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                            <ComboBox x:Name="Curve" AutomationProperties.Name="{x:Static local:Strings.Curve}">
-                                <ComboBoxItem Content="{x:Static local:Strings.Linear}"/>
-                                <ComboBoxItem Content="{x:Static local:Strings.EqualPower}"/>
-                            </ComboBox>
-                        </DockPanel>
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                            <Button Content="{x:Static local:Strings.ResetFades}" Click="ResetFadesClick"/>
-                            <Button Content="{x:Static local:Strings.SaveFades}" Click="SaveFadesClick"/>
+                    <!-- Réglages et outils : hors de l'écran d'antenne, repliés par défaut. -->
+                    <Expander x:Name="ToolsExpander" Header="{x:Static local:BannerText.Tools}" Margin="0,0,4,10">
+                        <StackPanel Margin="0,8,0,0">
+                            <ComboBox x:Name="SourcePicker" Width="220" HorizontalAlignment="Left" SelectionChanged="SourceChanged"/>
+                            <TextBlock x:Name="FileName" Margin="0,10,0,4" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock x:Name="Time" Foreground="{DynamicResource AccentBrush}" FontFamily="{StaticResource DigitsFont}"
+                                       FontSize="{StaticResource FontSizeDigits}"/>
+                            <WrapPanel Margin="0,6,0,0">
+                                <Button x:Name="Open" Content="{x:Static local:Strings.Open}" Click="OpenClick"/>
+                                <Button x:Name="Play" Style="{StaticResource Primary}" Content="{x:Static local:Strings.Play}" Click="PlayClick"/>
+                                <Button x:Name="Pause" Content="{x:Static local:Strings.Pause}" Click="PauseClick"/>
+                                <Button x:Name="Stop" Content="{x:Static local:Strings.Stop}" Click="StopClick"/>
+                            </WrapPanel>
+                            <TextBlock x:Name="NextFile" Margin="0,8,0,4" TextTrimming="CharacterEllipsis"
+                                       Foreground="{StaticResource MutedBrush}"/>
+                            <WrapPanel>
+                                <Button x:Name="Preload" Content="{x:Static local:Strings.Preload}" Click="OpenClick"
+                                        ToolTip="{x:Static local:LibraryText.DropToPreload}" AllowDrop="True"
+                                        PreviewDragOver="TrackDragOver" PreviewDrop="TrackDrop"/>
+                                <Button x:Name="StartNext" Content="{x:Static local:Strings.StartNext}" Click="StartNextClick"
+                                        Style="{StaticResource Primary}"/>
+                            </WrapPanel>
+                            <Border x:Name="FadeEditor" Background="{StaticResource SurfaceBrush}" CornerRadius="12" Padding="14" Margin="0,10,0,10">
+                                <StackPanel>
+                                    <TextBlock Text="{x:Static local:Strings.FadeTitle}" FontWeight="SemiBold" FontSize="{StaticResource FontSizeSection}"/>
+                                    <TextBlock Text="{x:Static local:Strings.FadeHelp}" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"
+                                               FontSize="13" Margin="0,2,0,8"/>
+                                    <UniformGrid Columns="3">
+                                        <UniformGrid.Resources>
+                                            <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+                                                <Setter Property="Margin" Value="0,4,6,0"/>
+                                                <Setter Property="Padding" Value="6,4"/>
+                                            </Style>
+                                        </UniformGrid.Resources>
+                                        <StackPanel>
+                                            <TextBlock Text="{x:Static local:Strings.FadeIn}"/>
+                                            <TextBox x:Name="FadeIn" AutomationProperties.Name="{x:Static local:Strings.FadeIn}"/>
+                                        </StackPanel>
+                                        <StackPanel>
+                                            <TextBlock Text="{x:Static local:Strings.FadeOut}"/>
+                                            <TextBox x:Name="FadeOut" AutomationProperties.Name="{x:Static local:Strings.FadeOut}"/>
+                                        </StackPanel>
+                                        <StackPanel>
+                                            <TextBlock Text="{x:Static local:Strings.Crossfade}"/>
+                                            <TextBox x:Name="Crossfade" AutomationProperties.Name="{x:Static local:Strings.Crossfade}"/>
+                                        </StackPanel>
+                                    </UniformGrid>
+                                    <DockPanel Margin="0,10,6,6">
+                                        <TextBlock Text="{x:Static local:Strings.Curve}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                        <ComboBox x:Name="Curve" AutomationProperties.Name="{x:Static local:Strings.Curve}">
+                                            <ComboBoxItem Content="{x:Static local:Strings.Linear}"/>
+                                            <ComboBoxItem Content="{x:Static local:Strings.EqualPower}"/>
+                                        </ComboBox>
+                                    </DockPanel>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                        <Button Content="{x:Static local:Strings.ResetFades}" Click="ResetFadesClick"/>
+                                        <Button Content="{x:Static local:Strings.SaveFades}" Click="SaveFadesClick"/>
+                                    </StackPanel>
+                                    <TextBlock x:Name="FadeStatus" Foreground="{StaticResource ErrorTextBrush}" TextWrapping="Wrap" TextAlignment="Center"/>
+                                </StackPanel>
+                            </Border>
+                            <Expander x:Name="AlertSettings" Header="{x:Static local:Strings.RundownAlertSettings}" Margin="0,0,0,10">
+                                <StackPanel x:Name="RundownAlertEditor" Margin="12,6,0,0">
+                                    <UniformGrid Columns="2">
+                                        <StackPanel Margin="0,0,6,0">
+                                            <TextBlock Text="{x:Static local:Strings.RundownOrangeSeconds}"/>
+                                            <TextBox x:Name="RundownOrangeSeconds"
+                                                     AutomationProperties.Name="{x:Static local:Strings.RundownOrangeSeconds}"/>
+                                        </StackPanel>
+                                        <StackPanel>
+                                            <TextBlock Text="{x:Static local:Strings.RundownRedSeconds}"/>
+                                            <TextBox x:Name="RundownRedSeconds"
+                                                     AutomationProperties.Name="{x:Static local:Strings.RundownRedSeconds}"/>
+                                        </StackPanel>
+                                    </UniformGrid>
+                                    <Button x:Name="SaveRundownAlerts" HorizontalAlignment="Left" Content="{x:Static local:Strings.Apply}"
+                                            Click="SaveRundownAlertsClick"/>
+                                    <TextBlock x:Name="RundownAlertStatus" Foreground="{StaticResource ErrorTextBrush}" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Expander>
+                            <Button HorizontalAlignment="Left" Content="{x:Static local:Strings.Disconnect}" Click="DisconnectClick"/>
                         </StackPanel>
-                        <TextBlock x:Name="FadeStatus" Foreground="#FFB69F" TextWrapping="Wrap" TextAlignment="Center"/>
-                    </StackPanel>
-                </Border>
-                <Expander x:Name="AlertSettings" Header="{x:Static local:Strings.RundownAlertSettings}" Margin="0,0,4,10">
-                    <StackPanel x:Name="RundownAlertEditor" Margin="12,6,0,0">
-                        <UniformGrid Columns="2">
-                            <StackPanel Margin="0,0,6,0">
-                                <TextBlock Text="{x:Static local:Strings.RundownOrangeSeconds}"/>
-                                <TextBox x:Name="RundownOrangeSeconds"
-                                         AutomationProperties.Name="{x:Static local:Strings.RundownOrangeSeconds}"/>
-                            </StackPanel>
-                            <StackPanel>
-                                <TextBlock Text="{x:Static local:Strings.RundownRedSeconds}"/>
-                                <TextBox x:Name="RundownRedSeconds"
-                                         AutomationProperties.Name="{x:Static local:Strings.RundownRedSeconds}"/>
-                            </StackPanel>
-                        </UniformGrid>
-                        <Button x:Name="SaveRundownAlerts" HorizontalAlignment="Left" Content="{x:Static local:Strings.Apply}"
-                                Click="SaveRundownAlertsClick"/>
-                        <TextBlock x:Name="RundownAlertStatus" Foreground="#FFB69F" TextWrapping="Wrap"/>
-                    </StackPanel>
-                </Expander>
-                <Button HorizontalAlignment="Center" Content="{x:Static local:LibraryText.Library}" Click="LibraryClick"/>
-                <Button HorizontalAlignment="Center" Content="{x:Static local:CartWallText.CartWall}" Click="CartWallClick"/>
-                <Button HorizontalAlignment="Center" Content="{x:Static local:CartridgeText.Cartridges}" Click="CartridgeClick"/>
-                <Button HorizontalAlignment="Center" Content="{x:Static local:Strings.Disconnect}" Click="DisconnectClick"
-                        Visibility="{Binding Visibility, ElementName=Transport}"/>
+                    </Expander>
+                </StackPanel>
             </StackPanel>
         </ScrollViewer>
-        <Border x:Name="SettingsPanel" Grid.Row="1" Grid.Column="1" Background="#182334" CornerRadius="12" Padding="18">
+        <Border x:Name="SettingsPanel" Grid.Row="1" Grid.Column="1" Background="{StaticResource SurfaceBrush}" CornerRadius="12" Padding="18">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Top">
-                    <TextBlock Text="{x:Static local:Strings.Matrix}" FontWeight="SemiBold" FontSize="20"/>
-                    <TextBlock Text="{x:Static local:Strings.Pairs}" Foreground="#AFBED2" Margin="0,3,0,10"/>
+                    <TextBlock Text="{x:Static local:Strings.Matrix}" FontWeight="SemiBold" FontSize="{StaticResource FontSizeDigits}"/>
+                    <TextBlock Text="{x:Static local:Strings.Pairs}" Foreground="{StaticResource MutedBrush}" Margin="0,3,0,10"/>
                 </StackPanel>
                 <StackPanel DockPanel.Dock="Bottom">
-                    <TextBlock x:Name="RoutingStatus" TextWrapping="Wrap" Foreground="#FFB69F" Margin="3,6"/>
+                    <TextBlock x:Name="RoutingStatus" TextWrapping="Wrap" Foreground="{StaticResource ErrorTextBrush}" Margin="3,6"/>
                     <Button x:Name="Apply" Content="{x:Static local:Strings.Apply}" Click="ApplyClick"/>
                 </StackPanel>
                 <ScrollViewer VerticalScrollBarVisibility="Auto">

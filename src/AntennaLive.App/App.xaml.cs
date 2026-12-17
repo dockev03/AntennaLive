@@ -26,7 +26,11 @@ public partial class App : Application
         try
         {
             var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "AntennaLive");
-            host = BuildHost(Path.Combine(directory, "logs"), Path.Combine(directory, "studio.db"));
+            var charter = await StationCharter.LoadAsync(directory, Strings.Title, CancellationToken.None);
+            ThemeApplier.Apply(Resources, charter.Identity); // Avant toute fenêtre : les ressources statiques se figent au chargement.
+            host = BuildHost(Path.Combine(directory, "logs"), Path.Combine(directory, "studio.db"), charter.Identity);
+            foreach (var field in charter.Ignored)
+                Log.Warning("Charte de la station : champ {Field} ignoré", field);
             await host.Services.GetRequiredService<StudioDatabase>().InitializeAsync(CancellationToken.None);
             await host.StartAsync(CancellationToken.None);
             var window = host.Services.GetRequiredService<MainWindow>();
@@ -43,7 +47,7 @@ public partial class App : Application
         }
     }
 
-    internal static IHost BuildHost(string directory, string databasePath)
+    internal static IHost BuildHost(string directory, string databasePath, StationIdentity? station = null)
     {
         Directory.CreateDirectory(directory);
         var builder = Host.CreateEmptyApplicationBuilder(null);
@@ -52,6 +56,7 @@ public partial class App : Application
             .WriteTo.File(Path.Combine(directory, "studio-.log"), rollingInterval: RollingInterval.Day,
                 fileSizeLimitBytes: 10_000_000, rollOnFileSizeLimit: true, retainedFileCountLimit: 14,
                 shared: true));
+        builder.Services.AddSingleton(station ?? StationIdentity.Default(Strings.Title));
         builder.Services.AddSingleton<SecretProtector>();
         builder.Services.AddSingleton(new StudioDatabase(databasePath));
         builder.Services.AddSingleton<SettingRepository>();

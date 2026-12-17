@@ -9,6 +9,7 @@ namespace AntennaLive.App;
 public partial class MainWindow
 {
     private string? bannerColor;
+    private PlayerSnapshot lastOnAir;
 
     private void ConfigureDeck(DeckView view, PlayerId id, char letter)
     {
@@ -76,9 +77,9 @@ public partial class MainWindow
         OnAirTime.Text = current.Display is null ? "" : string.Format(Strings.OnAirTime, FormatTime(current.Remaining));
         OnAirTime.Foreground = rundownAlerts.Level(current.Remaining, IsPlaying(current)) switch
         {
-            RundownAlertLevel.Red => Brushes.LightCoral,
-            RundownAlertLevel.Orange => Brushes.Orange,
-            _ => Foreground
+            RundownAlertLevel.Red => Themed("ErrorBrush"),
+            RundownAlertLevel.Orange => Themed("OrangeBrush"),
+            _ => Themed("TextBrush")
         };
         OnAirProgress.Value = current.Duration > TimeSpan.Zero
             ? 1 - current.Remaining / current.Duration : 0;
@@ -86,11 +87,28 @@ public partial class MainWindow
             ? string.Format(Strings.IntroCountdown,
                 FormatTime(TimeSpan.FromSeconds(Math.Ceiling(intro.TotalSeconds)), tenths: false))
             : "";
+        lastOnAir = current;
+        ShowRundownStates(current);
         string? color = current.Display?.CategoryColor;
         if (color != bannerColor)
         {
             bannerColor = color;
-            OnAirBanner.BorderBrush = OnAirProgress.Foreground = CategoryBrush(color);
+            OnAirBanner.BorderBrush = OnAirProgress.Foreground = ThemeApplier.FromHex(color, Themed("AccentBrush"));
+        }
+    }
+
+    /// <summary>Colore chaque ligne selon son état : jouée, en cours (avec progression), suivante, en attente.</summary>
+    private void ShowRundownStates(PlayerSnapshot current)
+    {
+        bool live = current.Display is not null && (IsPlaying(current) || current.State == PlayerState.Paused);
+        double progress = current.Duration > TimeSpan.Zero ? 1 - current.Remaining / current.Duration : 0;
+        for (int i = 0; i < rundownRows.Count; i++)
+        {
+            var row = rundownRows[i];
+            bool onAir = live && !row.IsPlayed && ReferenceEquals(row.Display, current.Display);
+            row.State = row.IsPlayed ? RundownRowState.Played : onAir ? RundownRowState.OnAir
+                : i == rundownNext ? RundownRowState.Next : RundownRowState.Queued;
+            row.Progress = onAir ? progress : 0;
         }
     }
 
@@ -114,7 +132,7 @@ public partial class MainWindow
         bool startNext = snapshot.State != PlayerState.Paused && (queued != null ||
             (!RundownOwnsDecks && preparedFiles[index] is not null));
         view.IsEnabled = available;
-        view.Heading.Foreground = playing ? Brushes.Turquoise : Brushes.White;
+        view.Heading.Foreground = playing ? Themed("AccentBrush") : Themed("TextBrush");
         int channel = players.Routing[id] + 1;
         view.Route.Text = asio ? string.Format(Strings.XUsbPair, string.Format(Strings.Pair, channel, channel + 1))
             : id == PlayerId.DeckA ? Strings.WindowsRoute : "";
@@ -138,10 +156,4 @@ public partial class MainWindow
         int minutes = (int)time.TotalMinutes;
         return tenths ? $"{minutes}:{time.Seconds:00}.{time.Milliseconds / 100}" : $"{minutes}:{time.Seconds:00}";
     }
-
-    private static Brush CategoryBrush(string? color) =>
-        color is { Length: 7 } && color[0] == '#' && uint.TryParse(color.AsSpan(1),
-            System.Globalization.NumberStyles.AllowHexSpecifier, null, out uint rgb)
-            ? new SolidColorBrush(Color.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb))
-            : Brushes.Turquoise;
 }

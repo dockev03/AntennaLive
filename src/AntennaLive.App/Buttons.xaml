@@ -9,8 +9,8 @@
         <Setter Property="Margin" Value="4"/>
         <Setter Property="MinWidth" Value="74"/>
         <Setter Property="MinHeight" Value="{x:Static local:TouchTargets.Minimum}"/>
-        <Setter Property="Background" Value="#28384E"/>
-        <Setter Property="Foreground" Value="White"/>
+        <Setter Property="Background" Value="{DynamicResource ControlBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource OnStrongBrush}"/>
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="Template">
             <Setter.Value>
@@ -35,8 +35,8 @@
         </Setter>
     </Style>
     <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-        <Setter Property="Background" Value="#52E1BE"/>
-        <Setter Property="Foreground" Value="#101721"/>
+        <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
     </Style>
     <!-- Bouton à deux états (mode cases du cart wall) : l'état coché se voit à la couleur, pas seulement au survol. -->
@@ -45,18 +45,18 @@
         <Setter Property="Margin" Value="4"/>
         <Setter Property="MinWidth" Value="74"/>
         <Setter Property="MinHeight" Value="{x:Static local:TouchTargets.Minimum}"/>
-        <Setter Property="Background" Value="#28384E"/>
-        <Setter Property="Foreground" Value="White"/>
+        <Setter Property="Background" Value="{DynamicResource ControlBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource OnStrongBrush}"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToggleButton">
                     <Border x:Name="Surface" CornerRadius="5" Background="{TemplateBinding Background}"
-                            Padding="{TemplateBinding Padding}" BorderBrush="#52E1BE" BorderThickness="0">
+                            Padding="{TemplateBinding Padding}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="0">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Surface" Property="Background" Value="#1F7A63"/>
+                            <Setter TargetName="Surface" Property="Background" Value="{DynamicResource AccentDimBrush}"/>
                             <Setter TargetName="Surface" Property="BorderThickness" Value="3"/>
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
@@ -99,9 +99,9 @@
             <Setter.Value>
                 <ControlTemplate TargetType="CheckBox">
                     <StackPanel Orientation="Horizontal" Background="Transparent">
-                        <Border x:Name="Box" Width="30" Height="30" CornerRadius="6" BorderThickness="2" BorderBrush="#7A8799"
-                                Background="#182334" VerticalAlignment="Center" Margin="0,0,12,0">
-                            <Path x:Name="Mark" Data="M6,15 L12,21 L24,8" Stroke="#52E1BE" StrokeThickness="4"
+                        <Border x:Name="Box" Width="30" Height="30" CornerRadius="6" BorderThickness="2" BorderBrush="{DynamicResource DimBrush}"
+                                Background="{DynamicResource SurfaceBrush}" VerticalAlignment="Center" Margin="0,0,12,0">
+                            <Path x:Name="Mark" Data="M6,15 L12,21 L24,8" Stroke="{DynamicResource AccentBrush}" StrokeThickness="4"
                                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Visibility="Collapsed"/>
                         </Border>
                         <ContentPresenter VerticalAlignment="Center"/>
@@ -109,7 +109,7 @@
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="Mark" Property="Visibility" Value="Visible"/>
-                            <Setter TargetName="Box" Property="BorderBrush" Value="#52E1BE"/>
+                            <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value=".5"/>
@@ -118,6 +118,41 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+    </Style>
+    <!-- Conducteur : en-têtes et cellules sombres, sélection lisible. Appliqués au tableau du conducteur seulement (CellStyle, ColumnHeaderStyle). -->
+    <Style x:Key="RundownHeader" TargetType="DataGridColumnHeader">
+        <Setter Property="Background" Value="{DynamicResource SurfaceRaisedBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Padding" Value="8,6"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/>
+        <Setter Property="BorderThickness" Value="0,0,0,1"/>
+    </Style>
+    <Style x:Key="DigitsCell" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{DynamicResource DigitsFont}"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style x:Key="RundownCell" TargetType="DataGridCell">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Padding" Value="8,0"/>
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="DataGridCell">
+                    <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+                        <ContentPresenter VerticalAlignment="Center"/>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="IsSelected" Value="True">
+                <Setter Property="Background" Value="{DynamicResource SelectionBrush}"/>
+                <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+            </Trigger>
+        </Style.Triggers>
     </Style>
     <Style TargetType="Expander">
         <Setter Property="Template">
@@ -129,7 +164,7 @@
                                       Foreground="{TemplateBinding Foreground}" MinHeight="{x:Static local:TouchTargets.Minimum}">
                             <ToggleButton.Template>
                                 <ControlTemplate TargetType="ToggleButton">
-                                    <Border Background="#182334" CornerRadius="6" Padding="12,6">
+                                    <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="6" Padding="12,6">
                                         <DockPanel>
                                             <Path x:Name="Arrow" DockPanel.Dock="Left" Data="M0,0 L6,6 L0,12" Stroke="{TemplateBinding Foreground}"
                                                   StrokeThickness="2.5" Margin="0,0,12,0" VerticalAlignment="Center"/>
