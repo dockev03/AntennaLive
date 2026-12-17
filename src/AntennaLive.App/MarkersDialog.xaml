@@ -4,9 +4,9 @@
  xmlns:local="clr-namespace:AntennaLive.App"
  Title="{x:Static local:LibraryText.EditMarkers}" SizeToContent="Height" Width="560"
  WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
- Background="#182334" Foreground="#EAF0FA" FontSize="14">
+ Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextBrush}" FontSize="{StaticResource FontSizeBody}">
     <StackPanel Margin="24">
-        <TextBlock x:Name="TrackTitle" FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+        <TextBlock x:Name="TrackTitle" FontSize="{StaticResource FontSizeSection}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
         <TextBlock x:Name="FormatHint" Margin="0,8,0,14" TextWrapping="Wrap"/>
         <Grid>
             <Grid.ColumnDefinitions>
@@ -22,25 +22,25 @@
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
             <Label Grid.Row="0" Target="{Binding ElementName=CueIn}" Content="{x:Static local:LibraryText.CueIn}"
-                   Foreground="#EAF0FA" VerticalAlignment="Center"/>
+                   Foreground="{StaticResource TextBrush}" VerticalAlignment="Center"/>
             <TextBox x:Name="CueIn" Grid.Row="0" Grid.Column="1" Margin="0,3" Padding="6,4"/>
             <Label Grid.Row="1" Target="{Binding ElementName=IntroEnd}" Content="{x:Static local:LibraryText.IntroEnd}"
-                   Foreground="#EAF0FA" VerticalAlignment="Center"/>
+                   Foreground="{StaticResource TextBrush}" VerticalAlignment="Center"/>
             <TextBox x:Name="IntroEnd" Grid.Row="1" Grid.Column="1" Margin="0,3" Padding="6,4"/>
             <Label Grid.Row="2" Target="{Binding ElementName=Segue}" Content="{x:Static local:LibraryText.Segue}"
-                   Foreground="#EAF0FA" VerticalAlignment="Center"/>
+                   Foreground="{StaticResource TextBrush}" VerticalAlignment="Center"/>
             <TextBox x:Name="Segue" Grid.Row="2" Grid.Column="1" Margin="0,3" Padding="6,4"/>
             <Label Grid.Row="3" Target="{Binding ElementName=OutroStart}" Content="{x:Static local:LibraryText.OutroStart}"
-                   Foreground="#EAF0FA" VerticalAlignment="Center"/>
+                   Foreground="{StaticResource TextBrush}" VerticalAlignment="Center"/>
             <TextBox x:Name="OutroStart" Grid.Row="3" Grid.Column="1" Margin="0,3" Padding="6,4"/>
             <Label Grid.Row="4" Target="{Binding ElementName=FadeOut}" Content="{x:Static local:LibraryText.FadeOut}"
-                   Foreground="#EAF0FA" VerticalAlignment="Center"/>
+                   Foreground="{StaticResource TextBrush}" VerticalAlignment="Center"/>
             <TextBox x:Name="FadeOut" Grid.Row="4" Grid.Column="1" Margin="0,3" Padding="6,4"/>
             <Label Grid.Row="5" Target="{Binding ElementName=CueOut}" Content="{x:Static local:LibraryText.CueOut}"
-                   Foreground="#EAF0FA" VerticalAlignment="Center"/>
+                   Foreground="{StaticResource TextBrush}" VerticalAlignment="Center"/>
             <TextBox x:Name="CueOut" Grid.Row="5" Grid.Column="1" Margin="0,3" Padding="6,4"/>
         </Grid>
-        <TextBlock x:Name="Error" TextWrapping="Wrap" Foreground="#FFB69F" Margin="0,8"/>
+        <TextBlock x:Name="Error" TextWrapping="Wrap" Foreground="{StaticResource ErrorTextBrush}" Margin="0,8"/>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
             <Button Content="{x:Static local:LibraryText.Cancel}" IsCancel="True"/>
             <Button Content="{x:Static local:LibraryText.Save}" Style="{StaticResource Primary}" IsDefault="True" Click="SaveClick"/>

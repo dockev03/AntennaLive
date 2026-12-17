@@ -41,4 +41,5 @@
   <data name="InvalidFade" xml:space="preserve"><value>Fondu invalide (0 à 5000 ms).</value></data>
   <data name="EditCells" xml:space="preserve"><value>Modes et cases</value></data>
   <data name="EditCellsHint" xml:space="preserve"><value>Mode cases : un appui ouvre le menu de la case (mode, vider). Rien n'est lancé.</value></data>
+  <data name="LaneOutput" xml:space="preserve"><value>Voie A · USB {0}/{1}</value></data>
 </root>

@@ -13,7 +13,9 @@ Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité : description.
   - **Livré en 07c** : fichier `station.json` du dossier de données (nom 40 caractères au plus, logo PNG de 2 Mo au plus dans ce même dossier, accent `#RRGGBB` assez clair pour le fond sombre). Fichier absent : nom du logiciel et accent par défaut. Champ invalide : ignoré, journalisé par nom de champ, les autres restent pris en compte. Pas encore d'écran d'administration : le fichier se pose à la main. Voir ADR-26.
 - **PER-04** (Cx 2) **Thèmes et lisibilité** : Thème sombre (par défaut, comme la vidéo) / clair, taille de police réglable.
   - **Étape 07c** (avancé de V1) : un dictionnaire de thème unique (couleurs, polices, tailles) utilisé par toutes les fenêtres, thème sombre broadcast, taille de police réglable. Le thème clair reste en V1.
-  - **Livré en 07c** : `Theme.xaml` (couleurs, polices, tailles), thème sombre seul, utilisé par la fenêtre principale, le bandeau, les vues des lecteurs et les styles de contrôles ; un test interdit toute couleur en dur dans ces fichiers. Restent en 07d : cart wall, cartoucheur, médiathèque, fenêtre X32 et dialogues. **Reporté** : taille de police réglable et thème clair (V1).
+  - **Livré en 07c** : `Theme.xaml` (couleurs, polices, tailles), thème sombre seul, utilisé par la fenêtre principale, le bandeau, les vues des lecteurs et les styles de contrôles ; un test interdit toute couleur en dur dans ces fichiers.
+  - **Livré en 07d** : cart wall, cartoucheur, médiathèque, fenêtre X32 et dialogues raccordés au dictionnaire. Le pied du cart wall indique la sortie USB de la voie A (voies supplémentaires en CW-07). Le contrôle des couleurs XAML couvre toutes les fenêtres. **Reporté** : taille de police réglable et thème clair (V1).
+
 ## V1
 
 - **PER-05** (Cx 3) **Disposition des écrans configurable** : Choisir quel module va sur quel écran, ratio de découpage du 34".

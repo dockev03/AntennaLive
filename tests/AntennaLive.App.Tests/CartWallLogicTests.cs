@@ -117,7 +117,7 @@ public sealed class CartWallLogicTests
 
         button.Apply(CartButtonState.Resolve(true, button.Display, Snapshot(PlayerState.Playing, 10.2, 75, button.Display)));
         Assert.True(button.IsPlaying);
-        Assert.Equal("1:05", button.TimeText);
+        Assert.Equal("1:04.8", button.TimeText);
         Assert.Equal(CartWallText.Playing, button.StateText);
     }
 

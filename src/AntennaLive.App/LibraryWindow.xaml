@@ -3,13 +3,13 @@
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  xmlns:local="clr-namespace:AntennaLive.App"
  Title="{x:Static local:LibraryText.WindowTitle}" Width="1220" Height="700" MinWidth="940" MinHeight="540"
- WindowStartupLocation="CenterOwner" Background="#101721" Foreground="#EAF0FA" FontSize="14"
+ WindowStartupLocation="CenterOwner" Background="{StaticResource BackgroundBrush}" Foreground="{StaticResource TextBrush}" FontSize="{StaticResource FontSizeBody}"
  AllowDrop="True" PreviewDragEnter="OnDragOver" PreviewDragOver="OnDragOver" PreviewDrop="OnDrop">
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="Visible"/>
         <Style TargetType="DataGridColumnHeader">
-            <Setter Property="Background" Value="#28384E"/>
-            <Setter Property="Foreground" Value="#DAE6F7"/>
+            <Setter Property="Background" Value="{StaticResource ControlBrush}"/>
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
             <Setter Property="Padding" Value="8,10"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
         </Style>
@@ -27,8 +27,8 @@
             </Setter>
             <Style.Triggers>
                 <Trigger Property="IsSelected" Value="True">
-                    <Setter Property="Background" Value="#3A5575"/>
-                    <Setter Property="Foreground" Value="White"/>
+                    <Setter Property="Background" Value="{StaticResource SelectionBrush}"/>
+                    <Setter Property="Foreground" Value="{StaticResource OnStrongBrush}"/>
                 </Trigger>
             </Style.Triggers>
         </Style>
@@ -40,28 +40,28 @@
                 <Button Content="{x:Static local:LibraryText.Folders}" Click="FoldersClick"/>
             </StackPanel>
             <StackPanel>
-                <TextBlock Text="{x:Static local:LibraryText.Library}" FontWeight="SemiBold" FontSize="26"/>
-                <TextBlock Text="{x:Static local:LibraryText.Drop}" Foreground="#52E1BE" FontSize="16" Margin="0,6,0,2"/>
-                <TextBlock Text="{x:Static local:LibraryText.DropHint}" Foreground="#AFBED2"/>
+                <TextBlock Text="{x:Static local:LibraryText.Library}" FontWeight="SemiBold" FontSize="{StaticResource FontSizeTitle}"/>
+                <TextBlock Text="{x:Static local:LibraryText.Drop}" Foreground="{StaticResource OkBrush}" FontSize="{StaticResource FontSizeRow}" Margin="0,6,0,2"/>
+                <TextBlock Text="{x:Static local:LibraryText.DropHint}" Foreground="{StaticResource MutedBrush}"/>
             </StackPanel>
         </DockPanel>
         <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
             <Button DockPanel.Dock="Right" Content="{x:Static local:LibraryText.StopImport}"
                     Command="{Binding ImportCancelCommand}" Visibility="{Binding ImportCommand.IsRunning, Converter={StaticResource Visible}}"/>
             <TextBlock Text="{Binding Rows.Count, StringFormat={x:Static local:LibraryText.Count}}"
-                       Foreground="#AFBED2" VerticalAlignment="Center" Margin="0,0,24,0"/>
-            <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Foreground="#FFDA90" VerticalAlignment="Center"/>
+                       Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,24,0"/>
+            <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Foreground="{StaticResource WarningBrush}" VerticalAlignment="Center"/>
         </DockPanel>
-        <Border DockPanel.Dock="Left" Width="262" Background="#182334" CornerRadius="10"
+        <Border DockPanel.Dock="Left" Width="262" Background="{StaticResource SurfaceBrush}" CornerRadius="10"
                 Padding="14" Margin="0,0,16,0" IsEnabled="{Binding IsReady}">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Top">
-                    <TextBlock Text="{x:Static local:LibraryText.Categories}" FontWeight="SemiBold" FontSize="18"/>
-                    <TextBlock Text="{x:Static local:LibraryText.CategoryHint}" TextWrapping="Wrap" Foreground="#AFBED2" Margin="0,4,0,10"/>
+                    <TextBlock Text="{x:Static local:LibraryText.Categories}" FontWeight="SemiBold" FontSize="{StaticResource FontSizeSection}"/>
+                    <TextBlock Text="{x:Static local:LibraryText.CategoryHint}" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,10"/>
                 </StackPanel>
                 <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
                     <Button Style="{StaticResource Primary}" Content="{x:Static local:LibraryText.Assign}" Click="AssignClick"/>
-                    <Separator Margin="4,10" Background="#34465C"/>
+                    <Separator Margin="4,10" Background="{StaticResource LineBrush}"/>
                     <DockPanel>
                         <Button Content="{x:Static local:LibraryText.Add}" Click="CategoryClick"/>
                         <Button x:Name="NewChild" Content="{x:Static local:LibraryText.AddChild}" Click="CategoryClick"
@@ -73,7 +73,7 @@
                     </UniformGrid>
                 </StackPanel>
                 <ListBox SelectionChanged="TargetChanged" ItemsSource="{Binding Choices}" SelectedItem="{Binding Target, Mode=TwoWay}"
-                         Background="Transparent" BorderThickness="0" Foreground="White"
+                         Background="Transparent" BorderThickness="0" Foreground="{StaticResource OnStrongBrush}"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                     <ListBox.ItemContainerStyle>
                         <Style TargetType="ListBoxItem">
@@ -87,10 +87,10 @@
                                         </Border>
                                         <ControlTemplate.Triggers>
                                             <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="Box" Property="Background" Value="#25354A"/>
+                                                <Setter TargetName="Box" Property="Background" Value="{StaticResource SurfaceRaisedBrush}"/>
                                             </Trigger>
                                             <Trigger Property="IsSelected" Value="True">
-                                                <Setter TargetName="Box" Property="Background" Value="#354D69"/>
+                                                <Setter TargetName="Box" Property="Background" Value="{StaticResource SelectionBrush}"/>
                                             </Trigger>
                                         </ControlTemplate.Triggers>
                                     </ControlTemplate>
@@ -111,7 +111,7 @@
         </Border>
         <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
             <Label Target="{Binding ElementName=Search}" Content="{x:Static local:LibraryText.Search}"
-                   Foreground="#EAF0FA" Padding="0,0,0,4"/>
+                   Foreground="{StaticResource TextBrush}" Padding="0,0,0,4"/>
             <TextBox x:Name="Search" Padding="6,4" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}"/>
             <WrapPanel Margin="0,6,0,0">
                 <Button Content="{x:Static local:LibraryText.PreviewStart}" Click="PreviewStartClick"/>
@@ -123,11 +123,11 @@
                         IsEnabled="{Binding IsReady}"/>
                 <Button x:Name="AddToRundown" Content="{x:Static local:Strings.RundownAdd}" Click="AddToRundownClick"
                         IsEnabled="{Binding IsReady}"/>
-                <TextBlock x:Name="PreviewStatus" VerticalAlignment="Center" Foreground="#FFDA90" Margin="6,0"/>
+                <TextBlock x:Name="PreviewStatus" VerticalAlignment="Center" Foreground="{StaticResource WarningBrush}" Margin="6,0"/>
             </WrapPanel>
         </StackPanel>
         <DataGrid x:Name="Tracks" ItemsSource="{Binding Rows}" AutoGenerateColumns="False" IsReadOnly="True"
-                  Background="#151F2E" RowBackground="#182334" AlternatingRowBackground="#1D2B40" Foreground="#EAF0FA"
+                  Background="{StaticResource SurfaceBrush}" RowBackground="{StaticResource SurfaceBrush}" AlternatingRowBackground="{StaticResource SurfaceRaisedBrush}" Foreground="{StaticResource TextBrush}"
                   BorderThickness="0" GridLinesVisibility="None" HeadersVisibility="Column" RowHeight="48"
                   CanUserAddRows="False" SelectionMode="Extended" SelectionUnit="FullRow" EnableRowVirtualization="True"
                   PreviewMouseLeftButtonDown="TrackPress" PreviewMouseMove="TrackDrag"

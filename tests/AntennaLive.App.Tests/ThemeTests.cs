@@ -222,13 +222,6 @@ public sealed class StudioBannerLightsTests
 /// <summary>Thème unique (PER-04) : plus aucune couleur en dur dans les fenêtres migrées, et toute clé utilisée existe.</summary>
 public sealed partial class ThemeGuardTests
 {
-    /// <summary>Fenêtres pas encore migrées. 07d les migre : cette liste ne doit que raccourcir.</summary>
-    private static readonly string[] PendingMigration =
-    [
-        "CartWallWindow.xaml", "CartridgeWindow.xaml", "CartridgePickerDialog.xaml", "CategoryDialog.xaml",
-        "LibraryWindow.xaml", "MarkersDialog.xaml", "X32Window.xaml"
-    ];
-
     private static string AppDirectory([System.Runtime.CompilerServices.CallerFilePath] string here = "") =>
         Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, "..", "..", "src", "AntennaLive.App"));
 
@@ -241,21 +234,13 @@ public sealed partial class ThemeGuardTests
     private static IEnumerable<string> XamlFiles() => Directory.GetFiles(AppDirectory(), "*.xaml");
 
     [Fact]
-    public void MigratedWindowsDeclareNoColorOutsideTheTheme()
+    public void XamlDeclaresNoColorOutsideTheTheme()
     {
         var offenders = XamlFiles()
-            .Where(file => Path.GetFileName(file) != "Theme.xaml" && !PendingMigration.Contains(Path.GetFileName(file)))
+            .Where(file => Path.GetFileName(file) != "Theme.xaml")
             .Where(file => HexColor().IsMatch(File.ReadAllText(file)))
             .Select(Path.GetFileName);
         Assert.Empty(offenders);
-    }
-
-    [Fact]
-    public void ThePendingListHasNoStaleEntry()
-    {
-        foreach (var name in PendingMigration)
-            Assert.True(HexColor().IsMatch(File.ReadAllText(Path.Combine(AppDirectory(), name))),
-                $"{name} n'a plus de couleur en dur : le retirer de la liste.");
     }
 
     [Fact]
