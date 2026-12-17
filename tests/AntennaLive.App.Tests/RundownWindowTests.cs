@@ -221,6 +221,8 @@ public sealed class RundownWindowTests
             await FaderStartWindowChecks.VerifyAsync(HideFromDesktop);
             Enter("mixage interne");
             await InternalMixWindowChecks.VerifyAsync(HideFromDesktop);
+            Enter("conducteur enregistré");
+            await RundownFileWindowChecks.VerifyAsync(HideFromDesktop);
             Enter("disposition des écrans");
             await ScreenLayoutWindowChecks.VerifyAsync(HideFromDesktop);
         }

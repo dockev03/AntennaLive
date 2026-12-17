@@ -146,12 +146,14 @@ public partial class MainWindow
 
     private void BeginRundownEdit(int index)
     {
-        if (index - rundownNext >= 2)
+        // Deux titres au plus sont préparés : une modification après le second ne les concerne pas.
+        int second = RundownSequence.NextTrack(rundownRows, NextTrackIndex + 1);
+        if (index > second)
             return;
         rundownPreparation?.Cancel();
         rundownPreparation = null;
         // Cancel arbitrates against the callback without withdrawing an unaffected first launch.
-        for (int i = index; i < Math.Min(rundownNext + 2, rundownRows.Count); i++)
+        for (int i = index; i < Math.Min(second + 1, rundownRows.Count); i++)
         {
             var row = rundownRows[i];
             row.Audio?.Cancel();
@@ -182,7 +184,7 @@ public partial class MainWindow
 
     private async void RundownPflClick(object sender, RoutedEventArgs e)
     {
-        if (RundownList.SelectedItem is RundownRow row)
+        if (RundownList.SelectedItem is RundownRow { IsPlayable: true } row)
         {
             RundownPflStatus.Text = "";
             RundownPflStatus.Text = await preview.PlayAsync(this, row.Media, PreviewPoint.Full, lifetime.Token);
@@ -195,10 +197,11 @@ public partial class MainWindow
     private void RefreshRundownActions()
     {
         bool selected = RundownList.SelectedItem is RundownRow;
-        int index = RundownList.SelectedIndex;
+        int index = selected ? rundownRows.IndexOf((RundownRow)RundownList.SelectedItem) : -1;
         bool editable = selected && index >= rundownNext && RundownList.SelectedItem is RundownRow { HasStarted: false };
         RundownFirst.IsEnabled = editable && index > rundownNext;
         RundownRemove.IsEnabled = editable;
+        RundownEdit.IsEnabled = editable && RundownList.SelectedItem is RundownRow { IsTrack: false };
         RefreshHeadphones();
     }
 }

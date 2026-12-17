@@ -64,7 +64,8 @@ Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différé
 |---|---|---|---|
 | [x] | 10a 🧠 | Mixage interne sans console (cart wall, cartouches audibles sans X32), vumètres | AUD-10 AUD-08 |
 | [x] | 10b | Choix de la carte son du programme, seconde carte pour la pré-écoute au casque (PFL sans X32) | AUD-10 (suite) |
-| [ ] | 11a | Conducteur enregistré et préparé à l'avance, éléments spéciaux | CON-16 CON-13 |
+| [x] | 11a | Conducteur enregistré et préparé à l'avance, éléments spéciaux | CON-16 CON-13 |
+| [ ] | 11a bis | Export et import d'un conducteur en fichier, pour le préparer sur un autre PC | CON-16 (suite) |
 | [ ] | 11b 🧠 | Heures fixes dures / souples, compteur jusqu'à la prochaine | CON-14 CON-15 |
 | [ ] | 11c | Avance / retard, éléments verrouillés, éléments à couper | CON-20 CON-18 CON-19 |
 | [ ] | 11d | Log de diffusion (as-run), historique par élément | CON-17 MED-15 |
@@ -96,11 +97,11 @@ Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différé
 | [ ] | 20c | Guide animateur, guide d'installation et d'administration | INS-09 |
 | [ ] | 20d ⏳ | Recette V1 : émission complète avec heures fixes, bascule H24, blanc provoqué, relance après plantage, installation sur un poste vierge | |
 
-32 étapes de développement et une recette, contre ~25 sessions estimées : à recaler après le lot 11.
+33 étapes de développement et une recette, contre ~25 sessions estimées : à recaler après le lot 11.
 
 Raisons de l'ordre :
 - **10a d'abord** : sans X-USB, seul le lecteur A était audible (ADR-10). Le mixage interne (ADR-29) permet d'essayer à l'oreille les étapes suivantes avant l'arrivée de la X32.
-- **11a avant 11b à 11d** : le conducteur n'est pas encore enregistré en base, et le verrouillage, les heures fixes et l'avance / retard s'appuient sur ces données.
+- **11a avant 11b à 11d** : le conducteur n'était pas enregistré en base, et le verrouillage, les heures fixes et l'avance / retard s'appuient sur ces données.
 - **11d avant 16b** (heures réelles), **12a avant 17b** (gain à la lecture), **13b avant 16a** (signal direct), **15a avant 16c** (recherche par étiquette).
 
 Modifications d'OnAir-Desk (🔗), vérifiées dans ses sources le 17/12/2026 (version 0.12.1, contrat identique à `docs/api/`) : seules 16a, 16b et 16c en demandent. Le corps `State` refuse tout champ inconnu et toute version autre que 1 : livrer OnAir-Desk d'abord, en acceptant encore la version 1.

@@ -1,0 +1,140 @@
+using System.Windows.Media;
+using AntennaLive.Audio;
+using AntennaLive.Core;
+using AntennaLive.Data;
+using CommunityToolkit.Mvvm.ComponentModel;
+
+namespace AntennaLive.App;
+
+/// <summary>État d'une ligne du conducteur, qui décide de sa couleur (UI.md, 07c).</summary>
+public enum RundownRowState { Queued, Next, OnAir, Played }
+
+/// <summary>Ligne du conducteur : un titre, un titre absent de la médiathèque, ou une ligne spéciale (CON-13).</summary>
+public sealed class RundownRow : ObservableObject, IRundownEntry
+{
+    private readonly MediaRow? track;
+    private readonly TimeSpan storedDuration;
+    private string estimate = "";
+    private bool isPlayed;
+    private RundownRowState state;
+    private double progress;
+    private RundownTransition transition;
+    private DateTimeOffset? startedAt;
+    private bool isConcealed;
+
+    public RundownRow(MediaRow track) : this(Guid.NewGuid(), track) { }
+
+    private RundownRow(Guid id, MediaRow track)
+    {
+        Id = id;
+        this.track = track;
+        Display = new(track.Track.Title, track.Track.Artist, track.Category.Value?.Color);
+        CategoryBrush = ThemeApplier.FromHex(track.Category.Value?.Color, ThemeApplier.Accent());
+    }
+
+    private RundownRow(Guid id, RundownItemKind kind, string title, string? artist, TimeSpan duration)
+    {
+        Id = id;
+        Kind = kind;
+        Display = new(title, artist);
+        storedDuration = duration;
+        CategoryBrush = Brushes.Transparent; // Le XAML donne sa couleur au liseré d'une ligne spéciale.
+    }
+
+    /// <summary>Ligne spéciale ; la durée n'est gardée que pour une prise de parole.</summary>
+    public static RundownRow Special(RundownItemKind kind, string text, TimeSpan duration = default) =>
+        kind == RundownItemKind.Track
+            ? throw new ArgumentException("A track needs its media.", nameof(kind))
+            : new(Guid.NewGuid(), kind, text, null, kind == RundownItemKind.Microphone ? duration : TimeSpan.Zero);
+
+    /// <summary>Ligne relue en base. <paramref name="media"/> est nul si le titre n'est plus dans la médiathèque.</summary>
+    internal static RundownRow Restore(RundownItem item, MediaRow? media)
+    {
+        var row = item.Kind == RundownItemKind.Track && media is not null
+            ? new RundownRow(item.Id, media)
+            : new RundownRow(item.Id, item.Kind, item.Title, item.Artist, item.Duration);
+        row.transition = item.Transition;
+        row.startedAt = item.StartedAt;
+        row.isPlayed = item.StartedAt is not null;
+        return row;
+    }
+
+    internal RundownItem ToItem() => new(Id, Kind, track?.Track.Id, Display.Title, Display.Artist, Duration, Transition,
+        StartedAt);
+
+    /// <summary>Identifiant enregistré, stable tant que la ligne existe.</summary>
+    public Guid Id { get; }
+    public RundownItemKind Kind { get; }
+    public bool IsTrack => Kind == RundownItemKind.Track;
+    /// <summary>Titre dont le média n'est plus dans la médiathèque : visible, mais il ne peut pas être lancé.</summary>
+    public bool IsMissing => IsTrack && track is null;
+    public bool IsPlayable => track is not null;
+    public MediaItem Media => track?.Track ?? throw new InvalidOperationException("This row has no media.");
+    public PlaybackDisplay Display { get; }
+    /// <summary>Liseré de catégorie ; la couleur vient de la médiathèque, l'accent du thème sert de repli.</summary>
+    public Brush CategoryBrush { get; }
+    public RundownRowState State { get => state; internal set => SetProperty(ref state, value); }
+    /// <summary>Avancement de la lecture (0 à 1), significatif sur la ligne en cours seulement.</summary>
+    public double Progress { get => progress; internal set => SetProperty(ref progress, value); }
+    public string Title => string.IsNullOrWhiteSpace(Display.Artist) ? Display.Title :
+        string.Format(Strings.RundownTitleArtist, Display.Title, Display.Artist);
+    /// <summary>Étiquette devant le titre : type de la ligne spéciale, ou titre absent. Vide pour un titre ordinaire.</summary>
+    public string Badge => Kind switch
+    {
+        RundownItemKind.Stop => RundownText.BadgeStop,
+        RundownItemKind.Microphone => RundownText.BadgeMicrophone,
+        RundownItemKind.Note => RundownText.BadgeNote,
+        RundownItemKind.Comment => RundownText.BadgeComment,
+        _ => IsMissing ? RundownText.BadgeMissing : ""
+    };
+    public string Estimate { get => estimate; set => SetProperty(ref estimate, value); }
+    public bool IsPlayed { get => isPlayed; internal set => SetProperty(ref isPlayed, value); }
+    /// <summary>Commentaire de préparation masqué par l'animateur : la ligne reste dans le conducteur.</summary>
+    public bool IsConcealed { get => isConcealed; internal set => SetProperty(ref isConcealed, value); }
+    public RundownTransition Transition { get => transition; set => SetProperty(ref transition, value); }
+    public RundownAudio? Audio { get; set; }
+    public DateTimeOffset? StartedAt { get => startedAt; set => SetProperty(ref startedAt, value); }
+    internal bool HasStarted => StartedAt is not null || Audio?.Started == true;
+    public bool Failed { get => field || IsMissing; private set; }
+
+    internal RundownRow CopyForReplay() => track is not null
+        ? new(track) { Transition = Transition }
+        : new(Guid.NewGuid(), Kind, Display.Title, Display.Artist, storedDuration) { Transition = Transition };
+
+    /// <summary>Nouvelle version d'une ligne spéciale modifiée, au même identifiant.</summary>
+    internal RundownRow WithText(string text, TimeSpan duration) => new(Id, Kind, text, null,
+        Kind == RundownItemKind.Microphone ? duration : TimeSpan.Zero);
+
+    private (TimeSpan Start, TimeSpan End) Range => RundownTiming.PlaybackRange(Media.Duration, Media.Markers);
+    public TimeSpan Duration => Audio?.Duration ?? (track is null ? storedDuration : Range.End - Range.Start);
+    public TimeSpan? Segue => Audio is { } audio ? audio.Segue :
+        track is null ? null : RundownTiming.SegueOffset(Media.Markers, Range.Start, Range.End);
+    TimeSpan? IRundownEntry.Crossfade => Audio?.Crossfade;
+    public string DurationText => IsTrack || Kind == RundownItemKind.Microphone ? FormatDuration(Duration) : "";
+    internal TimeSpan? Intro => track is not null && Media.Markers.IntroEnd is { } intro && intro > Range.Start && intro < Range.End
+        ? intro - Range.Start : null;
+    /// <summary>Durée entre le début de l'outro et la fin de lecture, si le repère existe.</summary>
+    internal TimeSpan? Outro => track is not null && Media.Markers.OutroStart is { } outro && outro > Range.Start && outro < Range.End
+        ? Range.End - outro : null;
+    public string IntroText => Intro is { } intro ? FormatDuration(intro) : "";
+
+    internal static string FormatDuration(TimeSpan time) => time.TotalHours >= 1
+        ? time.ToString(@"h\:mm\:ss") : time.ToString(@"m\:ss");
+
+    public void MarkFailed()
+    {
+        Audio?.Cancel();
+        Audio = null;
+        Failed = true;
+    }
+
+    public void Retry() => Failed = false;
+
+    public static IReadOnlyList<TransitionChoice> Choices { get; } =
+    [
+        new(RundownTransition.Auto, Strings.RundownAuto), new(RundownTransition.Stop, Strings.Stop),
+        new(RundownTransition.Fade, Strings.RundownFade), new(RundownTransition.Cut, Strings.RundownCut)
+    ];
+
+    public sealed record TransitionChoice(RundownTransition Value, string Label);
+}

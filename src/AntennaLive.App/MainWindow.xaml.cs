@@ -38,9 +38,11 @@ public partial class MainWindow : Window
         CartWallRepository cartWallPages, CartridgeRepository cartridgeSlots, Func<CartridgePickerViewModel> createCartridgePicker,
         X32StatusViewModel x32Status, Func<X32Window> createX32Window, FaderStartService faderStart, MicOnAir micOnAir,
         ScreenLayoutService? layout = null, IBackupSource? backup = null, TimeProvider? time = null,
-        StationIdentity? station = null)
+        StationIdentity? station = null, RundownStore? rundownStore = null)
     {
         InitializeComponent();
+        ConfirmRundown = ShowConfirmation;
+        AskRundownItem = ShowItemDialog;
         InitializeLayout(layout);
         this.faderStart = faderStart;
         this.micOnAir = micOnAir;
@@ -60,6 +62,7 @@ public partial class MainWindow : Window
         this.time = time ?? TimeProvider.System;
         InitializeMeters();
         InitializePanic(backup, this.time, station, x32Status);
+        InitializeRundownFile(rundownStore);
         ShowRundownAlerts();
         RefreshRundownEstimates();
         ConfigureDeck(DeckA, PlayerId.DeckA, 'A');
@@ -148,6 +151,7 @@ public partial class MainWindow : Window
         }
         SourcePicker.ItemsSource = names;
         SourcePicker.SelectedIndex = 0;
+        await LoadRundownAsync(token);
     }
 
     private async void ApplyClick(object sender, RoutedEventArgs e)
@@ -428,6 +432,7 @@ public partial class MainWindow : Window
         timer.Stop();
         estimatesTimer.Stop();
         SuspendRundown();
+        rundownAutosave?.Close(TimeSpan.FromSeconds(3));
         cartridgeTimer.Stop();
         panic.Dispose();
         cartridgeModel?.Close();
