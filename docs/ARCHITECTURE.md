@@ -49,7 +49,11 @@ Choisir un lecteur puis **Ouvrir…** et **Lecture**. En ASIO, changer de lecteu
 
 `StudioPlayers.Read` prend une seule référence à la matrice immuable au début du bloc. Il efface les 32 canaux, lit les 15 lecteurs sur un tampon stéréo réutilisable et copie gauche et droite dans les canaux entrelacés. Une paire libre reste silencieuse. Les changements s'appliquent au bloc suivant, sans accès à SQLite, verrou ni allocation dans le rendu.
 
-**Mixage interne (ADR-29).** Si l'ouverture ASIO échoue ou si l'on choisit **Mixage interne (sans console)**, tous les lecteurs sont additionnés sur la sortie Windows par défaut, sauf la pré-écoute. La somme est bornée à la pleine échelle et **SAT** signale un dépassement. Le badge **MODE DÉGRADÉ** n'apparaît que si X-USB était demandée. Après un arrêt signalé par le pilote ou une demande de réinitialisation ASIO, la fenêtre signale la perte de sortie et met les lecteurs en pause. Réactiver la sortie puis reprendre la lecture explicitement. Pour repasser du mixage interne à ASIO, choisir **Couper la sortie et mettre en pause** puis réactiver X-USB.
+**Mixage interne (ADR-29).** Si l'ouverture ASIO échoue ou si l'on choisit **Mixage interne (sans console)**, tous les lecteurs sont additionnés sur la carte du programme (Windows par défaut ou carte choisie), sauf la pré-écoute. La somme est bornée à la pleine échelle et **SAT** signale un dépassement. Le badge **MODE DÉGRADÉ** n'apparaît que si X-USB était demandée. Après un arrêt signalé par le pilote ou une demande de réinitialisation ASIO, la fenêtre signale la perte de sortie et met les lecteurs en pause. Réactiver la sortie puis reprendre la lecture explicitement. Pour repasser du mixage interne à ASIO, choisir **Couper la sortie et mettre en pause** puis réactiver X-USB.
+
+**Casque en mixage interne (ADR-30).** `HeadphoneOutput` ouvre une seconde sortie WASAPI qui lit directement le lecteur de pré-écoute. Le rendu du programme ne lit ni les échantillons ni les commandes de ce lecteur : chaque lecteur n'a qu'un consommateur. `HeadphoneOutput` ferme toujours une carte avant d'ouvrir la suivante, hors des threads de rendu et de l'interface. Une surveillance, une fois par seconde, détecte une perte non signalée et le retour d'une carte. `WindowsAudioDevices` liste et ouvre les cartes ; les tests utilisent des cartes simulées.
+
+**Recette du casque, hors antenne.** Choisir deux cartes physiques distinctes, lire un titre et une PFL, et vérifier que la PFL sort seulement au casque. Débrancher le casque, puis la carte de secours : le programme ne doit pas s'interrompre. Rebrancher : la PFL redevient disponible sans repartir.
 
 **Recette hors antenne sur X32.** Configurer la carte en 32 sorties à 48 kHz, isoler la pré-écoute du programme et vérifier les retours sur la console. Lire deux contenus distincts en parallèle, vérifier gauche/droite, 31/32 et le silence de la paire libre. Permuter deux paires, vérifier la persistance après redémarrage, puis mesurer la latence et contrôler les décrochages en manipulant la fenêtre. Tester une perte du pilote et la réactivation en secours.
 
@@ -98,11 +102,11 @@ La migration 002 ajoute `media`. La clé unique `path_key` contient le chemin ab
 
 La recherche combine tous les mots saisis. Chaque mot peut correspondre au titre, à l'artiste, au chemin de catégorie ou au début de l'année. La recherche ignore les accents et la casse. Dans la fenêtre principale, choisir un lecteur du conducteur, du cart wall ou du cartoucheur, puis déposer le résultat sur **Précharger**. Le lecteur garde le titre qu'il diffuse jusqu'au déclenchement explicite du suivant.
 
-Avec X-USB actif, la PFL lit jusqu'à dix secondes du média sélectionné sur la paire Preview, 31/32 par défaut. **Arrêter la PFL** ou fermer la médiathèque libère le fichier.
+La PFL lit jusqu'à dix secondes du média sélectionné, sur la paire Preview avec X-USB (31/32 par défaut) ou sur la carte du casque en mixage interne. **Arrêter la PFL** ou fermer la médiathèque libère le fichier.
 
 La migration 003 met les médias existants en attente d'analyse. Un réimport incrémente leur révision. Le worker traite un fichier à la fois et enregistre la durée décodée, le niveau LUFS intégré, les silences de bord à −50 dBFS et une crête absolue de 0 à 255 toutes les 100 ms. Le dernier octet couvre la fenêtre partielle. Pour un média entièrement silencieux, les deux silences de bord valent sa durée. Les fichiers de moins de 400 ms ou sous le seuil absolu ont un loudness vide. Le réimport relance aussi les analyses en échec. La base, la recherche et le décodage restent hors du callback.
 
-**Recette hors antenne.** Pendant la diffusion sur A, chercher un titre par artiste et année, le précharger sur B et écouter ses deux extraits. Sur la X32, vérifier que les deux extraits sortent uniquement sur la paire Preview et que la piste A continue. Basculer en mixage interne et vérifier que la commande PFL signale la sortie indisponible.
+**Recette hors antenne.** Pendant la diffusion sur A, chercher un titre par artiste et année, le précharger sur B et écouter ses deux extraits. Sur la X32, vérifier que les deux extraits sortent uniquement sur la paire Preview et que la piste A continue. Basculer en mixage interne sans carte de casque et vérifier que la commande PFL signale la sortie indisponible.
 
 ### Marqueurs de lecture (02c, MED-05)
 
@@ -110,7 +114,7 @@ Sélectionner un titre et ouvrir **Marqueurs…**. Saisir un temps depuis le dé
 
 Au préchargement depuis la médiathèque, la lecture démarre au cue in et s'arrête avant la trame du cue out. **Arrêt** réarme au cue in. Le fondu de sortie démarre au repère fade out et atteint zéro sur la dernière trame utile, avec la courbe du lecteur. Sans repère fade out, la durée de sortie configurée s'applique. Le segue et le début d'outro sont conservés avec le média.
 
-**PFL · Début** part du cue in. **PFL · Fin d'intro** part de la fin d'intro et s'active lorsque le repère est renseigné. **PFL · Fin** part au plus dix secondes avant le cue out et jamais avant le cue in. Les trois extraits s'arrêtent au plus tard au cue out. La PFL emprunte la paire Preview X-USB.
+**PFL · Début** part du cue in. **PFL · Fin d'intro** part de la fin d'intro et s'active lorsque le repère est renseigné. **PFL · Fin** part au plus dix secondes avant le cue out et jamais avant le cue in. Les trois extraits s'arrêtent au plus tard au cue out. La PFL emprunte la paire Preview X-USB, ou la carte du casque en mixage interne.
 
 La migration 004 ajoute six colonnes facultatives en ticks `TimeSpan`. Un réimport conserve les positions toujours valides pour la nouvelle durée. Le décodeur limite sa fenêtre selon la durée fournie par le fichier ouvert. Le rendu ne manipule que les trames consommées et le gain.
 

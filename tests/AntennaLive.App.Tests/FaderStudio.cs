@@ -21,8 +21,8 @@ internal sealed class FaderStudio : IAsyncDisposable
         Settings = new SettingRepository(Database);
         Preferences = new X32Preferences(Settings);
         Output = xUsb
-            ? new StudioOutput(Players, () => Driver, _ => throw new InvalidOperationException())
-            : new StudioOutput(Players, () => throw new InvalidOperationException(), program => new WasapiOutput(program, () => new RenderingDevice()));
+            ? new StudioOutput(Players, () => Driver, Devices)
+            : new StudioOutput(Players, () => throw new InvalidOperationException(), Devices);
         Console = new FakeX32Console();
         var source = console ?? Console;
         Channels = new X32Channels(source, Preferences, TimeProvider.System);
@@ -34,6 +34,7 @@ internal sealed class FaderStudio : IAsyncDisposable
     public X32Preferences Preferences { get; }
     public StudioPlayers Players { get; } = new();
     public StudioOutput Output { get; }
+    public FakeAudioDevices Devices { get; } = new("shared-program", "shared-phones", "phones", "backup");
     public RenderingDriver Driver { get; } = new();
     public FakeX32Console Console { get; }
     public X32Channels Channels { get; }

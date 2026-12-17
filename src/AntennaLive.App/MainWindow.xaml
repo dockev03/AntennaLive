@@ -73,6 +73,13 @@
                            Padding="8,2" Margin="10,0,0,0" ToolTip="{x:Static local:Strings.SaturatedHelp}"/>
                 <local:LevelMeterView x:Name="ProgramMeter" Height="13"/>
             </DockPanel>
+            <!-- Cartes ouvertes en mixage interne : le casque ne reçoit que la pré-écoute (ADR-30). -->
+            <WrapPanel x:Name="MixDevicesPanel" Visibility="Collapsed" Margin="4,0,4,8">
+                <TextBlock x:Name="ProgramDeviceStatus" Foreground="{StaticResource MutedBrush}" FontSize="{StaticResource FontSizeSmall}"
+                           TextWrapping="Wrap" Margin="0,0,24,0"/>
+                <TextBlock x:Name="HeadphoneStatus" FontWeight="SemiBold" FontSize="{StaticResource FontSizeSmall}"
+                           TextWrapping="Wrap"/>
+            </WrapPanel>
             <Border x:Name="LayoutBanner" Visibility="Collapsed" Background="{StaticResource WarningSurfaceBrush}"
                     BorderBrush="{StaticResource WarningBrush}" BorderThickness="2" CornerRadius="6" Padding="12,8" Margin="0,0,0,8">
                 <TextBlock x:Name="LayoutStatus" Foreground="{StaticResource WarningTextBrush}" TextWrapping="Wrap"/>
@@ -271,7 +278,7 @@
                                    TextWrapping="Wrap" Margin="6,0"/>
                     </WrapPanel>
                     <!-- Réglages et outils : hors de l'écran d'antenne, repliés par défaut. -->
-                    <Expander x:Name="ToolsExpander" Header="{x:Static local:BannerText.Tools}" Margin="0,0,4,10">
+                    <Expander x:Name="ToolsExpander" Foreground="{StaticResource TextBrush}" Header="{x:Static local:BannerText.Tools}" Margin="0,0,4,10">
                         <StackPanel Margin="0,8,0,0">
                             <Button x:Name="IntegrationSettingsButton" Content="{x:Static local:IntegrationText.Title}"
                                     Click="IntegrationSettingsClick" HorizontalAlignment="Left" Margin="0,0,0,10"
@@ -334,7 +341,7 @@
                                     <TextBlock x:Name="FadeStatus" Foreground="{StaticResource ErrorTextBrush}" TextWrapping="Wrap" TextAlignment="Center"/>
                                 </StackPanel>
                             </Border>
-                            <Expander x:Name="AlertSettings" Header="{x:Static local:Strings.RundownAlertSettings}" Margin="0,0,0,10">
+                            <Expander x:Name="AlertSettings" Foreground="{StaticResource TextBrush}" Header="{x:Static local:Strings.RundownAlertSettings}" Margin="0,0,0,10">
                                 <StackPanel x:Name="RundownAlertEditor" Margin="12,6,0,0">
                                     <UniformGrid Columns="2">
                                         <StackPanel Margin="0,0,6,0">
@@ -362,6 +369,23 @@
         <Border x:Name="SettingsPanel" Grid.Row="1" Grid.Column="1" Background="{StaticResource SurfaceBrush}" CornerRadius="12" Padding="18">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Top">
+                    <Expander x:Name="DeviceSettings" Foreground="{StaticResource TextBrush}" Header="{x:Static local:DeviceText.Title}" Margin="0,0,0,14">
+                        <StackPanel x:Name="DeviceEditor" Margin="0,6,0,0">
+                            <TextBlock Text="{x:Static local:DeviceText.Help}" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"
+                                       FontSize="{StaticResource FontSizeSmall}"/>
+                            <TextBlock Text="{x:Static local:DeviceText.Program}" Margin="0,8,0,2"/>
+                            <ComboBox x:Name="ProgramDevice" AutomationProperties.Name="{x:Static local:DeviceText.Program}"/>
+                            <TextBlock Text="{x:Static local:DeviceText.Headphones}" Margin="0,8,0,2"/>
+                            <ComboBox x:Name="HeadphoneDevice" AutomationProperties.Name="{x:Static local:DeviceText.Headphones}"/>
+                            <TextBlock Text="{x:Static local:DeviceText.Backup}" Margin="0,8,0,2"/>
+                            <ComboBox x:Name="BackupDevice" AutomationProperties.Name="{x:Static local:DeviceText.Backup}"/>
+                            <WrapPanel Margin="0,8,0,0">
+                                <Button x:Name="SaveDevices" Content="{x:Static local:Strings.Apply}" Click="SaveDevicesClick"/>
+                                <Button x:Name="RefreshDevices" Content="{x:Static local:DeviceText.Refresh}" Click="RefreshDevicesClick"/>
+                            </WrapPanel>
+                            <TextBlock x:Name="DeviceStatus" TextWrapping="Wrap" Margin="3,4"/>
+                        </StackPanel>
+                    </Expander>
                     <TextBlock Text="{x:Static local:Strings.Matrix}" FontWeight="SemiBold" FontSize="{StaticResource FontSizeDigits}"/>
                     <TextBlock Text="{x:Static local:Strings.Pairs}" Foreground="{StaticResource MutedBrush}" Margin="0,3,0,10"/>
                 </StackPanel>

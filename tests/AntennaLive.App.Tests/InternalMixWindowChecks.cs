@@ -37,6 +37,9 @@ internal static class InternalMixWindowChecks
             window.Show();
             await window.LoadSettingsAsync(default);
             Assert.False(Find<DockPanel>(window, "ProgramPanel").IsVisible);
+            // WPF impose le noir aux panneaux repliés : illisible sur le thème sombre.
+            foreach (var name in new[] { "ToolsExpander", "AlertSettings", "DeviceSettings" })
+                Assert.Same(window.FindResource("TextBrush"), Find<Expander>(window, name).Foreground);
             Find<Button>(window, button).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await FaderStudio.UntilAsync(() => Find<StackPanel>(window, "Transport").IsVisible, "mixage actif");
             Assert.Equal(degraded ? Strings.MixFallback : Strings.Mix, Find<TextBlock>(window, "Status").Text);
@@ -56,7 +59,7 @@ internal static class InternalMixWindowChecks
             await FaderStudio.UntilAsync(() => studio.IsPlaying(PlayerId.DeckB), "T2 enchaîné sur B");
             await FaderStudio.UntilAsync(() => deckB.Meter.Reading.Left > .5, "vumètre B");
 
-            // Pré-écoute : toujours réservée à la X-USB, la raison est affichée.
+            // Pré-écoute : aucune carte de casque choisie, la raison est affichée.
             Assert.False(Find<Button>(window, "RundownPfl").IsEnabled);
             Assert.Equal(LibraryText.PreviewUnavailable, Find<TextBlock>(window, "RundownPflStatus").Text);
 
@@ -80,6 +83,9 @@ internal static class InternalMixWindowChecks
             await FaderStudio.UntilAsync(() => wallModel.Level.Left > .5 && cartridgeModel.Slots[0].Level.Left > .5,
                 "vumètres du cart wall et de la cartouche");
 
+            if (!degraded)
+                await VerifyHeadphonesAsync(studio, window);
+
             await studio.Output.StopAsync(default);
             await FaderStudio.UntilAsync(() => !Find<DockPanel>(window, "ProgramPanel").IsVisible && !banner.IsDegraded, "sortie coupée");
         }
@@ -87,6 +93,60 @@ internal static class InternalMixWindowChecks
         {
             window.Close();
         }
+    }
+
+    /// <summary>Choix des cartes, perte du casque, secours, coupure et retour, pendant que le programme joue (ADR-30).</summary>
+    private static async Task VerifyHeadphonesAsync(FaderStudio studio, MainWindow window)
+    {
+        var message = Find<TextBlock>(window, "DeviceStatus");
+        var status = Find<TextBlock>(window, "HeadphoneStatus");
+        var pfl = Find<Button>(window, "RundownPfl");
+        var pflStatus = Find<TextBlock>(window, "RundownPflStatus");
+        Find<DataGrid>(window, "RundownList").SelectedIndex = 2;
+        Assert.Equal(string.Format(DeviceText.ProgramActive, "Carte shared-program"), Find<TextBlock>(window, "ProgramDeviceStatus").Text);
+
+        await SaveAsync(program: 0, headphones: 1, backup: 0, DeviceText.DuplicateDefault);
+        await SaveAsync(program: 1, headphones: 1, backup: 0, DeviceText.Duplicate);
+        await SaveAsync(program: 0, headphones: 3, backup: 3, DeviceText.Duplicate);
+        await SaveAsync(program: 0, headphones: 0, backup: 4, DeviceText.BackupAlone);
+        Assert.Equal(new MixDevices(), studio.Output.Devices);
+        await SaveAsync(program: 0, headphones: 2, backup: 0, DeviceText.SharedAdapter);
+        await SaveAsync(program: 0, headphones: 3, backup: 4, Strings.Saved);
+        await FaderStudio.UntilAsync(() => pfl.IsEnabled && pflStatus.Text == "" &&
+            status.Text == string.Format(DeviceText.HeadphonesMain, "Carte phones"), "PFL disponible au casque");
+
+        pfl.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await studio.WhenAsync(PlayerId.Preview, PlayerState.Playing);
+        studio.Devices.Remove("phones");
+        await FaderStudio.UntilAsync(() => status.Text == string.Format(DeviceText.HeadphonesBackup, "Carte backup"), "casque de secours");
+        Assert.True(pfl.IsEnabled);
+        studio.Devices.Remove("backup");
+        await FaderStudio.UntilAsync(() => status.Text == DeviceText.HeadphonesMissing && !pfl.IsEnabled &&
+            pflStatus.Text == DeviceText.PreviewMissing, "pré-écoute coupée");
+        Assert.Equal(PlayerState.Empty, studio.State(PlayerId.Preview));
+        Assert.Equal(OutputMode.Mix, studio.Output.Mode);
+        Assert.True(studio.IsPlaying(PlayerId.WallA));
+
+        // Une carte absente reste proposée sous son nom : actualiser ne perd pas le choix.
+        Click("RefreshDevices");
+        await FaderStudio.UntilAsync(() => Find<StackPanel>(window, "DeviceEditor").IsEnabled, "cartes relues");
+        Assert.Equal(string.Format(DeviceText.Absent, "Carte phones"), Find<ComboBox>(window, "HeadphoneDevice").SelectedItem?.ToString());
+        studio.Devices.Restore("phones");
+        await FaderStudio.UntilAsync(() => pfl.IsEnabled && pflStatus.Text == "", "casque revenu");
+        Assert.Equal(PlayerState.Empty, studio.State(PlayerId.Preview));
+
+        async Task SaveAsync(int program, int headphones, int backup, string expected)
+        {
+            Find<ComboBox>(window, "ProgramDevice").SelectedIndex = program;
+            Find<ComboBox>(window, "HeadphoneDevice").SelectedIndex = headphones;
+            Find<ComboBox>(window, "BackupDevice").SelectedIndex = backup;
+            message.Text = "";
+            Click("SaveDevices");
+            await FaderStudio.UntilAsync(() => message.Text != "" && Find<StackPanel>(window, "DeviceEditor").IsEnabled, expected);
+            Assert.Equal(expected, message.Text);
+        }
+
+        void Click(string name) => Find<Button>(window, name).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
     }
 
     private static T Find<T>(Window window, string name) => Assert.IsType<T>(window.FindName(name));

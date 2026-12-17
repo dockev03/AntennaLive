@@ -11,6 +11,7 @@ public partial class LibraryWindow : Window
     private readonly LibraryViewModel model;
 
     internal StudioPreview Preview { get; set; }
+    private string shownReason = "";
     private Point dragOrigin;
     private MediaRow? dragRow;
     internal event Action<IReadOnlyList<MediaRow>>? AddToRundownRequested;
@@ -32,6 +33,17 @@ public partial class LibraryWindow : Window
             model.Close();
             await StopPreviewAsync();
         };
+    }
+
+    /// <summary>Boutons de pré-écoute grisés sans X-USB ni casque, avec la raison affichée (PER-02).</summary>
+    internal void ShowPreviewAvailability(bool available, string reason)
+    {
+        PreviewButtons.IsEnabled = available;
+        if (!available)
+            PreviewStatus.Text = reason;
+        else if (PreviewStatus.Text == shownReason)
+            PreviewStatus.Text = "";
+        shownReason = available ? "" : reason;
     }
 
     private async void PreviewStartClick(object sender, RoutedEventArgs e) => await PreviewAsync(PreviewPoint.Start);
