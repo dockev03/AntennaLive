@@ -38,7 +38,10 @@ public sealed class OnAirDeskHttpTransportTests
         Assert.Equal(10_000, now.GetProperty("outroMs").GetInt64());
         var upcoming = root.GetProperty("next");
         Assert.Equal("", upcoming.GetProperty("artist").GetString());
-        Assert.Equal(JsonValueKind.Null, upcoming.GetProperty("elapsedMs").ValueKind);
+        // Schéma NextTrack strict côté OnAir-Desk : un elapsedMs, même nul, est refusé (400).
+        Assert.False(upcoming.TryGetProperty("elapsedMs", out _));
+        Assert.Equal(["title", "artist", "durationMs", "introMs", "outroMs"],
+            upcoming.EnumerateObject().Select(p => p.Name));
 
         var mic = handler.Requests[1];
         Assert.Equal(HttpMethod.Post, mic.Method);
@@ -66,6 +69,43 @@ public sealed class OnAirDeskHttpTransportTests
         Assert.Equal(5_000, Elapsed(0));
         Assert.Equal(40_000, Elapsed(2));
         Assert.Equal("""{"state":"off"}""", handler.Requests[1].Body);
+    }
+
+    [Fact]
+    public async Task TrackNotYetStartedIsSentAsUpcomingWithNothingOnAir()
+    {
+        var handler = new Recorder();
+        using var transport = Create(handler, new Clock(Start));
+        var cued = new StudioTrack("Prêt", "Artiste", TimeSpan.FromSeconds(200), null, TimeSpan.FromSeconds(8), null);
+        var after = new StudioTrack("Après", "Autre", TimeSpan.FromSeconds(180), null, null, null);
+
+        Assert.True(await transport.SendAsync(Endpoint, "jeton", new StudioState(cued, after, null), default));
+
+        using var body = JsonDocument.Parse(handler.Requests[0].Body);
+        Assert.Equal(JsonValueKind.Null, body.RootElement.GetProperty("nowPlaying").ValueKind);
+        var upcoming = body.RootElement.GetProperty("next");
+        Assert.Equal("Prêt", upcoming.GetProperty("title").GetString());
+        Assert.Equal(8_000, upcoming.GetProperty("introMs").GetInt64());
+        Assert.False(upcoming.TryGetProperty("elapsedMs", out _));
+    }
+
+    [Fact]
+    public async Task TextsAndDurationsStayWithinContractBounds()
+    {
+        var handler = new Recorder();
+        using var transport = Create(handler, new Clock(Start + TimeSpan.FromDays(2)));
+        var current = new StudioTrack("  " + new string('t', 600), new string('a', 501), TimeSpan.FromDays(2), Start,
+            TimeSpan.FromSeconds(-1), null);
+
+        Assert.True(await transport.SendAsync(Endpoint, "jeton", new StudioState(current, null, null), default));
+
+        using var body = JsonDocument.Parse(handler.Requests[0].Body);
+        var now = body.RootElement.GetProperty("nowPlaying");
+        Assert.Equal(500, now.GetProperty("title").GetString()!.Length);
+        Assert.Equal(500, now.GetProperty("artist").GetString()!.Length);
+        Assert.Equal(86_400_000, now.GetProperty("durationMs").GetInt64());
+        Assert.Equal(86_400_000, now.GetProperty("elapsedMs").GetInt64());
+        Assert.Equal(0, now.GetProperty("introMs").GetInt64());
     }
 
     [Fact]

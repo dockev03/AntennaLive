@@ -74,6 +74,36 @@ public sealed class OnAirDeskSyncTests
     }
 
     [Fact]
+    public async Task UnchangedStateIsProbedThenResentPeriodically()
+    {
+        await using var studio = new FaderStudio();
+        await studio.Database.InitializeAsync(default);
+        var preferences = new IntegrationPreferences(studio.Settings, new SecretProtector());
+        Assert.True(await preferences.SaveAsync(false, true, "https://desk.studio", "test-token", default));
+        var simulator = new OnAirDeskSimulator();
+        var time = new ManualTime(DateTimeOffset.UnixEpoch);
+        using var service = new OnAirDeskSync(preferences, time, NullLogger<OnAirDeskSync>.Instance, simulator);
+        await service.SynchronizeAsync(default);
+        Assert.Equal(1, simulator.Sends);
+
+        time.Now += OnAirDeskSync.Refresh - TimeSpan.FromSeconds(1);
+        await service.SynchronizeAsync(default);
+        Assert.Equal(1, simulator.Sends);
+        Assert.Equal(1, simulator.Probes);
+
+        time.Now += TimeSpan.FromSeconds(1);
+        await service.SynchronizeAsync(default);
+        Assert.Equal(2, simulator.Sends);
+        Assert.Equal(1, simulator.Probes);
+        Assert.Equal(OnAirDeskStatus.Connected, service.Status);
+
+        time.Now += TimeSpan.FromSeconds(2);
+        await service.SynchronizeAsync(default);
+        Assert.Equal(2, simulator.Sends);
+        Assert.Equal(2, simulator.Probes);
+    }
+
+    [Fact]
     public async Task SlowTransportIsCancelledAndMarkedOffline()
     {
         await using var studio = new FaderStudio();
@@ -156,6 +186,12 @@ public sealed class OnAirDeskSyncTests
 
         public Task<bool> ProbeAsync(Uri endpoint, string token, CancellationToken cancellationToken) =>
             throw new InvalidOperationException();
+    }
+
+    private sealed class ManualTime(DateTimeOffset now) : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = now;
+        public override DateTimeOffset GetUtcNow() => Now;
     }
 
     private sealed class ControlledTimeout : TimeProvider
