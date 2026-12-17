@@ -88,6 +88,7 @@
         </Style>
     </Window.Resources>
     <DockPanel Margin="16">
+        <local:StudioBanner x:Name="Banner" DockPanel.Dock="Top" Margin="0,0,0,8"/>
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
             <TextBlock DockPanel.Dock="Right" Text="{Binding PageLabel}" Foreground="#AFBED2" VerticalAlignment="Center"
                        Margin="12,0,0,0"/>

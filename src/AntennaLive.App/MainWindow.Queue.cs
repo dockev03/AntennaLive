@@ -240,6 +240,8 @@ public partial class MainWindow
     {
         if (rundownSource?.Deck == (PlayerId)index || publishedLaunch?.Next.Deck == (PlayerId)index)
             DisarmRundown();
+        if ((PlayerId)index == PlayerId.DeckA)
+            panic.Dismiss(); // L'animateur arrête le secours lui-même : ne pas relancer le titre suivant.
         Report(players[(PlayerId)index].TryStop());
     }
 

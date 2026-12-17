@@ -36,12 +36,12 @@ public partial class MainWindow : Window
         Func<LibraryWindow> createLibrary, IClock rundownClock, SettingRepository rundownSettings,
         CartWallRepository cartWallPages, CartridgeRepository cartridgeSlots, Func<CartridgePickerViewModel> createCartridgePicker,
         X32StatusViewModel x32Status, Func<X32Window> createX32Window, FaderStartService faderStart, MicOnAir micOnAir,
-        ScreenLayoutService? layout = null)
+        ScreenLayoutService? layout = null, IBackupSource? backup = null, TimeProvider? time = null)
     {
         InitializeComponent();
         InitializeLayout(layout);
         this.faderStart = faderStart;
-        Mic.DataContext = this.micOnAir = micOnAir;
+        this.micOnAir = micOnAir;
         this.cartWallPages = cartWallPages;
         this.cartridgeSlots = cartridgeSlots;
         this.createCartridgePicker = createCartridgePicker;
@@ -55,6 +55,7 @@ public partial class MainWindow : Window
         this.createLibrary = createLibrary;
         this.rundownClock = rundownClock;
         this.rundownSettings = rundownSettings;
+        InitializePanic(backup, time ?? TimeProvider.System);
         ShowRundownAlerts();
         RefreshRundownEstimates();
         ConfigureDeck(DeckA, PlayerId.DeckA, 'A');
@@ -100,6 +101,7 @@ public partial class MainWindow : Window
     {
         await LoadLayoutAsync(token);
         await LoadRundownAlertsAsync(token);
+        await LoadPanicFadeAsync(token);
         bool validFades = await fadePreferences.LoadAsync(token);
         ShowDefaults();
         if (!validFades)
@@ -375,6 +377,7 @@ public partial class MainWindow : Window
             return;
         }
 
+        panic.Tick();
         ApplyFaderEvents();
         RefreshRundownQueue();
         PublishFaderPlans();
@@ -408,6 +411,7 @@ public partial class MainWindow : Window
         estimatesTimer.Stop();
         SuspendRundown();
         cartridgeTimer.Stop();
+        panic.Dispose();
         cartridgeModel?.Close();
         lifetime.Cancel();
         lifetime.Dispose();

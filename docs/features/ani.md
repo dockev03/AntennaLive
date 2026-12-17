@@ -8,6 +8,8 @@ Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité : description.
 - **ANI-02** (Cx 1) **Compteur de prise de parole** : Durée du micro ouvert en cours, remise à zéro automatique à la fermeture.
 - **ANI-03** (Cx 2) **Bouton panique** : Un appui long : arrêt propre de tout et lancement de la playlist de secours.
 
+**Livré en 07b** (ADR-25) : ANI-01, ANI-02 et ANI-03 dans le bandeau supérieur commun des trois écrans (`StudioBanner`). Horloge `HH:MM:SS` en heure locale. Compteur de parole : le `ON AIR mm:ss` de X32-04 en grand format. Panique : appui long de 1,5 s (anneau de progression, souris, tactile ou barre d'espace), fondu d'arrêt du cart wall (300 ms par défaut), puis titres de la catégorie **Secours** (et ses sous-catégories) en boucle aléatoire sur le lecteur A. Le bandeau affiche `SECOURS : titre` et un bouton **Arrêter le secours**. Catégorie absente ou vide : tout est arrêté et un message le dit.
+
 ## V1
 
 - **ANI-04** (Cx 1) **Chronomètre / minuteur** : Chrono libre et minuteur (ex : durée d'une interview).

@@ -91,8 +91,8 @@
             <TextBlock DockPanel.Dock="Right" Text="{Binding Status}" Foreground="#FFCF80" VerticalAlignment="Center"
                        TextWrapping="Wrap" MaxWidth="520"/>
             <TextBlock Text="{Binding Header}" FontSize="18" FontWeight="Bold" Foreground="#AFBED2" VerticalAlignment="Center"/>
-            <local:MicOnAirView x:Name="Mic" HorizontalAlignment="Left" Margin="16,0,0,0"/>
         </DockPanel>
+        <local:StudioBanner x:Name="Banner" DockPanel.Dock="Top" Margin="0,0,0,8"/>
         <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
             <TextBlock Text="{x:Static local:CartridgeText.Offline}" Foreground="#FFB69F" Margin="4,0,0,4">
                 <TextBlock.Style>

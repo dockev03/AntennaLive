@@ -50,11 +50,16 @@ public sealed class RundownWindowTests
         var app = new Application
         {
             ShutdownMode = ShutdownMode.OnExplicitShutdown,
-            Resources = new ResourceDictionary
-            {
-                Source = new Uri("/AntennaLive.App;component/Buttons.xaml", UriKind.Relative)
-            }
+            Resources = new ResourceDictionary() // Reprend les dictionnaires fusionnés de App.xaml.
         };
+        app.Resources.MergedDictionaries.Add(new ResourceDictionary
+        {
+            Source = new Uri("/AntennaLive.App;component/Buttons.xaml", UriKind.Relative)
+        });
+        app.Resources.MergedDictionaries.Add(new ResourceDictionary
+        {
+            Source = new Uri("/AntennaLive.App;component/Theme.Banner.xaml", UriKind.Relative)
+        });
         var folder = Directory.CreateTempSubdirectory();
         var players = new StudioPlayers();
         var output = new StudioOutput(players);
@@ -288,7 +293,8 @@ public sealed class RundownWindowTests
     private static async Task VerifyMicrophoneAsync(MainWindow window, FakeX32Console console, X32Preferences preferences,
         CancellationToken token)
     {
-        var view = Assert.IsType<MicOnAirView>(window.FindName("Mic"));
+        var banner = Assert.IsType<StudioBanner>(window.FindName("Banner"));
+        var view = Assert.IsType<MicOnAirView>(banner.FindName("Mic"));
         var text = Assert.IsType<TextBlock>(view.FindName("MicText"));
         Assert.False(text.IsVisible);
         await preferences.SaveChannelsAsync(preferences.Channels, 5, true, [1], token);

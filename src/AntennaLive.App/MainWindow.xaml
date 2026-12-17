@@ -14,8 +14,9 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
         <StackPanel Grid.ColumnSpan="2">
+            <local:StudioBanner x:Name="Banner" Margin="0,0,0,10"/>
             <DockPanel Margin="0,0,0,10">
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
                     <TextBlock x:Name="X32Detail" Text="{Binding Detail}" Foreground="#AFBED2" FontSize="12" MaxWidth="260"
                                TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,8,0"/>
                     <Button x:Name="X32Indicator" Background="#182334" Click="X32Click"
@@ -59,7 +60,6 @@
                         </Border>
                     </Popup>
                 </StackPanel>
-                <local:MicOnAirView x:Name="Mic" HorizontalAlignment="Left"/>
             </DockPanel>
             <Border x:Name="LayoutBanner" Visibility="Collapsed" Background="#3A2F14" BorderBrush="#FFCF80" BorderThickness="2"
                     CornerRadius="6" Padding="12,8" Margin="0,0,0,10">

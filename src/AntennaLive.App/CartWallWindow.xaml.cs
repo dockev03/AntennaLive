@@ -11,10 +11,14 @@ public partial class CartWallWindow : Window
     private readonly CartWallViewModel model;
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(1.0 / 30) };
 
-    public CartWallWindow(CartWallViewModel model)
+    public CartWallWindow(CartWallViewModel model, StudioBannerModel? banner = null)
     {
         InitializeComponent();
         DataContext = this.model = model;
+        if (banner is null)
+            Banner.Visibility = Visibility.Collapsed;
+        else
+            Banner.DataContext = banner;
         timer.Tick += (_, _) => model.Refresh();
         Loaded += async (_, _) =>
         {

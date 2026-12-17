@@ -9,11 +9,14 @@ public partial class CartridgeWindow : Window
     private readonly CartridgeViewModel model;
     private readonly Func<CartridgePickerViewModel> createPicker;
 
-    public CartridgeWindow(CartridgeViewModel model, Func<CartridgePickerViewModel> createPicker, MicOnAir? mic = null)
+    public CartridgeWindow(CartridgeViewModel model, Func<CartridgePickerViewModel> createPicker, StudioBannerModel? banner = null)
     {
         InitializeComponent();
         DataContext = this.model = model;
-        Mic.DataContext = mic;
+        if (banner is null)
+            Banner.Visibility = Visibility.Collapsed;
+        else
+            Banner.DataContext = banner;
         this.createPicker = createPicker;
         // Chargement, rafraîchissement et fermeture du modèle appartiennent à la fenêtre principale (PER-01) :
         // fermer cette fenêtre la masque, les cartouches restent chargées pour le fader start.

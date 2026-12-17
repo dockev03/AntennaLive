@@ -15,9 +15,14 @@ public partial class MainWindow
         {
             var model = new CartWallViewModel(cartWallPages, players, () => output.Mode == OutputMode.XUsb,
                 new CartWallPreferences(rundownSettings));
-            cartWall = new CartWallWindow(model) { Owner = this };
+            cartWallModel = model;
+            cartWall = new CartWallWindow(model, bannerModel) { Owner = this };
             layout?.Register(StudioModule.CartWall, cartWall);
-            cartWall.Closed += (_, _) => cartWall = null;
+            cartWall.Closed += (_, _) =>
+            {
+                cartWall = null;
+                cartWallModel = null;
+            };
             cartWall.Show();
         }
         else

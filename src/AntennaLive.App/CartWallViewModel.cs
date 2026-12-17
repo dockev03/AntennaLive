@@ -180,6 +180,9 @@ public sealed class CartWallViewModel(CartWallRepository wall, StudioPlayers pla
         return next;
     }
 
+    /// <summary>Abandonne l'appui encore en train d'ouvrir son fichier (bouton panique, ANI-03).</summary>
+    public void CancelPending() => CancelPendingPress();
+
     private void CancelPendingPress() => Interlocked.Exchange(ref press, null)?.Cancel();
 
     public Task AddPageAsync(string? name) => GuardAsync(async token =>
