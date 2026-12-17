@@ -2,7 +2,7 @@
 
 Logiciel studio pour l'animation radio en direct (Windows 11) : deux lecteurs A/B et conducteur, cart wall de jingles/beds/effets, cartoucheur multi-sorties piloté au fader de la **Behringer X32**, reprise/rendu d'antenne avec le H24 **AzuraCast**, et source d'automation pour **OnAir-Desk**.
 
-> Étape 00a en développement. La fenêtre WPF démarre hors ligne. Le moteur audio, la base et les intégrations restent à développer.
+> Développement du MVP terminé (étapes 00a à 08b). La recette sur la X32 réelle (09) attend la réception de la console. La V1 commence à l'étape 10a : voir la [ROADMAP](docs/ROADMAP.md).
 
 ## Documentation
 | Doc | Contenu |
@@ -16,7 +16,7 @@ Logiciel studio pour l'animation radio en direct (Windows 11) : deux lecteurs A/
 | [Backlog](docs/features/README.md) | 178 fonctionnalités par module (ID, priorité, complexité) |
 
 ## Prérequis dev
-Windows 11, SDK .NET 10, Visual Studio 2026 ou Rider. Aucun matériel audio requis pour cette étape.
+Windows 11, SDK .NET 10, Visual Studio 2026 ou Rider. Aucune X32 requise : secours WASAPI et simulateur de console (`tools/X32Simulator`).
 
 ## Démarrage local
 

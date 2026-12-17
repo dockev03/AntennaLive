@@ -14,7 +14,7 @@ Lire **uniquement** le fichier du module concerné.
 | ANI | Outils direct / animateur | [ani.md](ani.md) | 3 | 5 | 2 |
 | AZC | AzuraCast | [azc.md](azc.md) | 1 | 5 | 3 |
 | OAD | Intégration OnAir-Desk | [oad.md](oad.md) | 5 | 6 | 4 |
-| PER | Personnalisation | [per.md](per.md) | 2 | 5 | 4 |
+| PER | Personnalisation | [per.md](per.md) | 4 | 3 | 4 |
 | INS | Installation / exploitation | [ins.md](ins.md) | 5 | 6 | 4 |
 | STA | Statistiques et déclarations | [sta.md](sta.md) | 0 | 0 | 5 |
 

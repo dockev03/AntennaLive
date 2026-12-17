@@ -11,13 +11,18 @@ Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité : description.
 - **OAD-04** (Cx 2) **Liaison sécurisée** : Jeton dédié généré dans OnAir-Desk, stocké chiffré côté AntennaLive (DPAPI), réseau interne uniquement, aucun port ouvert vers Internet.
 - **OAD-05** (Cx 2) **Fonctionnement dégradé** : Si OnAir-Desk est injoignable, AntennaLive continue sans aucune incidence sur l'antenne et renvoie l'état complet à la reconnexion.
 
+**Livré en 08a** (ADR-27) : OAD-04 et OAD-05. **Livré en 08b** (ADR-28) : OAD-01 à OAD-03 et webhooks génériques. Liaison essayée contre OnAir-Desk 0.12.0 en Docker le 17/12/2026 ; le voyant On Air demande la 0.12.1. Reste à vérifier au studio avec la recette 09.
+
 ## V1
 
 - **OAD-06** (Cx 3) **Position de lecture exacte** : Pause, reprise, avance ou recul d'un titre répercutés sur l'écran studio : lève la limite connue avec RadioDJ (temps restant faux jusqu'au titre suivant).
+  - Avance, recul et reprise sont déjà recalés à chaque envoi. Il manque l'état en pause (étape 16a).
 - **OAD-07** (Cx 2) **Signal direct / hors direct** : AntennaLive indique « live » à OnAir-Desk pour la bascule automatique entre le direct et le H24 AzuraCast.
 - **OAD-08** (Cx 4) **Import du conducteur OnAir-Desk** : Le conducteur préparé dans OnAir-Desk (titres musicaux, éléments, heures fixes, éléments à couper) se charge dans le conducteur AntennaLive en un clic : zéro double saisie.
+  - Dans OnAir-Desk 0.12.1, les heures fixes sont des horaires de la station, pas des lignes du conducteur : à trancher en 16b.
 - **OAD-09** (Cx 4) **Médiathèque AntennaLive comme bibliothèque OnAir-Desk** : OnAir-Desk cherche les titres (artiste, année, intro, étiquettes) dans la médiathèque AntennaLive au lieu de lire la base MariaDB de RadioDJ.
 - **OAD-10** (Cx 2) **Heures réelles de passage** : Chaque élément réellement joué est horodaté et remonté à OnAir-Desk pour l'avance / retard et le bilan d'émission.
+  - OnAir-Desk pointe déjà un titre musical de même artiste et même titre. Il manque les autres éléments (étape 16b).
 - **OAD-11** (Cx 2) **Contrat d'API documenté** : Format d'échange versionné et décrit (OpenAPI / schémas partagés) pour faire évoluer les deux logiciels séparément.
 
 ## V2
