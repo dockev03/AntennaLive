@@ -9,6 +9,8 @@ Logo · nom station · « Studio 1 · Émission X » · sélecteur de mode **Man
 - **Livré en 06b** : bandeau micro en haut à gauche de la fenêtre principale et en tête du cartoucheur : `ON AIR mm:ss` sur fond rouge, `MICRO FERMÉ`, ou `MICRO : ÉTAT INCONNU` si la console ne répond pas. Il est masqué quand la X32 est désactivée ou sans tranche micro. Chaque lecteur A/B et chaque cartouche affiche sa tranche et la position du fader (`X32 · tranche 9 · fader levé`). En lecture avec le fader baissé, donc inaudible, ce texte est mis en évidence. **Console X32** gagne la case **Fader start actif**, les tranches micro et un avertissement si deux lecteurs sont sur des tranches liées.
 
 ## 34" gauche : Conducteur
+
+- **Livré en 08a.** Le panneau replié **Outils → Intégrations** configure AzuraCast et OnAir-Desk. Le bandeau affiche **AZURACAST · AUTONOME** par défaut. Le voyant **ONAIR-DESK** porte l'état de sa liaison. Le badge **MODE DÉGRADÉ** signale la sortie audio WASAPI de secours.
 - **Lecteur A (en cours)** : titre, artiste · année · catégorie · BPM, compteur d'intro (`INTRO 0:08`), restant (`02:14.6`), écoulé, barre/forme d'onde avec marqueurs *Fin d'intro* et *Point d'enchaînement*, info `X32 · tranche 9 · fader start`.
 - Le temps restant du titre en cours devient orange puis rouge. Le panneau **Alertes de fin de titre** enregistre les deux seuils en secondes entières. Par défaut, l'orange s'affiche à 10 s et le rouge à 3 s.
 - **Lecteur B (suivant)** : titre, intro, durée, état `PRÊT · ENCHAÎNE AUTO`.

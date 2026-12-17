@@ -18,8 +18,6 @@
   <data name="X32Disabled" xml:space="preserve"><value>DÉSACTIVÉ</value></data>
   <data name="AzuraCastLabel" xml:space="preserve"><value>AZURACAST</value></data>
   <data name="OnAirDeskLabel" xml:space="preserve"><value>ONAIR-DESK</value></data>
-  <data name="NotConfigured" xml:space="preserve"><value>NON CONFIGURÉ</value></data>
-  <data name="NotConfiguredDetail" xml:space="preserve"><value>Pas encore configuré. Sans effet sur l'antenne.</value></data>
   <data name="Lights" xml:space="preserve"><value>États des intégrations</value></data>
   <data name="Tools" xml:space="preserve"><value>Réglages et outils</value></data>
   <data name="ErrorMarker" xml:space="preserve"><value>⚠</value></data>

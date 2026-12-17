@@ -15,6 +15,7 @@ namespace AntennaLive.App;
 public partial class App : Application
 {
     private IHost? host;
+    private Mutex? studioInstance;
     private sealed class LocalClock : IClock
     {
         public DateTimeOffset Now => DateTimeOffset.Now;
@@ -25,6 +26,13 @@ public partial class App : Application
         base.OnStartup(e);
         try
         {
+            studioInstance = StudioInstance.TryAcquire();
+            if (studioInstance is null)
+            {
+                MessageBox.Show(IntegrationText.AlreadyRunning, Strings.Title, MessageBoxButton.OK, MessageBoxImage.Information);
+                Shutdown();
+                return;
+            }
             var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "AntennaLive");
             var charter = await StationCharter.LoadAsync(directory, Strings.Title, CancellationToken.None);
             ThemeApplier.Apply(Resources, charter.Identity); // Avant toute fenêtre : les ressources statiques se figent au chargement.
@@ -32,8 +40,11 @@ public partial class App : Application
             foreach (var field in charter.Ignored)
                 Log.Warning("Charte de la station : champ {Field} ignoré", field);
             await host.Services.GetRequiredService<StudioDatabase>().InitializeAsync(CancellationToken.None);
+            var integrations = host.Services.GetRequiredService<IntegrationPreferences>();
+            await integrations.LoadAsync(CancellationToken.None);
             await host.StartAsync(CancellationToken.None);
             var window = host.Services.GetRequiredService<MainWindow>();
+            window.InitializeIntegrations(integrations, host.Services.GetRequiredService<OnAirDeskSync>());
             await window.LoadSettingsAsync(CancellationToken.None);
             MainWindow = window;
             window.Show();
@@ -79,6 +90,9 @@ public partial class App : Application
         builder.Services.AddSingleton<FadePreferences>();
         builder.Services.AddSingleton<IX32Console, X32Client>();
         builder.Services.AddSingleton<X32Preferences>();
+        builder.Services.AddSingleton<IntegrationPreferences>();
+        builder.Services.AddSingleton<OnAirDeskSync>();
+        builder.Services.AddHostedService(services => services.GetRequiredService<OnAirDeskSync>());
         builder.Services.AddSingleton<X32StatusViewModel>();
         builder.Services.AddSingleton<X32Channels>();
         builder.Services.AddSingleton<MicOnAir>();
@@ -99,20 +113,27 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
-        if (host is { } running)
+        try
         {
-            Task.Run(async () =>
+            if (host is { } running)
             {
-                try { await running.StopAsync(TimeSpan.FromSeconds(3)).ConfigureAwait(false); }
-                finally
+                Task.Run(async () =>
                 {
-                    if (running is IAsyncDisposable asyncHost)
-                        await asyncHost.DisposeAsync().ConfigureAwait(false);
-                    else
-                        running.Dispose();
-                }
-            }).GetAwaiter().GetResult();
+                    try { await running.StopAsync(TimeSpan.FromSeconds(3)).ConfigureAwait(false); }
+                    finally
+                    {
+                        if (running is IAsyncDisposable asyncHost)
+                            await asyncHost.DisposeAsync().ConfigureAwait(false);
+                        else
+                            running.Dispose();
+                    }
+                }).GetAwaiter().GetResult();
+            }
         }
-        base.OnExit(e);
+        finally
+        {
+            studioInstance?.Dispose();
+            base.OnExit(e);
+        }
     }
 }

@@ -165,15 +165,13 @@ public sealed class StudioBannerLightsTests
     }
 
     [Fact]
-    public void NotYetBuiltIntegrationsAreOffAndSayWhy()
+    public void DefaultLightsShowAutonomousModeAndDisabledOnAirDesk()
     {
         var banner = Create();
-        foreach (var light in new[] { banner.AzuraCast, banner.OnAirDesk })
-        {
-            Assert.Equal(LightState.Off, light.State);
-            Assert.Equal(BannerText.NotConfigured, light.StateText);
-            Assert.NotEmpty(light.Detail);
-        }
+        Assert.Equal((LightState.Off, IntegrationText.Standalone), (banner.AzuraCast.State, banner.AzuraCast.StateText));
+        Assert.Equal((LightState.Off, IntegrationText.Disabled), (banner.OnAirDesk.State, banner.OnAirDesk.StateText));
+        Assert.NotEmpty(banner.AzuraCast.Detail);
+        Assert.NotEmpty(banner.OnAirDesk.Detail);
     }
 
     [Fact]

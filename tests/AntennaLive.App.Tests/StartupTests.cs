@@ -9,6 +9,19 @@ namespace AntennaLive.App.Tests;
 public sealed class StartupTests
 {
     [Fact]
+    public void StudioInstanceRejectsDuplicateAndCanRestart()
+    {
+        string name = $@"Global\AntennaLive.Tests.{Guid.NewGuid()}";
+        using (var first = StudioInstance.TryAcquire(name))
+        {
+            Assert.NotNull(first);
+            Assert.Null(StudioInstance.TryAcquire(name));
+        }
+        using var restarted = StudioInstance.TryAcquire(name);
+        Assert.NotNull(restarted);
+    }
+
+    [Fact]
     public void SecretsRoundTripAndRejectCorruption()
     {
         var protector = new SecretProtector();
