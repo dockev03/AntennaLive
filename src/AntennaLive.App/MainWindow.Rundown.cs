@@ -58,7 +58,7 @@ public partial class MainWindow
         Report(accepted);
         if (accepted && resuming && rundownSource?.Deck == (PlayerId)index)
             rundownArmed = rundownMode != RundownMode.Manual;
-        if (accepted && !resuming && index <= 1 && output.Mode == OutputMode.XUsb)
+        if (accepted && !resuming && index <= 1)
             SourcePicker.SelectedIndex = 1 - index;
     }
 
@@ -66,9 +66,9 @@ public partial class MainWindow
     {
         bool asio = output.Mode == OutputMode.XUsb;
         var a = players[PlayerId.DeckA].Snapshot;
-        var b = asio ? players[PlayerId.DeckB].Snapshot : default;
-        RefreshDeck(DeckA, PlayerId.DeckA, a, true, asio);
-        RefreshDeck(DeckB, PlayerId.DeckB, b, asio, asio);
+        var b = players[PlayerId.DeckB].Snapshot;
+        RefreshDeck(DeckA, PlayerId.DeckA, a, asio);
+        RefreshDeck(DeckB, PlayerId.DeckB, b, asio);
 
         var current = SelectOnAir(a, b);
         OnAirTitle.Text = current.Display?.Title ?? Strings.NoOnAirTitle;
@@ -123,7 +123,7 @@ public partial class MainWindow
         return rankA > rankB || (rankA == rankB && a.StartOrder > b.StartOrder) ? a : b;
     }
 
-    private void RefreshDeck(DeckView view, PlayerId id, PlayerSnapshot snapshot, bool available, bool asio)
+    private void RefreshDeck(DeckView view, PlayerId id, PlayerSnapshot snapshot, bool asio)
     {
         int index = (int)id;
         var player = players[id];
@@ -131,11 +131,10 @@ public partial class MainWindow
         var queued = NextRundownRow is { Audio: { } audio } row && audio.Deck == id ? row : null;
         bool startNext = snapshot.State != PlayerState.Paused && (queued != null ||
             (!RundownOwnsDecks && preparedFiles[index] is not null));
-        view.IsEnabled = available;
         view.Heading.Foreground = playing ? Themed("AccentBrush") : Themed("TextBrush");
         int channel = players.Routing[id] + 1;
         view.Route.Text = asio ? string.Format(Strings.XUsbPair, string.Format(Strings.Pair, channel, channel + 1))
-            : id == PlayerId.DeckA ? Strings.WindowsRoute : "";
+            : Strings.MixRoute;
         ShowFader(view, id, playing);
         view.TitleText.Text = snapshot.DecodeFailed ? Strings.FileError : snapshot.Display?.Title ?? Strings.Empty;
         var next = queued?.Display.Title ?? preparedFiles[index];

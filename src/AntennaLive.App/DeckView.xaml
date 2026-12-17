@@ -9,6 +9,7 @@
                 <TextBlock x:Name="Heading" FontWeight="SemiBold"/>
             </DockPanel>
             <TextBlock x:Name="Fader" FontSize="{StaticResource FontSizeSmall}" TextTrimming="CharacterEllipsis"/>
+            <local:LevelMeterView x:Name="Meter" Margin="0,4,0,0"/>
             <TextBlock x:Name="TitleText" FontSize="{StaticResource FontSizeRow}" TextTrimming="CharacterEllipsis" Margin="0,5,0,0"/>
             <TextBlock x:Name="Next" Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis"/>
             <WrapPanel Margin="0,4,0,0">

@@ -10,12 +10,15 @@ public sealed class StudioPlayers : IWaveProvider, IAsyncDisposable
     private readonly float[] scratch = new float[4096 * 2];
     private RoutingMatrix routing = RoutingMatrix.Default;
     private readonly RundownPlayback rundown;
-    internal IWaveProvider FallbackProgram { get; }
+    internal IWaveProvider MixProgram { get; }
+
+    /// <summary>Niveau du programme en mixage interne, mesuré avant l'écrêtage : plus de 1 = saturation (AUD-10).</summary>
+    public LevelMeter ProgramLevels { get; } = new();
 
     public StudioPlayers()
     {
         rundown = new RundownPlayback(players);
-        FallbackProgram = new StereoProgram(this);
+        MixProgram = new StereoMix(this);
     }
 
     public Player this[PlayerId id] => players[(int)id];
@@ -57,54 +60,52 @@ public sealed class StudioPlayers : IWaveProvider, IAsyncDisposable
     // One consumer, one immutable routing snapshot per driver callback.
     public int Read(Span<byte> buffer)
     {
-        const int stride = RoutingMatrix.ChannelCount;
-        var routes = Routing;
+        Render(buffer, RoutingMatrix.ChannelCount, Routing);
+        return buffer.Length;
+    }
+
+    // Each player adds to its own pair (console) or to the same pair (internal mix, no routes).
+    // Preview never reaches the mix: it would go on air.
+    private void Render(Span<byte> buffer, int stride, RoutingMatrix? routes)
+    {
         buffer.Clear();
         var output = MemoryMarshal.Cast<byte, float>(buffer);
         foreach (var player in players)
             player.ApplyCommands();
-        rundown.StartImmediate(stereoOnly: false);
+        rundown.StartImmediate();
         var launch = rundown.Request;
+        int mixed = routes is null ? (int)PlayerId.Preview : players.Length;
         while (output.Length >= stride)
         {
             int frames = Math.Min(output.Length / stride, scratch.Length / 2);
-            frames = rundown.LimitFrames(ref launch, frames, stereoOnly: false);
+            frames = rundown.LimitFrames(ref launch, frames);
             var stereo = scratch.AsSpan(0, frames * 2);
-            for (int i = 0; i < players.Length; i++)
+            for (int i = 0; i < mixed; i++)
             {
                 players[i].Render(MemoryMarshal.AsBytes(stereo));
-                int offset = routes[(PlayerId)i] - 1;
+                int offset = routes is null ? 0 : routes[(PlayerId)i] - 1;
                 for (int sample = 0; sample < stereo.Length; sample += 2, offset += stride)
                 {
-                    output[offset] = stereo[sample];
-                    output[offset + 1] = stereo[sample + 1];
+                    output[offset] += stereo[sample];
+                    output[offset + 1] += stereo[sample + 1];
                 }
             }
             output = output[(frames * stride)..];
         }
-        return buffer.Length;
     }
 
-    private sealed class StereoProgram(StudioPlayers studio) : IWaveProvider
+    /// <summary>Mixage interne (AUD-10) : tous les lecteurs sauf la pré-écoute, à gain unité, borné à la pleine échelle.</summary>
+    private sealed class StereoMix(StudioPlayers studio) : IWaveProvider
     {
-        public WaveFormat WaveFormat => studio[PlayerId.DeckA].WaveFormat;
+        public WaveFormat WaveFormat { get; } = WaveFormat.CreateIeeeFloatWaveFormat(Player.SampleRate, 2);
 
         public int Read(Span<byte> buffer)
         {
-            var player = studio[PlayerId.DeckA];
-            player.ApplyCommands();
-            studio.rundown.StartImmediate(stereoOnly: true);
-            var launch = studio.rundown.Request;
-            var output = buffer;
-            int align = WaveFormat.BlockAlign;
-            while (output.Length >= align)
-            {
-                int frames = studio.rundown.LimitFrames(ref launch, output.Length / align, stereoOnly: true);
-                int bytes = frames * align;
-                player.Render(output[..bytes]);
-                output = output[bytes..];
-            }
-            output.Clear();
+            studio.Render(buffer, 2, null);
+            var program = MemoryMarshal.Cast<byte, float>(buffer);
+            studio.ProgramLevels.Add(program);
+            foreach (ref float sample in program)
+                sample = Math.Clamp(sample, -1f, 1f);
             return buffer.Length;
         }
     }

@@ -75,10 +75,8 @@ public sealed class FaderStartService(X32Channels channels, X32Preferences prefe
         if (!preferences.FaderStart || preferences.Channels.PlayerOf(channel) is not { } player ||
             channels.IgnoredFor(channel) is not null)
             return;
-        // Hors X-USB, seul le conducteur A sonne. Sans sortie, une commande partirait au retour de la carte.
-        var mode = output.Mode;
-        bool audible = mode == OutputMode.XUsb || (mode == OutputMode.Wasapi && player == PlayerId.DeckA);
-        bool sent = audible && (player <= PlayerId.DeckB ? MoveDeck(player, raised) : MoveCartridge(player, raised));
+        // Sans sortie, une commande partirait au retour de la carte.
+        bool sent = output.IsAudible(player) && (player <= PlayerId.DeckB ? MoveDeck(player, raised) : MoveCartridge(player, raised));
         // Après la commande, et sur un autre thread : l'écriture du journal ne doit pas retarder le geste suivant.
         ThreadPool.QueueUserWorkItem(_ => logger.LogInformation("Fader start : tranche {Channel}, {Player}, {Move}, {Result}",
             channel, player, raised ? "levé" : "baissé", sent ? "commande envoyée" : "sans effet"));

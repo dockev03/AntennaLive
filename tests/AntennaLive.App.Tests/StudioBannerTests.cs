@@ -18,7 +18,7 @@ public sealed class StudioBannerTests
         Assert.Equal(IntegrationText.Offline, banner.OnAirDesk.StateText);
         Assert.False(banner.IsDegraded);
 
-        banner.SetAudio(OutputMode.Wasapi);
+        banner.SetAudio(OutputMode.Mix, fallback: true);
         banner.SetIntegrations(false, OnAirDeskStatus.Connected);
         Assert.Equal(LightState.Ok, banner.OnAirDesk.State);
         Assert.True(banner.IsDegraded);

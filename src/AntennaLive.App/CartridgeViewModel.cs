@@ -11,7 +11,8 @@ namespace AntennaLive.App;
 /// l'avance (état Loaded) puis Lecture, Pause, Reprise, Éjection. Le lecteur n'est touché que par ses commandes publiques.
 /// </summary>
 public sealed class CartridgeViewModel(CartridgeRepository cartridges, StudioPlayers players, Func<bool> canPlay,
-    CartridgePreferences preferences, Func<PlayerId, FaderLabel>? describeFader = null) : ObservableObject
+    CartridgePreferences preferences, Func<PlayerId, FaderLabel>? describeFader = null, Func<bool>? isMixed = null,
+    TimeProvider? time = null) : ObservableObject
 {
     private readonly CancellationTokenSource lifetime = new();
     private readonly List<CartridgeSlot> assignments = [];
@@ -208,13 +209,15 @@ public sealed class CartridgeViewModel(CartridgeRepository cartridges, StudioPla
     public void Refresh()
     {
         bool online = IsOnline = canPlay();
+        bool mixed = isMixed?.Invoke() == true;
         var outputs = players.Routing;
         foreach (var slot in Slots)
         {
             var player = PlayerOf(slot);
             var snapshot = player.Snapshot;
             int left = outputs[slot.Player];
-            slot.Output = string.Format(CartridgeText.Output, left, left + 1);
+            slot.Output = mixed ? CartridgeText.OutputMix : string.Format(CartridgeText.Output, left, left + 1);
+            slot.UpdateLevel(player.Levels, time ?? TimeProvider.System);
             slot.Alerts = Alerts;
             slot.Apply(CartridgeState.Resolve(slot.Slot is not null, slot.Display, snapshot, slot.Slot?.Duration ?? default));
 

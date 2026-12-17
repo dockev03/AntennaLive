@@ -64,6 +64,15 @@
                     </Border>
                 </Popup>
             </WrapPanel>
+            <!-- Niveau du programme : mixage interne seulement, la console a ses propres vumètres. -->
+            <DockPanel x:Name="ProgramPanel" Visibility="Collapsed" Margin="4,0,4,8">
+                <TextBlock Text="{x:Static local:Strings.Program}" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"
+                           FontSize="{StaticResource FontSizeSmall}" Margin="0,0,10,0"/>
+                <TextBlock x:Name="Saturation" DockPanel.Dock="Right" Text="{x:Static local:Strings.Saturated}" Visibility="Hidden"
+                           Background="{StaticResource ErrorBrush}" Foreground="{StaticResource OnAccentBrush}" FontWeight="Bold"
+                           Padding="8,2" Margin="10,0,0,0" ToolTip="{x:Static local:Strings.SaturatedHelp}"/>
+                <local:LevelMeterView x:Name="ProgramMeter" Height="13"/>
+            </DockPanel>
             <Border x:Name="LayoutBanner" Visibility="Collapsed" Background="{StaticResource WarningSurfaceBrush}"
                     BorderBrush="{StaticResource WarningBrush}" BorderThickness="2" CornerRadius="6" Padding="12,8" Margin="0,0,0,8">
                 <TextBlock x:Name="LayoutStatus" Foreground="{StaticResource WarningTextBrush}" TextWrapping="Wrap"/>

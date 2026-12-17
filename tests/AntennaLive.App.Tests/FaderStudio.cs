@@ -13,12 +13,16 @@ internal sealed class FaderStudio : IAsyncDisposable
     private readonly DirectoryInfo folder = Directory.CreateTempSubdirectory();
     private long nextMedia;
 
-    public FaderStudio(IX32Console? console = null)
+    /// <param name="console">Console réelle ou simulée ; une fausse console par défaut.</param>
+    /// <param name="xUsb">Faux : aucun pilote X-USB, la sortie est le mixage interne (AUD-10).</param>
+    public FaderStudio(IX32Console? console = null, bool xUsb = true)
     {
         Database = new StudioDatabase(Path.Combine(folder.FullName, "studio.db"));
         Settings = new SettingRepository(Database);
         Preferences = new X32Preferences(Settings);
-        Output = new StudioOutput(Players, () => Driver, _ => throw new InvalidOperationException());
+        Output = xUsb
+            ? new StudioOutput(Players, () => Driver, _ => throw new InvalidOperationException())
+            : new StudioOutput(Players, () => throw new InvalidOperationException(), program => new WasapiOutput(program, () => new RenderingDevice()));
         Console = new FakeX32Console();
         var source = console ?? Console;
         Channels = new X32Channels(source, Preferences, TimeProvider.System);
@@ -123,4 +127,48 @@ internal sealed class RenderingDriver : IXUsbDriver
         running = false;
         thread?.Join();
     }
+}
+
+/// <summary>Sortie Windows stéréo simulée, pour le mixage interne : même rendu continu que <see cref="RenderingDriver"/>.</summary>
+internal sealed class RenderingDevice : IWavePlayer
+{
+    private const int Frames = 480;
+    private IWaveProvider? source;
+    private Thread? thread;
+    private volatile bool running;
+
+    public PlaybackState PlaybackState => running ? PlaybackState.Playing : PlaybackState.Stopped;
+    public WaveFormat OutputWaveFormat => source!.WaveFormat;
+    public float Volume { get; set; } = 1;
+    public event EventHandler<StoppedEventArgs>? PlaybackStopped { add { } remove { } }
+
+    public void Init(IWaveProvider waveProvider) => source = waveProvider;
+
+    public void Play()
+    {
+        running = true;
+        thread = new Thread(() =>
+        {
+            var block = new byte[Frames * source!.WaveFormat.BlockAlign];
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            for (long count = 1; running; count++)
+            {
+                source.Read(block);
+                while (running && clock.Elapsed.TotalSeconds < (double)count * Frames / Player.SampleRate)
+                    Thread.Sleep(1);
+            }
+        })
+        { IsBackground = true, Priority = ThreadPriority.Highest };
+        thread.Start();
+    }
+
+    public void Pause() => throw new NotSupportedException();
+
+    public void Stop()
+    {
+        running = false;
+        thread?.Join();
+    }
+
+    public void Dispose() => Stop();
 }

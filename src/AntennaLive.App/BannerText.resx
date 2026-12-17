@@ -3,12 +3,12 @@
   <resheader name="version"><value>2.0</value></resheader>
   <data name="Mode" xml:space="preserve"><value>MODE {0}</value></data>
   <data name="Degraded" xml:space="preserve"><value>MODE DÉGRADÉ</value></data>
-  <data name="DegradedHelp" xml:space="preserve"><value>Sortie de secours Windows : seul le lecteur A est audible.</value></data>
+  <data name="DegradedHelp" xml:space="preserve"><value>X-USB indisponible : mixage interne sur la sortie Windows, la console ne reçoit rien.</value></data>
   <data name="AudioLabel" xml:space="preserve"><value>AUDIO</value></data>
   <data name="AudioXUsb" xml:space="preserve"><value>X-USB</value></data>
   <data name="AudioXUsbDetail" xml:space="preserve"><value>Sortie multivoie X-USB active.</value></data>
-  <data name="AudioWasapi" xml:space="preserve"><value>WASAPI</value></data>
-  <data name="AudioWasapiDetail" xml:space="preserve"><value>Sortie de secours Windows : seul le lecteur A est audible.</value></data>
+  <data name="AudioMix" xml:space="preserve"><value>MIXAGE</value></data>
+  <data name="AudioMixDetail" xml:space="preserve"><value>Mixage interne sur la sortie Windows, sans console.</value></data>
   <data name="AudioStopped" xml:space="preserve"><value>ARRÊTÉ</value></data>
   <data name="AudioStoppedDetail" xml:space="preserve"><value>La sortie audio n'est pas activée.</value></data>
   <data name="X32Label" xml:space="preserve"><value>X32</value></data>

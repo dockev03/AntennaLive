@@ -1,16 +1,26 @@
-# Livraison docs : clôture de 08b et découpage de la V1
+# Livraison 10a : mixage interne et vumètres (AUD-10, AUD-08)
 
-Branche conseillée : `docs/decoupage-v1` (à créer depuis `main`, après fusion de 08b et de `fix/oad-contrat-onair-desk`).
+Branche conseillée : `feature/etape-10a-mixage-interne` (à créer depuis `main`).
 
-Documentation seule, aucun code. 6 fichiers modifiés, à copier en conservant leurs chemins relatifs. Rien à supprimer. Ne pas copier ce fichier.
+46 fichiers (8 nouveaux, 38 modifiés), à copier en conservant leurs chemins relatifs. Rien à supprimer. Ne pas copier ce fichier. Aucun paquet NuGet, aucune migration de base.
 
-- `docs/ROADMAP.md` : 08b cochée, 09 différée jusqu'à la réception de la X32, V1 découpée en 31 étapes et une recette (10a à 20d), modifications d'OnAir-Desk par étape, points à trancher.
-- `docs/features/oad.md` : livraisons 08a et 08b, précisions sur OAD-06, OAD-08 et OAD-10 d'après les sources d'OnAir-Desk 0.12.1.
-- `docs/features/README.md` : PER-03 et PER-04 comptées dans le MVP.
-- `docs/DECISIONS.md` : statut de l'ADR-28 (appliquée des deux côtés). Aucune nouvelle décision.
-- `docs/api/prompt-onair-desk-antennalive.md` : marqué comme appliqué.
-- `README.md` : état du projet et prérequis (il annonçait encore l'étape 00a).
+## Ce qui change
+- Sans X-USB, conducteur A et B, cart wall et cartouches sont additionnés sur la sortie Windows par défaut. Ce mode remplace l'ancien secours limité au conducteur A.
+- Deux boutons : « Activer X-USB (secours : mixage interne) » et « Mixage interne (sans console) ». MODE DÉGRADÉ n'apparaît que si X-USB était demandée et manque.
+- Vumètres sur A, B, la voie du cart wall, chaque cartouche et le programme ; voyant SAT en cas de dépassement.
+- Le fader start agit sur tous les lecteurs affectés, aussi en mixage interne.
+- La pré-écoute reste réservée à X-USB (10b).
 
-Vérifications faites : chaque fonctionnalité V1 restante figure dans une seule étape, 3 au plus par étape. Build et tests non relancés (aucun code touché).
+Nouveaux fichiers : `LevelMeter.cs`, `LevelMeterView.cs`, `MeterBallistics.cs`, `MainWindow.Meters.cs`, et quatre fichiers de tests (`InternalMixTests`, `InternalMixFaderTests`, `InternalMixWindowChecks`, `MeterBallisticsTests`).
 
-Message de commit proposé : `docs: clôture de 08b et découpage de la V1 en étapes`
+## Vérifications faites
+- `dotnet build` : 0 avertissement. `dotnet test` : 582 réussis (109 + 113 + 360). `dotnet format --verify-no-changes` : vert.
+- `StudioPlayersTests` (32 voies X-USB) passe sans modification.
+- Essai sur la carte son réelle du poste, à niveau inaudible : somme exacte de quatre lecteurs, en choix direct et en repli faute de pilote X-USB.
+- Rendu des trois fenêtres contrôlé sur capture.
+
+## À vérifier
+- À l'oreille : enchaînement A vers B, cart wall et cartouches par-dessus, SAT.
+- Avec la console : repli quand X-USB est débranchée, vumètres pendant la sortie 32 voies.
+
+Message de commit proposé : `feat(aud): mixage interne sans console et vumètres (AUD-10 AUD-08)`

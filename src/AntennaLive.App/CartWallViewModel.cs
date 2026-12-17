@@ -20,11 +20,12 @@ public sealed class CartPageItem(CartPage page) : ObservableObject
 /// glisser-déposer (CW-06). Le lecteur n'est touché que par les commandes publiques du <see cref="Player"/>.
 /// </summary>
 public sealed class CartWallViewModel(CartWallRepository wall, StudioPlayers players, Func<bool> canPlay,
-    CartWallPreferences preferences)
+    CartWallPreferences preferences, Func<bool>? isMixed = null, TimeProvider? time = null)
     : ObservableObject
 {
     private const PlayerId Lane = PlayerId.WallA;
     private readonly CancellationTokenSource lifetime = new();
+    private readonly MeterBallistics ballistics = new(players[Lane].Levels, time ?? TimeProvider.System);
     private int pageVersion;
     private CancellationTokenSource? press;
 
@@ -50,6 +51,8 @@ public sealed class CartWallViewModel(CartWallRepository wall, StudioPlayers pla
     public int Rows { get; private set => SetProperty(ref field, value); } = CartGridLayout.DefaultRows;
     public string PageLabel { get; private set => SetProperty(ref field, value); } = "";
     public string LaneOutput { get; private set => SetProperty(ref field, value); } = "";
+    /// <summary>Niveau de la voie (AUD-08).</summary>
+    public MeterReading Level { get; private set => SetProperty(ref field, value); }
     public string Status { get; private set => SetProperty(ref field, value); } = "";
     public bool IsOnline { get; private set => SetProperty(ref field, value); } = true;
 
@@ -241,7 +244,8 @@ public sealed class CartWallViewModel(CartWallRepository wall, StudioPlayers pla
     public void Refresh()
     {
         int left = players.Routing[Lane];
-        LaneOutput = string.Format(CartWallText.LaneOutput, left, left + 1);
+        LaneOutput = isMixed?.Invoke() == true ? CartWallText.LaneMix : string.Format(CartWallText.LaneOutput, left, left + 1);
+        Level = ballistics.Update();
         IsOnline = canPlay();
         var snapshot = players[Lane].Snapshot;
         foreach (var button in Buttons)

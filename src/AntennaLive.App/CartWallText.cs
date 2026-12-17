@@ -8,6 +8,7 @@ public static class CartWallText
 
     public static string Title => Resources.GetString(nameof(Title))!;
     public static string LaneOutput => Resources.GetString(nameof(LaneOutput))!;
+    public static string LaneMix => Resources.GetString(nameof(LaneMix))!;
     public static string CartWall => Resources.GetString(nameof(CartWall))!;
     public static string PageLabel => Resources.GetString(nameof(PageLabel))!;
     public static string DefaultPageName => Resources.GetString(nameof(DefaultPageName))!;

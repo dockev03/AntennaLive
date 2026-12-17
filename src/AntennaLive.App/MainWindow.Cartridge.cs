@@ -14,15 +14,15 @@ public partial class MainWindow
     private void CartridgeClick(object sender, RoutedEventArgs e) => ShowCartridges();
 
     /// <summary>
-    /// Le cartoucheur vit avec l'application, pas avec sa fenêtre : ses cartouches sont chargées dès que la sortie X-USB
+    /// Le cartoucheur vit avec l'application, pas avec sa fenêtre : ses cartouches sont chargées dès que la sortie audio
     /// est active et rembobinées en fin de fichier, fenêtre ouverte ou non. Le fader start les trouve donc prêtes.
     /// </summary>
     private CartridgeViewModel EnsureCartridges()
     {
         if (cartridgeModel is null)
         {
-            var model = cartridgeModel = new CartridgeViewModel(cartridgeSlots, players, () => output.Mode == OutputMode.XUsb,
-                new CartridgePreferences(rundownSettings), faderStart.Describe);
+            var model = cartridgeModel = new CartridgeViewModel(cartridgeSlots, players, () => output.Mode != OutputMode.Offline,
+                new CartridgePreferences(rundownSettings), faderStart.Describe, () => output.Mode == OutputMode.Mix, time);
             cartridgeTimer.Tick += (_, _) => model.Refresh();
             cartridgeStart = StartCartridgesAsync(model);
         }

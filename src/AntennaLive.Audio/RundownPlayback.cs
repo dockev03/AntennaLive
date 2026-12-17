@@ -44,21 +44,21 @@ internal sealed class RundownPlayback(Player[] players)
     /// <summary>Départ demandé hors de l'UI (X32-02). Le prochain bloc l'évalue une seule fois : refusé, il est perdu.</summary>
     public void PublishImmediate(RundownLaunch? launch) => Volatile.Write(ref immediate, launch);
 
-    public void StartImmediate(bool stereoOnly)
+    public void StartImmediate()
     {
         if (Interlocked.Exchange(ref immediate, null) is { ExplicitStart: true } launch)
-            Evaluate(launch, 0, stereoOnly);
+            Evaluate(launch, 0);
     }
 
     public RundownLaunch? Request => Volatile.Read(ref requested);
 
-    public int LimitFrames(ref RundownLaunch? launch, int frames, bool stereoOnly)
+    public int LimitFrames(ref RundownLaunch? launch, int frames)
     {
         while (launch is not null)
         {
             if (!launch.Next.Started)
             {
-                int limit = Evaluate(launch, frames, stereoOnly);
+                int limit = Evaluate(launch, frames);
                 if (!launch.Next.Started)
                     return limit;
             }
@@ -67,22 +67,19 @@ internal sealed class RundownPlayback(Player[] players)
         return frames;
     }
 
-    private int Evaluate(RundownLaunch launch, int frames, bool stereoOnly)
+    private int Evaluate(RundownLaunch launch, int frames)
     {
-        if (!launch.Next.Ready || (stereoOnly && launch.Next.Deck != PlayerId.DeckA))
+        if (!launch.Next.Ready)
             return frames;
 
         var target = players[(int)launch.Next.Deck];
         var current = launch.Current;
         if (current is null)
         {
-            if (launch.ExplicitStart && IsIdle(players[0]) && (stereoOnly || IsIdle(players[1])))
+            if (launch.ExplicitStart && IsIdle(players[0]) && IsIdle(players[1]))
                 Start(launch.Next, target, 0, false, 0);
             return frames;
         }
-
-        if (stereoOnly && current.Deck != PlayerId.DeckA)
-            return frames;
 
         var source = players[(int)current.Deck];
         if (!source.IsCurrent(current.Track) || current.Failed ||

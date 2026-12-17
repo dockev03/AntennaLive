@@ -185,8 +185,11 @@
                                         </TextBlock>
                                     </StackPanel>
                                 </DockPanel>
-                                <ProgressBar Grid.Row="2" Height="6" Maximum="1" Value="{Binding Progress, Mode=OneWay}"
-                                             Background="Transparent" BorderThickness="0" Foreground="{StaticResource OnStrongBrush}"/>
+                                <StackPanel Grid.Row="2">
+                                    <local:LevelMeterView Reading="{Binding Level}" Margin="10,4"/>
+                                    <ProgressBar Height="6" Maximum="1" Value="{Binding Progress, Mode=OneWay}"
+                                                 Background="Transparent" BorderThickness="0" Foreground="{StaticResource OnStrongBrush}"/>
+                                </StackPanel>
                                 <UniformGrid Grid.Row="3" Rows="1" Margin="6">
                                     <Button Style="{StaticResource Rescue}" IsEnabled="{Binding HasSound}" Click="PlayClick"
                                             AutomationProperties.Name="{Binding PlayName}">

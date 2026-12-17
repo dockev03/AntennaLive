@@ -13,8 +13,8 @@ public partial class MainWindow
     {
         if (cartWall is null)
         {
-            var model = new CartWallViewModel(cartWallPages, players, () => output.Mode == OutputMode.XUsb,
-                new CartWallPreferences(rundownSettings));
+            var model = new CartWallViewModel(cartWallPages, players, () => output.Mode != OutputMode.Offline,
+                new CartWallPreferences(rundownSettings), () => output.Mode == OutputMode.Mix, time);
             cartWallModel = model;
             cartWall = new CartWallWindow(model, bannerModel) { Owner = this };
             layout?.Register(StudioModule.CartWall, cartWall);

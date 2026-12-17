@@ -9,7 +9,7 @@
   <data name="Ready" xml:space="preserve"><value>PRÊT</value></data>
   <data name="Playing" xml:space="preserve"><value>JOUE</value></data>
   <data name="EmptyHint" xml:space="preserve"><value>Case vide</value></data>
-  <data name="Offline" xml:space="preserve"><value>Sortie X-USB inactive : la lecture est indisponible.</value></data>
+  <data name="Offline" xml:space="preserve"><value>Sortie audio inactive : la lecture est indisponible.</value></data>
   <data name="PagesAndGrid" xml:space="preserve"><value>Pages et grille</value></data>
   <data name="PageName" xml:space="preserve"><value>Nom de la page</value></data>
   <data name="AddPage" xml:space="preserve"><value>+ Page</value></data>
@@ -42,4 +42,5 @@
   <data name="EditCells" xml:space="preserve"><value>Modes et cases</value></data>
   <data name="EditCellsHint" xml:space="preserve"><value>Mode cases : un appui ouvre le menu de la case (mode, vider). Rien n'est lancé.</value></data>
   <data name="LaneOutput" xml:space="preserve"><value>Voie A · USB {0}/{1}</value></data>
+  <data name="LaneMix" xml:space="preserve"><value>Voie A · Mixage interne</value></data>
 </root>

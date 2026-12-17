@@ -115,7 +115,10 @@
             <DockPanel>
                 <Border DockPanel.Dock="Right" Background="{StaticResource SurfaceRaisedBrush}" CornerRadius="5"
                         Padding="10,5" Margin="8,4,0,4" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding LaneOutput}" Foreground="{StaticResource MutedBrush}"/>
+                    <StackPanel>
+                        <TextBlock Text="{Binding LaneOutput}" Foreground="{StaticResource MutedBrush}"/>
+                        <local:LevelMeterView Reading="{Binding Level}" MinWidth="160" Margin="0,4,0,0"/>
+                    </StackPanel>
                 </Border>
                 <Button Content="{x:Static local:CartWallText.Stop}" Click="StopClick" DockPanel.Dock="Left"
                         MinHeight="56" MinWidth="120" FontWeight="Bold"/>

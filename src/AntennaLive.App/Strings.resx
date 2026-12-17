@@ -4,7 +4,7 @@
   <data name="Title"><value>AntennaLive</value></data>
   <data name="Status"><value>Audio hors ligne</value></data>
   <data name="Online"><value>X-USB ASIO  ·  32 sorties  ·  48 kHz</value></data>
-  <data name="Connect"><value>Activer X-USB avec secours WASAPI</value></data>
+  <data name="Connect"><value>Activer X-USB (secours : mixage interne)</value></data>
   <data name="Open"><value>Ouvrir…</value></data>
   <data name="Play"><value>Lecture</value></data>
   <data name="Pause"><value>Pause</value></data>
@@ -15,10 +15,10 @@
   <data name="FileError"><value>Impossible de lire ce fichier audio.</value></data>
   <data name="Busy"><value>Commande refusée. Réessayez.</value></data>
   <data name="StartError"><value>Démarrage impossible. Vérifiez les droits d’accès au dossier des journaux.</value></data>
-  <data name="Backup"><value>Activer WASAPI seul</value></data>
+  <data name="Backup"><value>Mixage interne (sans console)</value></data>
   <data name="Disconnect"><value>Couper la sortie et mettre en pause</value></data>
-  <data name="Fallback"><value>X-USB indisponible  ·  Secours WASAPI&#10;Conducteur A uniquement</value></data>
-  <data name="Wasapi"><value>WASAPI partagé  ·  Conducteur A uniquement</value></data>
+  <data name="MixFallback"><value>X-USB indisponible  ·  Secours en mixage interne&#10;Sortie Windows, la console ne reçoit rien</value></data>
+  <data name="Mix"><value>Mixage interne  ·  sortie Windows  ·  48 kHz</value></data>
   <data name="Matrix"><value>Routage X-USB</value></data>
   <data name="Pairs"><value>Une paire stéréo distincte par lecteur</value></data>
   <data name="Apply"><value>Enregistrer et appliquer</value></data>
@@ -63,7 +63,10 @@
   <data name="RundownAlertLoadError"><value>Seuils enregistrés invalides. Les valeurs par défaut de 10 s et 3 s sont utilisées.</value></data>
   <data name="IntroCountdown"><value>INTRO {0}</value></data>
   <data name="XUsbPair"><value>X-USB · {0}</value></data>
-  <data name="WindowsRoute"><value>WASAPI</value></data>
+  <data name="MixRoute"><value>Mixage interne</value></data>
+  <data name="Program"><value>PROGRAMME</value></data>
+  <data name="Saturated"><value>SAT</value></data>
+  <data name="SaturatedHelp"><value>Le mélange dépasse la pleine échelle : baisser ou arrêter un des sons.</value></data>
   <data name="RundownMode" xml:space="preserve"><value>Mode du conducteur</value></data>
   <data name="RundownManual" xml:space="preserve"><value>Manuel</value></data>
   <data name="RundownAssisted" xml:space="preserve"><value>Assisté</value></data>

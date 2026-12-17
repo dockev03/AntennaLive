@@ -44,19 +44,22 @@ public sealed class StudioOutputTests
     [InlineData(0)]
     [InlineData(16)]
     [InlineData(32)]
-    public async Task MissingReducedOrFailingDriverFallsBackToDeckAOnly(int channels)
+    public async Task MissingReducedOrFailingDriverFallsBackToTheInternalMix(int channels)
     {
         await using var players = new StudioPlayers();
         var driver = new SimulatedDriver { OutputChannels = channels, Fail = true };
         var device = new FakeDevice();
         await using var output = new StudioOutput(players,
             () => channels == 0 ? throw new IOException() : driver,
-            player => new WasapiOutput(player, () => device));
+            program => new WasapiOutput(program, () => device));
         await output.StartAsync(false, default);
         Assert.Equal(channels != 0, driver.Disposed);
         Assert.Equal(channels == 32, driver.Source != null);
-        Assert.Equal(OutputMode.Wasapi, output.Mode);
-        Assert.Same(players[PlayerId.DeckA], device.Provider);
+        Assert.Equal(OutputMode.Mix, output.Mode);
+        Assert.Same(players.MixProgram, device.Provider);
+        Assert.True(output.IsFallback);
+        Assert.True(output.IsAudible(PlayerId.Cartridge8));
+        Assert.False(output.IsAudible(PlayerId.Preview));
         device.Stop();
         Assert.Equal(OutputMode.Offline, output.Mode);
         await output.StopAsync(default);
@@ -64,20 +67,23 @@ public sealed class StudioOutputTests
     }
 
     [Fact]
-    public async Task ExplicitWasapiCanBeStoppedBeforeRetryingAsio()
+    public async Task ExplicitMixIsNotAFallbackAndCanBeStoppedBeforeRetryingAsio()
     {
         await using var players = new StudioPlayers();
         var device = new FakeDevice();
         var driver = new SimulatedDriver();
         await using var output = new StudioOutput(players, () => driver,
-            player => new WasapiOutput(player, () => device));
+            program => new WasapiOutput(program, () => device));
         await output.StartAsync(true, default);
-        Assert.Equal(OutputMode.Wasapi, output.Mode);
+        Assert.Equal(OutputMode.Mix, output.Mode);
         Assert.Null(driver.Source);
+        Assert.False(output.IsFallback);
         await output.StopAsync(default);
         Assert.True(device.Disposed);
         await output.StartAsync(false, default);
         Assert.Equal(OutputMode.XUsb, output.Mode);
+        Assert.False(output.IsFallback);
+        Assert.True(output.IsAudible(PlayerId.Preview));
     }
 
     [Fact]
@@ -261,18 +267,18 @@ public sealed class StudioOutputTests
     }
 
     [Fact]
-    public async Task PreviewCannotPlayOnWasapi()
+    public async Task PreviewCannotPlayOnTheInternalMix()
     {
         await using var players = new StudioPlayers();
         var device = new FakeDevice();
         await using var output = new StudioOutput(players, () => throw new InvalidOperationException(),
-            player => new WasapiOutput(player, () => device));
+            program => new WasapiOutput(program, () => device));
         await output.StartAsync(true, default);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => output.PreviewAsync("unused.wav", false, default));
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             output.PreviewAsync("unused.wav", default, PreviewPoint.Full, default));
-        Assert.Same(players[PlayerId.DeckA], device.Provider);
+        Assert.Same(players.MixProgram, device.Provider);
         Assert.Equal(PlayerState.Empty, players[PlayerId.Preview].Snapshot.State);
     }
 

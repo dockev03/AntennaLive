@@ -10,6 +10,7 @@ public static class CartridgeText
     public static string Cartridges => Resources.GetString(nameof(Cartridges))!;
     public static string Header => Resources.GetString(nameof(Header))!;
     public static string Output => Resources.GetString(nameof(Output))!;
+    public static string OutputMix => Resources.GetString(nameof(OutputMix))!;
     public static string Number => Resources.GetString(nameof(Number))!;
     public static string Empty => Resources.GetString(nameof(Empty))!;
     public static string Ready => Resources.GetString(nameof(Ready))!;

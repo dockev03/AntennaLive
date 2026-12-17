@@ -81,12 +81,9 @@ public partial class MainWindow
             return;
         if (rundownSource is { } source && SnapshotFor(source).State == PlayerState.Paused)
         {
-            if (source.Deck == PlayerId.DeckA || output.Mode == OutputMode.XUsb)
-            {
-                rundownArmed = rundownMode != RundownMode.Manual;
-                Report(players[source.Deck].TryPlay());
-                return;
-            }
+            rundownArmed = rundownMode != RundownMode.Manual;
+            Report(players[source.Deck].TryPlay());
+            return;
         }
         if (NextRundownRow is not { } next)
             return;
@@ -101,8 +98,7 @@ public partial class MainWindow
         if (rundownSuspended || output.Mode == OutputMode.Offline)
             return;
         ObserveRundownStarts();
-        if (rundownSource is { } source &&
-            (source.Failed || (source.Deck == PlayerId.DeckB && output.Mode == OutputMode.Wasapi)))
+        if (rundownSource is { Failed: true })
         {
             rundownArmed = rundownStartRequested = false;
             rundownSource = null;
@@ -152,14 +148,13 @@ public partial class MainWindow
 
         if (rundownPreparation is null && next is not null)
         {
-            var firstDeck = output.Mode == OutputMode.Wasapi ? PlayerId.DeckA :
-                current?.Deck == PlayerId.DeckA ? PlayerId.DeckB : PlayerId.DeckA;
+            var firstDeck = current?.Deck == PlayerId.DeckA ? PlayerId.DeckB : PlayerId.DeckA;
             if (next.Audio is null && !next.Failed)
                 _ = PrepareRundownAsync(next, firstDeck, lifetime.Token);
             else if (next.Audio is not null && rundownNext + 1 < rundownRows.Count &&
                 rundownRows[rundownNext + 1] is { Audio: null, Failed: false } following)
                 _ = PrepareRundownAsync(following,
-                    output.Mode == OutputMode.Wasapi || firstDeck == PlayerId.DeckB ? PlayerId.DeckA : PlayerId.DeckB,
+                    firstDeck == PlayerId.DeckB ? PlayerId.DeckA : PlayerId.DeckB,
                     lifetime.Token);
         }
     }

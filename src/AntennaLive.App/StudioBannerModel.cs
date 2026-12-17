@@ -47,7 +47,7 @@ public sealed class StudioBannerModel : ObservableObject
     /// <summary>Mode du conducteur, déjà mis en forme (« MODE AUTO »).</summary>
     public string RundownModeText { get => rundownModeText; private set => SetProperty(ref rundownModeText, value); }
 
-    /// <summary>Vrai quand la sortie est la sortie de secours Windows : le studio fonctionne, mais en mode dégradé.</summary>
+    /// <summary>Vrai quand le mixage interne remplace la X-USB demandée : le studio fonctionne, mais en mode dégradé.</summary>
     public bool IsDegraded { get => isDegraded; private set => SetProperty(ref isDegraded, value); }
 
     public void SetRundownMode(string localizedMode) =>
@@ -69,21 +69,23 @@ public sealed class StudioBannerModel : ObservableObject
         OnAirDesk.Set(light, label, detail);
     }
 
-    public void SetAudio(OutputMode mode)
+    public void SetAudio(OutputMode mode, bool fallback = false)
     {
+        bool degraded = fallback && mode == OutputMode.Mix;
         switch (mode)
         {
             case OutputMode.XUsb:
                 Audio.Set(LightState.Ok, BannerText.AudioXUsb, BannerText.AudioXUsbDetail);
                 break;
-            case OutputMode.Wasapi:
-                Audio.Set(LightState.Warning, BannerText.AudioWasapi, BannerText.AudioWasapiDetail);
+            case OutputMode.Mix:
+                Audio.Set(degraded ? LightState.Warning : LightState.Ok, BannerText.AudioMix,
+                    degraded ? BannerText.DegradedHelp : BannerText.AudioMixDetail);
                 break;
             default:
                 Audio.Set(LightState.Off, BannerText.AudioStopped, BannerText.AudioStoppedDetail);
                 break;
         }
-        IsDegraded = mode == OutputMode.Wasapi;
+        IsDegraded = degraded;
     }
 
     private void RefreshX32()

@@ -12,8 +12,8 @@ public static class BannerText
     public static string AudioLabel => Resources.GetString(nameof(AudioLabel))!;
     public static string AudioXUsb => Resources.GetString(nameof(AudioXUsb))!;
     public static string AudioXUsbDetail => Resources.GetString(nameof(AudioXUsbDetail))!;
-    public static string AudioWasapi => Resources.GetString(nameof(AudioWasapi))!;
-    public static string AudioWasapiDetail => Resources.GetString(nameof(AudioWasapiDetail))!;
+    public static string AudioMix => Resources.GetString(nameof(AudioMix))!;
+    public static string AudioMixDetail => Resources.GetString(nameof(AudioMixDetail))!;
     public static string AudioStopped => Resources.GetString(nameof(AudioStopped))!;
     public static string AudioStoppedDetail => Resources.GetString(nameof(AudioStoppedDetail))!;
     public static string X32Label => Resources.GetString(nameof(X32Label))!;

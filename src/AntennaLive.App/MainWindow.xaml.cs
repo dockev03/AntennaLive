@@ -19,6 +19,7 @@ public partial class MainWindow : Window
     private readonly RoutingSettings settings;
     private readonly FadePreferences fadePreferences;
     private readonly Func<LibraryWindow> createLibrary;
+    private readonly TimeProvider time;
     private LibraryWindow? library;
     private readonly CartWallRepository cartWallPages;
     private readonly CartridgeRepository cartridgeSlots;
@@ -56,7 +57,9 @@ public partial class MainWindow : Window
         this.createLibrary = createLibrary;
         this.rundownClock = rundownClock;
         this.rundownSettings = rundownSettings;
-        InitializePanic(backup, time ?? TimeProvider.System, station, x32Status);
+        this.time = time ?? TimeProvider.System;
+        InitializeMeters();
+        InitializePanic(backup, this.time, station, x32Status);
         ShowRundownAlerts();
         RefreshRundownEstimates();
         ConfigureDeck(DeckA, PlayerId.DeckA, 'A');
@@ -170,19 +173,17 @@ public partial class MainWindow : Window
     {
         Connection.IsEnabled = false;
         Error.Text = "";
-        bool direct = sender == Backup;
         try
         {
-            await output.StartAsync(direct, lifetime.Token);
+            await output.StartAsync(sender == Backup, lifetime.Token);
             if (lifetime.IsCancellationRequested)
                 return;
             bool asio = output.Mode == OutputMode.XUsb;
-            Status.Text = asio ? Strings.Online : direct ? Strings.Wasapi : Strings.Fallback;
-            Status.Foreground = asio ? Themed("AccentBrush") : Themed("WarningBrush");
-            if (!asio)
+            Status.Text = asio ? Strings.Online : output.IsFallback ? Strings.MixFallback : Strings.Mix;
+            Status.Foreground = !output.IsFallback ? Themed("AccentBrush") : Themed("WarningBrush");
+            if (!output.IsAudible((PlayerId)SourcePicker.SelectedIndex))
                 SourcePicker.SelectedIndex = 0;
-            SourcePicker.IsEnabled = asio;
-            bannerModel.SetAudio(output.Mode);
+            bannerModel.SetAudio(output.Mode, output.IsFallback);
             Connection.Visibility = Visibility.Collapsed;
             Transport.Visibility = Visibility.Visible;
             timer.Start();
@@ -204,6 +205,7 @@ public partial class MainWindow : Window
         SuspendRundown();
         RundownPfl.IsEnabled = RundownPflStop.IsEnabled = false;
         Transport.Visibility = Visibility.Collapsed;
+        ProgramPanel.Visibility = Visibility.Collapsed;
         Status.Text = Strings.Status;
         Status.Foreground = Themed("MutedBrush");
         Error.Text = lost ? Strings.DeviceError : "";
@@ -309,7 +311,7 @@ public partial class MainWindow : Window
 
     private bool CanLoad(int index) => timer.IsEnabled && loadingIndex < 0 && index >= 0 &&
         (index > 1 || !RundownOwnsDecks) &&
-        (output.Mode == OutputMode.XUsb || index == 0);
+        output.IsAudible((PlayerId)index);
 
     private Task PreloadMediaAsync(int index, MediaRow row) => LoadFileAsync(index, row.Track.Path,
         new(row.Track.Title, row.Track.Artist, row.Category.Value?.Color), true, row.Track.Markers);
@@ -367,7 +369,7 @@ public partial class MainWindow : Window
         files[index] = preparedFiles[index];
         preparedFiles[index] = null;
         StartNext.IsEnabled = false;
-        if (index <= 1 && output.Mode == OutputMode.XUsb)
+        if (index <= 1)
             SourcePicker.SelectedIndex = 1 - index;
         ShowFiles();
     }
@@ -384,7 +386,7 @@ public partial class MainWindow : Window
             Disconnect(true);
             return;
         }
-        bannerModel.SetAudio(output.Mode);
+        bannerModel.SetAudio(output.Mode, output.IsFallback);
 
         panic.Tick();
         ApplyFaderEvents();
@@ -392,6 +394,7 @@ public partial class MainWindow : Window
         PublishFaderPlans();
         RefreshRundownActions();
         RefreshRundown();
+        RefreshMeters();
         for (int i = 0; i < labels.Length; i++)
         {
             bool active = players[(PlayerId)i].Snapshot.State is PlayerState.Playing or PlayerState.Ending;
@@ -402,7 +405,7 @@ public partial class MainWindow : Window
 
         var snapshot = SelectedPlayer.Snapshot;
         bool playing = snapshot.State is PlayerState.Playing or PlayerState.Ending;
-        Play.IsEnabled = !playing && snapshot.State != PlayerState.Empty &&
+        Play.IsEnabled = !playing && output.IsAudible((PlayerId)SourcePicker.SelectedIndex) && snapshot.State != PlayerState.Empty &&
             (SourcePicker.SelectedIndex > 1 || !RundownOwnsDecks || snapshot.State == PlayerState.Paused);
         StartNext.IsEnabled = SourcePicker.SelectedIndex != loadingIndex && SelectedPlayer.HasNext &&
             (SourcePicker.SelectedIndex > 1 || !RundownOwnsDecks);
@@ -463,7 +466,10 @@ public static class Strings
     public static string OnAirTime => Resources.GetString(nameof(OnAirTime))!;
     public static string IntroCountdown => Resources.GetString(nameof(IntroCountdown))!;
     public static string XUsbPair => Resources.GetString(nameof(XUsbPair))!;
-    public static string WindowsRoute => Resources.GetString(nameof(WindowsRoute))!;
+    public static string MixRoute => Resources.GetString(nameof(MixRoute))!;
+    public static string Program => Resources.GetString(nameof(Program))!;
+    public static string Saturated => Resources.GetString(nameof(Saturated))!;
+    public static string SaturatedHelp => Resources.GetString(nameof(SaturatedHelp))!;
     public static string Title => Resources.GetString(nameof(Title))!;
     public static string Status => Resources.GetString(nameof(Status))!;
     public static string Online => Resources.GetString(nameof(Online))!;
@@ -480,8 +486,8 @@ public static class Strings
     public static string StartError => Resources.GetString(nameof(StartError))!;
     public static string Backup => Resources.GetString(nameof(Backup))!;
     public static string Disconnect => Resources.GetString(nameof(Disconnect))!;
-    public static string Fallback => Resources.GetString(nameof(Fallback))!;
-    public static string Wasapi => Resources.GetString(nameof(Wasapi))!;
+    public static string MixFallback => Resources.GetString(nameof(MixFallback))!;
+    public static string Mix => Resources.GetString(nameof(Mix))!;
     public static string Matrix => Resources.GetString(nameof(Matrix))!;
     public static string Pairs => Resources.GetString(nameof(Pairs))!;
     public static string Apply => Resources.GetString(nameof(Apply))!;
