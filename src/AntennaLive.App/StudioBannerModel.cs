@@ -24,8 +24,7 @@ public sealed class StudioBannerModel : ObservableObject
         Hold = hold;
         Station = station ?? StationIdentity.Default("");
         Audio.Set(LightState.Off, BannerText.AudioStopped, BannerText.AudioStoppedDetail);
-        AzuraCast.Set(LightState.Off, BannerText.NotConfigured, BannerText.NotConfiguredDetail);
-        OnAirDesk.Set(LightState.Off, BannerText.NotConfigured, BannerText.NotConfiguredDetail);
+        SetIntegrations(false, OnAirDeskStatus.Disabled);
         Lights = [Audio, X32, AzuraCast, OnAirDesk];
         this.x32 = x32;
         RefreshX32();
@@ -53,6 +52,22 @@ public sealed class StudioBannerModel : ObservableObject
 
     public void SetRundownMode(string localizedMode) =>
         RundownModeText = string.Format(BannerText.Mode, localizedMode.ToUpperInvariant());
+
+    internal void SetIntegrations(bool azuraCastEnabled, OnAirDeskStatus status)
+    {
+        AzuraCast.Set(LightState.Off, azuraCastEnabled ? IntegrationText.Pending : IntegrationText.Standalone,
+            azuraCastEnabled ? IntegrationText.AzuraCastPending : IntegrationText.StandaloneDetail);
+        var (light, label, detail) = status switch
+        {
+            OnAirDeskStatus.Connected => (LightState.Ok, IntegrationText.Connected, IntegrationText.ConnectedDetail),
+            OnAirDeskStatus.Connecting => (LightState.Warning, IntegrationText.Connecting, IntegrationText.ConnectingDetail),
+            OnAirDeskStatus.Offline => (LightState.Error, IntegrationText.Offline, IntegrationText.OfflineDetail),
+            OnAirDeskStatus.Pending => (LightState.Off, IntegrationText.Pending, IntegrationText.OnAirDeskPending),
+            OnAirDeskStatus.InvalidSettings => (LightState.Error, IntegrationText.InvalidSettings, IntegrationText.LoadError),
+            _ => (LightState.Off, IntegrationText.Disabled, IntegrationText.DisabledDetail)
+        };
+        OnAirDesk.Set(light, label, detail);
+    }
 
     public void SetAudio(OutputMode mode)
     {

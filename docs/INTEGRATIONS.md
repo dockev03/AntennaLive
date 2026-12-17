@@ -21,6 +21,7 @@ Toutes optionnelles (AZC-01, OAD-05), chacune : interface + implémentation rée
 - Simulateur : `dotnet run --project tools/X32Simulator`, puis saisir `127.0.0.1` comme adresse dans la fenêtre **Console X32**. Commandes : `fader 13 0.8`, `on 13 1`, `lier 13 1`, `panne`, `reprise`, `état`, `quitter`. `--reseau` le rend joignable depuis le réseau : hors antenne seulement.
 
 ## AzuraCast (REST)
+- Dès 08a, le studio fonctionne en mode **Autonome** par défaut. Le réglage d'activation est disponible dans **Outils → Intégrations**. Les échanges REST sont prévus en V1.
 - Auth : en-tête `X-API-Key` (jeton chiffré DPAPI).
 - Now playing H24 + auditeurs + prochain titre : `GET /api/nowplaying/{station}` (AZC-02) ; polling 10-15 s (ou websocket/SSE ⚠️ selon version).
 - Médiathèque : `GET /api/station/{id}/files` ; envoi : `POST /api/station/{id}/files` (AZC-03/10) ⚠️.
@@ -29,13 +30,13 @@ Toutes optionnelles (AZC-01, OAD-05), chacune : interface + implémentation rée
 
 ## OnAir-Desk
 Logiciel maison existant (écran studio/régie). AntennaLive devient une **source d'automation** (`AutomationConnector` côté OnAir-Desk, au même titre que RadioDJ/AzuraCast).
-- Réseau interne uniquement, jeton dédié généré par OnAir-Desk, stocké DPAPI (OAD-04).
+- HTTPS sortant sur le réseau interne. Installer la chaîne de confiance du certificat sur Windows. Le client accepte les adresses IPv4 privées, IPv6 locales uniques et de bouclage, y compris après résolution du nom. Il désactive les redirections et le proxy. Jeton dédié généré par OnAir-Desk, saisi dans **Outils → Intégrations**, stocké avec DPAPI `LocalMachine` (OAD-04). Pour effacer le jeton, désactiver OnAir-Desk puis vider l'adresse et enregistrer.
 - AntennaLive → OnAir-Desk (push, à chaque changement) :
   - `Track` en cours + suivant : titre, artiste, durée jusqu'au point de mix, heure de début, intro, outro (OAD-02)
   - `POST /api/onair` micro ouvert/fermé (OAD-03) : **+ webhooks génériques configurables** (demande PO)
   - position de lecture, pause/reprise (OAD-06, V1), live/hors live (OAD-07), heures réelles (OAD-10)
 - OnAir-Desk → AntennaLive (V1/V2) : conducteur (OAD-08), recherche médiathèque (OAD-09), messages régie (OAD-12).
-- Hors ligne : file des derniers états, **envoi de l'état complet à la reconnexion** (OAD-05), aucune attente côté audio.
+- Hors ligne : le service conserve un seul état complet (titre en cours, titre suivant, micro) et le renvoie à la reconnexion, même si cet état est resté identique (OAD-05). Il planifie le prochain essai 2 s après le précédent et annule une tentative qui dépasse 2 s. Les entrées-sorties restent hors du rendu audio. La séquence est validée contre le simulateur en 08a. Le voyant affiche **EN ATTENTE** si OnAir-Desk est activé dans cette version. Le raccordement au serveur et la publication des événements studio sont prévus en 08b.
 - Contrat : schémas partagés versionnés dans `docs/api/onair-desk.openapi.yaml` (à créer, OAD-11). ⚠️ Récupérer le format `Track` et l'interface `AutomationConnector` depuis le code OnAir-Desk avant OAD-01.
 
 ## Webhooks génériques (demande PO sur OAD-03)
