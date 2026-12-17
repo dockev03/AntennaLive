@@ -4,36 +4,59 @@ using System.Text.Json;
 
 namespace AntennaLive.Integrations.OnAirDesk;
 
-/// <summary>Titre au format d'échange v1 (voir docs/api/onair-desk.openapi.yaml). Durées en millisecondes entières.</summary>
-internal sealed record WireTrack(string Title, string Artist, long DurationMs, long? ElapsedMs, long? IntroMs, long? OutroMs);
+/// <summary>
+/// Titre à l'antenne au format d'échange v1 (schéma <c>NowPlaying</c> de docs/api/onair-desk.openapi.yaml). Durées en
+/// millisecondes entières ; <c>elapsedMs</c> est obligatoire.
+/// </summary>
+internal sealed record WireNowPlaying(string Title, string Artist, long DurationMs, long ElapsedMs, long? IntroMs, long? OutroMs);
 
-internal sealed record WireState(int Version, WireTrack? NowPlaying, WireTrack? Next);
+/// <summary>Titre à venir (schéma <c>NextTrack</c>) : jamais de <c>elapsedMs</c>, OnAir-Desk refuse tout champ inconnu.</summary>
+internal sealed record WireNext(string Title, string Artist, long DurationMs, long? IntroMs, long? OutroMs);
+
+internal sealed record WireState(int Version, WireNowPlaying? NowPlaying, WireNext? Next);
 
 internal static class OnAirDeskWire
 {
     public const int Version = 1;
 
+    /// <summary>Bornes du contrat : 500 caractères par texte, 24 h par durée.</summary>
+    internal const int MaxText = 500;
+    internal const long MaxMillis = 24L * 60 * 60 * 1000;
+
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     /// <summary>
     /// Convertit l'état du studio. Le temps écoulé est calculé à l'envoi : OnAir-Desk en déduit son propre heure de
-    /// début, sans dépendre de l'horloge de ce poste, et un renvoi après coupure reste exact.
+    /// début, sans dépendre de l'horloge de ce poste, et un renvoi après coupure reste exact. Un titre en tête du
+    /// conducteur mais pas encore lancé n'est pas à l'antenne : il part comme titre à venir, rien à l'antenne.
     /// </summary>
-    public static WireState Build(StudioState state, DateTimeOffset now) =>
-        new(Version, Map(state.Current, now, current: true), Map(state.Next, now, current: false));
-
-    private static WireTrack? Map(StudioTrack? track, DateTimeOffset now, bool current)
+    public static WireState Build(StudioState state, DateTimeOffset now)
     {
-        if (track is null)
-            return null;
-        long? elapsed = current && track.Started is { } started
-            ? Math.Clamp((long)(now - started).TotalMilliseconds, 0, (long)track.Duration.TotalMilliseconds)
-            : null;
-        return new WireTrack(track.Title, track.Artist ?? "", Millis(track.Duration), elapsed,
-            track.Intro is { } intro ? Millis(intro) : null, track.Outro is { } outro ? Millis(outro) : null);
+        if (state.Current is { Started: null } waiting)
+            return new(Version, null, Next(waiting));
+        return new(Version, state.Current is { } current ? NowPlaying(current, now) : null,
+            state.Next is { } next ? Next(next) : null);
     }
 
-    private static long Millis(TimeSpan time) => Math.Max(0, (long)time.TotalMilliseconds);
+    private static WireNowPlaying NowPlaying(StudioTrack track, DateTimeOffset now)
+    {
+        long duration = Millis(track.Duration);
+        long elapsed = Math.Clamp((long)(now - track.Started!.Value).TotalMilliseconds, 0, duration);
+        return new(Text(track.Title), Text(track.Artist), duration, elapsed, Optional(track.Intro), Optional(track.Outro));
+    }
+
+    private static WireNext Next(StudioTrack track) =>
+        new(Text(track.Title), Text(track.Artist), Millis(track.Duration), Optional(track.Intro), Optional(track.Outro));
+
+    private static string Text(string? text)
+    {
+        text = (text ?? "").Trim();
+        return text.Length <= MaxText ? text : text[..MaxText];
+    }
+
+    private static long? Optional(TimeSpan? time) => time is { } value ? Millis(value) : null;
+
+    private static long Millis(TimeSpan time) => Math.Clamp((long)time.TotalMilliseconds, 0, MaxMillis);
 }
 
 /// <summary>

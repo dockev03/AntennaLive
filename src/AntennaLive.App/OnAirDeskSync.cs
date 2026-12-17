@@ -11,9 +11,16 @@ internal sealed class OnAirDeskSync(IntegrationPreferences preferences, TimeProv
 {
     internal static readonly TimeSpan Interval = TimeSpan.FromSeconds(2);
     internal static readonly TimeSpan Timeout = TimeSpan.FromSeconds(2);
+
+    /// <summary>
+    /// Renvoi de l'état complet même inchangé (OAD-05) : OnAir-Desk recale le temps restant et retrouve l'affichage
+    /// après un redémarrage qu'une simple sonde ne verrait pas. Le contrat demande 10 à 30 s.
+    /// </summary>
+    internal static readonly TimeSpan Refresh = TimeSpan.FromSeconds(15);
     private StudioState latest = new(null, null, null);
     private IntegrationSettings? lastConfiguration;
     private StudioState? lastDelivered;
+    private DateTimeOffset lastSent;
     private int status;
 
     public OnAirDeskStatus Status => (OnAirDeskStatus)Volatile.Read(ref status);
@@ -51,7 +58,8 @@ internal sealed class OnAirDeskSync(IntegrationPreferences preferences, TimeProv
             SetStatus(OnAirDeskStatus.Connecting);
 
         var state = Volatile.Read(ref latest);
-        bool send = lastDelivered != state;
+        var now = time.GetUtcNow();
+        bool send = lastDelivered != state || now - lastSent >= Refresh;
         using var timeout = new CancellationTokenSource(Timeout, time);
         using var attempt = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, cancellationToken);
         try
@@ -63,6 +71,8 @@ internal sealed class OnAirDeskSync(IntegrationPreferences preferences, TimeProv
             if (!ReferenceEquals(settings, preferences.Current))
                 return;
             lastDelivered = delivered ? state : null;
+            if (delivered && send)
+                lastSent = now;
             SetStatus(delivered ? OnAirDeskStatus.Connected : OnAirDeskStatus.Offline);
         }
         catch (Exception error) when (!cancellationToken.IsCancellationRequested)
