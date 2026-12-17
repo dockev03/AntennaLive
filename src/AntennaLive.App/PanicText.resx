@@ -1,0 +1,11 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Button" xml:space="preserve"><value>PANIQUE</value></data>
+  <data name="ButtonHelp" xml:space="preserve"><value>Maintenir enfoncé 1,5 seconde : arrête tout et lance la playlist de secours.</value></data>
+  <data name="StopBackup" xml:space="preserve"><value>Arrêter le secours</value></data>
+  <data name="BackupPlaying" xml:space="preserve"><value>SECOURS : {0}</value></data>
+  <data name="NoBackup" xml:space="preserve"><value>Tout est arrêté, mais la catégorie Secours est vide : aucun titre n'a été lancé.</value></data>
+  <data name="BackupFailed" xml:space="preserve"><value>Tout est arrêté, mais aucun titre de secours n'a pu être lu.</value></data>
+  <data name="Clock" xml:space="preserve"><value>Heure</value></data>
+</root>

@@ -20,7 +20,7 @@
                 </Style.Triggers>
             </Style>
         </Border.Style>
-        <TextBlock x:Name="MicText" Text="{Binding Text, Mode=OneWay}" FontSize="22" FontWeight="Bold" VerticalAlignment="Center">
+        <TextBlock x:Name="MicText" Text="{Binding Text, Mode=OneWay}" FontFamily="{StaticResource BannerDigits}" FontSize="30" FontWeight="Bold" VerticalAlignment="Center">
             <TextBlock.Style>
                 <Style TargetType="TextBlock">
                     <Setter Property="Foreground" Value="#AFBED2"/>

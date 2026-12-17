@@ -84,6 +84,7 @@ public partial class App : Application
         builder.Services.AddTransient<X32Window>();
         builder.Services.AddSingleton<Func<X32Window>>(services => services.GetRequiredService<X32Window>);
         builder.Services.AddHostedService<X32Service>();
+        builder.Services.AddSingleton<IBackupSource, BackupPlaylistSource>();
         builder.Services.AddSingleton<IMonitorProvider, Win32MonitorProvider>();
         builder.Services.AddSingleton<LayoutPreferences>();
         builder.Services.AddSingleton<ScreenLayoutService>();

@@ -46,7 +46,7 @@ public partial class MainWindow
         var model = EnsureCartridges();
         if (cartridgeWindow is null)
         {
-            cartridgeWindow = new CartridgeWindow(model, createCartridgePicker, micOnAir) { Owner = this };
+            cartridgeWindow = new CartridgeWindow(model, createCartridgePicker, bannerModel) { Owner = this };
             layout?.Register(StudioModule.Cartridges, cartridgeWindow);
             cartridgeWindow.Closed += (_, _) => cartridgeWindow = null;
         }

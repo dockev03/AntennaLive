@@ -63,6 +63,8 @@ Cible :
 - **États d'erreur** en voyants et bandeaux, pas en texte libre.
 - Pas de nouveau paquet : styles et modèles WPF uniquement. Si l'étape déborde d'une session, la couper en 07c (thème, bandeau, conducteur) et 07d (cart wall, cartoucheur).
 
+- **Livré en 07b** : le bandeau supérieur commun (`StudioBanner`) occupe le haut de la fenêtre principale, du cart wall et du cartoucheur : ON AIR et compteur de parole, état du secours, grande horloge, bouton **PANIQUE** (appui long 1,5 s). Ses couleurs et sa police viennent de `Theme.Banner.xaml` ; l'étape 07c les rebranche sur le thème unique et y ajoute le logo, le mode et les voyants d'état.
+
 ## Principes
 - Infos critiques (restant, ON AIR, heure fixe) lisibles à 2 m ; alertes de fin par couleur/clignotement (CAR-05).
 - Glisser-déposer universel : médiathèque/Explorateur → conducteur, bouton, cartouche.
