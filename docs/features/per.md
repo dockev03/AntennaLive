@@ -8,11 +8,13 @@ Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité : description.
   - **Livré en 07a** : un module par zone (conducteur et cart wall en moitiés du 34", cartoucheur sur le 24", médiathèque en fenêtre), plein écran sur la zone de travail, position mémorisée et rouverte au démarrage, cart wall et cartoucheur ouverts automatiquement. Voir ADR-24. Reste pour PER-05 (V1) : choix module vers écran et ratio du 34" réglables à l'écran.
 - **PER-02** (Cx 2) **Interface tactile** : Grandes zones cliquables, aucune action cachée au survol, défilement au doigt.
   - **Livré en 07a** : cibles d'au moins 48 (56 en antenne), aucune action au survol seul, défilement au doigt, glisser après appui maintenu, mode Modes et cases du cart wall.
+- **PER-03** (Cx 2) **Charte de la radio** : Nom, logo, couleurs principales définis dans un fichier de configuration / écran admin. Aucun nom de radio codé en dur.
+  - **Étape 07c** (avancé de V1) : nom, logo et couleur d'accent de la station lus dans la configuration, affichés dans le bandeau supérieur.
+- **PER-04** (Cx 2) **Thèmes et lisibilité** : Thème sombre (par défaut, comme la vidéo) / clair, taille de police réglable.
+  - **Étape 07c** (avancé de V1) : un dictionnaire de thème unique (couleurs, polices, tailles) utilisé par toutes les fenêtres, thème sombre broadcast, taille de police réglable. Le thème clair reste en V1.
 
 ## V1
 
-- **PER-03** (Cx 2) **Charte de la radio** : Nom, logo, couleurs principales définis dans un fichier de configuration / écran admin. Aucun nom de radio codé en dur.
-- **PER-04** (Cx 2) **Thèmes et lisibilité** : Thème sombre (par défaut, comme la vidéo) / clair, taille de police réglable.
 - **PER-05** (Cx 3) **Disposition des écrans configurable** : Choisir quel module va sur quel écran, ratio de découpage du 34".
 - **PER-06** (Cx 3) **Assistant de premier lancement** : Nom et logo de la radio, carte son, X32, dossiers médias, AzuraCast, OnAir-Desk.
 - **PER-07** (Cx 2) **Raccourcis clavier configurables** : Chaque action importante a un raccourci modifiable.

@@ -46,6 +46,23 @@ Logo · nom station · « Studio 1 · Émission X » · sélecteur de mode **Man
 
 - **Livré en 07a** : au démarrage, la fenêtre principale prend la moitié gauche du 34", le cart wall la moitié droite et le cartoucheur le 24", en plein écran sur la zone de travail. Le bouton **Disposition** (en haut à droite) ouvre un menu à grandes touches : plein écran ou fenêtre (F11), **Replacer les fenêtres**, **Mémoriser la disposition**, **Réglages et routage** (masqués en plein écran), **Quitter l'application** (confirmation si la sortie est active). Un bandeau signale un écran absent ou retrouvé. La médiathèque s'ouvre en fenêtre sur le 24". Le cart wall gagne **Modes et cases** : en mode cases, un appui ouvre le menu de la case sans la lancer. Cibles tactiles de 48 au moins, 56 en antenne ; listes déplaçables au doigt, le glisser-déposer tactile demandant un appui maintenu. Le cartoucheur charge ses cartouches au démarrage, sa fenêtre ne fait que les afficher.
 
+## Cible visuelle de l'étape 07c (habillage antenne)
+Référence : studio d'une grande radio nationale (vidéo du PO, 16/12/2026). Captures du 17/12/2026 : l'appli est fonctionnelle mais ressemble à un outil de bureau, pas à un écran de diffusion.
+
+Constats à corriger :
+- Fenêtre principale : l'écran d'accueil (logo, activation audio) occupe tout le conducteur ; le voyant X32 est tronqué (`DÉSACTIVÉ` coupé).
+- Cart wall : cases vides aussi présentes que les pleines, numéros et libellés petits ; l'erreur de sortie est un texte rouge sous la grille.
+- Cartoucheur : cartes très hautes et vides, texte de 12 px perdu au milieu, boutons désactivés peu lisibles, barre de titre Windows blanche.
+
+Cible :
+- **Thème unique** (PER-04) : toutes les couleurs, polices et tailles dans un seul dictionnaire de ressources, plus aucune couleur en dur dans les fenêtres. Fond très sombre, accents saturés, chiffres en police à chasse fixe.
+- **Bandeau supérieur commun** aux trois écrans : logo et nom de la station (PER-03), mode, voyants d'état, ON AIR, grande horloge `HH:MM:SS` lisible à 2 m.
+- **Conducteur** : ligne entière colorée par état (jouée grisée, en cours verte avec progression, suivante, heure fixe rouge), couleur de catégorie en liseré, restant et intro en très gros. Activation audio et réglages hors de l'écran d'antenne (fenêtre ou panneau escamotable).
+- **Cart wall** : grille dense, boutons en relief, case active rouge pleine avec barre de progression et restant au dixième, case vide discrète, voies A à D en pied.
+- **Cartoucheur** : cartes compactes, titre et restant en grand, état en pastille, boutons lisibles même désactivés.
+- **États d'erreur** en voyants et bandeaux, pas en texte libre.
+- Pas de nouveau paquet : styles et modèles WPF uniquement. Si l'étape déborde d'une session, la couper en 07c (thème, bandeau, conducteur) et 07d (cart wall, cartoucheur).
+
 ## Principes
 - Infos critiques (restant, ON AIR, heure fixe) lisibles à 2 m ; alertes de fin par couleur/clignotement (CAR-05).
 - Glisser-déposer universel : médiathèque/Explorateur → conducteur, bouton, cartouche.

@@ -1,14 +1,14 @@
 ﻿# Roadmap
 
-MVP = faire un direct complet au studio (58 fonctionnalités, charge ≈117). V1 = confort/fiabilité (64, ≈137). V2 = extras (50, ≈128). Complexité : 1 = quelques heures, 3 = quelques soirées, 5 = plusieurs semaines.
+MVP = faire un direct complet au studio (60 fonctionnalités, charge ≈121). V1 = confort/fiabilité (62, ≈133). V2 = extras (50, ≈128). Complexité : 1 = quelques heures, 3 = quelques soirées, 5 = plusieurs semaines.
 
 ## Estimation (14/12/2026)
 Base : complexité convertie en heures (1 = 3 h, 2 = 6 h, 3 = 10 h, 4 = 20 h, 5 = 40 h) + 40 % (intégration, débogage audio, tests X32 réelle, finitions UI). Fourchette ±30 %, à recaler après les étapes 01a à 01c.
 
 | Version | Fonctionnalités | Charge brute | Développeur seul | Avec Claude Code (temps humain) | Sessions |
 |---|---|---|---|---|---|
-| MVP | 58 | ~380 h | ~530 h | ~180 h | 23 |
-| V1 | 64 | ~460 h | ~650 h | ~230 h | ~25 |
+| MVP | 60 | ~390 h | ~545 h | ~185 h | 24 |
+| V1 | 62 | ~450 h | ~635 h | ~225 h | ~25 |
 | V2 | 50 | ~465 h | ~650 h | ~230 h | ~20 |
 | Total | 172 | ~1 300 h | ~1 830 h | ~640 h | ~68 |
 
@@ -49,6 +49,7 @@ Une sous-étape = une session = une PR (≤ 3 fonctionnalités). Cocher `[x]` un
 | [x] | 06b 🧠 | Fader start (lecteurs + cartouches), ON AIR micro | X32-02 CAR-04 X32-04 |
 | [x] | 07a | Multi-écrans, tactile | PER-01 PER-02 |
 | [ ] | 07b | Horloge, compteur de parole, bouton panique | ANI-01 ANI-02 ANI-03 |
+| [ ] | 07c | Habillage antenne : thème centralisé, charte, écrans façon studio pro (avancé de V1, cible dans `UI.md`) | PER-04 PER-03 |
 | [ ] | 08a | Mode autonome, liaison sécurisée, mode dégradé | AZC-01 OAD-04 OAD-05 |
 | [ ] | 08b 🔗 | Connecteur OnAir-Desk, track temps réel, ON AIR + webhooks | OAD-01 OAD-02 OAD-03 |
 | [ ] | 09 | Recette MVP : 1 h sur X32 réelle, zéro blanc, fader start < 20 ms, coupure réseau sans impact | |
@@ -56,7 +57,7 @@ Une sous-étape = une session = une PR (≤ 3 fonctionnalités). Cocher `[x]` un
 🔗 = nécessite une modification d'OnAir-Desk en parallèle (prompt fourni par Claude).
 
 ## V1 (ordre indicatif)
-Heures fixes + avance/retard (`CON-13..20`) → loudness/silences/forme d'onde (`MED-08..10`, forme d'onde aussi sur lecteurs A/B) → AzuraCast (`AZC-02..06`) → fiabilité (`AUD-08..12`, `INS-06..11`) → OnAir-Desk V1 (`OAD-06..11`) → reste (`CW-07..12`, `CAR-07..09`, `X32-06..07`, `ANI-04..08`, `PER-03..07`, `MED-11..19`).
+Heures fixes + avance/retard (`CON-13..20`) → loudness/silences/forme d'onde (`MED-08..10`, forme d'onde aussi sur lecteurs A/B) → AzuraCast (`AZC-02..06`) → fiabilité (`AUD-08..12`, `INS-06..11`) → OnAir-Desk V1 (`OAD-06..11`) → reste (`CW-07..12`, `CAR-07..09`, `X32-06..07`, `ANI-04..08`, `PER-05..07`, `MED-11..19`).
 
 ## V2
 Voir `docs/features/*.md`, section V2. Hors périmètre actuel : `ANI-09`, `AZC-07`, `PER-12`, `INS-15` (Plus tard), `AZC-09` (Non), `INS-12` licence (À discuter).
