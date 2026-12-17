@@ -21,7 +21,13 @@ public partial class MainWindow
     private bool rundownSuspended;
     private bool rundownPreparingAfterEdit;
 
-    private RundownRow? NextRundownRow => rundownNext < rundownRows.Count ? rundownRows[rundownNext] : null;
+    /// <summary>Prochain titre : les lignes spéciales entre <c>rundownNext</c> et lui seront passées à son départ.</summary>
+    private int NextTrackIndex => RundownSequence.NextTrack(rundownRows, rundownNext);
+
+    private RundownRow? NextRundownRow => NextTrackIndex is var index && index < rundownRows.Count ? rundownRows[index] : null;
+
+    /// <summary>Vrai si une ligne Stop ou Micro attend l'animateur avant le prochain titre (CON-13).</summary>
+    private bool RundownHeld => RundownSequence.Holds(rundownRows, rundownNext, NextTrackIndex, rundownMode);
 
     private bool RundownOwnsDecks => (rundownArmed && NextRundownRow != null) || rundownStartRequested ||
         (rundownSource is { } source && SnapshotFor(source).State is PlayerState.Playing or PlayerState.Ending or PlayerState.Paused);
@@ -104,6 +110,7 @@ public partial class MainWindow
             rundownSource = null;
         }
 
+        int nextIndex = NextTrackIndex;
         var next = NextRundownRow;
         if (next is { Audio.Failed: true })
             next.MarkFailed();
@@ -120,15 +127,18 @@ public partial class MainWindow
             rundownArmed = false;
 
         var transition = currentOnDeck ? rundownRows[rundownNext - 1].Transition : RundownTransition.Auto;
+        int followingIndex = RundownSequence.NextTrack(rundownRows, nextIndex + 1);
         RundownLaunch? launch = null;
         if (next is { Audio: { } audio, Failed: false } && loadingIndex is not (0 or 1))
         {
             bool autoInitial = rundownArmed && current is null && RundownTiming.CanStartFromIdle(rundownMode);
             if (rundownStartRequested || autoInitial ||
-                (rundownArmed && currentOnDeck && RundownTiming.CanAdvance(rundownMode, transition)))
+                (rundownArmed && currentOnDeck && RundownTiming.CanAdvance(rundownMode, transition) && !RundownHeld))
             {
                 var following = rundownArmed && RundownTiming.CanAdvance(rundownMode, next.Transition) &&
-                    rundownNext + 1 < rundownRows.Count && rundownRows[rundownNext + 1].Audio is { Failed: false } prepared
+                    followingIndex < rundownRows.Count &&
+                    !RundownSequence.Holds(rundownRows, nextIndex + 1, followingIndex, rundownMode) &&
+                    rundownRows[followingIndex].Audio is { Failed: false } prepared
                     ? new RundownLaunch(audio, prepared, next.Transition, false) : null;
                 launch = new RundownLaunch(currentOnDeck ? current : null, audio, transition, rundownStartRequested || autoInitial)
                 {
@@ -137,13 +147,14 @@ public partial class MainWindow
             }
         }
         PublishRundown(launch);
-        if (launch is not null || !rundownArmed)
+        if (launch is not null || !rundownArmed || RundownHeld)
             rundownPreparingAfterEdit = false;
 
         PublishStudioState();
         StartRundownButton.IsEnabled = snapshot.State == PlayerState.Paused || next is not null;
         StartRundownButton.Content = snapshot.State == PlayerState.Paused ? Strings.Play : Strings.RundownStart;
-        RundownStatus.Text = next?.Failed == true ? Strings.RundownPrepareFailed :
+        RundownStatus.Text = next?.IsMissing == true ? RundownText.MissingNext :
+            next?.Failed == true ? Strings.RundownPrepareFailed :
             next != null && next.Audio is null ? Strings.RundownPreparing : "";
 
         if (rundownPreparation is null && next is not null)
@@ -151,8 +162,8 @@ public partial class MainWindow
             var firstDeck = current?.Deck == PlayerId.DeckA ? PlayerId.DeckB : PlayerId.DeckA;
             if (next.Audio is null && !next.Failed)
                 _ = PrepareRundownAsync(next, firstDeck, lifetime.Token);
-            else if (next.Audio is not null && rundownNext + 1 < rundownRows.Count &&
-                rundownRows[rundownNext + 1] is { Audio: null, Failed: false } following)
+            else if (next.Audio is not null && followingIndex < rundownRows.Count &&
+                rundownRows[followingIndex] is { Audio: null, Failed: false } following)
                 _ = PrepareRundownAsync(following,
                     firstDeck == PlayerId.DeckB ? PlayerId.DeckA : PlayerId.DeckB,
                     lifetime.Token);
@@ -162,8 +173,9 @@ public partial class MainWindow
     private void ObserveRundownStarts()
     {
         int before = rundownNext;
-        while (rundownNext < rundownRows.Count && rundownRows[rundownNext] is { Audio: { Started: true } audio } row)
+        while (NextRundownRow is { Audio: { Started: true } audio } row)
         {
+            int index = NextTrackIndex;
             rundownSource = audio;
             row.StartedAt = rundownClock.Now;
             webhooks?.TrackStarted(row.Display.Title, row.Display.Artist);
@@ -173,7 +185,12 @@ public partial class MainWindow
                 previous.IsPlayed = true;
                 previous.Audio = null;
             }
-            rundownNext++;
+            for (int i = rundownNext; i < index; i++)
+            {
+                rundownRows[i].StartedAt = row.StartedAt;
+                rundownRows[i].IsPlayed = true;
+            }
+            rundownNext = index + 1;
             rundownStartRequested = false;
             if (faderLaunch == audio)
                 ArmAfterFader();
@@ -261,104 +278,31 @@ public partial class MainWindow
     private void RefreshRundownEstimates()
     {
         var now = rundownClock.Now;
-        var estimate = now;
         var snapshot = rundownSource is { } active ? SnapshotFor(active) : default;
         bool hasPlayingTime = IsPlaying(snapshot) || snapshot.State == PlayerState.Paused;
-        bool provisional = rundownSource is null && !rundownArmed;
-        if (rundownSource is not null && rundownNext < rundownRows.Count)
-        {
-            var current = rundownRows[rundownNext - 1];
-            var next = rundownRows[rundownNext];
-            var offset = RundownTiming.NextOffset(current.Transition, current.Duration, current.Segue,
-                next.Audio?.Crossfade ?? players.DefaultFades.Crossfade, next.Duration);
-            if (hasPlayingTime)
-                estimate = RundownTiming.EstimateNext(estimate, offset, snapshot.Position);
-            provisional = !rundownArmed || !IsPlaying(snapshot) || !RundownTiming.CanAdvance(rundownMode, current.Transition);
-        }
+        RundownPlayback? playback = rundownSource is null ? null
+            : new(rundownRows[rundownNext - 1], hasPlayingTime ? snapshot.Position : null, IsPlaying(snapshot));
+        var schedule = RundownSequence.Schedule(rundownRows, rundownNext, playback, now, rundownMode, rundownArmed,
+            players.DefaultFades.Crossfade);
         for (int i = 0; i < rundownRows.Count; i++)
         {
             var row = rundownRows[i];
-            string time = (row.StartedAt ?? estimate).ToString("HH:mm:ss");
-            row.Estimate = provisional && row.StartedAt is null ? string.Format(Strings.RundownApproximate, time) : time;
-            if (row.StartedAt is not null)
-                continue;
-            if (i + 1 == rundownRows.Count)
-                continue;
-            var next = rundownRows[i + 1];
-            estimate += RundownTiming.NextOffset(row.Transition, row.Duration, row.Segue,
-                next.Audio?.Crossfade ?? players.DefaultFades.Crossfade, next.Duration);
-            provisional |= !RundownTiming.CanAdvance(rundownMode, row.Transition);
+            row.Estimate = i >= rundownNext ? Describe(schedule.Upcoming[i - rundownNext])
+                : row.StartedAt?.ToString("HH:mm:ss") ?? "";
         }
 
         ShowRundownStates(lastOnAir);
-        bool hasUpcoming = NextRundownRow is not null;
-        var end = hasUpcoming
-            ? estimate + rundownRows[^1].Duration
-            : now + (hasPlayingTime ? snapshot.Remaining : TimeSpan.Zero);
+        bool hasUpcoming = rundownNext < rundownRows.Count;
+        var end = hasUpcoming ? schedule.End
+            : new RundownEstimate(now + (hasPlayingTime ? snapshot.Remaining : TimeSpan.Zero), snapshot.State == PlayerState.Paused);
         RundownRemaining.Text = string.Format(Strings.RundownRemaining,
-            FormatTime(TimeSpan.FromSeconds(Math.Ceiling((end - now).TotalSeconds)), tenths: false));
-        string finish = end.ToString("HH:mm:ss");
-        if (hasUpcoming ? provisional : snapshot.State == PlayerState.Paused)
-            finish = string.Format(Strings.RundownApproximate, finish);
-        RundownFinish.Text = string.Format(Strings.RundownFinish, hasUpcoming || hasPlayingTime ? finish : Strings.Empty);
+            FormatTime(TimeSpan.FromSeconds(Math.Ceiling((end.At - now).TotalSeconds)), tenths: false));
+        RundownFinish.Text = string.Format(Strings.RundownFinish, hasUpcoming || hasPlayingTime ? Describe(end) : Strings.Empty);
+
+        static string Describe(RundownEstimate estimate)
+        {
+            string time = estimate.At.ToString("HH:mm:ss");
+            return estimate.Provisional ? string.Format(Strings.RundownApproximate, time) : time;
+        }
     }
-}
-
-/// <summary>État d'une ligne du conducteur, qui décide de sa couleur (UI.md, 07c).</summary>
-public enum RundownRowState { Queued, Next, OnAir, Played }
-
-public sealed class RundownRow(MediaRow track) : ObservableObject
-{
-    private string estimate = "";
-    private bool isPlayed;
-    private RundownRowState state;
-    private double progress;
-    public MediaItem Media => track.Track;
-    public PlaybackDisplay Display { get; } = new(track.Track.Title, track.Track.Artist, track.Category.Value?.Color);
-    /// <summary>Liseré de catégorie ; la couleur vient de la médiathèque, l'accent du thème sert de repli.</summary>
-    public System.Windows.Media.Brush CategoryBrush { get; } = ThemeApplier.FromHex(track.Category.Value?.Color, ThemeApplier.Accent());
-    public RundownRowState State { get => state; internal set => SetProperty(ref state, value); }
-    /// <summary>Avancement de la lecture (0 à 1), significatif sur la ligne en cours seulement.</summary>
-    public double Progress { get => progress; internal set => SetProperty(ref progress, value); }
-    public string Title => string.IsNullOrWhiteSpace(Display.Artist) ? Display.Title :
-        string.Format(Strings.RundownTitleArtist, Display.Title, Display.Artist);
-    public string Estimate { get => estimate; set => SetProperty(ref estimate, value); }
-    public bool IsPlayed { get => isPlayed; internal set => SetProperty(ref isPlayed, value); }
-    public RundownTransition Transition { get; set; }
-    internal RundownRow CopyForReplay() => new(track) { Transition = Transition };
-    public RundownAudio? Audio { get; set; }
-    public DateTimeOffset? StartedAt { get; set; }
-    internal bool HasStarted => StartedAt is not null || Audio?.Started == true;
-    public bool Failed { get; private set; }
-
-    private (TimeSpan Start, TimeSpan End) Range => RundownTiming.PlaybackRange(Media.Duration, Media.Markers);
-    public TimeSpan Duration => Audio?.Duration ?? Range.End - Range.Start;
-    public TimeSpan? Segue => Audio is { } audio ? audio.Segue : RundownTiming.SegueOffset(Media.Markers, Range.Start, Range.End);
-    public string DurationText => FormatDuration(Duration);
-    internal TimeSpan? Intro => Media.Markers.IntroEnd is { } intro && intro > Range.Start && intro < Range.End
-        ? intro - Range.Start : null;
-    /// <summary>Durée entre le début de l'outro et la fin de lecture, si le repère existe.</summary>
-    internal TimeSpan? Outro => Media.Markers.OutroStart is { } outro && outro > Range.Start && outro < Range.End
-        ? Range.End - outro : null;
-    public string IntroText => Intro is { } intro ? FormatDuration(intro) : "";
-
-    private static string FormatDuration(TimeSpan time) => time.TotalHours >= 1
-        ? time.ToString(@"h\:mm\:ss") : time.ToString(@"m\:ss");
-
-    public void MarkFailed()
-    {
-        Audio?.Cancel();
-        Audio = null;
-        Failed = true;
-    }
-
-    public void Retry() => Failed = false;
-
-    public static IReadOnlyList<TransitionChoice> Choices { get; } =
-    [
-        new(RundownTransition.Auto, Strings.RundownAuto), new(RundownTransition.Stop, Strings.Stop),
-        new(RundownTransition.Fade, Strings.RundownFade), new(RundownTransition.Cut, Strings.RundownCut)
-    ];
-
-    public sealed record TransitionChoice(RundownTransition Value, string Label);
 }

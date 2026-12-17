@@ -134,6 +134,12 @@ Le mode Manuel attend une commande à chaque titre. Le mode Assisté attend une 
 
 Les estimations sont actualisées chaque seconde à partir de l'horloge locale, de la position rendue et des mêmes offsets de transition. Elles restent indicatives au-delà d'une attente manuelle. Si le suivant est indisponible, le titre en cours finit. Une ligne en échec demande un nouveau départ explicite. Une perte de sortie désarme les départs préparés. La reprise reste explicite après réactivation de la sortie.
 
+### Conducteur enregistré et lignes spéciales (11a, CON-16, CON-13)
+
+`RundownSequence` (Core) décide de l'ordre de passage : prochain titre, lignes qui retiennent la suite, heures estimées. Les lignes spéciales ne vont jamais au moteur audio ; elles sont marquées passées au départ du titre qui les suit. Le titre en cours reste la ligne juste avant `rundownNext`.
+
+`RundownAutosave` écrit la liste entière dans une transaction, 500 ms après la première modification, hors du thread de l'interface. Les écritures se suivent dans l'ordre ; un échec s'affiche et est réessayé après 5 s. À la fermeture, les écritures en attente ont 3 s pour finir. `RundownStore` relit les lignes avec leurs médias et retient le dernier conducteur ouvert (réglage `rundown.last.v1`).
+
 ### Liaison X32 (06a, X32-05, X32-01, X32-03)
 
 `X32Service` lit les réglages au démarrage et fait vivre `X32Client` en tâche de fond. Un changement enregistré relance la liaison sans redémarrer l'application. `X32LinkState` porte les règles de délai, sans réseau ni horloge. `X32StatusViewModel` alimente le voyant de toutes les fenêtres. Le moteur audio ne connaît pas la X32 : console absente, muette ou débranchée, la lecture se commande à l'écran.
@@ -161,7 +167,8 @@ X32Client (réception) ──▶ X32Channels ──▶ FaderStartService ──�
 | `media` | id, path, hash, title, artist, album, year, genre, category_id, duration, cue_in, intro_end, segue, outro_start, fade_out, cue_out, loudness_lufs, bpm, valid_from/to, notes, missing |
 | `category` | id, parent_id, name, color |
 | `tag`, `media_tag` | étiquettes libres (MED-16) |
-| `rundown`, `rundown_item` | conducteur daté ; item : position, type (musique, jingle, micro, chronique, heure fixe, pub…), media_id?, transition (Auto/Stop/Fondu), fixed_time?, fixed_kind (dure/souple), locked, droppable |
+| `rundown` | conducteur enregistré (migration 008) : nom, `air_date` facultative, `modified_at` |
+| `rundown_item` | ligne : id (GUID stable), position, `kind` (0 titre, 1 stop, 2 micro, 3 note, 4 commentaire), `media_id` (SET NULL), copie du titre, de l'artiste et de la durée, transition, `started_at` (nul = pas encore jouée). Le type MUSIQUE, JINGLE ou PUB vient de la catégorie du média. Heures fixes : 11b ; verrouillage et « à couper » : 11c |
 | `cart_page` | page : position, nom, `grid_columns` et `grid_rows` (1 à 8, 6 × 4 par défaut). Profil animateur : CW-09 (V1) |
 | `cart_button` | case (`page_id`, `grid_row`, `grid_column`) : `media_id` (SET NULL à la suppression du média). Une case hors grille est conservée. `button_mode` (0 one-shot, 1 boucle, 2 toggle, 3 redémarrage, migration 006) ; lane, gain, couleur, groupe : étapes suivantes |
 | `cartridge_slot` | slot 1 à 8 (clé), `media_id` (SET NULL à la suppression du média), migration 007. La sortie est dans le réglage de routage, la tranche X32 dans `x32.channels.v1` (ADR-22) ; file d'attente (CAR-07) : étape suivante |

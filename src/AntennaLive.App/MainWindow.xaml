@@ -154,6 +154,10 @@
                             <ComboBoxItem Content="{x:Static local:Strings.RundownAssisted}"/>
                             <ComboBoxItem Content="{x:Static local:Strings.RundownAuto}"/>
                         </ComboBox>
+                        <Button x:Name="RundownManage" DockPanel.Dock="Right" Content="{x:Static local:RundownText.Manage}"
+                                Click="RundownManageClick" Margin="12,0,0,0"/>
+                        <TextBlock x:Name="RundownName" DockPanel.Dock="Right" VerticalAlignment="Center" FontWeight="SemiBold"
+                                   FontSize="{StaticResource FontSizeSection}" TextTrimming="CharacterEllipsis"/>
                     </DockPanel>
                     <UniformGrid Columns="2">
                         <local:DeckView x:Name="DeckA"/>
@@ -186,6 +190,9 @@
                                     <DataTrigger Binding="{Binding State}" Value="Next">
                                         <Setter Property="Background" Value="{StaticResource RowNextBrush}"/>
                                     </DataTrigger>
+                                    <DataTrigger Binding="{Binding IsConcealed}" Value="True">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
                                 </Style.Triggers>
                             </Style>
                         </DataGrid.RowStyle>
@@ -194,11 +201,19 @@
                             <DataGridTemplateColumn Width="14" IsReadOnly="True">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <Border Background="{Binding CategoryBrush}" Width="6" CornerRadius="3" Margin="0,6" HorizontalAlignment="Left"/>
+                                        <Border x:Name="Edge" Background="{Binding CategoryBrush}" Width="6" CornerRadius="3" Margin="0,6" HorizontalAlignment="Left"/>
+                                        <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding Kind}" Value="Stop">
+                                                <Setter TargetName="Edge" Property="Background" Value="{StaticResource ErrorBrush}"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Kind}" Value="Microphone">
+                                                <Setter TargetName="Edge" Property="Background" Value="{StaticResource OrangeBrush}"/>
+                                            </DataTrigger>
+                                        </DataTemplate.Triggers>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="{x:Static local:Strings.RundownTime}" Width="96"
+                            <DataGridTextColumn Header="{x:Static local:Strings.RundownTime}" Width="116"
                                                 Binding="{Binding Estimate, Mode=OneWay}" IsReadOnly="True"
                                                 ElementStyle="{StaticResource DigitsCell}"/>
                             <!-- Titre : sur la ligne en cours, la progression remplit la cellule. -->
@@ -220,8 +235,32 @@
                                                     </Style>
                                                 </ProgressBar.Style>
                                             </ProgressBar>
-                                            <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                            <DockPanel VerticalAlignment="Center">
+                                                <TextBlock x:Name="Badge" Text="{Binding Badge}" FontWeight="Bold" Margin="0,0,10,0"
+                                                           Foreground="{StaticResource MutedBrush}"/>
+                                                <TextBlock x:Name="RowTitle" Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
+                                            </DockPanel>
                                         </Grid>
+                                        <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding Badge}" Value="">
+                                                <Setter TargetName="Badge" Property="Visibility" Value="Collapsed"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Kind}" Value="Stop">
+                                                <Setter TargetName="Badge" Property="Foreground" Value="{StaticResource ErrorBrush}"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Kind}" Value="Microphone">
+                                                <Setter TargetName="Badge" Property="Foreground" Value="{StaticResource OrangeBrush}"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding IsTrack}" Value="False">
+                                                <Setter TargetName="RowTitle" Property="TextWrapping" Value="Wrap"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Kind}" Value="Comment">
+                                                <Setter TargetName="RowTitle" Property="Foreground" Value="{StaticResource MutedBrush}"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding IsMissing}" Value="True">
+                                                <Setter TargetName="Badge" Property="Foreground" Value="{StaticResource ErrorBrush}"/>
+                                            </DataTrigger>
+                                        </DataTemplate.Triggers>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
@@ -243,6 +282,9 @@
                                                         <DataTrigger Binding="{Binding IsPlayed}" Value="True">
                                                             <Setter Property="IsEnabled" Value="False"/>
                                                         </DataTrigger>
+                                                        <DataTrigger Binding="{Binding IsTrack}" Value="False">
+                                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                                        </DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>
                                             </ComboBox.Style>
@@ -257,6 +299,17 @@
                                    FontWeight="SemiBold"/>
                         <TextBlock x:Name="RundownFinish" FontSize="{StaticResource FontSizeSection}" Foreground="{StaticResource MutedBrush}"/>
                     </WrapPanel>
+                    <TextBlock x:Name="RundownSaveStatus" Foreground="{StaticResource WarningBrush}" TextWrapping="Wrap" Margin="4,0">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Style.Triggers>
+                                    <Trigger Property="Text" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
                     <WrapPanel Margin="0,4,0,0">
                         <Button x:Name="RundownLibrary" Content="{x:Static local:LibraryText.Library}" Click="LibraryClick"/>
                         <Button x:Name="StartRundownButton" Style="{StaticResource Primary}" IsEnabled="False"
@@ -264,11 +317,22 @@
                         <TextBlock x:Name="RundownStatus" Foreground="{StaticResource WarningBrush}" VerticalAlignment="Center"
                                    TextWrapping="Wrap" Margin="6,0"/>
                     </WrapPanel>
+                    <!-- Lignes spéciales (CON-13) : ajoutées après la ligne à venir sélectionnée, sinon à la fin. -->
+                    <WrapPanel>
+                        <Button x:Name="RundownAddStop" Content="{x:Static local:RundownText.AddStop}" Click="RundownAddStopClick"/>
+                        <Button x:Name="RundownAddMicrophone" Content="{x:Static local:RundownText.AddMicrophone}" Click="RundownAddMicrophoneClick"/>
+                        <Button x:Name="RundownAddNote" Content="{x:Static local:RundownText.AddNote}" Click="RundownAddNoteClick"/>
+                        <Button x:Name="RundownAddComment" Content="{x:Static local:RundownText.AddComment}" Click="RundownAddCommentClick"/>
+                        <CheckBox x:Name="RundownShowComments" Content="{x:Static local:RundownText.ShowComments}" IsChecked="True"
+                                  Click="RundownShowCommentsClick" Margin="12,0,0,0" Foreground="{StaticResource TextBrush}"/>
+                    </WrapPanel>
                     <WrapPanel Margin="0,0,0,10">
                         <Button x:Name="RundownFirst" Content="{x:Static local:Strings.RundownPutFirst}"
                                 IsEnabled="False" Click="RundownFirstClick"/>
                         <Button x:Name="RundownRemove" Content="{x:Static local:Strings.RundownRemove}"
                                 IsEnabled="False" Click="RundownRemoveClick"/>
+                        <Button x:Name="RundownEdit" Content="{x:Static local:RundownText.Edit}"
+                                IsEnabled="False" Click="RundownEditClick"/>
                         <Button x:Name="RundownPfl" Content="{x:Static local:Strings.RundownPfl}"
                                 IsEnabled="False" Click="RundownPflClick"
                                 ToolTipService.ShowOnDisabled="True"/>

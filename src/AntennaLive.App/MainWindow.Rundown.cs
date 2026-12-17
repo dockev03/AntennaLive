@@ -102,12 +102,13 @@ public partial class MainWindow
     {
         bool live = current.Display is not null && (IsPlaying(current) || current.State == PlayerState.Paused);
         double progress = current.Duration > TimeSpan.Zero ? 1 - current.Remaining / current.Duration : 0;
+        int next = NextTrackIndex;
         for (int i = 0; i < rundownRows.Count; i++)
         {
             var row = rundownRows[i];
             bool onAir = live && !row.IsPlayed && ReferenceEquals(row.Display, current.Display);
             row.State = row.IsPlayed ? RundownRowState.Played : onAir ? RundownRowState.OnAir
-                : i == rundownNext ? RundownRowState.Next : RundownRowState.Queued;
+                : i == next ? RundownRowState.Next : RundownRowState.Queued;
             row.Progress = onAir ? progress : 0;
         }
     }

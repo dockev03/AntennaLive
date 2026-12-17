@@ -79,6 +79,8 @@ public partial class App : Application
         builder.Services.AddSingleton<MediaRepository>();
         builder.Services.AddSingleton<CartWallRepository>();
         builder.Services.AddSingleton<CartridgeRepository>();
+        builder.Services.AddSingleton<RundownRepository>();
+        builder.Services.AddSingleton<RundownStore>();
         builder.Services.AddTransient<CartridgePickerViewModel>();
         builder.Services.AddSingleton<Func<CartridgePickerViewModel>>(services => services.GetRequiredService<CartridgePickerViewModel>);
         builder.Services.AddSingleton<MediaImporter>();

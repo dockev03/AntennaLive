@@ -9,8 +9,9 @@ namespace AntennaLive.App;
 /// </summary>
 internal static class StudioStateBuilder
 {
-    public static StudioState Build(RundownRow? current, RundownRow? next, TimeSpan crossfade, MicState mic) =>
-        new(current is null ? null : Map(current, MixDuration(current, next, crossfade), current.StartedAt),
+    /// <param name="held">Une ligne Stop ou Micro sépare les deux titres : le titre en cours ira jusqu'à sa fin.</param>
+    public static StudioState Build(RundownRow? current, RundownRow? next, TimeSpan crossfade, MicState mic, bool held = false) =>
+        new(current is null ? null : Map(current, held ? current.Duration : MixDuration(current, next, crossfade), current.StartedAt),
             next is null ? null : Map(next, next.Duration, null),
             mic switch { MicState.Open => true, MicState.Closed => false, _ => null });
 

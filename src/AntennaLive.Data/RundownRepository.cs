@@ -1,0 +1,166 @@
+using System.Globalization;
+using AntennaLive.Core;
+using Dapper;
+using Microsoft.Data.Sqlite;
+
+namespace AntennaLive.Data;
+
+public sealed record RundownInfo(long Id, string Name, DateOnly? AirDate, DateTimeOffset ModifiedAt, int Items);
+
+/// <param name="MediaId">Nul pour une ligne spéciale, ou pour un titre qui n'est plus dans la médiathèque.</param>
+/// <param name="Title">Titre du média, ou texte d'une ligne spéciale.</param>
+/// <param name="StartedAt">Heure réelle de départ ; nulle si la ligne n'est pas encore passée.</param>
+public sealed record RundownItem(Guid Id, RundownItemKind Kind, long? MediaId, string Title, string? Artist,
+    TimeSpan Duration, RundownTransition Transition, DateTimeOffset? StartedAt);
+
+/// <summary>Conducteurs enregistrés (CON-16). Une liste de lignes est toujours écrite en entier, dans une transaction.</summary>
+public sealed class RundownRepository(StudioDatabase database, TimeProvider time)
+{
+    public const int MaxNameLength = 80;
+    public const int MaxTextLength = 500;
+
+    private const string InfoSelect = """
+        SELECT r.id AS Id, r.name AS Name, r.air_date AS AirDate, r.modified_at AS ModifiedAt,
+               (SELECT COUNT(*) FROM rundown_item i WHERE i.rundown_id = r.id) AS Items
+        FROM rundown r
+        """;
+
+    private sealed class InfoRow
+    {
+        public long Id { get; set; }
+        public string Name { get; set; } = "";
+        public string? AirDate { get; set; }
+        public string ModifiedAt { get; set; } = "";
+        public long Items { get; set; }
+
+        public RundownInfo ToInfo() => new(Id, Name,
+            AirDate is null ? null : DateOnly.ParseExact(AirDate, "yyyy-MM-dd", CultureInfo.InvariantCulture),
+            ParseTime(ModifiedAt), (int)Items);
+    }
+
+    private sealed class ItemRow
+    {
+        public string Id { get; set; } = "";
+        public long Kind { get; set; }
+        public long? MediaId { get; set; }
+        public string Title { get; set; } = "";
+        public string? Artist { get; set; }
+        public long DurationTicks { get; set; }
+        public long Transition { get; set; }
+        public string? StartedAt { get; set; }
+
+        public RundownItem ToItem() => new(Guid.Parse(Id), (RundownItemKind)Kind, MediaId, Title, Artist,
+            TimeSpan.FromTicks(DurationTicks), (RundownTransition)Transition, StartedAt is null ? null : ParseTime(StartedAt));
+    }
+
+    /// <summary>Les plus récents d'abord, ceux sans date à la fin.</summary>
+    public Task<List<RundownInfo>> ListAsync(CancellationToken token) =>
+        database.RunAsync(connection => connection.Query<InfoRow>(
+            InfoSelect + " ORDER BY r.air_date IS NULL, r.air_date DESC, r.id DESC").Select(row => row.ToInfo()).AsList(), token);
+
+    public Task<RundownInfo?> GetAsync(long id, CancellationToken token) =>
+        database.RunAsync(connection => Find(connection, id, null), token);
+
+    public Task<RundownInfo> AddAsync(string name, DateOnly? airDate, CancellationToken token) =>
+        database.RunAsync(connection => Find(connection, Insert(connection, name, airDate, null), null)!, token);
+
+    public Task<bool> UpdateAsync(long id, string name, DateOnly? airDate, CancellationToken token) =>
+        database.RunAsync(connection => connection.Execute("""
+            UPDATE rundown SET name = @name, air_date = @airDate, modified_at = @now WHERE id = @id
+            """, new { id, name = CheckName(name), airDate = Format(airDate), now = Now() }) == 1, token);
+
+    public Task<bool> DeleteAsync(long id, CancellationToken token) =>
+        database.RunAsync(connection => connection.Execute("DELETE FROM rundown WHERE id = @id", new { id }) == 1, token);
+
+    /// <summary>Copie un conducteur avec ses lignes, remises à « non jouées ». Nul si l'original n'existe plus.</summary>
+    public Task<RundownInfo?> DuplicateAsync(long id, string name, DateOnly? airDate, CancellationToken token) =>
+        database.RunAsync(connection =>
+        {
+            using var transaction = connection.BeginTransaction();
+            if (Find(connection, id, transaction) is null)
+                return null;
+            long copy = Insert(connection, name, airDate, transaction);
+            Write(connection, copy, Read(connection, id, transaction)
+                .Select(item => item with { Id = Guid.NewGuid(), StartedAt = null }), transaction, token);
+            var info = Find(connection, copy, transaction);
+            transaction.Commit();
+            return info;
+        }, token);
+
+    public Task<List<RundownItem>> ListItemsAsync(long id, CancellationToken token) =>
+        database.RunAsync(connection => Read(connection, id, null), token);
+
+    /// <summary>Remplace toutes les lignes. Faux si le conducteur a été supprimé entre-temps.</summary>
+    public Task<bool> SaveItemsAsync(long id, IReadOnlyList<RundownItem> items, CancellationToken token) =>
+        database.RunAsync(connection =>
+        {
+            using var transaction = connection.BeginTransaction();
+            if (connection.Execute("UPDATE rundown SET modified_at = @now WHERE id = @id", new { id, now = Now() }, transaction) != 1)
+                return false;
+            connection.Execute("DELETE FROM rundown_item WHERE rundown_id = @id", new { id }, transaction);
+            Write(connection, id, items, transaction, token);
+            token.ThrowIfCancellationRequested();
+            transaction.Commit();
+            return true;
+        }, token);
+
+    private static RundownInfo? Find(SqliteConnection connection, long id, SqliteTransaction? transaction) =>
+        connection.QuerySingleOrDefault<InfoRow>(InfoSelect + " WHERE r.id = @id", new { id }, transaction)?.ToInfo();
+
+    private long Insert(SqliteConnection connection, string name, DateOnly? airDate, SqliteTransaction? transaction) =>
+        connection.ExecuteScalar<long>("""
+            INSERT INTO rundown(name, air_date, modified_at) VALUES (@name, @airDate, @now) RETURNING id
+            """, new { name = CheckName(name), airDate = Format(airDate), now = Now() }, transaction);
+
+    private static List<RundownItem> Read(SqliteConnection connection, long id, SqliteTransaction? transaction) =>
+        connection.Query<ItemRow>("""
+            SELECT id AS Id, kind AS Kind, media_id AS MediaId, title AS Title, artist AS Artist,
+                   duration_ticks AS DurationTicks, transition AS Transition, started_at AS StartedAt
+            FROM rundown_item WHERE rundown_id = @id ORDER BY position
+            """, new { id }, transaction).Select(row => row.ToItem()).AsList();
+
+    private static void Write(SqliteConnection connection, long id, IEnumerable<RundownItem> items,
+        SqliteTransaction transaction, CancellationToken token)
+    {
+        int position = 0;
+        foreach (var item in items)
+        {
+            token.ThrowIfCancellationRequested();
+            // Un média supprimé entre-temps laisse la ligne sans média au lieu de refuser tout le conducteur.
+            connection.Execute("""
+                INSERT INTO rundown_item(id, rundown_id, position, kind, media_id, title, artist, duration_ticks,
+                                         transition, started_at)
+                VALUES (@ItemId, @id, @position, @Kind, (SELECT id FROM media WHERE id = @MediaId), @Title, @Artist,
+                        @Ticks, @Transition, @StartedAt)
+                """, new
+            {
+                ItemId = item.Id.ToString("D"),
+                id,
+                position = position++,
+                Kind = (int)item.Kind,
+                item.MediaId,
+                item.Title,
+                item.Artist,
+                item.Duration.Ticks,
+                Transition = (int)item.Transition,
+                StartedAt = item.StartedAt?.ToString("O", CultureInfo.InvariantCulture)
+            }, transaction);
+        }
+    }
+
+    private string Now() => time.GetUtcNow().ToString("O", CultureInfo.InvariantCulture);
+
+    private static string? Format(DateOnly? date) => date?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    private static DateTimeOffset ParseTime(string value) =>
+        DateTimeOffset.ParseExact(value, "O", CultureInfo.InvariantCulture);
+
+    private static string CheckName(string name)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        name = name.Trim();
+        if (name.Length > MaxNameLength)
+            throw new ArgumentException("Name too long.", nameof(name));
+        return name;
+    }
+}

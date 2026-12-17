@@ -1,3 +1,4 @@
+using System.Text.Json;
 using AntennaLive.Core;
 using Dapper;
 
@@ -7,14 +8,24 @@ public sealed record PendingAnalysis(long Id, string Path, long Revision);
 
 public sealed class MediaRepository(StudioDatabase database)
 {
+    private const string Select = """
+        SELECT id, path, title, artist, album, year, genre,
+               duration_ticks AS DurationTicks, category_id AS CategoryId,
+               id AS MediaId, cue_in_ticks AS CueIn, intro_end_ticks AS IntroEnd, segue_ticks AS Segue,
+               outro_start_ticks AS OutroStart, fade_out_ticks AS FadeOut, cue_out_ticks AS CueOut
+        FROM media
+        """;
+
     public Task<List<MediaItem>> ListAsync(CancellationToken token) =>
-        database.RunAsync(connection => connection.Query<MediaItem, MarkerRow, MediaItem>("""
-            SELECT id, path, title, artist, album, year, genre,
-                   duration_ticks AS DurationTicks, category_id AS CategoryId,
-                   id AS MediaId, cue_in_ticks AS CueIn, intro_end_ticks AS IntroEnd, segue_ticks AS Segue,
-                   outro_start_ticks AS OutroStart, fade_out_ticks AS FadeOut, cue_out_ticks AS CueOut
-            FROM media ORDER BY title COLLATE NOCASE, id
-            """, (item, row) => item with { Markers = row.Markers }, splitOn: "MediaId").AsList(), token);
+        QueryAsync(" ORDER BY title COLLATE NOCASE, id", null, token);
+
+    /// <summary>Les médias encore présents parmi ces identifiants, sans ordre garanti.</summary>
+    public Task<List<MediaItem>> FindAsync(IReadOnlyCollection<long> ids, CancellationToken token) =>
+        QueryAsync(" WHERE id IN (SELECT value FROM json_each(@ids))", new { ids = JsonSerializer.Serialize(ids) }, token);
+
+    private Task<List<MediaItem>> QueryAsync(string clause, object? parameters, CancellationToken token) =>
+        database.RunAsync(connection => connection.Query<MediaItem, MarkerRow, MediaItem>(Select + clause,
+            (item, row) => item with { Markers = row.Markers }, parameters, splitOn: "MediaId").AsList(), token);
 
     private sealed record MarkerRow(long MediaId, long? CueIn, long? IntroEnd, long? Segue,
         long? OutroStart, long? FadeOut, long? CueOut)

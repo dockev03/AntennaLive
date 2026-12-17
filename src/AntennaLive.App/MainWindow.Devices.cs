@@ -133,7 +133,7 @@ public partial class MainWindow
         else if (RundownPflStatus.Text == shownPreviewReason)
             RundownPflStatus.Text = "";
         shownPreviewReason = reason;
-        RundownPfl.IsEnabled = available && RundownList.SelectedItem is RundownRow;
+        RundownPfl.IsEnabled = available && RundownList.SelectedItem is RundownRow { IsPlayable: true };
         RundownPflStop.IsEnabled = available;
         library?.ShowPreviewAvailability(available, StudioPreview.Unavailable(output));
     }

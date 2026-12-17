@@ -2,7 +2,7 @@
 
 Logiciel studio pour l'animation radio en direct (Windows 11) : deux lecteurs A/B et conducteur, cart wall de jingles/beds/effets, cartoucheur multi-sorties piloté au fader de la **Behringer X32**, reprise/rendu d'antenne avec le H24 **AzuraCast**, et source d'automation pour **OnAir-Desk**.
 
-> Développement du MVP terminé (étapes 00a à 08b). La recette sur la X32 réelle (09) attend la réception de la console. La V1 est en cours (10a et 10b livrées) : voir la [ROADMAP](docs/ROADMAP.md).
+> Développement du MVP terminé (étapes 00a à 08b). La recette sur la X32 réelle (09) attend la réception de la console. La V1 est en cours (10a à 11a livrées) : voir la [ROADMAP](docs/ROADMAP.md).
 
 ## Documentation
 | Doc | Contenu |
