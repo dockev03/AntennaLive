@@ -52,13 +52,77 @@ Une sous-étape = une session = une PR (≤ 3 fonctionnalités). Cocher `[x]` un
 | [x] | 07c | Habillage antenne : thème unique, charte de la station, bandeau complet, conducteur (avancé de V1, cible dans `UI.md`) | PER-04 PER-03 |
 | [x] | 07d | Habillage antenne : cart wall, cartoucheur, migration des fenêtres restantes sur le thème (cible dans `UI.md`) | PER-04 |
 | [x] | 08a | Mode autonome, liaison sécurisée, mode dégradé | AZC-01 OAD-04 OAD-05 |
-| [ ] | 08b 🔗 | Connecteur OnAir-Desk, track temps réel, ON AIR + webhooks | OAD-01 OAD-02 OAD-03 |
-| [ ] | 09 | Recette MVP : 1 h sur X32 réelle, zéro blanc, fader start < 20 ms, coupure réseau sans impact | |
+| [x] | 08b 🔗 | Connecteur OnAir-Desk, track temps réel, ON AIR + webhooks | OAD-01 OAD-02 OAD-03 |
+| [ ] | 09 | Recette MVP : 1 h sur X32 réelle, zéro blanc, fader start < 20 ms, coupure réseau sans impact (différée : attend la réception de la X32) | |
 
 🔗 = nécessite une modification d'OnAir-Desk en parallèle (prompt fourni par Claude).
 
-## V1 (ordre indicatif)
-Heures fixes + avance/retard (`CON-13..20`) → loudness/silences/forme d'onde (`MED-08..10`, forme d'onde aussi sur lecteurs A/B) → AzuraCast (`AZC-02..06`) → fiabilité (`AUD-08..12`, `INS-06..11`) → OnAir-Desk V1 (`OAD-06..11`) → reste (`CW-07..12`, `CAR-07..09`, `X32-06..07`, `ANI-04..08`, `PER-05..07`, `MED-11..19`).
+## V1 : sous-étapes dans l'ordre
+Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différée jusqu'à la réception de la X32. ⏳ = exige la X32 réelle : à faire après la recette 09, sans bloquer les étapes suivantes. `AUD-07` et `PER-03` sont déjà livrées (01a, 07c).
+
+| | Étape | Contenu | IDs |
+|---|---|---|---|
+| [ ] | 10a 🧠 | Mixage interne sans console (cart wall, cartouches audibles sans X32), vumètres | AUD-10 AUD-08 |
+| [ ] | 11a | Conducteur enregistré et préparé à l'avance, éléments spéciaux | CON-16 CON-13 |
+| [ ] | 11b 🧠 | Heures fixes dures / souples, compteur jusqu'à la prochaine | CON-14 CON-15 |
+| [ ] | 11c | Avance / retard, éléments verrouillés, éléments à couper | CON-20 CON-18 CON-19 |
+| [ ] | 11d | Log de diffusion (as-run), historique par élément | CON-17 MED-15 |
+| [ ] | 12a 🧠 | Normalisation loudness à la lecture, cue in / cue out automatiques | MED-10 MED-09 |
+| [ ] | 12b | Éditeur de marqueurs avec forme d'onde, forme d'onde sur les lecteurs A/B | MED-08 |
+| [ ] | 13a | Client AzuraCast et simulateur, Now Playing H24, contrôle de prise d'antenne | AZC-02 AZC-06 |
+| [ ] | 13b | Prise / rendu d'antenne, envoi des métadonnées du direct | AZC-05 AZC-04 |
+| [ ] | 13c | Synchronisation de la médiathèque AzuraCast | AZC-03 |
+| [ ] | 14a 🧠 | Détection de blanc et lancement du secours | AUD-09 |
+| [ ] | 14b | Test des sorties, réglages Windows, export des journaux | AUD-11 AUD-12 INS-11 |
+| [ ] | 14c 🧠 | Relance automatique avec reprise de l'état, sauvegarde / restauration | INS-08 INS-07 |
+| [ ] | 15a | Étiquettes libres, décennie automatique | MED-16 MED-17 |
+| [ ] | 15b | Dossiers surveillés, dates de validité, glisser depuis l'Explorateur | MED-11 MED-13 MED-18 |
+| [ ] | 15c | Fichiers manquants, contrôle à l'import | MED-12 MED-19 |
+| [ ] | 16a 🔗 | Contrat d'API versionné, position de lecture exacte, signal direct / hors direct | OAD-11 OAD-06 OAD-07 |
+| [ ] | 16b 🔗 | Import du conducteur OnAir-Desk, heures réelles de passage | OAD-08 OAD-10 |
+| [ ] | 16c 🔗 | Médiathèque AntennaLive comme bibliothèque OnAir-Desk | OAD-09 |
+| [ ] | 17a 🧠 | Voies A à D, groupes exclusifs | CW-07 CW-12 |
+| [ ] | 17b | Pages par animateur, verrouillage, gain et couleur par bouton | CW-09 CW-10 CW-11 |
+| [ ] | 17c | File d'attente par cartouche, chargement du suivant, boucle | CAR-07 CAR-08 CAR-09 |
+| [ ] | 17d | Raccourcis clavier configurables, déclenchement clavier / Stream Deck | PER-07 CW-08 |
+| [ ] | 18a | Colonne régie du 24" : chrono / minuteur, bloc-notes, notes par titre | ANI-04 ANI-05 MED-14 |
+| [ ] | 18b | Minuteur de séquence, backtiming de fin d'émission | ANI-07 ANI-08 |
+| [ ] | 18c | Disposition des écrans réglable, thème clair et taille de police (reliquat de 07d) | PER-05 PER-04 |
+| [ ] | 19a ⏳ | Touches User Assign, déclenchement par touche ON de tranche | X32-06 X32-07 |
+| [ ] | 19b 🧠 ⏳ | Enregistrement de l'émission depuis la sortie programme X32 | ANI-06 |
+| [ ] | 20a | Assistant de premier lancement | PER-06 |
+| [ ] | 20b | Installeur Windows, publication à chaque tag de version | INS-06 INS-10 |
+| [ ] | 20c | Guide animateur, guide d'installation et d'administration | INS-09 |
+| [ ] | 20d ⏳ | Recette V1 : émission complète avec heures fixes, bascule H24, blanc provoqué, relance après plantage, installation sur un poste vierge | |
+
+31 étapes de développement et une recette, contre ~25 sessions estimées : à recaler après le lot 11.
+
+Raisons de l'ordre :
+- **10a d'abord** : sans X-USB, seul le lecteur A est audible (ADR-10). Le mixage interne permet d'essayer à l'oreille les étapes suivantes avant l'arrivée de la X32.
+- **11a avant 11b à 11d** : le conducteur n'est pas encore enregistré en base, et le verrouillage, les heures fixes et l'avance / retard s'appuient sur ces données.
+- **11d avant 16b** (heures réelles), **12a avant 17b** (gain à la lecture), **13b avant 16a** (signal direct), **15a avant 16c** (recherche par étiquette).
+
+Modifications d'OnAir-Desk (🔗), vérifiées dans ses sources le 17/12/2026 (version 0.12.1, contrat identique à `docs/api/`) : seules 16a, 16b et 16c en demandent. Le corps `State` refuse tout champ inconnu et toute version autre que 1 : livrer OnAir-Desk d'abord, en acceptant encore la version 1.
+
+| Étape | Déjà en place dans OnAir-Desk | À y ajouter |
+|---|---|---|
+| 16a | Avance, recul et reprise : chaque envoi recale l'heure de début. Bascule direct / H24 automatique par AzuraCast (`is_live`) | Version 2 de `State` : état en pause (contrat, `Track`, calculs de temps, écran studio), signal `live` (aujourd'hui seul celui de la source hors direct est lu) |
+| 16b | Conducteur avec identifiant stable par élément, élément à couper, heure de fin imposée. Titre musical déjà pointé à l'heure réelle si artiste et titre sont identiques | Lecture du conducteur avec le jeton `antennalive` (aujourd'hui réservée aux comptes et à l'écran studio), identifiant de l'élément dans `State` pour pointer aussi jingles, pubs et chroniques |
+| 16c | Recherche de titres dans la base RadioDJ seulement, si RadioDJ est une source active | Recherche dans la médiathèque AntennaLive (route et sélecteur de titres), étiquettes comprises |
+
+Sans modification d'OnAir-Desk : 13b (la bascule suit déjà AzuraCast), 11c et 18b (avance / retard, séquence et backtiming y existent déjà : reprendre les mêmes règles et seuils pour que les deux écrans concordent).
+
+À trancher au début de l'étape (en plus des questions ouvertes de `DECISIONS.md`) :
+- **10a** : sortie de la pré-écoute en mixage interne (deuxième carte son ou PFL indisponible). Révise l'ADR-10.
+- **12a** : boucle du cue in tant que l'animateur parle (question ouverte 5).
+- **14c** : processus audio séparé ou maintien dans l'application (ADR-5).
+- **16a** : priorité entre le signal direct d'AntennaLive et celui d'AzuraCast s'ils se contredisent.
+- **16b** : heures fixes. Dans OnAir-Desk, ce sont des horaires de la station, pas des lignes du conducteur, sans notion dure / souple : les importer ou les garder propres à AntennaLive (`OAD-08` les suppose dans le conducteur).
+- **16c** : OnAir-Desk interroge AntennaLive (premier port ouvert sur le poste studio, réseau interne, jeton) ou AntennaLive lui envoie son catalogue (aucun port ouvert).
+- **17b** : profil animateur minimal, sans comptes ni droits (`PER-08`, V2).
+- **17d** : Stream Deck par raccourcis clavier ou par paquet dédié (accord requis).
+- **18b** : séquence = élément en cours comparé à sa durée prévue, comme dans OnAir-Desk (à confirmer).
+- **20b** : Inno Setup ou MSIX ; licence (`INS-12`) avant toute diffusion hors de la station.
 
 ## V2
 Voir `docs/features/*.md`, section V2. Hors périmètre actuel : `ANI-09`, `AZC-07`, `PER-12`, `INS-15` (Plus tard), `AZC-09` (Non), `INS-12` licence (À discuter).
