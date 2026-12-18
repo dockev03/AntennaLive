@@ -50,6 +50,14 @@ public static class LibraryText
     public static string Hierarchy => Resources.GetString(nameof(Hierarchy))!;
     public static string ChildIndent => Resources.GetString(nameof(ChildIndent))!;
     public static string WindowTitle => Resources.GetString(nameof(WindowTitle))!;
+    public static string Tags => Resources.GetString(nameof(Tags))!;
+    public static string EditTags => Resources.GetString(nameof(EditTags))!;
+    public static string TagsHint => Resources.GetString(nameof(TagsHint))!;
+    public static string AllTags => Resources.GetString(nameof(AllTags))!;
+    public static string AllDecades => Resources.GetString(nameof(AllDecades))!;
+    public static string Decade => Resources.GetString(nameof(Decade))!;
+    public static string DecadeFormat => Resources.GetString(nameof(DecadeFormat))!;
+    public static string MediaUnavailable => Resources.GetString(nameof(MediaUnavailable))!;
     public static string Search => Resources.GetString(nameof(Search))!;
     public static string PreviewStart => Resources.GetString(nameof(PreviewStart))!;
     public static string CueIn => Resources.GetString(nameof(CueIn))!;

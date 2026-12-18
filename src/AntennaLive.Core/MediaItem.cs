@@ -3,6 +3,10 @@ namespace AntennaLive.Core;
 public sealed record MediaItem(long Id, string Path, string Title, string? Artist, string? Album,
     long? Year, string? Genre, long DurationTicks, long? CategoryId)
 {
+    public IReadOnlyList<string> Tags { get; init; } = [];
+
+    public long? Decade => Year is > 0 ? Year / 10 * 10 : null;
+
     public TimeSpan Duration => TimeSpan.FromTicks(DurationTicks);
 
     /// <summary>Marqueurs saisis à la main (MED-05).</summary>

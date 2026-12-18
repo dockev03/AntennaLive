@@ -104,6 +104,8 @@ La liste propose huit catégories initiales. **Ajouter** crée une catégorie pr
 
 La migration 002 ajoute `media`. La clé unique `path_key` contient le chemin absolu en majuscules invariantes. Le réimport du même chemin conserve le classement même si la cible a changé. La durée est enregistrée en ticks de `TimeSpan` (100 ns). Les transactions de 64 titres au maximum excluent toute lecture de fichier. L’annulation conserve les lots validés. Ni le moteur ni le callback audio ne sont sollicités.
 
+**Étiquettes et décennies (15a, MED-16, MED-17).** La fenêtre permet de modifier les étiquettes d'un titre, une par ligne. La recherche les inclut et les filtres par étiquette et par décennie se combinent avec le texte saisi. Le réimport conserve les associations. La décennie est calculée à partir de l'année du média, arrondie à la dizaine inférieure. Les médias sans année restent visibles avec le filtre Toutes les décennies.
+
 **Recette hors antenne.** Lancer une lecture, déposer un dossier contenant plusieurs formats et un fichier illisible, puis annuler et relancer l’import. Contrôler la progression du lecteur, les compteurs d’import et les durées. Classer plusieurs titres, modifier la couleur et rouvrir la médiathèque. Vérifier la persistance et l’absence de doublon après un nouveau dépôt du même dossier.
 
 ### Recherche, pré-écoute et analyse (02b, MED-04, MED-06, MED-07)
@@ -194,7 +196,7 @@ X32Client (réception) ──▶ X32Channels ──▶ FaderStartService ──�
 |---|---|
 | `media` | id, path, hash, title, artist, album, year, genre, category_id, duration, cue_in, intro_end, segue, outro_start, fade_out, cue_out, loudness_lufs, peak_dbfs, intro_loop, bpm, valid_from/to, notes, missing |
 | `category` | id, parent_id, name, color |
-| `tag`, `media_tag` | étiquettes libres (MED-16) |
+| `tag`, `media_tag` | étiquettes libres (migration 015, MED-16). Libellé normalisé et unique sans distinction de casse, association unique par média |
 | `rundown` | conducteur enregistré (migration 008) : nom, `air_date` facultative, `modified_at` |
 | `rundown_item` | ligne : id (GUID stable), position, `kind` (0 titre, 1 stop, 2 micro, 3 note, 4 commentaire), `media_id` (SET NULL), copie du titre, de l'artiste et de la durée, transition, `started_at` (nul = pas encore jouée). Le type MUSIQUE, JINGLE ou PUB vient de la catégorie du média. `fixed_time` (HH:MM:SS locale) et `fixed_mode` (0 dure, 1 souple), nuls ensemble (migration 009). Verrouillage et « à couper » : 11c |
 | `cart_page` | page : position, nom, `grid_columns` et `grid_rows` (1 à 8, 6 × 4 par défaut). Profil animateur : CW-09 (V1) |
