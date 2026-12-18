@@ -4,7 +4,10 @@ using Serilog;
 
 namespace AntennaLive.App;
 
-public sealed record BackupTrack(string Path, string Title, string? Artist, string? CategoryColor);
+public sealed record BackupTrack(string Path, string Title, string? Artist, string? CategoryColor)
+{
+    public long? MediaId { get; init; }
+}
 
 public enum BackupDeckState
 {

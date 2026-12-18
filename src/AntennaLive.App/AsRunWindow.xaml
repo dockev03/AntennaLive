@@ -1,0 +1,29 @@
+<Window x:Class="AntennaLive.App.AsRunWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:local="clr-namespace:AntennaLive.App"
+ Title="{x:Static local:AsRunText.Journal}" Width="780" Height="520"
+ MinWidth="580" MinHeight="300" WindowStartupLocation="CenterOwner"
+ Background="{StaticResource BackgroundBrush}" Foreground="{StaticResource TextBrush}">
+    <DockPanel Margin="16">
+        <StackPanel x:Name="Filters" DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,12">
+            <Label Content="{x:Static local:AsRunText.From}" Target="{Binding ElementName=FromDate}" Foreground="{StaticResource TextBrush}"/>
+            <DatePicker x:Name="FromDate" Width="124" Margin="0,0,8,0"/>
+            <Label Content="{x:Static local:AsRunText.Through}" Target="{Binding ElementName=ThroughDate}" Foreground="{StaticResource TextBrush}"/>
+            <DatePicker x:Name="ThroughDate" Width="124" Margin="0,0,8,0"/>
+            <Button x:Name="RefreshButton" Content="{x:Static local:AsRunText.Refresh}" Click="RefreshClick" Margin="0,0,8,0"/>
+            <Button x:Name="ExportButton" Content="{x:Static local:AsRunText.Export}" Click="ExportClick" IsEnabled="False"/>
+        </StackPanel>
+        <TextBlock x:Name="Status" DockPanel.Dock="Bottom" Margin="0,8,0,0" TextWrapping="Wrap"/>
+        <DataGrid x:Name="Entries" AutoGenerateColumns="False" IsReadOnly="True"
+                  Background="{StaticResource SurfaceBrush}" RowBackground="{StaticResource SurfaceBrush}"
+                  AlternatingRowBackground="{StaticResource SurfaceRaisedBrush}" Foreground="{StaticResource TextBrush}">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="{x:Static local:AsRunText.Start}" Binding="{Binding StartedLocal, StringFormat=G}" Width="170"/>
+                <DataGridTextColumn Header="{x:Static local:AsRunText.Source}" Binding="{Binding Source}" Width="120"/>
+                <DataGridTextColumn Header="{x:Static local:AsRunText.Track}" Binding="{Binding Title}" Width="*"/>
+                <DataGridTextColumn Header="{x:Static local:AsRunText.Artist}" Binding="{Binding Artist}" Width="*"/>
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</Window>

@@ -38,9 +38,11 @@ public partial class MainWindow : Window
         CartWallRepository cartWallPages, CartridgeRepository cartridgeSlots, Func<CartridgePickerViewModel> createCartridgePicker,
         X32StatusViewModel x32Status, Func<X32Window> createX32Window, FaderStartService faderStart, MicOnAir micOnAir,
         ScreenLayoutService? layout = null, IBackupSource? backup = null, TimeProvider? time = null,
-        StationIdentity? station = null, RundownStore? rundownStore = null)
+        StationIdentity? station = null, RundownStore? rundownStore = null, AsRunRepository? asRun = null,
+        AsRunService? asRunService = null)
     {
         InitializeComponent();
+        InitializeAsRun(asRun, asRunService, rundownClock);
         ConfirmRundown = ShowConfirmation;
         AskRundownItem = ShowItemDialog;
         AskFixedTime = ShowFixedTimeDialog;
@@ -325,7 +327,7 @@ public partial class MainWindow : Window
         output.IsAudible((PlayerId)index);
 
     private Task PreloadMediaAsync(int index, MediaRow row) => LoadFileAsync(index, row.Track.Path,
-        new(row.Track.Title, row.Track.Artist, row.Category.Value?.Color), true, row.Track.Markers);
+        new(row.Track.Title, row.Track.Artist, row.Category.Value?.Color) { MediaId = row.Track.Id }, true, row.Track.Markers);
 
     private async Task LoadFileAsync(int index, string path, PlaybackDisplay display, bool preload,
         PlaybackMarkers markers = default)

@@ -39,7 +39,11 @@ public partial class MainWindow
 
         public async Task PlayBackupAsync(BackupTrack track, TimeSpan fadeOut, CancellationToken token)
         {
-            var display = new PlaybackDisplay(track.Title, track.Artist, track.CategoryColor);
+            var display = new PlaybackDisplay(track.Title, track.Artist, track.CategoryColor)
+            {
+                MediaId = track.MediaId,
+                IsBackup = true
+            };
             await window.players[PlayerId.DeckA].PlayReplacingAsync(track.Path, fadeOut, display, false, token);
             backupDisplay = display;
         }

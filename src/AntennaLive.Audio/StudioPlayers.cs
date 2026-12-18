@@ -11,14 +11,17 @@ public sealed class StudioPlayers : IWaveProvider, IAsyncDisposable
     private RoutingMatrix routing = RoutingMatrix.Default;
     private readonly RundownPlayback rundown;
     private readonly TimeProvider time;
+    private readonly IClock? clock;
+    public PlaybackStarts Starts { get; } = new();
     internal IWaveProvider MixProgram { get; }
 
     /// <summary>Niveau du programme en mixage interne, mesuré avant l'écrêtage : plus de 1 = saturation (AUD-10).</summary>
     public LevelMeter ProgramLevels { get; } = new();
 
-    public StudioPlayers(TimeProvider? time = null)
+    public StudioPlayers(TimeProvider? time = null, IClock? clock = null)
     {
         this.time = time ?? TimeProvider.System;
+        this.clock = clock;
         rundown = new RundownPlayback(players);
         MixProgram = new StereoMix(this);
     }
@@ -26,10 +29,11 @@ public sealed class StudioPlayers : IWaveProvider, IAsyncDisposable
     public Player this[PlayerId id] => players[(int)id];
 
     public async Task<RundownAudio> PrepareRundownAsync(PlayerId deck, MediaItem media, PlaybackDisplay display,
-        CancellationToken token)
+        CancellationToken token, long? rundownId = null)
     {
         ArgumentOutOfRangeException.ThrowIfGreaterThan((uint)deck, (uint)PlayerId.DeckB);
         var track = await this[deck].PrepareRundownAsync(media, display, token).ConfigureAwait(false);
+        track.RundownId = rundownId;
         return new RundownAudio(deck, track);
     }
 
@@ -99,7 +103,8 @@ public sealed class StudioPlayers : IWaveProvider, IAsyncDisposable
             var stereo = scratch.AsSpan(0, frames * 2);
             for (int i = 0; i < mixed; i++)
             {
-                players[i].Render(MemoryMarshal.AsBytes(stereo));
+                players[i].Render(MemoryMarshal.AsBytes(stereo),
+                    i == (int)PlayerId.Preview ? null : Starts, (PlayerId)i, clock, time);
                 int offset = routes is null ? 0 : routes[(PlayerId)i] - 1;
                 for (int sample = 0; sample < stereo.Length; sample += 2, offset += stride)
                 {

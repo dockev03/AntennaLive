@@ -211,6 +211,83 @@ public sealed class RundownPlaybackTests : IAsyncDisposable
         Assert.Equal(0, allocated);
         Assert.Equal([.5f, .5f, 0, 0, 0, .125f, .125f, .125f, .125f, 0], Pair(samples, PlayerId.DeckA));
         Assert.Equal([0, 0, .25f, .25f, .25f, 0, 0, 0, 0, 0], Pair(samples, PlayerId.DeckB));
+        foreach (var audio in new[] { first, second, third })
+        {
+            Assert.True(studio.Starts.TryRead(out var entry));
+            Assert.Same(audio.TrackDisplay, entry.Display);
+        }
+        Assert.False(studio.Starts.TryRead(out _));
+    }
+
+    [Theory]
+    [InlineData(PlayerId.DeckA, false)]
+    [InlineData(PlayerId.DeckB, false)]
+    [InlineData(PlayerId.WallA, false)]
+    [InlineData(PlayerId.Cartridge8, false)]
+    [InlineData(PlayerId.DeckA, true)]
+    public async Task JournalRecordsFreshStartsAndReplaysButNotPauseResumeOrPreview(PlayerId id, bool backup)
+    {
+        var fixture = await PrepareAsync(PlayerId.DeckA, .5f, 256);
+        string path = fixture.TrackDisplay!.Title;
+        var display = new PlaybackDisplay("Test") { MediaId = 42, IsBackup = backup };
+        var player = studio[id];
+        await player.LoadAsync(path, default, display: display);
+        await studio[PlayerId.Preview].LoadAsync(path, default, display: display);
+        Read(1);
+        Assert.False(studio.Starts.TryRead(out _));
+        Assert.True(studio[PlayerId.Preview].TryPlay());
+        Assert.True(player.TryPlay());
+        Read(1);
+        Assert.True(studio.Starts.TryRead(out var first));
+        Assert.Equal(id, first.Player);
+        Assert.Same(display, first.Display);
+
+        Assert.True(player.TryPause());
+        Read(1);
+        Assert.True(player.TryPlay());
+        Read(1);
+        Assert.False(studio.Starts.TryRead(out _));
+
+        Assert.True(player.TryStop());
+        Read(1);
+        Assert.True(player.TryPlay());
+        for (int attempt = 0; attempt < 100; attempt++)
+        {
+            Read(1);
+            if (studio.Starts.TryRead(out var replay))
+            {
+                Assert.Same(display, replay.Display);
+                Assert.False(studio.Starts.TryRead(out _));
+                return;
+            }
+            await Task.Delay(1);
+        }
+        Assert.Fail("Playback did not restart.");
+    }
+
+    [Fact]
+    public async Task JournalUsesTheInjectedClockAtRenderTimeAndOmitsFailedOpens()
+    {
+        var time = new JournalClock { Now = new DateTimeOffset(2026, 12, 18, 8, 0, 0, TimeSpan.FromHours(1)) };
+        await using var target = new StudioPlayers(clock: time);
+        var fixture = await PrepareAsync(PlayerId.DeckA, .5f, 4);
+        var player = target[PlayerId.DeckA];
+        var display = new PlaybackDisplay("Test");
+        await Assert.ThrowsAsync<FileNotFoundException>(() =>
+            player.LoadAsync(Path.Combine(folder.FullName, "missing.wav"), default, display: display));
+        target.Read(new byte[target.WaveFormat.BlockAlign]);
+        Assert.False(target.Starts.TryRead(out _));
+        await player.PlayReplacingAsync(fixture.TrackDisplay!.Title, default, display, false, default);
+        time.Now = time.Now.AddMinutes(2);
+        target.Read(new byte[target.WaveFormat.BlockAlign]);
+        Assert.True(target.Starts.TryRead(out var start));
+        Assert.Equal(time.Now.UtcTicks, start.At.UtcTicks);
+        Assert.Equal(TimeSpan.Zero, start.At.Offset);
+    }
+
+    private sealed class JournalClock : IClock
+    {
+        public DateTimeOffset Now { get; set; }
     }
 
     [Fact]

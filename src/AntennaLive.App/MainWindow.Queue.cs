@@ -263,7 +263,7 @@ public partial class MainWindow
         rundownPreparation = request;
         try
         {
-            var audio = await players.PrepareRundownAsync(deck, row.Media, row.Display, request.Token);
+            var audio = await players.PrepareRundownAsync(deck, row.Media, row.Display, request.Token, openRundown?.Id);
             if (request.IsCancellationRequested)
                 audio.Cancel();
             else

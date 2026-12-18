@@ -39,7 +39,7 @@ public sealed class CartButtonViewModel(int number, int row, int column) : Obser
     public void Assign(CartSlot? slot)
     {
         Slot = slot;
-        Display = slot is null ? null : new PlaybackDisplay(slot.Title, slot.Artist, slot.CategoryColor);
+        Display = slot is null ? null : new PlaybackDisplay(slot.Title, slot.Artist, slot.CategoryColor) { MediaId = slot.MediaId };
         Title = slot?.Title ?? "";
         Color = slot?.CategoryColor ?? DefaultColor;
         IsEmpty = slot is null;

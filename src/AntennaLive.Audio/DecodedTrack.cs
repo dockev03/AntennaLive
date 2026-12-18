@@ -43,6 +43,7 @@ internal sealed class DecodedTrack : IAsyncDisposable
     public TimeSpan? IntroLength { get; private set; }
     public TimeSpan? SegueOffset { get; private set; }
     public PlaybackDisplay? Display { get; }
+    internal long? RundownId { get; set; }
     private long expectedFrames;
 
     public static async Task<DecodedTrack> OpenAsync(string path, FadeSettings fades, CancellationToken cancellationToken,

@@ -162,7 +162,7 @@ public sealed class RundownRepositoryTests : IDisposable
         using (var connection = Connect())
         {
             connection.Execute("""
-                DROP TABLE rundown_item; DROP TABLE rundown; PRAGMA user_version=7;
+                DROP TABLE as_run; DROP TABLE rundown_item; DROP TABLE rundown; PRAGMA user_version=7;
                 INSERT INTO media(path, path_key, title, duration_ticks) VALUES ('a.wav', 'A.WAV', 'Gardé', 10);
                 """);
         }
@@ -201,6 +201,7 @@ public sealed class RundownRepositoryTests : IDisposable
                 ALTER TABLE rundown_item DROP COLUMN fixed_mode;
                 ALTER TABLE rundown_item DROP COLUMN fixed_time;
                 ALTER TABLE rundown_item DROP COLUMN source_path;
+                DROP TABLE as_run;
                 PRAGMA user_version=8;
                 """);
         }

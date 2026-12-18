@@ -7,6 +7,7 @@
  Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextBrush}" FontSize="{StaticResource FontSizeBody}">
     <StackPanel Margin="24">
         <TextBlock x:Name="TrackTitle" FontSize="{StaticResource FontSizeSection}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+        <TextBlock x:Name="DiffusionHistory" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="Collapsed"/>
         <TextBlock x:Name="FormatHint" Margin="0,8,0,14" TextWrapping="Wrap"/>
         <Grid>
             <Grid.ColumnDefinitions>
