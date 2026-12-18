@@ -35,4 +35,8 @@ public static class BannerText
     public static string FixedOnTime => Resources.GetString(nameof(FixedOnTime))!;
     public static string FixedUnreadable => Resources.GetString(nameof(FixedUnreadable))!;
     public static string FixedCountdown => Resources.GetString(nameof(FixedCountdown))!;
+    public static string RundownDrift => Resources.GetString(nameof(RundownDrift))!;
+    public static string RundownDriftPending => Resources.GetString(nameof(RundownDriftPending))!;
+    public static string RundownDriftAhead => Resources.GetString(nameof(RundownDriftAhead))!;
+    public static string RundownDriftLate => Resources.GetString(nameof(RundownDriftLate))!;
 }

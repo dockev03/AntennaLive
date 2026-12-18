@@ -23,6 +23,7 @@ public sealed class RundownRow : ObservableObject, IRundownEntry
     private bool isConcealed;
     private FixedTime? fixedTime;
     private string? sourcePath;
+    private RundownPriority priority;
 
     public RundownRow(MediaRow track) : this(Guid.NewGuid(), track) { }
 
@@ -59,12 +60,13 @@ public sealed class RundownRow : ObservableObject, IRundownEntry
         row.startedAt = item.StartedAt;
         row.fixedTime = item.Fixed;
         row.sourcePath = item.SourcePath;
+        row.priority = item.Priority;
         row.isPlayed = item.StartedAt is not null;
         return row;
     }
 
     internal RundownItem ToItem() => new(Id, Kind, track?.Track.Id, Display.Title, Display.Artist, Duration, Transition,
-        StartedAt, Fixed, sourcePath);
+        StartedAt, Fixed, sourcePath, Priority);
 
     /// <summary>Identifiant enregistré, stable tant que la ligne existe.</summary>
     public Guid Id { get; }
@@ -105,6 +107,23 @@ public sealed class RundownRow : ObservableObject, IRundownEntry
             OnPropertyChanged(nameof(Badge));
         }
     }
+    public RundownPriority Priority
+    {
+        get => priority;
+        internal set
+        {
+            if (SetProperty(ref priority, value))
+                OnPropertyChanged(nameof(PriorityLabel));
+        }
+    }
+
+    public string PriorityLabel => Priority switch
+    {
+        RundownPriority.Required => RundownText.Required,
+        RundownPriority.CutCandidate => RundownText.CutCandidate,
+        _ => ""
+    };
+
     public bool HasFixed => Fixed is not null;
     /// <summary>Ligne sautée par une heure fixe : derrière la lecture sans être jamais partie. État déduit, non enregistré.</summary>
     public bool IsSkipped => IsTrack && IsPlayed && StartedAt is null;

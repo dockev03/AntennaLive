@@ -14,10 +14,11 @@ internal sealed record RundownFileRow(
     [property: JsonRequired] TimeSpan Duration,
     [property: JsonRequired] RundownTransition Transition,
     FixedTime? Fixed,
-    string? MediaPath)
+    string? MediaPath,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] RundownPriority Priority = RundownPriority.Normal)
 {
     internal RundownItem ToItem(long? mediaId) =>
-        new(Id, Kind, mediaId, Title, Artist, Duration, Transition, null, Fixed, MediaPath);
+        new(Id, Kind, mediaId, Title, Artist, Duration, Transition, null, Fixed, MediaPath, Priority);
 }
 
 internal sealed record RundownFile(int Version, string Name, DateOnly? AirDate, IReadOnlyList<RundownFileRow> Rows)
@@ -39,7 +40,7 @@ internal sealed record RundownFile(int Version, string Name, DateOnly? AirDate, 
         {
             token.ThrowIfCancellationRequested();
             if (row is null || row.Id == Guid.Empty || !ids.Add(row.Id) || !Enum.IsDefined(row.Kind) ||
-                !Enum.IsDefined(row.Transition) || row.Title is null || row.Duration < TimeSpan.Zero ||
+                !Enum.IsDefined(row.Priority) || !Enum.IsDefined(row.Transition) || row.Title is null || row.Duration < TimeSpan.Zero ||
                 row.Duration > TimeSpan.MaxValue - total ||
                 (row.Kind != RundownItemKind.Track && (row.MediaPath is not null || row.Fixed is not null ||
                     row.Title.Length > RundownRepository.MaxTextLength)) ||

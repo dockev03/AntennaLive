@@ -30,4 +30,8 @@
   <data name="FixedOnTime" xml:space="preserve"><value>à l’heure</value></data>
   <data name="FixedUnreadable" xml:space="preserve"><value>FICHIER ILLISIBLE</value></data>
   <data name="FixedCountdown" xml:space="preserve"><value>Prochaine heure fixe</value></data>
+  <data name="RundownDrift" xml:space="preserve"><value>Avance / retard : {0}</value></data>
+  <data name="RundownDriftPending" xml:space="preserve"><value>Avance / retard : —</value></data>
+  <data name="RundownDriftAhead" xml:space="preserve"><value>−{0}</value></data>
+  <data name="RundownDriftLate" xml:space="preserve"><value>+{0}</value></data>
 </root>

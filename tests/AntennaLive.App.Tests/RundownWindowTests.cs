@@ -163,8 +163,22 @@ public sealed class RundownWindowTests
                 rundown.Items.OfType<RundownRow>().Select(row => row.Estimate));
             Assert.Equal("Durée restante : 0:35", Text(window, "RundownRemaining"));
             Assert.False(Assert.IsType<Button>(window.FindName("RundownPfl")).IsEnabled);
+            Click(window, "RundownCutCandidate");
+            Assert.Equal(RundownPriority.CutCandidate, rows[1].Priority);
+            Click(window, "RundownRequired");
+            Assert.Equal(RundownPriority.Required, rows[1].Priority);
+            Assert.False(Assert.IsType<Button>(window.FindName("RundownCutCandidate")).IsEnabled);
+            Assert.False(Assert.IsType<Button>(window.FindName("RundownRemove")).IsEnabled);
+            window.RemoveRundownRow(rows[1]);
+            Assert.Contains(rows[1], rundown.Items.OfType<RundownRow>());
+            Click(window, "RundownRequired");
+            Assert.Equal(RundownPriority.Normal, rows[1].Priority);
             Click(window, "RundownRemove");
             Assert.Equal(["Interlude", "Premier"], rundown.Items.OfType<RundownRow>().Select(row => row.Title));
+
+            var banner = Assert.IsType<StudioBanner>(window.FindName("Banner"));
+            var bannerModel = Assert.IsType<StudioBannerModel>(banner.DataContext);
+            Assert.Equal(BannerText.RundownDriftPending, bannerModel.RundownDrift);
 
             var ready = Media("Direct", 1, Path.Combine(AppContext.BaseDirectory, "Fixtures", "silence.wav"));
             window.InsertRundownTrack(ready, 0);
@@ -176,6 +190,7 @@ public sealed class RundownWindowTests
             Assert.True(audio.Started);
 
             Click(window, "RundownRemove");
+            Assert.NotEqual(BannerText.RundownDriftPending, bannerModel.RundownDrift);
             rundown.SelectedItem = rows[0];
             Click(window, "RundownFirst");
             Assert.Equal(["Direct", "Premier", "Interlude"], rundown.Items.OfType<RundownRow>().Select(row => row.Title));

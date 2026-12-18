@@ -74,4 +74,10 @@
   <data name="Imported" xml:space="preserve"><value>Conducteur importé. Sélectionnez Ouvrir pour le charger.</value></data>
   <data name="ImportedWithMissing" xml:space="preserve"><value>Conducteur importé. Médias absents : {0}.</value></data>
   <data name="InvalidFile" xml:space="preserve"><value>Fichier de conducteur invalide ou version non prise en charge.</value></data>
+  <data name="Required" xml:space="preserve"><value>VERROUILLÉ</value></data>
+  <data name="CutCandidate" xml:space="preserve"><value>À COUPER</value></data>
+  <data name="Lock" xml:space="preserve"><value>Verrouiller</value></data>
+  <data name="Unlock" xml:space="preserve"><value>Déverrouiller</value></data>
+  <data name="MarkCut" xml:space="preserve"><value>Marquer à couper</value></data>
+  <data name="UnmarkCut" xml:space="preserve"><value>Retirer le repère</value></data>
 </root>
