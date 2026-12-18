@@ -125,6 +125,8 @@ public sealed partial class LibraryViewModel(MediaRepository media, CategoryRepo
         }
     }
 
+    internal Func<CancellationToken, Task>? RefreshStudioTags { get; set; }
+
     [RelayCommand(IncludeCancelCommand = true)]
     private Task ImportAsync(string[] paths, CancellationToken cancellationToken) => RunAsync(async token =>
     {
@@ -145,6 +147,8 @@ public sealed partial class LibraryViewModel(MediaRepository media, CategoryRepo
             Status = LibraryText.Cancelled;
         }
         await ReloadAsync(categoryId, token);
+        if (RefreshStudioTags is { } refresh)
+            await refresh(token);
     });
 
     private static string Format(ImportResult result) =>

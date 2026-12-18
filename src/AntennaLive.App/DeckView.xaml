@@ -10,6 +10,8 @@
             </DockPanel>
             <TextBlock x:Name="Fader" FontSize="{StaticResource FontSizeSmall}" TextTrimming="CharacterEllipsis"/>
             <local:LevelMeterView x:Name="Meter" Margin="0,4,0,0"/>
+            <TextBlock x:Name="ArtistText" FontSize="{StaticResource FontSizeSmall}" TextTrimming="CharacterEllipsis"
+                       Foreground="{DynamicResource MutedBrush}" Margin="0,5,0,0" Visibility="Collapsed"/>
             <TextBlock x:Name="TitleText" FontSize="{StaticResource FontSizeRow}" TextTrimming="CharacterEllipsis" Margin="0,5,0,0"/>
             <local:WaveformControl x:Name="Wave" Height="34" Margin="0,5,0,0" IsHitTestVisible="False" Compact="True"/>
             <TextBlock x:Name="Next" Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis"/>

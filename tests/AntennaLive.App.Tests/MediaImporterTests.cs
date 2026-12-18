@@ -33,6 +33,54 @@ public sealed class MediaImporterTests : IDisposable
     }
 
     [Fact]
+    public async Task ReimportUpdatesExtendedId3TagsAndKeepsTheClassification()
+    {
+        var path = Path.Combine(directory.FullName, "music.mp3");
+        File.Copy(Fixture("mp3"), path);
+        using (var file = TagLib.File.Create(path))
+        {
+            file.Tag.Track = 3;
+            file.Tag.TrackCount = 12;
+            file.Tag.Disc = 2;
+            file.Tag.DiscCount = 2;
+            file.Tag.AlbumArtists = ["Studio"];
+            file.Tag.Composers = ["Éloïse"];
+            file.Tag.BeatsPerMinute = 128;
+            file.Tag.Comment = "Montage radio";
+            file.Save();
+        }
+
+        await Database.InitializeAsync(default);
+        var category = (await new CategoryRepository(Database).ListAsync(default)).First();
+        var media = new MediaRepository(Database);
+        var importer = new MediaImporter(media);
+        await importer.ImportAsync([path], category.Id, null, default);
+        var initial = Assert.Single(await media.ListAsync(default));
+        Assert.Equal(3, initial.TrackNumber);
+        Assert.Equal(12, initial.TrackCount);
+        Assert.Equal(2, initial.DiscNumber);
+        Assert.Equal(2, initial.DiscCount);
+        Assert.Equal("Studio", initial.AlbumArtist);
+        Assert.Equal("Éloïse", initial.Composer);
+        Assert.Equal(128, initial.Bpm);
+        Assert.Equal("Montage radio", initial.Comment);
+
+        using (var file = TagLib.File.Create(path))
+        {
+            file.Tag.Title = "Nouveau titre";
+            file.Tag.Comment = null;
+            file.Save();
+        }
+
+        await importer.ImportAsync([path], null, null, default);
+        var updated = Assert.Single(await media.ListAsync(default));
+        Assert.Equal(initial.Id, updated.Id);
+        Assert.Equal(category.Id, updated.CategoryId);
+        Assert.Equal("Nouveau titre", updated.Title);
+        Assert.Null(updated.Comment);
+    }
+
+    [Fact]
     public async Task RawAacCountsFramesAfterId3InsteadOfExtrapolatingTheFirstBitrate()
     {
         await Database.InitializeAsync(default);

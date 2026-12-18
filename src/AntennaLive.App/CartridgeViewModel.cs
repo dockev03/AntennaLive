@@ -184,6 +184,7 @@ public sealed class CartridgeViewModel(CartridgeRepository cartridges, StudioPla
     {
         if (slot.Slot is not { } data)
             return;
+        slot.PrepareDisplay();
         slot.Loading = true;
         try
         {

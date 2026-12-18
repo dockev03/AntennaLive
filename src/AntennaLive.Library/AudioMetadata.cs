@@ -17,7 +17,17 @@ internal static class AudioMetadata
         var tag = file.Tag;
         return new MediaItem(0, path, Clean(tag.Title) ?? Path.GetFileNameWithoutExtension(path),
             Clean(tag.JoinedPerformers), Clean(tag.Album), tag.Year == 0 ? null : tag.Year,
-            Clean(tag.JoinedGenres), duration.Ticks, categoryId);
+            Clean(tag.JoinedGenres), duration.Ticks, categoryId)
+        {
+            TrackNumber = tag.Track == 0 ? null : tag.Track,
+            TrackCount = tag.TrackCount == 0 ? null : tag.TrackCount,
+            DiscNumber = tag.Disc == 0 ? null : tag.Disc,
+            DiscCount = tag.DiscCount == 0 ? null : tag.DiscCount,
+            AlbumArtist = Clean(tag.JoinedAlbumArtists),
+            Composer = Clean(tag.JoinedComposers),
+            Bpm = tag.BeatsPerMinute == 0 ? null : tag.BeatsPerMinute,
+            Comment = Clean(tag.Comment)
+        };
     }
 
     private static string? Clean(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();

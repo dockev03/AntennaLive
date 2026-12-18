@@ -16,6 +16,7 @@ public partial class LibraryWindow : Window
     private string shownReason = "";
     private Point dragOrigin;
     private MediaRow? dragRow;
+    internal Func<CancellationToken, Task>? RefreshStudioTags { set => model.RefreshStudioTags = value; }
     internal event Action<IReadOnlyList<MediaRow>>? AddToRundownRequested;
     internal event Action<MediaRow, Point>? TrackTouchDropped;
 
@@ -64,6 +65,35 @@ public partial class LibraryWindow : Window
     private async void PreviewEndClick(object sender, RoutedEventArgs e) => await PreviewAsync(PreviewPoint.End);
 
     private async void PreviewStopClick(object sender, RoutedEventArgs e) => await StopPreviewAsync();
+
+    private void MetadataClick(object sender, RoutedEventArgs e)
+    {
+        if (Tracks.SelectedItem is not MediaRow row)
+        {
+            PreviewStatus.Text = LibraryText.SelectTracks;
+            return;
+        }
+
+        var track = row.Track;
+        (string Label, object? Value)[] tags =
+        [
+            (LibraryText.Title, track.Title),
+            (LibraryText.Artist, track.Artist),
+            (LibraryText.Album, track.Album),
+            (LibraryText.Year, track.Year),
+            (LibraryText.Genre, track.Genre),
+            (LibraryText.TrackNumber, track.TrackNumber),
+            (LibraryText.TrackCount, track.TrackCount),
+            (LibraryText.DiscNumber, track.DiscNumber),
+            (LibraryText.DiscCount, track.DiscCount),
+            (LibraryText.AlbumArtist, track.AlbumArtist),
+            (LibraryText.Composer, track.Composer),
+            (LibraryText.Bpm, track.Bpm),
+            (LibraryText.Comment, track.Comment)
+        ];
+        var lines = tags.Where(tag => tag.Value is not null).Select(tag => $"{tag.Label} : {tag.Value}");
+        MessageBox.Show(this, string.Join(Environment.NewLine, lines), LibraryText.Metadata, MessageBoxButton.OK);
+    }
 
     private void AddToRundownClick(object sender, RoutedEventArgs e)
     {

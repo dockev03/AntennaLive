@@ -3,6 +3,15 @@ namespace AntennaLive.Core;
 public sealed record MediaItem(long Id, string Path, string Title, string? Artist, string? Album,
     long? Year, string? Genre, long DurationTicks, long? CategoryId)
 {
+    public long? TrackNumber { get; init; }
+    public long? TrackCount { get; init; }
+    public long? DiscNumber { get; init; }
+    public long? DiscCount { get; init; }
+    public string? AlbumArtist { get; init; }
+    public string? Composer { get; init; }
+    public long? Bpm { get; init; }
+    public string? Comment { get; init; }
+
     public TimeSpan Duration => TimeSpan.FromTicks(DurationTicks);
 
     /// <summary>Marqueurs saisis à la main (MED-05).</summary>

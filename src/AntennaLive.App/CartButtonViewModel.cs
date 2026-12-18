@@ -17,6 +17,7 @@ public sealed class CartButtonViewModel(int number, int row, int column) : Obser
     /// <summary>Instance transmise au lecteur : sert à reconnaître ce bouton dans l'instantané.</summary>
     public PlaybackDisplay? Display { get; private set; }
 
+    public string Artist { get; private set => SetProperty(ref field, value); } = "";
     public string Title { get; private set => SetProperty(ref field, value); } = "";
     public string Color { get; private set => SetProperty(ref field, value); } = DefaultColor;
     public string TimeText { get; private set => SetProperty(ref field, value); } = "";
@@ -40,7 +41,7 @@ public sealed class CartButtonViewModel(int number, int row, int column) : Obser
     {
         Slot = slot;
         Display = slot is null ? null : new PlaybackDisplay(slot.Title, slot.Artist, slot.CategoryColor) { MediaId = slot.MediaId };
-        Title = slot?.Title ?? "";
+        ShowTags(slot?.Title ?? "", slot?.Artist);
         Color = slot?.CategoryColor ?? DefaultColor;
         IsEmpty = slot is null;
         RaiseModeChanged();
@@ -54,6 +55,18 @@ public sealed class CartButtonViewModel(int number, int row, int column) : Obser
             return;
         Slot = Slot with { Mode = mode };
         RaiseModeChanged();
+    }
+
+    internal void ShowTags(string title, string? artist)
+    {
+        Title = title;
+        Artist = artist ?? "";
+    }
+
+    internal void PrepareDisplay()
+    {
+        if (Slot is { } slot && (Display?.Title != Title || (Display?.Artist ?? "") != Artist))
+            Display = new PlaybackDisplay(Title, Artist == "" ? null : Artist, slot.CategoryColor) { MediaId = slot.MediaId };
     }
 
     public void Apply(CartButtonState state)
