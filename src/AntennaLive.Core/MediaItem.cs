@@ -11,6 +11,9 @@ public sealed record MediaItem(long Id, string Path, string Title, string? Artis
     public string? Composer { get; init; }
     public long? Bpm { get; init; }
     public string? Comment { get; init; }
+    public IReadOnlyList<string> Tags { get; init; } = [];
+
+    public long? Decade => Year is > 0 ? Year / 10 * 10 : null;
 
     public TimeSpan Duration => TimeSpan.FromTicks(DurationTicks);
 

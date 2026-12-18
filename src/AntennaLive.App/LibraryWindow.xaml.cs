@@ -113,6 +113,19 @@ public partial class LibraryWindow : Window
         PreviewStatus.Text = await Preview.PlayAsync(this, row.Track, point, CancellationToken.None);
     }
 
+    private async void EditTagsClick(object sender, RoutedEventArgs e)
+    {
+        if (Tracks.SelectedItems.Count != 1 || Tracks.SelectedItem is not MediaRow row)
+        {
+            model.Status = LibraryText.SelectOneTrack;
+            return;
+        }
+
+        var dialog = new MediaTagsDialog(row.Track.Tags) { Owner = this };
+        if (dialog.ShowDialog() == true && await model.SaveTagsAsync(row.Track.Id, dialog.Tags) is { } updated)
+            Tracks.SelectedItem = updated;
+    }
+
     private async void EditMarkersClick(object sender, RoutedEventArgs e)
     {
         if (Tracks.SelectedItems.Count != 1 || Tracks.SelectedItem is not MediaRow row)

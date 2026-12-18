@@ -11,8 +11,14 @@ public sealed record CategoryChoice(Category? Value, string Label, string FullNa
     public string Color => Value?.Color ?? "#AFBED2";
 }
 
+public sealed record TagChoice(string Label, string? Name);
+
+public sealed record DecadeChoice(string Label, long? Year);
+
 public sealed record MediaRow(MediaItem Track, CategoryChoice Category)
 {
+    public string TagDisplay => string.Join(", ", Track.Tags);
+
     public bool HasIntroEnd => Track.Markers.IntroEnd.HasValue;
 }
 
@@ -37,6 +43,33 @@ public sealed partial class LibraryViewModel(MediaRepository media, CategoryRepo
     } = "";
 
     internal Task SearchTask { get; private set; } = Task.CompletedTask;
+
+    private static readonly TagChoice AllTags = new(LibraryText.AllTags, null);
+    private static readonly DecadeChoice AllDecades = new(LibraryText.AllDecades, null);
+
+    public IReadOnlyList<TagChoice> TagChoices { get; private set => SetProperty(ref field, value); } = [AllTags];
+
+    public IReadOnlyList<DecadeChoice> DecadeChoices { get; private set => SetProperty(ref field, value); } = [AllDecades];
+
+    public TagChoice? TagFilter
+    {
+        get;
+        set
+        {
+            if (SetProperty(ref field, value))
+                SearchTask = FilterAsync();
+        }
+    } = AllTags;
+
+    public DecadeChoice? DecadeFilter
+    {
+        get;
+        set
+        {
+            if (SetProperty(ref field, value))
+                SearchTask = FilterAsync();
+        }
+    } = AllDecades;
 
     public IReadOnlyList<CategoryChoice> Choices { get; private set => SetProperty(ref field, value); } = [];
 
@@ -87,12 +120,29 @@ public sealed partial class LibraryViewModel(MediaRepository media, CategoryRepo
 
         var byId = choices.Skip(1).ToDictionary(c => c.Value!.Id);
         var tracks = await media.ListAsync(token);
-        var rows = await Task.Run(() => tracks.Select(t => new MediaRow(t,
-            t.CategoryId is long id ? byId.GetValueOrDefault(id, unclassified) : unclassified)).ToArray(), token);
+        var (rows, tags, decades) = await Task.Run(() =>
+        {
+            var rows = tracks.Select(t => new MediaRow(t,
+                t.CategoryId is long id ? byId.GetValueOrDefault(id, unclassified) : unclassified)).ToArray();
+            var tags = tracks.SelectMany(track => track.Tags).Distinct().Order(StringComparer.CurrentCultureIgnoreCase)
+                .Select(name => new TagChoice(name, name)).Prepend(AllTags).ToArray();
+            var decades = tracks.Select(track => track.Decade).OfType<long>().Distinct().Order()
+                .Select(year => new DecadeChoice(string.Format(LibraryText.DecadeFormat,
+                    year is >= 1900 and < 2000 ? year % 100 : year), year)).Prepend(AllDecades).ToArray();
+            return (rows, tags, decades);
+        }, token);
         token.ThrowIfCancellationRequested();
         Choices = choices;
         Target = choices.FirstOrDefault(c => c.Value?.Id == selectedId) ?? unclassified;
         allRows = rows;
+        var tagFilter = TagFilter;
+        var decadeFilter = DecadeFilter;
+        if (!TagChoices.SequenceEqual(tags))
+            TagChoices = tags;
+        if (!DecadeChoices.SequenceEqual(decades))
+            DecadeChoices = decades;
+        TagFilter = tags.FirstOrDefault(choice => choice == tagFilter) ?? AllTags;
+        DecadeFilter = decades.FirstOrDefault(choice => choice == decadeFilter) ?? AllDecades;
         await (SearchTask = FilterAsync());
     }
 
@@ -106,13 +156,17 @@ public sealed partial class LibraryViewModel(MediaRepository media, CategoryRepo
         searchCancellation = request;
         var source = allRows;
         var words = MediaSearch.Words(Search);
+        var tag = TagFilter?.Name;
+        var decade = DecadeFilter?.Year;
         try
         {
-            var results = words.Length == 0 ? source : await Task.Run(() => source.Where(row =>
+            var results = words.Length == 0 && tag is null && decade is null ? source : await Task.Run(() => source.Where(row =>
             {
                 request.Token.ThrowIfCancellationRequested();
-                return MediaSearch.Matches(row.Track.Title, row.Track.Artist, row.Category.FullName,
-                    row.Track.Year, words);
+                return (tag is null || row.Track.Tags.Contains(tag, StringComparer.Ordinal)) &&
+                    (decade is null || row.Track.Decade == decade) &&
+                    MediaSearch.Matches(row.Track.Title, row.Track.Artist, row.Category.FullName,
+                        row.Track.Year, words, row.Track.Tags);
             }).ToArray(), request.Token);
             if (!request.IsCancellationRequested)
                 Rows = results;
@@ -177,6 +231,19 @@ public sealed partial class LibraryViewModel(MediaRepository media, CategoryRepo
             await ReloadAsync(Target?.Value?.Id, token);
             Status = saved ? LibraryText.Saved : LibraryText.MarkersChanged;
             updated = Rows.FirstOrDefault(row => row.Track.Id == item.Id);
+        });
+        return updated;
+    }
+
+    public async Task<MediaRow?> SaveTagsAsync(long id, string[] tags)
+    {
+        MediaRow? updated = null;
+        await RunAsync(async token =>
+        {
+            bool saved = await media.SaveTagsAsync(id, tags, token);
+            await ReloadAsync(Target?.Value?.Id, token);
+            Status = saved ? LibraryText.Saved : LibraryText.MediaUnavailable;
+            updated = Rows.FirstOrDefault(row => row.Track.Id == id);
         });
         return updated;
     }

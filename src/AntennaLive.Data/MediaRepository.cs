@@ -16,7 +16,10 @@ public sealed class MediaRepository(StudioDatabase database)
                id AS AnalysisId, intro_loop AS IntroLoop, loudness_lufs AS LoudnessLufs, peak_dbfs AS PeakDbfs,
                analyzed_duration_ticks AS AnalyzedDurationTicks, leading_silence_ticks AS LeadingSilenceTicks,
                trailing_silence_ticks AS TrailingSilenceTicks,
-               id AS TagId, track_number AS TrackNumber, track_count AS TrackCount,
+               id AS TagMediaId, (SELECT json_group_array(tag.name ORDER BY tag.name_key)
+                FROM media_tag JOIN tag ON tag.id = media_tag.tag_id
+                WHERE media_tag.media_id = media.id) AS TagsJson,
+               track_number AS TrackNumber, track_count AS TrackCount,
                disc_number AS DiscNumber, disc_count AS DiscCount, album_artist AS AlbumArtist,
                composer AS Composer, bpm AS Bpm, comment AS Comment
         FROM media
@@ -48,11 +51,9 @@ public sealed class MediaRepository(StudioDatabase database)
                 AlbumArtist = tags.AlbumArtist,
                 Composer = tags.Composer,
                 Bpm = tags.Bpm,
-                Comment = tags.Comment
-            }, parameters, splitOn: "MediaId,AnalysisId,TagId").AsList(), token);
-
-    private sealed record TagRow(long TagId, long? TrackNumber, long? TrackCount, long? DiscNumber, long? DiscCount,
-        string? AlbumArtist, string? Composer, long? Bpm, string? Comment);
+                Comment = tags.Comment,
+                Tags = tags.Names
+            }, parameters, splitOn: "MediaId,AnalysisId,TagMediaId").AsList(), token);
 
     private sealed record MarkerRow(long MediaId, long? CueIn, long? IntroEnd, long? Segue,
         long? OutroStart, long? FadeOut, long? CueOut)
@@ -72,6 +73,49 @@ public sealed class MediaRepository(StudioDatabase database)
                 ? AutoCues.FromSilences(TimeSpan.FromTicks(duration), TimeSpan.FromTicks(leading), TimeSpan.FromTicks(trailing))
                 : default;
     }
+
+    private sealed class TagRow
+    {
+        public string? TagsJson { get; set; }
+        public long? TrackNumber { get; set; }
+        public long? TrackCount { get; set; }
+        public long? DiscNumber { get; set; }
+        public long? DiscCount { get; set; }
+        public string? AlbumArtist { get; set; }
+        public string? Composer { get; set; }
+        public long? Bpm { get; set; }
+        public string? Comment { get; set; }
+
+        public IReadOnlyList<string> Names => TagsJson is null or "[]"
+            ? [] : Array.AsReadOnly(JsonSerializer.Deserialize<string[]>(TagsJson)!);
+    }
+
+    public Task<bool> SaveTagsAsync(long id, IEnumerable<string> names, CancellationToken token) =>
+        database.RunAsync(connection =>
+        {
+            using var transaction = connection.BeginTransaction();
+            if (connection.ExecuteScalar<long?>("SELECT id FROM media WHERE id = @id", new { id }, transaction) is null)
+                return false;
+
+            connection.Execute("DELETE FROM media_tag WHERE media_id = @id", new { id }, transaction);
+            var tags = names.Select(name => name.Trim().Normalize())
+                .Where(name => name.Length > 0)
+                .Select(name => new { id, name, key = name.ToUpperInvariant() })
+                .DistinctBy(tag => tag.key);
+            foreach (var tag in tags)
+            {
+                token.ThrowIfCancellationRequested();
+                connection.Execute("""
+                    INSERT INTO tag(name, name_key) VALUES (@name, @key) ON CONFLICT(name_key) DO NOTHING;
+                    INSERT INTO media_tag(media_id, tag_id) SELECT @id, id FROM tag WHERE name_key = @key;
+                    """, tag, transaction);
+            }
+            connection.Execute("DELETE FROM tag WHERE NOT EXISTS (SELECT 1 FROM media_tag WHERE tag_id = tag.id)",
+                transaction: transaction);
+            token.ThrowIfCancellationRequested();
+            transaction.Commit();
+            return true;
+        }, token);
 
     public Task<bool> SaveMarkersAsync(MediaItem item, PlaybackMarkers markers, CancellationToken token) =>
         SaveMarkersAsync(item, markers, item.IntroLoop, token);

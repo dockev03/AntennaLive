@@ -118,6 +118,16 @@
                    Foreground="{StaticResource TextBrush}" Padding="0,0,0,4"/>
             <TextBox x:Name="Search" Padding="6,4" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}"/>
             <WrapPanel Margin="0,6,0,0">
+                <ComboBox MinWidth="155" Margin="0,0,8,0" DisplayMemberPath="Label"
+                          AutomationProperties.Name="{x:Static local:LibraryText.Tags}"
+                          ItemsSource="{Binding TagChoices}" SelectedItem="{Binding TagFilter}"/>
+                <ComboBox MinWidth="155" Margin="0,0,8,0" DisplayMemberPath="Label"
+                          AutomationProperties.Name="{x:Static local:LibraryText.Decade}"
+                          ItemsSource="{Binding DecadeChoices}" SelectedItem="{Binding DecadeFilter}"/>
+                <Button Content="{x:Static local:LibraryText.EditTags}" Click="EditTagsClick"
+                        IsEnabled="{Binding IsReady}"/>
+            </WrapPanel>
+            <WrapPanel Margin="0,6,0,0">
                 <WrapPanel x:Name="PreviewButtons">
                     <Button Content="{x:Static local:LibraryText.PreviewStart}" Click="PreviewStartClick"/>
                     <Button Content="{x:Static local:LibraryText.PreviewIntro}" Click="PreviewIntroClick"
@@ -161,6 +171,7 @@
                 <DataGridTextColumn Header="{x:Static local:LibraryText.Album}" Binding="{Binding Track.Album}" Width="*" MinWidth="115"/>
                 <DataGridTextColumn Header="{x:Static local:LibraryText.Year}" Binding="{Binding Track.Year}" Width="74" MinWidth="74"/>
                 <DataGridTextColumn Header="{x:Static local:LibraryText.Genre}" Binding="{Binding Track.Genre}" Width="110" MinWidth="100"/>
+                <DataGridTextColumn Header="{x:Static local:LibraryText.Tags}" Binding="{Binding TagDisplay}" Width="150"/>
                 <DataGridTextColumn Header="{x:Static local:LibraryText.Path}" Binding="{Binding Track.Path}" Width="260" MinWidth="180"/>
             </DataGrid.Columns>
         </DataGrid>
