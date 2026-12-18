@@ -1,3 +1,5 @@
+using System.IO;
+using System.Text.Json;
 using AntennaLive.Data;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Serilog;
@@ -61,6 +63,29 @@ internal sealed class RundownListViewModel(RundownStore store, IRundownHost host
     });
 
     public Task SaveAsync() => RunAsync(async () => await SaveSelectedAsync() ?? RundownText.Saved);
+
+    public Task ExportAsync(string path, CancellationToken token) => RunAsync(async () =>
+    {
+        if (Selected is not { } choice)
+            return "";
+        if (choice.IsOpen && !await host.FlushAsync())
+            return RundownText.Failed;
+        return await store.ExportAsync(choice.Info.Id, path, token) ? RundownText.Exported : RundownText.Gone;
+    });
+
+    public Task ImportAsync(string path, Func<RundownFileRow, string?> chooseMedia, CancellationToken token) => RunAsync(async () =>
+    {
+        try
+        {
+            var (info, missing) = await store.ImportAsync(path, chooseMedia, token);
+            await ReloadAsync(info.Id);
+            return missing == 0 ? RundownText.Imported : string.Format(RundownText.ImportedWithMissing, missing);
+        }
+        catch (Exception error) when (error is JsonException or InvalidDataException)
+        {
+            return RundownText.InvalidFile;
+        }
+    });
 
     public Task DuplicateAsync() => RunAsync(async () =>
     {
@@ -134,6 +159,7 @@ internal sealed class RundownListViewModel(RundownStore store, IRundownHost host
         IsReady = false;
         Status = "";
         try { Status = await action(); }
+        catch (OperationCanceledException) { }
         catch (Exception error)
         {
             Log.Warning("Conducteurs enregistrés : {ErrorType}", error.GetType().Name);

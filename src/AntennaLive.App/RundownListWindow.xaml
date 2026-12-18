@@ -28,6 +28,10 @@
             </Grid>
             <TextBlock x:Name="RundownListStatus" Text="{Binding Status}" Foreground="{StaticResource WarningBrush}" TextWrapping="Wrap"
                        Margin="0,10"/>
+            <StackPanel Orientation="Horizontal" IsEnabled="{Binding IsReady}" Margin="0,0,0,8">
+                <Button Content="{x:Static local:RundownText.ImportFile}" Click="ImportClick"/>
+                <Button Content="{x:Static local:RundownText.ExportFile}" Click="ExportClick" IsEnabled="{Binding HasSelection}"/>
+            </StackPanel>
             <DockPanel LastChildFill="False">
                 <Button x:Name="NewRundown" Content="{x:Static local:RundownText.New}" Click="NewClick"/>
                 <Button x:Name="DuplicateRundown" Content="{x:Static local:RundownText.Duplicate}" Click="DuplicateClick"

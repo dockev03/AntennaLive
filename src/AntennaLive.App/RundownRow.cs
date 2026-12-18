@@ -22,6 +22,7 @@ public sealed class RundownRow : ObservableObject, IRundownEntry
     private DateTimeOffset? startedAt;
     private bool isConcealed;
     private FixedTime? fixedTime;
+    private string? sourcePath;
 
     public RundownRow(MediaRow track) : this(Guid.NewGuid(), track) { }
 
@@ -57,12 +58,13 @@ public sealed class RundownRow : ObservableObject, IRundownEntry
         row.transition = item.Transition;
         row.startedAt = item.StartedAt;
         row.fixedTime = item.Fixed;
+        row.sourcePath = item.SourcePath;
         row.isPlayed = item.StartedAt is not null;
         return row;
     }
 
     internal RundownItem ToItem() => new(Id, Kind, track?.Track.Id, Display.Title, Display.Artist, Duration, Transition,
-        StartedAt, Fixed);
+        StartedAt, Fixed, sourcePath);
 
     /// <summary>Identifiant enregistré, stable tant que la ligne existe.</summary>
     public Guid Id { get; }
@@ -127,7 +129,7 @@ public sealed class RundownRow : ObservableObject, IRundownEntry
     /// <summary>Nouvelle occurrence à jouer, à son rang : l'heure fixe reste sur la ligne d'origine.</summary>
     internal RundownRow CopyForReplay() => track is not null
         ? new(track) { Transition = Transition }
-        : new(Guid.NewGuid(), Kind, Display.Title, Display.Artist, storedDuration) { Transition = Transition };
+        : new(Guid.NewGuid(), Kind, Display.Title, Display.Artist, storedDuration) { Transition = Transition, sourcePath = sourcePath };
 
     /// <summary>Nouvelle version d'une ligne spéciale modifiée, au même identifiant.</summary>
     internal RundownRow WithText(string text, TimeSpan duration) => new(Id, Kind, text, null,

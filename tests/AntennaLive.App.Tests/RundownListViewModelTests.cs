@@ -126,6 +126,96 @@ public sealed class RundownListViewModelTests : IDisposable
         Assert.Equal((RundownText.BadgeMissing, "0:30"), (missing.Badge, missing.DurationText));
     }
 
+    [Fact]
+    public async Task ExchangeKeepsTheSequenceAndIdsAndImportsWithoutOpening()
+    {
+        var model = await CreateAsync();
+        await model.CreateAsync();
+        var original = model.Selected!.Info;
+        host.OpenId = original.Id;
+        var media = new MediaRepository(database);
+        string local = Path.Combine(directory.FullName, "local.wav");
+        string old = Path.Combine(directory.FullName, "old.wav");
+        await File.WriteAllBytesAsync(local, []);
+        await media.SaveBatchAsync([new(0, local, "Local", null, null, null, null, TimeSpan.FromSeconds(9).Ticks, null)], default);
+        long id = (await media.ListAsync(default)).Single().Id;
+        var started = DateTimeOffset.UtcNow;
+        var fixedTime = new FixedTime(new TimeOnly(18, 30), FixedTimeMode.Hard);
+        RundownItem[] items =
+        [
+            new(Guid.NewGuid(), RundownItemKind.Track, null, "A repointer", "Artiste", TimeSpan.FromSeconds(9),
+                RundownTransition.Fade, started, fixedTime, old),
+            new(Guid.NewGuid(), RundownItemKind.Stop, null, "", null, default, default, started),
+            new(Guid.NewGuid(), RundownItemKind.Microphone, null, "Météo", null, TimeSpan.FromSeconds(45), default, null),
+            new(Guid.NewGuid(), RundownItemKind.Note, null, "Lire", null, default, default, null),
+            new(Guid.NewGuid(), RundownItemKind.Comment, null, "Préparer", null, default, default, null),
+            new(Guid.NewGuid(), RundownItemKind.Track, null, "Absent", null, TimeSpan.FromSeconds(10), default, null),
+            new(Guid.NewGuid(), RundownItemKind.Track, id, "Déjà local", null, TimeSpan.FromSeconds(9), default, null),
+            new(Guid.NewGuid(), RundownItemKind.Track, null, "Même fichier à repointer", null, TimeSpan.FromSeconds(9), default, null, null, old)
+        ];
+        await rundowns.SaveItemsAsync(original.Id, items, default);
+        string path = Path.Combine(directory.FullName, "exchange.json");
+        await model.LoadAsync();
+        int flushes = host.Flushes;
+        await model.ExportAsync(path, default);
+        Assert.Equal(RundownText.Exported, model.Status);
+        Assert.Equal(flushes + 1, host.Flushes);
+
+        List<string> prompts = [];
+        await model.ImportAsync(path, row =>
+        {
+            prompts.Add(row.Title);
+            return row.MediaPath == old ? local : null;
+        }, default);
+        Assert.Equal(["A repointer", "Absent"], prompts);
+        Assert.Equal(string.Format(RundownText.ImportedWithMissing, 1), model.Status);
+        Assert.Equal(original.Id, host.OpenId);
+        var copy = model.Selected!.Info;
+        Assert.NotEqual(original.Id, copy.Id);
+        Assert.Equal(original.Name, copy.Name);
+        Assert.Equal(original.AirDate, copy.AirDate);
+        var imported = await rundowns.ListItemsAsync(copy.Id, default);
+        Assert.Equal(items.Select(item => item.Id), imported.Select(item => item.Id));
+        Assert.Equal(items[0] with { MediaId = id, StartedAt = null }, imported[0]);
+        Assert.Equal(items[1] with { StartedAt = null }, imported[1]);
+        Assert.Equal(items[2..6], imported.GetRange(2, 4));
+        Assert.Equal(id, imported[6].MediaId);
+        Assert.Equal(id, imported[7].MediaId);
+        Assert.All(imported, item => Assert.Null(item.StartedAt));
+        var loaded = await store.LoadAsync(copy.Id, default);
+        Assert.True(loaded!.Rows[5].IsMissing);
+        Assert.Equal(items, await rundowns.ListItemsAsync(original.Id, default));
+    }
+
+    [Theory]
+    [InlineData("{")]
+    [InlineData("""{"version":2,"name":"Émission","rows":[]}""")]
+    [InlineData("""{"version":1,"name":"Émission","rows":[{}]}""")]
+    public async Task InvalidExchangeFilesDoNotCreateARundown(string json)
+    {
+        var model = await CreateAsync();
+        string path = Path.Combine(directory.FullName, "invalid.json");
+        await File.WriteAllTextAsync(path, json);
+        await model.ImportAsync(path, _ => throw new InvalidOperationException(), default);
+        Assert.Equal(RundownText.InvalidFile, model.Status);
+        Assert.Empty(await rundowns.ListAsync(default));
+    }
+
+    [Fact]
+    public async Task ChoosingAFileOutsideTheLibraryAddsItAndLinksTheRow()
+    {
+        await CreateAsync();
+        string path = Path.Combine(directory.FullName, "exchange.json");
+        string local = Path.Combine(AppContext.BaseDirectory, "Fixtures", "silence.wav");
+        var row = new RundownFileRow(Guid.NewGuid(), RundownItemKind.Track, "Titre", null, TimeSpan.FromSeconds(1),
+            default, null, Path.Combine(directory.FullName, "old.wav"));
+        await new RundownFile(RundownFile.CurrentVersion, "Émission", null, [row]).WriteAsync(path, default);
+        var (info, missing) = await store.ImportAsync(path, _ => local, default);
+        Assert.Equal(0, missing);
+        var media = Assert.Single(await new MediaRepository(database).FindPathsAsync([local], default));
+        Assert.Equal(media.Id, Assert.Single(await rundowns.ListItemsAsync(info.Id, default)).MediaId);
+    }
+
     [Theory]
     [InlineData("\"texte\"")]
     [InlineData("12345")]

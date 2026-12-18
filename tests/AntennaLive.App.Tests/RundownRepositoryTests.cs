@@ -200,6 +200,7 @@ public sealed class RundownRepositoryTests : IDisposable
             connection.Execute("""
                 ALTER TABLE rundown_item DROP COLUMN fixed_mode;
                 ALTER TABLE rundown_item DROP COLUMN fixed_time;
+                ALTER TABLE rundown_item DROP COLUMN source_path;
                 PRAGMA user_version=8;
                 """);
         }

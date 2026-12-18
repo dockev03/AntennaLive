@@ -66,4 +66,12 @@
   <data name="FixedInvalid" xml:space="preserve"><value>Heure attendue entre 00:00 et 23:59:59, par exemple 18:00.</value></data>
   <data name="FixedOutOfOrder" xml:space="preserve"><value>Une heure fixe est placée après une heure plus tardive : vérifiez l’ordre des lignes.</value></data>
   <data name="FixedFailed" xml:space="preserve"><value>« {0} », calé à {1}, est illisible ou absent : il ne partira pas.</value></data>
+  <data name="ImportFile" xml:space="preserve"><value>Importer…</value></data>
+  <data name="ExportFile" xml:space="preserve"><value>Exporter…</value></data>
+  <data name="ExchangeFilter" xml:space="preserve"><value>Conducteur AntennaLive (*.json)|*.json</value></data>
+  <data name="LocateMedia" xml:space="preserve"><value>Choisir le fichier audio pour « {0} » ou annuler pour le laisser absent</value></data>
+  <data name="Exported" xml:space="preserve"><value>Conducteur exporté.</value></data>
+  <data name="Imported" xml:space="preserve"><value>Conducteur importé. Sélectionnez Ouvrir pour le charger.</value></data>
+  <data name="ImportedWithMissing" xml:space="preserve"><value>Conducteur importé. Médias absents : {0}.</value></data>
+  <data name="InvalidFile" xml:space="preserve"><value>Fichier de conducteur invalide ou version non prise en charge.</value></data>
 </root>

@@ -65,7 +65,7 @@ Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différé
 | [x] | 10a 🧠 | Mixage interne sans console (cart wall, cartouches audibles sans X32), vumètres | AUD-10 AUD-08 |
 | [x] | 10b | Choix de la carte son du programme, seconde carte pour la pré-écoute au casque (PFL sans X32) | AUD-10 (suite) |
 | [x] | 11a | Conducteur enregistré et préparé à l'avance, éléments spéciaux | CON-16 CON-13 |
-| [ ] | 11a bis | Export et import d'un conducteur en fichier, pour le préparer sur un autre PC | CON-16 (suite) |
+| [x] | 11a bis | Export et import d'un conducteur en fichier, pour le préparer sur un autre PC | CON-16 (suite) |
 | [x] | 11b 🧠 | Heures fixes dures / souples, compteur jusqu'à la prochaine | CON-14 CON-15 |
 | [ ] | 11c | Avance / retard, éléments verrouillés, éléments à couper | CON-20 CON-18 CON-19 |
 | [ ] | 11d | Log de diffusion (as-run), historique par élément | CON-17 MED-15 |
