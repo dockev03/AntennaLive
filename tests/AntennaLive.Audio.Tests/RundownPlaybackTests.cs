@@ -281,7 +281,8 @@ public sealed class RundownPlaybackTests : IAsyncDisposable
         time.Now = time.Now.AddMinutes(2);
         target.Read(new byte[target.WaveFormat.BlockAlign]);
         Assert.True(target.Starts.TryRead(out var start));
-        Assert.Equal(time.Now, start.At);
+        Assert.Equal(time.Now.UtcTicks, start.At.UtcTicks);
+        Assert.Equal(TimeSpan.Zero, start.At.Offset);
     }
 
     private sealed class JournalClock : IClock

@@ -6,6 +6,7 @@ public enum RundownTransition { Auto, Stop, Fade, Cut }
 public interface IClock
 {
     DateTimeOffset Now { get; }
+    DateTimeOffset UtcNow => Now.ToUniversalTime();
 }
 
 public static class RundownTiming

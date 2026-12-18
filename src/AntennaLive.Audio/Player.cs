@@ -269,7 +269,7 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
                 startOrder = Interlocked.Increment(ref playbackOrder);
                 starting = false;
                 if (frames == 0 && starts is not null && track.Display is { } display)
-                    starts.Record(new(id, display, clock?.Now ?? time!.GetUtcNow(), track.RundownId));
+                    starts.Record(new(id, display, clock?.UtcNow ?? time!.GetUtcNow(), track.RundownId));
             }
             bool supplied = transition.Apply(track, frames, output[..samples]);
             frames += samples / 2;

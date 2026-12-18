@@ -20,6 +20,7 @@ public partial class App : Application
     private sealed class LocalClock : IClock
     {
         public DateTimeOffset Now => DateTimeOffset.Now;
+        public DateTimeOffset UtcNow => DateTimeOffset.UtcNow;
     }
 
     protected override async void OnStartup(StartupEventArgs e)
