@@ -34,9 +34,9 @@ public sealed record RundownSchedule(IReadOnlyList<RundownEstimate> Upcoming, Ru
 public static class RundownSequence
 {
     /// <summary>Index du premier titre à partir de <paramref name="from"/>, ou le nombre de lignes s'il n'y en a plus.</summary>
-    public static int NextTrack(IReadOnlyList<IRundownEntry> entries, int from)
+    public static int NextTrack(IReadOnlyList<IRundownEntry> entries, int from, Func<int, bool>? skipTrack = null)
     {
-        while (from < entries.Count && entries[from].Kind != RundownItemKind.Track)
+        while (from < entries.Count && (entries[from].Kind != RundownItemKind.Track || skipTrack?.Invoke(from) == true))
             from++;
         return from;
     }
@@ -54,9 +54,9 @@ public static class RundownSequence
 
     /// <summary>Temps entre le départ d'un titre et la ligne qui suit : le point de mix, ou la fin s'il faut attendre.</summary>
     public static TimeSpan Lead(IReadOnlyList<IRundownEntry> entries, IRundownEntry track, int next, RundownMode mode,
-        TimeSpan crossfade)
+        TimeSpan crossfade, Func<int, bool>? skipTrack = null)
     {
-        int following = NextTrack(entries, next);
+        int following = NextTrack(entries, next, skipTrack);
         return following == entries.Count || Holds(entries, next, following, mode)
             ? track.Duration
             : RundownTiming.NextOffset(track.Transition, track.Duration, track.Segue,
@@ -65,14 +65,14 @@ public static class RundownSequence
 
     public static RundownSchedule Schedule(IReadOnlyList<IRundownEntry> entries, int next, RundownPlayback? current,
         DateTimeOffset now, RundownMode mode, bool armed, TimeSpan crossfade, IReadOnlyList<FixedPoint>? points = null,
-        bool fixedArmed = false)
+        bool fixedArmed = false, Func<int, bool>? skipTrack = null)
     {
         var at = now;
         bool provisional = !armed;
         if (current is { } playing)
         {
             if (playing.Position is { } position)
-                at = RundownTiming.EstimateNext(now, Lead(entries, playing.Entry, next, mode, crossfade), position);
+                at = RundownTiming.EstimateNext(now, Lead(entries, playing.Entry, next, mode, crossfade, skipTrack), position);
             provisional |= !playing.Advancing || !RundownTiming.CanAdvance(mode, playing.Entry.Transition);
         }
 
@@ -84,19 +84,22 @@ public static class RundownSequence
         for (int i = next; i < entries.Count; i++)
         {
             var entry = entries[i];
+            bool skip = entry.Kind == RundownItemKind.Track && skipTrack?.Invoke(i) == true;
             bool last = i + 1 == entries.Count;
             if (pointIndex < points.Count && points[pointIndex].Index == i)
             {
                 var point = points[pointIndex++];
                 if (point == target)
                     forecast = new(point, at - point.At);
-                if (mode != RundownMode.Manual) // En Manuel, une heure fixe ne fait qu'alerter.
+                if (!skip && mode != RundownMode.Manual) // En Manuel, une heure fixe ne fait qu'alerter.
                     Align(point);
             }
-            upcoming.Add(new(at, provisional));
+            upcoming.Add(new(at, provisional, skip));
+            if (skip)
+                continue;
             if (entry.Kind == RundownItemKind.Track)
             {
-                at += Lead(entries, entry, i + 1, mode, crossfade);
+                at += Lead(entries, entry, i + 1, mode, crossfade, skipTrack);
                 provisional |= !last && !RundownTiming.CanAdvance(mode, entry.Transition);
             }
             else if (Holds(entry.Kind, mode))

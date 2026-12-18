@@ -37,7 +37,7 @@ public sealed record RundownLaunch(RundownAudio? Current, RundownAudio Next, Run
 internal sealed record FixedLaunch(RundownAudio? Current, RundownAudio Next, long DueTimestamp);
 
 // Called only by the active render device. The control side publishes whole launch requests.
-internal sealed class RundownPlayback(Player[] players)
+internal sealed class RundownPlayback(Player[] players, PlaybackValidity validity)
 {
     private RundownLaunch? requested;
     private RundownLaunch? immediate;
@@ -56,6 +56,9 @@ internal sealed class RundownPlayback(Player[] players)
         if (Volatile.Read(ref fixedLaunch) is not { } launch || !launch.Next.Ready)
             return long.MaxValue;
         long left = launch.DueTimestamp - time.GetTimestamp();
+        var delay = TimeSpan.FromSeconds(Math.Max(0, (double)left / time.TimestampFrequency));
+        if (!validity.Allows(launch.Next.TrackDisplay?.MediaId, delay))
+            return long.MaxValue;
         return left <= 0 ? 0 : (long)Math.Round((double)left / time.TimestampFrequency * Player.SampleRate);
     }
 
@@ -65,7 +68,7 @@ internal sealed class RundownPlayback(Player[] players)
         if (Volatile.Read(ref fixedLaunch) is not { } launch ||
             (launch.Current is { } current && players[(int)current.Deck] is { RenderState: PlayerState.Paused } paused &&
                 paused.IsCurrent(current.Track)) ||
-            !launch.Next.TryStart())
+            !validity.Allows(launch.Next.TrackDisplay?.MediaId) || !launch.Next.TryStart())
             return;
         var target = players[(int)launch.Next.Deck];
         for (int i = 0; i <= (int)PlayerId.DeckB; i++)
@@ -107,7 +110,7 @@ internal sealed class RundownPlayback(Player[] players)
 
     private int Evaluate(RundownLaunch launch, int frames)
     {
-        if (!launch.Next.Ready || IsOutdated(launch))
+        if (!launch.Next.Ready || !validity.Allows(launch.Next.TrackDisplay?.MediaId) || IsOutdated(launch))
             return frames;
 
         var target = players[(int)launch.Next.Deck];

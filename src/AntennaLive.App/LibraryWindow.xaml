@@ -38,6 +38,8 @@
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" IsEnabled="{Binding IsReady}">
                 <Button Content="{x:Static local:LibraryText.Files}" Style="{StaticResource Primary}" Click="FilesClick"/>
                 <Button Content="{x:Static local:LibraryText.Folders}" Click="FoldersClick"/>
+                <Button x:Name="WatchFoldersButton" Content="{x:Static local:LibraryText.WatchFolders}"
+                        Click="WatchFoldersClick" Visibility="Collapsed"/>
                 <Button x:Name="AzuraCastButton" Content="{x:Static local:AzuraCastLibraryText.Open}"
                         ToolTip="{x:Static local:AzuraCastLibraryText.OpenTip}" Click="AzuraCastClick" Visibility="Collapsed"/>
                 <Button x:Name="LoudnessButton" Content="{x:Static local:LoudnessText.Settings}"
@@ -124,6 +126,7 @@
                 <ComboBox MinWidth="155" Margin="0,0,8,0" DisplayMemberPath="Label"
                           AutomationProperties.Name="{x:Static local:LibraryText.Decade}"
                           ItemsSource="{Binding DecadeChoices}" SelectedItem="{Binding DecadeFilter}"/>
+                <Button Content="{x:Static local:LibraryText.EditValidity}" Click="EditValidityClick" IsEnabled="{Binding IsReady}"/>
                 <Button Content="{x:Static local:LibraryText.EditTags}" Click="EditTagsClick"
                         IsEnabled="{Binding IsReady}"/>
             </WrapPanel>
@@ -152,6 +155,12 @@
             <DataGrid.RowStyle>
                 <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
                     <Setter Property="ToolTip" Value="{Binding Track.Path}"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsOutsideValidity}" Value="True">
+                            <Setter Property="Opacity" Value="0.62"/>
+                            <Setter Property="ToolTip" Value="{x:Static local:LibraryText.OutsideValidity}"/>
+                        </DataTrigger>
+                    </Style.Triggers>
                 </Style>
             </DataGrid.RowStyle>
             <DataGrid.Columns>

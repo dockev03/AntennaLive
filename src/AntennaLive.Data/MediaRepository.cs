@@ -21,7 +21,8 @@ public sealed class MediaRepository(StudioDatabase database)
                 WHERE media_tag.media_id = media.id) AS TagsJson,
                track_number AS TrackNumber, track_count AS TrackCount,
                disc_number AS DiscNumber, disc_count AS DiscCount, album_artist AS AlbumArtist,
-               composer AS Composer, bpm AS Bpm, comment AS Comment
+               composer AS Composer, bpm AS Bpm, comment AS Comment,
+               valid_from AS ValidFrom, valid_to AS ValidTo
         FROM media
         """;
 
@@ -32,15 +33,24 @@ public sealed class MediaRepository(StudioDatabase database)
     public Task<List<MediaItem>> FindAsync(IReadOnlyCollection<long> ids, CancellationToken token) =>
         QueryAsync(" WHERE id IN (SELECT value FROM json_each(@ids))", new { ids = JsonSerializer.Serialize(ids) }, token);
 
+    private const string MatchPaths = " WHERE path_key IN (SELECT value FROM json_each(@paths))";
+
     public Task<List<MediaItem>> FindPathsAsync(IReadOnlyCollection<string> paths, CancellationToken token) =>
-        QueryAsync(" WHERE path_key IN (SELECT value FROM json_each(@paths))",
-            new { paths = JsonSerializer.Serialize(paths.Select(path => path.ToUpperInvariant())) }, token);
+        QueryAsync(MatchPaths, new { paths = PathKeys(paths) }, token);
+
+    public Task<HashSet<string>> KnownPathsAsync(IReadOnlyCollection<string> paths, CancellationToken token) =>
+        database.RunAsync(connection => connection.Query<string>("SELECT path FROM media" + MatchPaths,
+            new { paths = PathKeys(paths) }).ToHashSet(StringComparer.OrdinalIgnoreCase), token);
+
+    private static string PathKeys(IReadOnlyCollection<string> paths) =>
+        JsonSerializer.Serialize(paths.Select(path => path.ToUpperInvariant()));
 
     private Task<List<MediaItem>> QueryAsync(string clause, object? parameters, CancellationToken token) =>
         database.RunAsync(connection => connection.Query<MediaItem, MarkerRow, AnalysisRow, TagRow, MediaItem>(Select + clause,
             (item, row, analysis, tags) => item with
             {
                 Markers = row.Markers,
+                Validity = ReadValidity(tags.ValidFrom, tags.ValidTo),
                 IntroLoop = analysis.IntroLoop != 0,
                 Loudness = new(analysis.LoudnessLufs, analysis.PeakDbfs),
                 AutoCues = analysis.AutoCues,
@@ -74,8 +84,31 @@ public sealed class MediaRepository(StudioDatabase database)
                 : default;
     }
 
+    public Task<Dictionary<long, MediaValidity>> ListValidityAsync(CancellationToken token) =>
+        database.RunAsync(connection => connection.Query<ValidityRow>("""
+            SELECT id AS Id, valid_from AS ValidFrom, valid_to AS ValidTo
+            FROM media WHERE valid_from IS NOT NULL OR valid_to IS NOT NULL
+            """).ToDictionary(row => row.Id, row => ReadValidity(row.ValidFrom, row.ValidTo)), token);
+
+    public Task SaveValidityAsync(long id, MediaValidity validity, CancellationToken token)
+    {
+        if (!validity.IsOrdered)
+            throw new ArgumentException("The end must be on or after the start.", nameof(validity));
+        return database.RunAsync(connection => connection.Execute("""
+            UPDATE media SET valid_from = @from, valid_to = @to WHERE id = @id
+            """, new { id, from = validity.From?.DayNumber, to = validity.To?.DayNumber }), token);
+    }
+
+    private static MediaValidity ReadValidity(long? from, long? to) =>
+        new(from is long start ? DateOnly.FromDayNumber((int)start) : null,
+            to is long end ? DateOnly.FromDayNumber((int)end) : null);
+
+    private sealed record ValidityRow(long Id, long? ValidFrom, long? ValidTo);
+
     private sealed class TagRow
     {
+        public long? ValidFrom { get; set; }
+        public long? ValidTo { get; set; }
         public string? TagsJson { get; set; }
         public long? TrackNumber { get; set; }
         public long? TrackCount { get; set; }
@@ -163,19 +196,27 @@ public sealed class MediaRepository(StudioDatabase database)
             "SELECT waveform FROM media WHERE id = @id", new { id }), token);
 
     public Task SaveBatchAsync(IReadOnlyList<MediaItem> items, CancellationToken token) =>
+        WriteBatchAsync(items, false, token);
+
+    public Task<int> AddNewBatchAsync(IReadOnlyList<MediaItem> items, CancellationToken token) =>
+        WriteBatchAsync(items, true, token);
+
+    private Task<int> WriteBatchAsync(IReadOnlyList<MediaItem> items, bool newOnly, CancellationToken token) =>
         database.RunAsync(connection =>
         {
             using var transaction = connection.BeginTransaction();
+            int saved = 0;
             foreach (var item in items)
             {
                 token.ThrowIfCancellationRequested();
                 // Re-reading tags must never undo a manual classification.
-                connection.Execute("""
+                saved += connection.Execute("""
                     INSERT INTO media(path, path_key, title, artist, album, year, genre, duration_ticks, category_id,
                         track_number, track_count, disc_number, disc_count, album_artist, composer, bpm, comment)
                     VALUES (@Path, @Key, @Title, @Artist, @Album, @Year, @Genre, @DurationTicks, @CategoryId,
                         @TrackNumber, @TrackCount, @DiscNumber, @DiscCount, @AlbumArtist, @Composer, @Bpm, @Comment)
-                    ON CONFLICT(path_key) DO UPDATE SET
+                    """ + (newOnly ? " ON CONFLICT(path_key) DO NOTHING" : """
+                     ON CONFLICT(path_key) DO UPDATE SET
                         path=excluded.path, title=excluded.title, artist=excluded.artist, album=excluded.album,
                         year=excluded.year, genre=excluded.genre, duration_ticks=excluded.duration_ticks,
                         track_number=excluded.track_number, track_count=excluded.track_count,
@@ -189,7 +230,7 @@ public sealed class MediaRepository(StudioDatabase database)
                         fade_out_ticks=CASE WHEN fade_out_ticks < excluded.duration_ticks THEN fade_out_ticks END,
                         cue_out_ticks=CASE WHEN cue_out_ticks <= excluded.duration_ticks THEN cue_out_ticks END,
                         revision=media.revision + 1
-                    """, new
+                    """), new
                 {
                     item.Path,
                     Key = item.Path.ToUpperInvariant(),
@@ -212,7 +253,7 @@ public sealed class MediaRepository(StudioDatabase database)
             }
             token.ThrowIfCancellationRequested();
             transaction.Commit();
-            return true;
+            return saved;
         }, token);
 
     public Task<List<PendingAnalysis>> PendingAnalysisAsync(CancellationToken token) =>

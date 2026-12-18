@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using AntennaLive.Audio;
 using AntennaLive.Data;
+using AntennaLive.Library;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace AntennaLive.App;
@@ -16,6 +17,7 @@ public sealed class CartridgeViewModel(CartridgeRepository cartridges, StudioPla
 {
     private readonly CancellationTokenSource lifetime = new();
     private readonly List<CartridgeSlot> assignments = [];
+    private readonly HashSet<int> assigning = [];
 
     public ObservableCollection<CartridgeSlotViewModel> Slots { get; } = [];
 
@@ -98,6 +100,11 @@ public sealed class CartridgeViewModel(CartridgeRepository cartridges, StudioPla
         }
 
         var player = PlayerOf(slot);
+        if (!slot.State.IsOnAir && !player.CanStartMedia(slot.Slot.MediaId))
+        {
+            Status = LibraryText.OutsideValidity;
+            return;
+        }
         var watch = Stopwatch.StartNew();
         bool sent = slot.State.IsOnAir ? player.TryPause() : player.TryPlay();
         if (sent && !slot.State.IsOnAir)
@@ -109,18 +116,61 @@ public sealed class CartridgeViewModel(CartridgeRepository cartridges, StudioPla
     }
 
     /// <summary>Glisser-déposer ou sélecteur (CAR-02). Refusé en lecture et en pause : il faut éjecter d'abord.</summary>
-    public Task DropAsync(CartridgeSlotViewModel slot, long mediaId) => GuardAsync(async token =>
+    public Task DropAsync(CartridgeSlotViewModel slot, long mediaId) =>
+        DropAsync(slot, _ => Task.FromResult<long?>(mediaId));
+
+    private Task DropAsync(CartridgeSlotViewModel slot, Func<CancellationToken, Task<long?>> resolve) => GuardAsync(async token =>
     {
-        if (slot.State.IsLocked)
+        if (!CanAssign(slot) || !assigning.Add(slot.Number))
+        {
+            if (assigning.Contains(slot.Number))
+                Status = CartridgeText.Busy;
+            return;
+        }
+        try
+        {
+            if (await resolve(token) is long id && CanAssign(slot))
+                await AssignAsync(slot, id, token);
+        }
+        finally { assigning.Remove(slot.Number); }
+    }, CartridgeText.SaveError);
+
+    internal async Task<bool> DropFileAsync(CartridgeSlotViewModel slot, string[] paths, ExplorerMediaDrop drop)
+    {
+        bool imported = false;
+        await DropAsync(slot, async token =>
+        {
+            if (paths.Length != 1 || (await drop.ResolveAsync(paths, token)).FirstOrDefault() is not { } track)
+            {
+                Status = LibraryText.DropFileError;
+                return null;
+            }
+
+            imported = true;
+            return track.Id;
+        });
+        return imported;
+    }
+
+    private bool CanAssign(CartridgeSlotViewModel slot)
+    {
+        var player = PlayerOf(slot).Snapshot;
+        if (slot.State.IsLocked || (slot.Display is not null && ReferenceEquals(slot.Display, player.Display) &&
+            player.State is PlayerState.Playing or PlayerState.Ending or PlayerState.Paused))
         {
             Status = string.Format(CartridgeText.Locked, slot.Number);
-            return;
+            return false;
         }
-        if (slot.Loading)
+        if (slot.Loading || !Slots.Contains(slot))
         {
             Status = CartridgeText.Busy;
-            return;
+            return false;
         }
+        return true;
+    }
+
+    private async Task AssignAsync(CartridgeSlotViewModel slot, long mediaId, CancellationToken token)
+    {
         await cartridges.AssignAsync(slot.Number, mediaId, token);
         var stored = (await cartridges.ListAsync(token)).FirstOrDefault(a => a.Slot == slot.Number);
         assignments.RemoveAll(a => a.Slot == slot.Number);
@@ -131,13 +181,18 @@ public sealed class CartridgeViewModel(CartridgeRepository cartridges, StudioPla
         if (canPlay())
             await LoadIntoPlayerAsync(slot, token);
         Refresh();
-    }, CartridgeText.SaveError);
+    }
 
     /// <summary>Éjecte une cartouche à l'arrêt, prête ou en pause. Une cartouche en lecture est refusée.</summary>
     public Task EjectAsync(CartridgeSlotViewModel slot) => GuardAsync(async token =>
     {
         if (slot.Slot is null)
             return;
+        if (assigning.Contains(slot.Number))
+        {
+            Status = CartridgeText.Busy;
+            return;
+        }
         if (slot.State.IsOnAir)
         {
             Status = string.Format(CartridgeText.PlayingNoEject, slot.Number);
@@ -221,6 +276,8 @@ public sealed class CartridgeViewModel(CartridgeRepository cartridges, StudioPla
             slot.UpdateLevel(player.Levels, time ?? TimeProvider.System);
             slot.Alerts = Alerts;
             slot.Apply(CartridgeState.Resolve(slot.Slot is not null, slot.Display, snapshot, slot.Slot?.Duration ?? default));
+
+            slot.IsOutsideValidity = !slot.IsOnAir && !player.CanStartMedia(slot.Slot?.MediaId);
 
             if (describeFader is not null)
                 slot.ShowFader(describeFader(slot.Player));

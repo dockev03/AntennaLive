@@ -25,7 +25,34 @@ public partial class MainWindow
     /// <summary>Prochain titre à son rang, sans tenir compte des heures fixes.</summary>
     private RundownReference? rundownReference;
 
-    private int NextInOrder => RundownSequence.NextTrack(rundownRows, rundownNext);
+    private int NextInOrder => NextEligibleTrack(rundownNext);
+
+    private int NextEligibleTrack(int index)
+    {
+        index = RundownSequence.NextTrack(rundownRows, index);
+        while (rundownMode == RundownMode.Auto && index < rundownRows.Count && SkipOutsideValidity(index))
+            index = RundownSequence.NextTrack(rundownRows, index + 1);
+        return index;
+    }
+
+    private bool IsOutsideValidity(RundownRow row) => !players.CanStartMedia(row.Display.MediaId);
+
+    private bool SkipOutsideValidity(int index)
+    {
+        var row = rundownRows[index];
+        if (!IsOutsideValidity(row))
+            return false;
+        var now = rundownClock.Now;
+        foreach (var point in fixedPoints)
+        {
+            if (point.Index == index && point.Mode == FixedTimeMode.Hard && point.At > now && CanStartAtFixedTime(point, now))
+                return false;
+        }
+        return true;
+    }
+
+    private bool CanStartAtFixedTime(FixedPoint point, DateTimeOffset now) =>
+        players.CanStartMedia(rundownRows[point.Index].Display.MediaId, point.At > now ? point.At - now : default);
 
     /// <summary>
     /// Prochain titre : les lignes entre <c>rundownNext</c> et lui seront passées à son départ. Une fois son heure venue,
@@ -100,12 +127,16 @@ public partial class MainWindow
             return;
         if (rundownSource is { } source && SnapshotFor(source).State == PlayerState.Paused)
         {
-            rundownArmed = rundownMode != RundownMode.Manual;
-            Report(players[source.Deck].TryPlay());
+            PlayCurrent((int)source.Deck);
             return;
         }
         if (NextRundownRow is not { } next)
             return;
+        if (IsOutsideValidity(next))
+        {
+            RundownStatus.Text = LibraryText.OutsideValidity;
+            return;
+        }
         next.Retry();
         rundownStartRequested = true;
         rundownArmed = rundownMode != RundownMode.Manual;
@@ -137,6 +168,9 @@ public partial class MainWindow
         bool currentOnDeck = current != null && snapshot.Display != null;
         bool queued = next?.Audio is { } pending &&
             (publishedLaunch?.Next == pending || publishedLaunch?.Following?.Next == pending);
+        if (rundownArmed && rundownMode == RundownMode.Auto && next is not null &&
+            publishedLaunch is { } previous && !players.CanStartMedia(previous.Next.TrackDisplay?.MediaId))
+            rundownPreparingAfterEdit = true;
         if (currentOnDeck && snapshot.State == PlayerState.Played && !queued && !rundownStartRequested &&
             !rundownPreparingAfterEdit && (!waits || RundownHeld))
             rundownArmed = false;
@@ -144,13 +178,13 @@ public partial class MainWindow
             MoveFixedToFreeDeck(next, snapshot);
 
         var transition = currentOnDeck ? rundownRows[rundownNext - 1].Transition : RundownTransition.Auto;
-        int followingIndex = RundownSequence.NextTrack(rundownRows, nextIndex + 1);
+        int followingIndex = NextEligibleTrack(nextIndex + 1);
         RundownLaunch? launch = null;
         if (next is { Audio: { } audio, Failed: false } && loadingIndex is not (0 or 1))
         {
             bool autoInitial = rundownArmed && !waits && current is null && RundownTiming.CanStartFromIdle(rundownMode);
-            if (rundownStartRequested || autoInitial ||
-                (rundownArmed && !waits && currentOnDeck && RundownTiming.CanAdvance(rundownMode, transition) && !RundownHeld))
+            if (!IsOutsideValidity(next) && (rundownStartRequested || autoInitial ||
+                (rundownArmed && !waits && currentOnDeck && RundownTiming.CanAdvance(rundownMode, transition) && !RundownHeld)))
             {
                 var following = rundownArmed && RundownTiming.CanAdvance(rundownMode, next.Transition) &&
                     followingIndex < rundownRows.Count && !WaitsForHour(followingIndex) &&
@@ -170,7 +204,8 @@ public partial class MainWindow
         PublishStudioState();
         StartRundownButton.IsEnabled = snapshot.State == PlayerState.Paused || next is not null;
         StartRundownButton.Content = snapshot.State == PlayerState.Paused ? Strings.Play : Strings.RundownStart;
-        RundownStatus.Text = next?.IsMissing == true ? RundownText.MissingNext :
+        RundownStatus.Text = next is not null && IsOutsideValidity(next) ? LibraryText.OutsideValidity :
+            next?.IsMissing == true ? RundownText.MissingNext :
             next?.Failed == true ? Strings.RundownPrepareFailed :
             next != null && next.Audio is null ? Strings.RundownPreparing : FixedNotice();
 
@@ -203,7 +238,8 @@ public partial class MainWindow
                 var points = RundownFixedTimes.Points(rundownRows, index + 1, openRundown?.AirDate,
                     startedAt, startedAt, time.LocalTimeZone);
                 var plan = RundownSequence.Schedule(rundownRows, index + 1, new(row, TimeSpan.Zero, true),
-                    startedAt, rundownMode, true, players.DefaultFades.Crossfade, points, fixedArmed: true);
+                    startedAt, rundownMode, true, players.DefaultFades.Crossfade, points, fixedArmed: true,
+                    skipTrack: rundownMode == RundownMode.Auto ? SkipOutsideValidity : null);
                 rundownReference = new(rundownRows, index + 1, plan);
             }
             row.StartedAt = startedAt;
@@ -216,7 +252,7 @@ public partial class MainWindow
             }
             for (int i = rundownNext; i < index; i++)
             {
-                if (i < inOrder)
+                if (i < inOrder && !rundownRows[i].IsTrack)
                     rundownRows[i].StartedAt = row.StartedAt;
                 else
                 {
@@ -331,7 +367,8 @@ public partial class MainWindow
             : new(rundownRows[rundownNext - 1], hasPlayingTime ? snapshot.Position : null, IsPlaying(snapshot));
         UpdateFixedPoints();
         var schedule = RundownSequence.Schedule(rundownRows, rundownNext, playback, now, rundownMode, rundownArmed,
-            players.DefaultFades.Crossfade, fixedPoints, fixedArmed);
+            players.DefaultFades.Crossfade, fixedPoints, fixedArmed,
+            skipTrack: rundownMode == RundownMode.Auto ? SkipOutsideValidity : null);
         rundownSchedule = schedule;
         fixedForecast = schedule.Fixed;
         for (int i = 0; i < rundownRows.Count; i++)

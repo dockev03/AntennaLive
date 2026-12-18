@@ -61,6 +61,10 @@
                                 <Setter TargetName="CategoryStripe" Property="Visibility" Value="Hidden"/>
                                 <Setter TargetName="StateLabel" Property="Foreground" Value="{StaticResource DimBrush}"/>
                             </DataTrigger>
+                            <DataTrigger Binding="{Binding IsOutsideValidity}" Value="True">
+                                <Setter TargetName="Surface" Property="Opacity" Value="0.62"/>
+                                <Setter Property="ToolTip" Value="{x:Static local:LibraryText.OutsideValidity}"/>
+                            </DataTrigger>
                             <DataTrigger Binding="{Binding IsPlaying}" Value="True">
                                 <Setter TargetName="Surface" Property="Background" Value="{StaticResource OnAirBrush}"/>
                                 <Setter TargetName="Surface" Property="BorderBrush" Value="{StaticResource OnAirBorderBrush}"/>

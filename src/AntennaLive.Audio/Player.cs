@@ -33,6 +33,14 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
     public const int SampleRate = 48_000;
     public WaveFormat WaveFormat { get; } = WaveFormat.CreateIeeeFloatWaveFormat(SampleRate, 2);
 
+    private readonly PlaybackValidity? validity;
+
+    public Player() { }
+
+    internal Player(PlaybackValidity validity) => this.validity = validity;
+
+    public bool CanStartMedia(long? mediaId) => validity?.Allows(mediaId) != false;
+
     private readonly EngineCommandQueue commands = new();
     private readonly Lock control = new();
     private readonly List<DecodedTrack> owned = [];
@@ -64,6 +72,11 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
     public bool HasNext
     {
         get { lock (control) return prepared != null; }
+    }
+
+    public bool IsPreparedOutsideValidity
+    {
+        get { lock (control) return !CanStartMedia(prepared?.Display?.MediaId); }
     }
 
     // Render-thread ownership starts here. Only the snapshot crosses back.
@@ -175,7 +188,7 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
     {
         lock (control)
         {
-            if (prepared == null || !commands.TryEnqueue(new EngineCommand(CommandKind.StartNext, prepared)))
+            if (prepared == null || !CanStartMedia(prepared.Display?.MediaId) || !commands.TryEnqueue(new EngineCommand(CommandKind.StartNext, prepared)))
                 return false;
             prepared = null;
             return true;
@@ -219,6 +232,8 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
         CancellationToken token, MediaLoudness loudness = default, Func<bool>? canPlay = null)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(fadeOut, TimeSpan.Zero);
+        if (!CanStartMedia(display?.MediaId))
+            throw new InvalidOperationException("The media is outside its broadcast dates.");
         var fades = new FadeSettings(TimeSpan.Zero, TimeSpan.Zero, TimeSpan.Zero, DefaultFades.Curve);
         var next = await DecodedTrack.OpenAsync(path, fades, token, default, null, display, loop,
             Loudness.Gain(loudness)).ConfigureAwait(false);
@@ -229,6 +244,8 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
                 token.ThrowIfCancellationRequested();
                 if (canPlay?.Invoke() == false)
                     throw new OperationCanceledException();
+                if (!CanStartMedia(display?.MediaId))
+                    throw new InvalidOperationException("The media is outside its broadcast dates.");
                 ObjectDisposedException.ThrowIf(disposed, this);
                 if (!commands.TryEnqueue(new EngineCommand(CommandKind.ReplaceWithFade, next, FadeSettings.Frames(fadeOut))))
                     throw new InvalidOperationException("Audio command queue full.");
@@ -402,12 +419,15 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
                 startOrder = 0;
                 starting = command.Kind == CommandKind.PlayPreview;
                 break;
+            case CommandKind.StartNext or CommandKind.ReplaceWithFade when !CanStartMedia(command.Track?.Display?.MediaId):
+                command.Track?.Retire();
+                break;
             case CommandKind.StartNext:
                 var next = command.Track!;
                 transition.Start(track, frames, next, IsRendering);
                 BeginTrack(next);
                 break;
-            case CommandKind.Play when track != null:
+            case CommandKind.Play when track != null && CanStartMedia(track.Display?.MediaId):
                 if (state == PlayerState.Played)
                     Reset();
                 if (state is not (PlayerState.Playing or PlayerState.Ending))

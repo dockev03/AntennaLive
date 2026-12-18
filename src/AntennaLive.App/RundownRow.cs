@@ -83,6 +83,7 @@ public sealed class RundownRow : ObservableObject, IRundownEntry
     public PlaybackDisplay Display { get; }
     /// <summary>Liseré de catégorie ; la couleur vient de la médiathèque, l'accent du thème sert de repli.</summary>
     public Brush CategoryBrush { get; }
+    public bool IsOutsideValidity { get; internal set => SetProperty(ref field, value); }
     public RundownRowState State { get => state; internal set => SetProperty(ref state, value); }
     /// <summary>Avancement de la lecture (0 à 1), significatif sur la ligne en cours seulement.</summary>
     public double Progress { get => progress; internal set => SetProperty(ref progress, value); }

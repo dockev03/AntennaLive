@@ -1,10 +1,11 @@
+using AntennaLive.Audio;
 using AntennaLive.Core;
 using AntennaLive.Data;
 
 namespace AntennaLive.App;
 
 /// <summary>Playlist de secours (ANI-03) : tous les titres de la catégorie « Secours » et de ses sous-catégories.</summary>
-public sealed class BackupPlaylistSource(CategoryRepository categories, MediaRepository media) : IBackupSource
+public sealed class BackupPlaylistSource(CategoryRepository categories, MediaRepository media, StudioPlayers? players = null) : IBackupSource
 {
     public const string CategoryName = "Secours";
 
@@ -13,7 +14,8 @@ public sealed class BackupPlaylistSource(CategoryRepository categories, MediaRep
         var all = await categories.ListAsync(token);
         if (!all.Any(IsBackupRoot))
             return [];
-        return Select(all, await media.ListAsync(token));
+        var items = await media.ListAsync(token);
+        return Select(all, items.Where(item => players?.CanStartMedia(item.Id) != false).ToArray());
     }
 
     internal static IReadOnlyList<BackupTrack> Select(IReadOnlyList<Category> all, IReadOnlyList<MediaItem> items)

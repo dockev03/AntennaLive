@@ -1,3 +1,4 @@
+using AntennaLive.Audio;
 using AntennaLive.Core;
 using AntennaLive.Data;
 using AntennaLive.Library;
@@ -17,13 +18,15 @@ public sealed record DecadeChoice(string Label, long? Year);
 
 public sealed record MediaRow(MediaItem Track, CategoryChoice Category)
 {
+    public bool IsOutsideValidity { get; init; }
+
     public string TagDisplay => string.Join(", ", Track.Tags);
 
     public bool HasIntroEnd => Track.Markers.IntroEnd.HasValue;
 }
 
 public sealed partial class LibraryViewModel(MediaRepository media, CategoryRepository categories,
-    MediaImporter importer, AsRunRepository? asRun = null) : ObservableObject
+    MediaImporter importer, AsRunRepository? asRun = null, StudioPlayers? players = null) : ObservableObject
 {
     private readonly CancellationTokenSource lifetime = new();
     private MediaRow[] allRows = [];
@@ -102,6 +105,36 @@ public sealed partial class LibraryViewModel(MediaRepository media, CategoryRepo
         lifetime.Dispose();
     }
 
+    internal Task RefreshCatalogAsync() => RunAsync(token => ReloadAsync(Target?.Value?.Id, token));
+
+    internal Task SaveValidityAsync(long id, MediaValidity validity) => RunAsync(async token =>
+    {
+        await media.SaveValidityAsync(id, validity, token);
+        players?.SetMediaValidity(id, validity);
+        await ReloadAsync(Target?.Value?.Id, token);
+        Status = LibraryText.Saved;
+    });
+
+    internal void RefreshValidity()
+    {
+        MediaRow[]? updated = null;
+        for (int i = 0; i < allRows.Length; i++)
+        {
+            var row = allRows[i];
+            bool outside = players?.CanStartMedia(row.Track.Id) == false;
+            if (row.IsOutsideValidity != outside)
+            {
+                updated ??= (MediaRow[])allRows.Clone();
+                updated[i] = row with { IsOutsideValidity = outside };
+            }
+        }
+        if (updated is not null)
+        {
+            allRows = updated;
+            SearchTask = FilterAsync();
+        }
+    }
+
     public Task LoadAsync() => RunAsync(token => ReloadAsync(null, token));
 
     private async Task ReloadAsync(long? selectedId, CancellationToken token)
@@ -123,7 +156,8 @@ public sealed partial class LibraryViewModel(MediaRepository media, CategoryRepo
         var (rows, tags, decades) = await Task.Run(() =>
         {
             var rows = tracks.Select(t => new MediaRow(t,
-                t.CategoryId is long id ? byId.GetValueOrDefault(id, unclassified) : unclassified)).ToArray();
+                t.CategoryId is long id ? byId.GetValueOrDefault(id, unclassified) : unclassified)
+            { IsOutsideValidity = players?.CanStartMedia(t.Id) == false }).ToArray();
             var tags = tracks.SelectMany(track => track.Tags).Distinct().Order(StringComparer.CurrentCultureIgnoreCase)
                 .Select(name => new TagChoice(name, name)).Prepend(AllTags).ToArray();
             var decades = tracks.Select(track => track.Decade).OfType<long>().Distinct().Order()

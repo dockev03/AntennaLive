@@ -7,6 +7,7 @@ using System.Windows.Threading;
 using AntennaLive.Audio;
 using AntennaLive.Core;
 using AntennaLive.Data;
+using AntennaLive.Library;
 using Microsoft.Win32;
 
 namespace AntennaLive.App;
@@ -20,6 +21,8 @@ public partial class MainWindow : Window
     private readonly FadePreferences fadePreferences;
     private readonly Func<LibraryWindow> createLibrary;
     private readonly MediaRepository? mediaRepository;
+    private readonly ExplorerMediaDrop? explorerDrop;
+    private readonly CategoryRepository? categories;
     private readonly TimeProvider time;
     private LibraryWindow? library;
     private readonly CartWallRepository cartWallPages;
@@ -41,10 +44,13 @@ public partial class MainWindow : Window
         X32StatusViewModel x32Status, Func<X32Window> createX32Window, FaderStartService faderStart, MicOnAir micOnAir,
         ScreenLayoutService? layout = null, IBackupSource? backup = null, TimeProvider? time = null,
         StationIdentity? station = null, RundownStore? rundownStore = null, AsRunRepository? asRun = null,
-        AsRunService? asRunService = null, MediaRepository? media = null)
+        AsRunService? asRunService = null, MediaRepository? media = null, ExplorerMediaDrop? explorerDrop = null,
+        CategoryRepository? categories = null)
     {
         InitializeComponent();
         mediaRepository = media;
+        this.explorerDrop = explorerDrop;
+        this.categories = categories;
         deckWaveforms = [new(DeckA.Wave, media, lifetime.Token), new(DeckB.Wave, media, lifetime.Token)];
         InitializeAsRun(asRun, asRunService, rundownClock);
         ConfirmRundown = ShowConfirmation;
@@ -85,7 +91,11 @@ public partial class MainWindow : Window
         RundownModePicker.SelectedIndex = 0;
         ShowRundownMode();
         RundownModePicker.SelectionChanged += RundownModeChanged;
-        estimatesTimer.Tick += (_, _) => RefreshRundownEstimates();
+        estimatesTimer.Tick += (_, _) =>
+        {
+            players.SynchronizeMediaValidity();
+            RefreshRundownEstimates();
+        };
         estimatesTimer.Start();
     }
 
@@ -376,6 +386,9 @@ public partial class MainWindow : Window
         Error.Text = "";
         try
         {
+            if (display.MediaId is null && mediaRepository is not null &&
+                (await mediaRepository.FindPathsAsync([path], lifetime.Token)).FirstOrDefault() is { } known)
+                display = display with { MediaId = known.Id };
             var player = players[(PlayerId)index];
             if (preload)
             {
@@ -407,7 +420,13 @@ public partial class MainWindow : Window
     {
         if (index <= 1 && RundownOwnsDecks)
             return;
-        bool accepted = players[(PlayerId)index].TryStartNext();
+        var player = players[(PlayerId)index];
+        if (player.IsPreparedOutsideValidity)
+        {
+            Error.Text = LibraryText.OutsideValidity;
+            return;
+        }
+        bool accepted = player.TryStartNext();
         Report(accepted);
         if (accepted)
             ShowPreparedStarted(index);

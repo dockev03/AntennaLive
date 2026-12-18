@@ -112,6 +112,12 @@ public sealed class CartWallViewModel(CartWallRepository wall, StudioPlayers pla
             }
         }
 
+        if (!player.CanStartMedia(slot.MediaId))
+        {
+            Status = LibraryText.OutsideValidity;
+            return;
+        }
+
         // Un appui plus récent, ou un Stop, annule celui qui est encore en train d'ouvrir son fichier.
         button.PrepareDisplay();
         var mine = StartPress();
@@ -125,6 +131,7 @@ public sealed class CartWallViewModel(CartWallRepository wall, StudioPlayers pla
             Status = "";
         }
         catch (OperationCanceledException) { }
+        catch (InvalidOperationException) when (!player.CanStartMedia(slot.MediaId)) { Status = LibraryText.OutsideValidity; }
         catch (Exception) { Status = CartWallText.FileError; }
     }
 
@@ -251,7 +258,10 @@ public sealed class CartWallViewModel(CartWallRepository wall, StudioPlayers pla
         IsOnline = canPlay();
         var snapshot = players[Lane].Snapshot;
         foreach (var button in Buttons)
+        {
             button.Apply(CartButtonState.Resolve(button.Slot is not null, button.Display, snapshot, button.IsLoop));
+            button.IsOutsideValidity = !button.IsPlaying && !players.CanStartMedia(button.Slot?.MediaId);
+        }
     }
 
     private async Task ShowPageAsync()

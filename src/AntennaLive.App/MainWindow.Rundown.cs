@@ -56,6 +56,11 @@ public partial class MainWindow
     {
         var player = players[(PlayerId)index];
         bool resuming = player.Snapshot.State == PlayerState.Paused;
+        if (!player.CanStartMedia(player.Snapshot.Display?.MediaId))
+        {
+            Error.Text = LibraryText.OutsideValidity;
+            return;
+        }
         bool accepted = player.TryPlay();
         Report(accepted);
         if (accepted && resuming && rundownSource?.Deck == (PlayerId)index)
@@ -112,6 +117,7 @@ public partial class MainWindow
             row.State = row.IsPlayed ? RundownRowState.Played : onAir ? RundownRowState.OnAir
                 : i == next ? RundownRowState.Next : RundownRowState.Queued;
             row.Progress = onAir ? progress : 0;
+            row.IsOutsideValidity = !onAir && IsOutsideValidity(row);
         }
     }
 

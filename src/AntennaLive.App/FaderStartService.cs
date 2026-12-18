@@ -85,7 +85,11 @@ public sealed class FaderStartService(X32Channels channels, X32Preferences prefe
     }
 
     // Le moteur ignore lui-même Lecture sur une cartouche vide ou déjà en lecture, et Pause sur une cartouche arrêtée.
-    private bool MoveCartridge(PlayerId id, bool raised) => raised ? players[id].TryPlay() : players[id].TryPause();
+    private bool MoveCartridge(PlayerId id, bool raised)
+    {
+        var player = players[id];
+        return raised ? player.CanStartMedia(player.Snapshot.Display?.MediaId) && player.TryPlay() : player.TryPause();
+    }
 
     private bool MoveDeck(PlayerId deck, bool raised)
     {
@@ -97,9 +101,11 @@ public sealed class FaderStartService(X32Channels channels, X32Preferences prefe
         if (playing || PlanOf(deck) is not { } plan)
             return false;
         if (state == PlayerState.Paused)
-            return Send(player.TryPlay(), new(deck, DeckFaderAction.Resumed));
+            return player.CanStartMedia(player.Snapshot.Display?.MediaId) && Send(player.TryPlay(), new(deck, DeckFaderAction.Resumed));
         if (plan.Launch is { } launch)
         {
+            if (!players.CanStartMedia(launch.Next.TrackDisplay?.MediaId))
+                return false;
             // Annoncé avant le départ : la fenêtre sait alors, en l'observant, qu'il vient du fader.
             events.Enqueue(new(deck, DeckFaderAction.Launched, launch.Next));
             players.StartRundownNow(launch);
@@ -108,7 +114,7 @@ public sealed class FaderStartService(X32Channels channels, X32Preferences prefe
         if (plan.CanStartPrepared)
             return Send(player.TryStartNext(), new(deck, DeckFaderAction.StartedPrepared));
         // Un titre arrivé au bout (Played) n'est jamais rejoué par le fader.
-        return plan.CanPlayLoaded && state == PlayerState.Loaded && Send(player.TryPlay(), new(deck, DeckFaderAction.Played));
+        return plan.CanPlayLoaded && state == PlayerState.Loaded && player.CanStartMedia(player.Snapshot.Display?.MediaId) && Send(player.TryPlay(), new(deck, DeckFaderAction.Played));
     }
 
     private bool Send(bool accepted, DeckFaderEvent sent)

@@ -17,6 +17,10 @@
                     <Setter Property="Background" Value="{StaticResource OnAirBrush}"/>
                     <Setter Property="BorderBrush" Value="{StaticResource OnAirBorderBrush}"/>
                 </DataTrigger>
+                <DataTrigger Binding="{Binding IsOutsideValidity}" Value="True">
+                    <Setter Property="Opacity" Value="0.62"/>
+                    <Setter Property="ToolTip" Value="{x:Static local:LibraryText.OutsideValidity}"/>
+                </DataTrigger>
                 <DataTrigger Binding="{Binding IsPaused}" Value="True">
                     <Setter Property="BorderBrush" Value="{StaticResource WarningBrush}"/>
                 </DataTrigger>

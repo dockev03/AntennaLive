@@ -74,6 +74,8 @@ public partial class MainWindow
     {
         var now = rundownClock.Now;
         fixedPoints = RundownFixedTimes.Points(rundownRows, rundownNext, openRundown?.AirDate, now, fixedSince, time.LocalTimeZone);
+        if (rundownMode != RundownMode.Manual)
+            fixedPoints = [.. fixedPoints.Where(point => CanStartAtFixedTime(point, now))];
         RundownRow? due = null;
         foreach (var point in fixedPoints)
         {

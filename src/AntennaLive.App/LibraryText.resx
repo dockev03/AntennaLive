@@ -108,4 +108,20 @@
   <data name="Decade" xml:space="preserve"><value>Décennie</value></data>
   <data name="DecadeFormat" xml:space="preserve"><value>{0:00}s</value></data>
   <data name="MediaUnavailable" xml:space="preserve"><value>Ce média ne figure plus dans la médiathèque.</value></data>
+  <data name="WatchFolders" xml:space="preserve"><value>Dossiers surveillés…</value></data>
+  <data name="WatchCategory" xml:space="preserve"><value>Catégorie des nouveaux fichiers</value></data>
+  <data name="WatchRemove" xml:space="preserve"><value>Retirer ce dossier</value></data>
+  <data name="WatchScanning" xml:space="preserve"><value>Recherche en cours</value></data>
+  <data name="WatchActive" xml:space="preserve"><value>Surveillé</value></data>
+  <data name="WatchUnavailable" xml:space="preserve"><value>Dossier indisponible</value></data>
+  <data name="WatchFailed" xml:space="preserve"><value>Fichier illisible, nouvel essai prévu</value></data>
+  <data name="Validity" xml:space="preserve"><value>Validité</value></data>
+  <data name="EditValidity" xml:space="preserve"><value>Dates de validité…</value></data>
+  <data name="ValidityFrom" xml:space="preserve"><value>Premier jour de diffusion</value></data>
+  <data name="ValidityTo" xml:space="preserve"><value>Dernier jour de diffusion</value></data>
+  <data name="ValidityHint" xml:space="preserve"><value>JJ/MM/AAAA. Un champ vide laisse la date libre.</value></data>
+  <data name="ValidityError" xml:space="preserve"><value>Vérifiez les dates et leur ordre.</value></data>
+  <data name="OutsideValidity" xml:space="preserve"><value>Hors période de diffusion</value></data>
+  <data name="DropFileError" xml:space="preserve"><value>Déposez un fichier audio lisible par cartouche.</value></data>
+  <data name="DropSummary" xml:space="preserve"><value>{0} titre(s) ajouté(s), {1} fichier(s) ignoré(s).</value></data>
 </root>
