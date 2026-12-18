@@ -20,6 +20,10 @@ public readonly record struct PlayerSnapshot(PlayerState State, long Frames, Tim
     public PlaybackDisplay? Display { get; init; }
     public long StartOrder { get; init; }
     public TimeSpan? IntroLength { get; init; }
+    /// <summary>Le titre peut boucler son intro (MED-09) et ne l'a pas encore dépassée.</summary>
+    public bool CanLoopIntro { get; init; }
+    /// <summary>Le titre boucle son intro tant que le micro est ouvert (option du titre).</summary>
+    public bool MicLoop { get; init; }
     public TimeSpan? IntroRemaining => IntroLength is { } length && Position < length ? length - Position : null;
     public TimeSpan Remaining => Position < Duration ? Duration - Position : TimeSpan.Zero;
 }
@@ -35,6 +39,7 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
     private readonly List<DecodedTrack> rundownOwned = [];
     private DecodedTrack? prepared;
     private FadeSettings defaultFades = FadeSettings.None;
+    private LoudnessSettings loudness = LoudnessSettings.Default;
     private bool disposed;
 
     public FadeSettings DefaultFades
@@ -42,6 +47,16 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
         get => Volatile.Read(ref defaultFades);
         set => Volatile.Write(ref defaultFades, value ?? throw new ArgumentNullException(nameof(value)));
     }
+
+    /// <summary>Normalisation à la lecture (MED-10), prise à l'ouverture de chaque fichier.</summary>
+    public LoudnessSettings Loudness
+    {
+        get => Volatile.Read(ref loudness);
+        set => Volatile.Write(ref loudness, value ?? throw new ArgumentNullException(nameof(value)));
+    }
+
+    /// <summary>Boucle d'intro de ce lecteur (MED-09).</summary>
+    public IntroHold IntroHold { get; } = new();
 
     /// <summary>Niveau de ce lecteur après ses fondus, avant tout mélange (AUD-08).</summary>
     public LevelMeter Levels { get; } = new();
@@ -79,20 +94,24 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
     }
 
     public Task LoadAsync(string path, CancellationToken cancellationToken, FadeSettings? fades = null,
-        PlaybackDisplay? display = null) => OpenAsync(path, false, fades, cancellationToken, display: display);
+        PlaybackDisplay? display = null, MediaLoudness loudness = default) =>
+        OpenAsync(path, false, fades, cancellationToken, display: display, gain: Loudness.Gain(loudness));
 
     public Task PreloadAsync(string path, CancellationToken cancellationToken, FadeSettings? fades = null,
-        PlaybackMarkers markers = default, PlaybackDisplay? display = null) =>
-        OpenAsync(path, true, fades, cancellationToken, markers, display: display);
+        PlaybackMarkers markers = default, PlaybackDisplay? display = null, MediaLoudness loudness = default,
+        bool introLoop = false) =>
+        OpenAsync(path, true, fades, cancellationToken, markers, display: display, gain: Loudness.Gain(loudness),
+            hold: IntroHold, micLoop: introLoop);
 
     internal Task PlayPreviewAsync(string path, PlaybackMarkers markers, PreviewPoint point,
-        Func<bool> canPlay, CancellationToken token) => OpenAsync(path, false, FadeSettings.None, token, markers, point, canPlay);
+        Func<bool> canPlay, CancellationToken token, MediaLoudness loudness = default) =>
+        OpenAsync(path, false, FadeSettings.None, token, markers, point, canPlay, gain: Loudness.Gain(loudness));
 
     internal async Task<DecodedTrack> PrepareRundownAsync(MediaItem media, PlaybackDisplay display,
         CancellationToken token)
     {
-        var next = await DecodedTrack.OpenAsync(media.Path, DefaultFades, token,
-            media.Markers, null, display).ConfigureAwait(false);
+        var next = await DecodedTrack.OpenAsync(media.Path, DefaultFades, token, media.PlayMarkers, null, display,
+            gain: Loudness.Gain(media.Loudness), hold: IntroHold, micLoop: media.IntroLoop).ConfigureAwait(false);
         try
         {
             lock (control)
@@ -113,9 +132,10 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
 
     private async Task OpenAsync(string path, bool preload, FadeSettings? fades, CancellationToken token,
         PlaybackMarkers markers = default, PreviewPoint? preview = null, Func<bool>? canPlay = null,
-        PlaybackDisplay? display = null)
+        PlaybackDisplay? display = null, float gain = 1, IntroHold? hold = null, bool micLoop = false)
     {
-        var next = await DecodedTrack.OpenAsync(path, fades ?? DefaultFades, token, markers, preview, display).ConfigureAwait(false);
+        var next = await DecodedTrack.OpenAsync(path, fades ?? DefaultFades, token, markers, preview, display,
+            gain: gain, hold: hold, micLoop: micLoop).ConfigureAwait(false);
         DecodedTrack[] previous;
         try
         {
@@ -196,11 +216,12 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
     /// current sound fades out over <paramref name="fadeOut"/> (zero = hard cut). Also starts an idle lane.
     /// </summary>
     public async Task PlayReplacingAsync(string path, TimeSpan fadeOut, PlaybackDisplay? display, bool loop,
-        CancellationToken token)
+        CancellationToken token, MediaLoudness loudness = default)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(fadeOut, TimeSpan.Zero);
         var fades = new FadeSettings(TimeSpan.Zero, TimeSpan.Zero, TimeSpan.Zero, DefaultFades.Curve);
-        var next = await DecodedTrack.OpenAsync(path, fades, token, default, null, display, loop).ConfigureAwait(false);
+        var next = await DecodedTrack.OpenAsync(path, fades, token, default, null, display, loop,
+            Loudness.Gain(loudness)).ConfigureAwait(false);
         try
         {
             lock (control)
@@ -302,6 +323,8 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
         {
             Display = track?.Display,
             IntroLength = track?.IntroLength,
+            CanLoopIntro = track is { CanLoopIntro: true, IntroLength: { } intro } && frames < FadeSettings.Frames(intro),
+            MicLoop = track?.MicLoop == true,
             StartOrder = startOrder
         };
         Volatile.Write(ref version, unchecked(version + 1));
@@ -346,6 +369,7 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
     private void BeginTrack(DecodedTrack next)
     {
         track = next;
+        IntroHold.Manual = false;
         state = PlayerState.Playing;
         frames = underruns = 0;
         startOrder = 0;
@@ -364,6 +388,7 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
                 IsRundownTail = false;
                 track?.Retire();
                 track = command.Track;
+                IntroHold.Manual = false;
                 state = command.Kind switch
                 {
                     CommandKind.PlayPreview => PlayerState.Playing,

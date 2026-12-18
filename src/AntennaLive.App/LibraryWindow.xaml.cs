@@ -9,6 +9,7 @@ namespace AntennaLive.App;
 public partial class LibraryWindow : Window
 {
     private readonly LibraryViewModel model;
+    private readonly LoudnessPreferences? loudness;
 
     internal StudioPreview Preview { get; set; }
     private string shownReason = "";
@@ -17,9 +18,11 @@ public partial class LibraryWindow : Window
     internal event Action<IReadOnlyList<MediaRow>>? AddToRundownRequested;
     internal event Action<MediaRow, Point>? TrackTouchDropped;
 
-    public LibraryWindow(LibraryViewModel model, StudioOutput output)
+    public LibraryWindow(LibraryViewModel model, StudioOutput output, LoudnessPreferences? loudness = null)
     {
         InitializeComponent();
+        this.loudness = loudness;
+        LoudnessButton.Visibility = loudness is null ? Visibility.Collapsed : Visibility.Visible;
         Preview = new StudioPreview(output);
         DataContext = this.model = model;
         GridDrag.EnableTouch(Tracks, source => GridDrag.Cell(Tracks, source)?.DataContext as MediaRow, (row, screen) =>
@@ -105,8 +108,14 @@ public partial class LibraryWindow : Window
             dialog.DiffusionHistory.Visibility = Visibility.Visible;
         };
         dialog.Closed += (_, _) => historyLifetime.Cancel();
-        if (dialog.ShowDialog() == true && await model.SaveMarkersAsync(row.Track, dialog.Markers) is { } updated)
+        if (dialog.ShowDialog() == true && await model.SaveMarkersAsync(row.Track, dialog.Markers, dialog.IntroLoopEnabled) is { } updated)
             Tracks.SelectedItem = updated;
+    }
+
+    private void LoudnessClick(object sender, RoutedEventArgs e)
+    {
+        if (loudness is not null && new LoudnessDialog(loudness) { Owner = this }.ShowDialog() == true)
+            model.Status = LoudnessText.Saved;
     }
 
     private async Task StopPreviewAsync() => PreviewStatus.Text = await Preview.StopAsync(this);

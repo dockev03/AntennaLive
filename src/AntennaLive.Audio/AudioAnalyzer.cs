@@ -7,13 +7,21 @@ namespace AntennaLive.Audio;
 public static class AudioAnalyzer
 {
     private const int FramesPerStep = Player.SampleRate / 10;
-    private const float SilenceThreshold = 0.00316227766f; // -50 dBFS
+    public const double DefaultSilenceThresholdDb = -50;
     private static readonly double AbsoluteGate = Math.Pow(10, (-70 + 0.691) / 10);
 
     public static Task<AudioAnalysis> AnalyzeAsync(string path, CancellationToken token) =>
-        Task.Run(() => Analyze(path, token), token);
+        AnalyzeAsync(path, DefaultSilenceThresholdDb, token);
 
-    private static AudioAnalysis Analyze(string path, CancellationToken token)
+    /// <summary>Silences de bord sous <paramref name="silenceThresholdDb"/> dBFS (MED-09) et crête du fichier (MED-10).</summary>
+    public static Task<AudioAnalysis> AnalyzeAsync(string path, double silenceThresholdDb, CancellationToken token)
+    {
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(silenceThresholdDb, 0);
+        float threshold = (float)Math.Pow(10, silenceThresholdDb / 20);
+        return Task.Run(() => Analyze(path, threshold, token), token);
+    }
+
+    private static AudioAnalysis Analyze(string path, float silenceThreshold, CancellationToken token)
     {
         using var reader = DecodedTrack.OpenReader(path);
         var source = reader.ToSampleProvider();
@@ -32,6 +40,7 @@ public static class AudioAnalyzer
         long frames = 0;
         long first = -1;
         long last = -1;
+        float filePeak = 0;
 
         while (true)
         {
@@ -60,7 +69,7 @@ public static class AudioAnalyzer
                         throw new InvalidDataException("Non-finite audio sample.");
                     float magnitude = Math.Abs(sample);
                     peak = Math.Max(peak, magnitude);
-                    if (magnitude >= SilenceThreshold)
+                    if (magnitude >= silenceThreshold)
                     {
                         if (first < 0)
                             first = frames;
@@ -72,6 +81,7 @@ public static class AudioAnalyzer
                 }
             }
 
+            filePeak = Math.Max(filePeak, peak);
             waveform.Add((byte)Math.Round(Math.Min(1, peak) * byte.MaxValue));
             if (read != samples.Length)
                 break;
@@ -96,7 +106,8 @@ public static class AudioAnalyzer
         }
 
         return new(lufs, Ticks(frames), Ticks(first < 0 ? frames : first),
-            Ticks(last < 0 ? frames : frames - last - 1), waveform.ToArray());
+            Ticks(last < 0 ? frames : frames - last - 1), waveform.ToArray(),
+            filePeak > 0 ? 20 * Math.Log10(filePeak) : null);
     }
 
     private static long Ticks(long frames) => TimeSpan.FromSeconds((double)frames / Player.SampleRate).Ticks;

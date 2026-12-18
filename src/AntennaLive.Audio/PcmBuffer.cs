@@ -13,6 +13,7 @@ internal sealed class PcmBuffer(int capacity)
     public bool Complete => complete;
     public long WrittenFrames => Volatile.Read(ref written) / 2;
     public bool Drained => complete && consumed == Volatile.Read(ref written);
+    public long UnreadFrames => (Volatile.Read(ref written) - Volatile.Read(ref consumed)) / 2;
 
     public void Finish() => complete = true;
 

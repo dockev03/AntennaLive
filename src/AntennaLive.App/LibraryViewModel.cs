@@ -58,7 +58,7 @@ public sealed partial class LibraryViewModel(MediaRepository media, CategoryRepo
 
     public IReadOnlyList<MediaRow> Rows { get; private set => SetProperty(ref field, value); } = [];
 
-    public string Status { get; private set => SetProperty(ref field, value); } = "";
+    public string Status { get; internal set => SetProperty(ref field, value); } = "";
 
     public bool IsReady { get; private set => SetProperty(ref field, value); } = true;
 
@@ -164,12 +164,12 @@ public sealed partial class LibraryViewModel(MediaRepository media, CategoryRepo
         Status = LibraryText.Assigned;
     });
 
-    public async Task<MediaRow?> SaveMarkersAsync(MediaItem item, PlaybackMarkers markers)
+    public async Task<MediaRow?> SaveMarkersAsync(MediaItem item, PlaybackMarkers markers, bool? introLoop = null)
     {
         MediaRow? updated = null;
         await RunAsync(async token =>
         {
-            bool saved = await media.SaveMarkersAsync(item, markers, token);
+            bool saved = await media.SaveMarkersAsync(item, markers, introLoop ?? item.IntroLoop, token);
             await ReloadAsync(Target?.Value?.Id, token);
             Status = saved ? LibraryText.Saved : LibraryText.MarkersChanged;
             updated = Rows.FirstOrDefault(row => row.Track.Id == item.Id);

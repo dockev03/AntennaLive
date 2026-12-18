@@ -48,6 +48,8 @@ public partial class MainWindow
         };
         view.PauseButton.Click += (_, _) => Report(player.TryPause());
         view.StopButton.Click += (_, _) => StopSource(index);
+        // Boucle d'intro manuelle (MED-09) : marche sans X32, retombe au titre suivant.
+        view.IntroLoopButton.Click += (_, _) => player.IntroHold.Manual = view.IntroLoopButton.IsChecked == true;
     }
 
     private void PlayCurrent(int index)
@@ -147,6 +149,16 @@ public partial class MainWindow
                 (!RundownOwnsDecks || snapshot.State == PlayerState.Paused)));
         view.PauseButton.IsEnabled = playing;
         view.StopButton.IsEnabled = playing || snapshot.State is PlayerState.Paused or PlayerState.Played;
+        ShowIntroLoop(view, player, snapshot);
+    }
+
+    private void ShowIntroLoop(DeckView view, Player player, PlayerSnapshot snapshot)
+    {
+        bool manual = player.IntroHold.Manual;
+        view.IntroLoopButton.Visibility = snapshot.CanLoopIntro || manual ? Visibility.Visible : Visibility.Collapsed;
+        view.IntroLoopButton.IsChecked = manual;
+        view.IntroLoopButton.Content = !manual && snapshot.MicLoop && players.MicOpen
+            ? LoudnessText.IntroLoopMic : LoudnessText.IntroLoop;
     }
 
     private static bool IsPlaying(PlayerSnapshot snapshot) => snapshot.State is PlayerState.Playing or PlayerState.Ending;

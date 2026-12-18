@@ -18,6 +18,8 @@
                 <Button x:Name="PlayButton" Content="{x:Static local:Strings.Play}" Style="{StaticResource Primary}"/>
                 <Button x:Name="PauseButton" Content="{x:Static local:Strings.Pause}"/>
                 <Button x:Name="StopButton" Content="{x:Static local:Strings.Stop}"/>
+                <ToggleButton x:Name="IntroLoopButton" Style="{StaticResource Toggle}" Visibility="Collapsed"
+                              Content="{x:Static local:LoudnessText.IntroLoop}" ToolTip="{x:Static local:LoudnessText.IntroLoopTip}"/>
             </WrapPanel>
         </StackPanel>
     </Border>

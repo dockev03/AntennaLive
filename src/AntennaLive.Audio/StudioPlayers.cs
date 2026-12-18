@@ -63,6 +63,30 @@ public sealed class StudioPlayers : IWaveProvider, IAsyncDisposable
         }
     }
 
+    /// <summary>Normalisation (MED-10) de tous les lecteurs, appliquée aux fichiers ouverts ensuite.</summary>
+    public LoudnessSettings Loudness
+    {
+        get => players[0].Loudness;
+        set
+        {
+            foreach (var player in players)
+                player.Loudness = value;
+        }
+    }
+
+    /// <summary>
+    /// Micro ouvert (X32-04), pour la boucle d'intro (MED-09). Appelable depuis le thread réseau : seul un drapeau change.
+    /// </summary>
+    public bool MicOpen
+    {
+        get => players[0].IntroHold.MicOpen;
+        set
+        {
+            foreach (var player in players)
+                player.IntroHold.MicOpen = value;
+        }
+    }
+
     public WaveFormat WaveFormat { get; } = WaveFormat.CreateIeeeFloatWaveFormat(Player.SampleRate, RoutingMatrix.ChannelCount);
 
     public RoutingMatrix Routing
