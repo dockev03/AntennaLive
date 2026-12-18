@@ -1,0 +1,30 @@
+<Window x:Class="AntennaLive.App.DiagnosticsWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:local="clr-namespace:AntennaLive.App"
+ Title="{x:Static local:DiagnosticsText.Title}" Width="550" MinWidth="420" MaxHeight="680"
+ SizeToContent="Height" WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+ Background="{StaticResource BackgroundBrush}" Foreground="{StaticResource TextBrush}"
+ FontSize="{StaticResource FontSizeBody}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="20">
+            <TextBlock Text="{x:Static local:DiagnosticsText.OutputTitle}" FontWeight="SemiBold"/>
+            <ComboBox x:Name="Source" AutomationProperties.Name="{x:Static local:DiagnosticsText.Source}"
+                      Margin="0,8,0,4" SelectionChanged="SourceChanged"/>
+            <TextBlock x:Name="Pair" Margin="0,0,0,4"/>
+            <WrapPanel>
+                <Button Content="{x:Static local:DiagnosticsText.Left}" Click="LeftClick"/>
+                <Button Content="{x:Static local:DiagnosticsText.Right}" Click="RightClick"/>
+                <Button Content="{x:Static local:Strings.Stop}" Click="StopClick"/>
+            </WrapPanel>
+            <TextBlock x:Name="ToneStatus" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Margin="0,4,0,14"/>
+            <TextBlock Text="{x:Static local:DiagnosticsText.WindowsTitle}" FontWeight="SemiBold"/>
+            <TextBlock x:Name="WindowsStatus" TextWrapping="Wrap" Margin="0,8,0,4"/>
+            <Button x:Name="RefreshButton" Content="{x:Static local:DeviceText.Refresh}" Click="RefreshClick"
+                    HorizontalAlignment="Left" Margin="0,4,0,14"/>
+            <Button x:Name="ExportButton" Content="{x:Static local:DiagnosticsText.Export}" Click="ExportClick"
+                    HorizontalAlignment="Left"/>
+            <TextBlock x:Name="ExportStatus" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Margin="0,4,0,0"/>
+        </StackPanel>
+    </ScrollViewer>
+</Window>

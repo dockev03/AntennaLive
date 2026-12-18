@@ -168,6 +168,7 @@ public partial class MainWindow : Window
         {
             var matrix = new RoutingMatrix(pairs.Select(pair => 2 * pair.SelectedIndex + 1).ToArray());
             await settings.SaveAsync(matrix, lifetime.Token);
+            diagnostics?.UpdatePair();
             Connect.IsEnabled = true;
             RoutingStatus.Foreground = Themed("AccentBrush");
             RoutingStatus.Text = Strings.Saved;

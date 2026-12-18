@@ -208,5 +208,11 @@ Au démarrage, avant ouverture de la fenêtre, `StudioDatabase` active WAL sur `
 
 Les accès SQLite se font hors des threads UI et audio. Pour une sauvegarde à chaud, appeler `BackupAsync` avec un nouveau chemin afin d’inclure les écritures validées du WAL. Protéger les secrets par DPAPI avant tout stockage.
 
+## Diagnostics et export support
+
+**Recette des sorties, hors antenne.** Sur la X32, isoler la paire choisie du Main L/R et des départs de diffusion. Dans **Outils → Diagnostics**, écouter les deux canaux de la paire au casque de la console et contrôler les tranches. Refaire après permutation du routage. Pendant une tonalité, lancer une cartouche : le premier bloc de programme doit couper le test. Vérifier également l'arrêt à la fermeture de la fenêtre et le refus lorsque seule la sortie WASAPI est disponible.
+
+**Recette Windows et support.** Comparer le plan dans les Options d'alimentation, les modes secteur et batterie dans Paramètres et la priorité dans le Gestionnaire des tâches. Une valeur USB indisponible peut dépendre du plan ou du pilote. Exporter le ZIP pendant que le journal est ouvert, puis contrôler le JSON et les fichiers dans `logs/`.
+
 ## Journalisation & robustesse
 Serilog fichier roulant (`%ProgramData%\AntennaLive\logs`), aucun log dans le callback audio (ring buffer → flush différé). Crash UI ≠ crash audio à terme (V1 : envisager processus audio séparé, cf. DECISIONS).

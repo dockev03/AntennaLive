@@ -95,6 +95,25 @@ public sealed class StudioPlayersTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task ProgrammeStartCancelsTheToneInItsFirstRenderBlock()
+    {
+        var block = new float[32 * 128];
+        Assert.True(players.TryStartOutputTest(players.Routing, PlayerId.DeckA, false));
+        Render(block);
+        Assert.NotEqual(0f, block[12 * 32]);
+
+        await StartAsync(PlayerId.Cartridge1);
+        Render(block);
+        Assert.Equal(0f, block[12 * 32]);
+        Assert.Equal(Value(PlayerId.Cartridge1), block[players.Routing[PlayerId.Cartridge1] - 1]);
+        Assert.False(players.TryStartOutputTest(players.Routing, PlayerId.DeckA, false));
+
+        Assert.True(players[PlayerId.Cartridge1].TryPause());
+        Render(block);
+        Assert.All(block, sample => Assert.Equal(0f, sample));
+    }
+
+    [Fact]
     public async Task RenderIncludingRouteChangesDoesNotAllocate()
     {
         await StartAsync(PlayerId.DeckA);

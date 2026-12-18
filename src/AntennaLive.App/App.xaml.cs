@@ -58,6 +58,7 @@ public partial class App : Application
                 webhookPreferences, host.Services.GetRequiredService<WebhookService>(),
                 host.Services.GetRequiredService<AzuraCastMonitor>(), host.Services.GetRequiredService<LiveMetadataSender>(),
                 host.Services.GetRequiredService<StudioAir>());
+            window.SupportArchive = host.Services.GetRequiredService<SupportArchive>();
             await window.LoadSettingsAsync(CancellationToken.None);
             MainWindow = window;
             window.Show();
@@ -82,6 +83,7 @@ public partial class App : Application
                 shared: true));
         builder.Services.AddSingleton(station ?? StationIdentity.Default(Strings.Title));
         builder.Services.AddSingleton<SecretProtector>();
+        builder.Services.AddSingleton(new SupportArchive(directory));
         builder.Services.AddSingleton(new StudioDatabase(databasePath));
         builder.Services.AddSingleton<SettingRepository>();
         builder.Services.AddSingleton<CategoryRepository>();
