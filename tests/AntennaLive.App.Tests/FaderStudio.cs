@@ -98,6 +98,7 @@ internal sealed class RenderingDriver : IXUsbDriver
     private volatile bool running;
 
     public int OutputChannels => RoutingMatrix.ChannelCount;
+    public int InputChannels => 0;
     public bool IsOnline => running;
 
     /// <summary>Appelé après chaque bloc rendu, sur le thread de rendu.</summary>
@@ -122,6 +123,8 @@ internal sealed class RenderingDriver : IXUsbDriver
         { IsBackground = true, Priority = ThreadPriority.Highest };
         thread.Start();
     }
+
+    public void StartDuplex(StudioPlayers players, int firstInput) => throw new NotSupportedException();
 
     public void Dispose()
     {

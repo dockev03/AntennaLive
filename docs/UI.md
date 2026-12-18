@@ -77,6 +77,7 @@ Cible :
 - **Cart wall** : grille dense, boutons en relief, case active rouge pleine avec barre de progression et restant au dixième, case vide discrète, voie A et sa sortie USB en pied. Les voies B à D relèvent de CW-07 (V1).
 - **Cartoucheur** : cartes compactes, titre et restant en grand, état en pastille, boutons lisibles même désactivés.
 - **États d'erreur** en voyants et bandeaux, pas en texte libre.
+- **Livré en 14a** : le panneau **Détection de blanc** des réglages et du routage active la surveillance et règle le seuil, le délai et la paire USB de retour X32. Le voyant **SECOURS** des trois bandeaux indique l'attente de signal, la surveillance active, la mesure indisponible ou le blanc détecté. Le titre de secours et le bouton **Arrêter le secours** utilisent le bandeau commun.
 - Pas de nouveau paquet : styles et modèles WPF uniquement. L'étape a été coupée : 07c (thème, charte, bandeau, conducteur) et 07d (cart wall, cartoucheur, migration des dernières fenêtres).
 
 - **Livré en 07b** : le bandeau supérieur commun (`StudioBanner`) occupe le haut de la fenêtre principale, du cart wall et du cartoucheur : ON AIR et compteur de parole, état du secours, grande horloge, bouton **PANIQUE** (appui long 1,5 s). Ses couleurs et sa police viennent de `Theme.Banner.xaml` ; l'étape 07c les rebranche sur le thème unique et y ajoute le logo, le mode et les voyants d'état.

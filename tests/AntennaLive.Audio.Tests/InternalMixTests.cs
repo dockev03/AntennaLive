@@ -131,6 +131,7 @@ public sealed class InternalMixTests : IAsyncDisposable
     [Fact]
     public async Task MixingAndMeteringDoNotAllocate()
     {
+        players.ResetSilenceMeter(new(Enabled: true));
         await StartAsync(PlayerId.DeckA, .75f, .75f);
         await StartAsync(PlayerId.WallA, .5f, .5f);
         await StartAsync(PlayerId.Cartridge1, .25f, .25f);
@@ -142,6 +143,25 @@ public sealed class InternalMixTests : IAsyncDisposable
         });
         Assert.Equal(0, bytes);
         Assert.Equal(129 * 64, players[PlayerId.Cartridge1].Snapshot.Frames);
+    }
+
+    [Fact]
+    public async Task ProgrammeSilenceIgnoresPreviewAndUsesTheMixedOutput()
+    {
+        players.ResetSilenceMeter(new(Enabled: true, Seconds: 1));
+        await StartAsync(PlayerId.DeckA, .5f, .5f);
+        await StartAsync(PlayerId.Preview, .5f, .5f);
+        var block = new float[2 * 480];
+        Render(block);
+        Assert.Equal(ProgramSilence.Monitoring, players.SilenceMeter!.Read());
+
+        Assert.True(players[PlayerId.DeckA].TryStop());
+        for (int i = 0; i < 100; i++)
+        {
+            Render(block);
+            players[PlayerId.Preview].Read(MemoryMarshal.AsBytes(block.AsSpan()));
+        }
+        Assert.Equal(ProgramSilence.Detected, players.SilenceMeter.Read());
     }
 
     private async Task StartAsync(PlayerId id, float left, float right, float? firstFrame = null)

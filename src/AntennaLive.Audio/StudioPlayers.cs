@@ -12,6 +12,15 @@ public sealed class StudioPlayers : IWaveProvider, IAsyncDisposable
     private readonly RundownPlayback rundown;
     private readonly TimeProvider time;
     private readonly IClock? clock;
+    internal volatile ProgramSilenceMeter? SilenceMeter;
+    internal void ResetSilenceMeter(SilenceSettings settings) =>
+        SilenceMeter = settings.Enabled ? new ProgramSilenceMeter(settings, time) : null;
+
+    internal void ObserveXUsbProgram(int pair, ReadOnlySpan<float> left, ReadOnlySpan<float> right)
+    {
+        if (SilenceMeter is { } meter && meter.UsbPair == pair)
+            meter.Observe(left, right);
+    }
     public PlaybackStarts Starts { get; } = new();
     internal IWaveProvider MixProgram { get; }
 
@@ -153,6 +162,7 @@ public sealed class StudioPlayers : IWaveProvider, IAsyncDisposable
             studio.ProgramLevels.Add(program);
             foreach (ref float sample in program)
                 sample = Math.Clamp(sample, -1f, 1f);
+            studio.SilenceMeter?.Observe(program);
             return buffer.Length;
         }
     }

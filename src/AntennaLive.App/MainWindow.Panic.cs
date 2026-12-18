@@ -13,6 +13,11 @@ public partial class MainWindow
     {
         panicFade = new CartWallPreferences(rundownSettings);
         panic = new PanicService(new PanicOutputs(this), backup, () => panicFade.StopFade, time);
+        panic.PropertyChanged += (_, change) =>
+        {
+            if (change.PropertyName == nameof(PanicService.Phase) && panic.Phase == PanicPhase.Backup)
+                backupWasPlaying = true;
+        };
         bannerModel = new StudioBannerModel(new StudioClock(time), micOnAir, panic, new PanicHold(time), station, x32Status);
         Banner.DataContext = bannerModel;
     }
@@ -37,14 +42,14 @@ public partial class MainWindow
 
         public bool Pause(PlayerId id) => window.players[id].TryPause();
 
-        public async Task PlayBackupAsync(BackupTrack track, TimeSpan fadeOut, CancellationToken token)
+        public async Task PlayBackupAsync(BackupTrack track, TimeSpan fadeOut, CancellationToken token, Func<bool>? canPlay = null)
         {
             var display = new PlaybackDisplay(track.Title, track.Artist, track.CategoryColor)
             {
                 MediaId = track.MediaId,
                 IsBackup = true
             };
-            await window.players[PlayerId.DeckA].PlayReplacingAsync(track.Path, fadeOut, display, false, token);
+            await window.players[PlayerId.DeckA].PlayReplacingAsync(track.Path, fadeOut, display, false, token, canPlay: canPlay);
             backupDisplay = display;
         }
 

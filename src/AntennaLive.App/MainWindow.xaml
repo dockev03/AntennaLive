@@ -471,6 +471,28 @@
                             <TextBlock x:Name="DeviceStatus" TextWrapping="Wrap" Margin="3,4"/>
                         </StackPanel>
                     </Expander>
+                    <Expander x:Name="SilenceEditor" Foreground="{StaticResource TextBrush}" Header="{x:Static local:SilenceText.Title}" Margin="0,0,0,14">
+                        <StackPanel x:Name="SilenceFields" Margin="0,6,0,0">
+                            <CheckBox x:Name="SilenceEnabled" Content="{x:Static local:SilenceText.Enable}"/>
+                            <TextBlock Text="{x:Static local:SilenceText.Help}" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"/>
+                            <WrapPanel Margin="0,6,0,0">
+                                <StackPanel Margin="0,0,8,4">
+                                    <TextBlock Text="{x:Static local:SilenceText.Threshold}"/>
+                                    <TextBox x:Name="SilenceThreshold" AutomationProperties.Name="{x:Static local:SilenceText.Threshold}"/>
+                                </StackPanel>
+                                <StackPanel Margin="0,0,8,4">
+                                    <TextBlock Text="{x:Static local:SilenceText.Duration}"/>
+                                    <TextBox x:Name="SilenceSeconds" AutomationProperties.Name="{x:Static local:SilenceText.Duration}"/>
+                                </StackPanel>
+                                <StackPanel Margin="0,0,0,4">
+                                    <TextBlock Text="{x:Static local:SilenceText.Pair}"/>
+                                    <ComboBox x:Name="SilencePair" AutomationProperties.Name="{x:Static local:SilenceText.Pair}"/>
+                                </StackPanel>
+                            </WrapPanel>
+                            <Button x:Name="SaveSilence" HorizontalAlignment="Left" Content="{x:Static local:Strings.Apply}" Click="SaveSilenceClick"/>
+                            <TextBlock x:Name="SilenceStatus" TextWrapping="Wrap" Margin="3,4"/>
+                        </StackPanel>
+                    </Expander>
                     <TextBlock Text="{x:Static local:Strings.Matrix}" FontWeight="SemiBold" FontSize="{StaticResource FontSizeDigits}"/>
                     <TextBlock Text="{x:Static local:Strings.Pairs}" Foreground="{StaticResource MutedBrush}" Margin="0,3,0,10"/>
                 </StackPanel>

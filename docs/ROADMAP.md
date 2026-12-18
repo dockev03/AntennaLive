@@ -74,7 +74,7 @@ Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différé
 | [x] | 13a | Client AzuraCast et simulateur, Now Playing H24, contrôle de prise d'antenne | AZC-02 AZC-06 |
 | [x] | 13b | Prise / rendu d'antenne, envoi des métadonnées du direct | AZC-05 AZC-04 |
 | [x] | 13c | Synchronisation de la médiathèque AzuraCast | AZC-03 |
-| [ ] | 14a 🧠 | Détection de blanc et lancement du secours | AUD-09 |
+| [x] | 14a 🧠 | Détection de blanc et lancement du secours | AUD-09 |
 | [ ] | 14b | Test des sorties, réglages Windows, export des journaux | AUD-11 AUD-12 INS-11 |
 | [ ] | 14c 🧠 | Relance automatique avec reprise de l'état, sauvegarde / restauration | INS-08 INS-07 |
 | [ ] | 15a | Étiquettes libres, décennie automatique | MED-16 MED-17 |

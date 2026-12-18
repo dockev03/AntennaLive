@@ -1,0 +1,23 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Title" xml:space="preserve"><value>Détection de blanc</value></data>
+  <data name="Label" xml:space="preserve"><value>SECOURS ·</value></data>
+  <data name="Enable" xml:space="preserve"><value>Activer la surveillance et le secours automatique</value></data>
+  <data name="Help" xml:space="preserve"><value>En X32, renvoyez le Main L/R sur cette paire USB et laissez le lecteur A ouvert vers le programme. Activez ou changez la paire hors antenne, puis réactivez la sortie X-USB. Le mixage interne surveille directement le programme.</value></data>
+  <data name="Threshold" xml:space="preserve"><value>Seuil (dBFS)</value></data>
+  <data name="Duration" xml:space="preserve"><value>Durée (secondes)</value></data>
+  <data name="Pair" xml:space="preserve"><value>Retour X32</value></data>
+  <data name="Invalid" xml:space="preserve"><value>Saisissez un seuil de −90 à −10 dBFS, une durée de 1 à 120 s et choisissez une paire USB.</value></data>
+  <data name="InvalidStored" xml:space="preserve"><value>Réglage de surveillance illisible. La surveillance est désactivée.</value></data>
+  <data name="Off" xml:space="preserve"><value>DÉSACTIVÉ</value></data>
+  <data name="OffDetail" xml:space="preserve"><value>Secours automatique désactivé dans les réglages.</value></data>
+  <data name="Unavailable" xml:space="preserve"><value>MESURE INDISPONIBLE</value></data>
+  <data name="UnavailableDetail" xml:space="preserve"><value>Vérifiez la sortie et le retour Main L/R. Le secours automatique est suspendu.</value></data>
+  <data name="Waiting" xml:space="preserve"><value>EN ATTENTE DE SON</value></data>
+  <data name="WaitingDetail" xml:space="preserve"><value>Un signal au-dessus du seuil doit d’abord être reçu pour armer le secours automatique.</value></data>
+  <data name="Monitoring" xml:space="preserve"><value>SURVEILLANCE ACTIVE</value></data>
+  <data name="MonitoringDetail" xml:space="preserve"><value>Mesure du programme active.</value></data>
+  <data name="Detected" xml:space="preserve"><value>BLANC DÉTECTÉ</value></data>
+  <data name="DetectedDetail" xml:space="preserve"><value>Le programme est passé sous le seuil pendant la durée réglée.</value></data>
+</root>

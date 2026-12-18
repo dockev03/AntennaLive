@@ -58,6 +58,12 @@ Choisir un lecteur puis **Ouvrir…** et **Lecture**. En ASIO, changer de lecteu
 
 **Recette hors antenne sur X32.** Configurer la carte en 32 sorties à 48 kHz, isoler la pré-écoute du programme et vérifier les retours sur la console. Lire deux contenus distincts en parallèle, vérifier gauche/droite, 31/32 et le silence de la paire libre. Permuter deux paires, vérifier la persistance après redémarrage, puis mesurer la latence et contrôler les décrochages en manipulant la fenêtre. Tester une perte du pilote et la réactivation en secours.
 
+### Détection de blanc et secours (14a, AUD-09)
+
+Le mixage interne mesure le programme stéréo après écrêtage. Pour la X32, le pilote ASIO travaille en duplex sur la paire d'entrée sélectionnée et conserve les 32 sorties. Les échantillons de l'entrée servent à la mesure et ne sont pas injectés dans les sorties. Le tampon de conversion multicanal est alloué avant l'ouverture du flux. Si le pilote refuse l'entrée, AntennaLive rouvre la sortie seule. Les deux modes publient les mesures sans lock ni allocation. Le thread de l'interface lit l'état pour afficher le voyant et appeler le service de secours. La préparation du fichier reste asynchrone et le rendu continue pendant l'alerte.
+
+**Recette hors antenne.** Sur X32, renvoyer le Main L/R vers l'ordinateur sur la paire USB choisie et vérifier que le retour du lecteur A est ouvert vers le Main L/R. Préparer un titre valide dans la catégorie **Secours**. Activer la surveillance dans les réglages, appliquer et activer X-USB. Jouer du son sur le programme jusqu'à voir **SURVEILLANCE ACTIVE**. Couper les sources, laisser la tranche du lecteur A ouverte et vérifier le départ du secours et l'alerte après la durée réglée. Pendant un second essai, envoyer du son au micro ou depuis une source externe avant l'échéance et vérifier que le délai repart de zéro. Vérifier la PFL isolée, la reprise manuelle avec **Arrêter le secours**, et la mesure indisponible après la perte du pilote. Refaire en sélectionnant explicitement le mixage interne. Une paire USB mal routée peut transporter un silence numérique avec des trames valides. Vérifier le signal du bus avant de laisser la surveillance en service.
+
 ### Lecture et décodage (01a, AUD-04, AUD-07, AUD-06)
 
 - `WasapiOutput` demande à NAudio un thread de rendu dédié, piloté par événements, avec MMCSS « Pro Audio ». Les 20 ms demandées au pilote ne garantissent pas la latence réelle.

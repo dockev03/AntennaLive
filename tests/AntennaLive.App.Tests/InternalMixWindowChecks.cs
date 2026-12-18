@@ -25,12 +25,13 @@ internal static class InternalMixWindowChecks
         await studio.StartAsync(online: false);
         var media = new MediaRepository(studio.Database);
         var status = new X32StatusViewModel(studio.Console);
+        var backup = new TestBackup(studio.WriteWave(10));
         using var mic = new MicOnAir(studio.Console, studio.Channels, studio.Preferences, TimeProvider.System);
         var window = new MainWindow(studio.Players, studio.Output, new RoutingSettings(studio.Settings, studio.Players),
             new FadePreferences(studio.Settings, studio.Players), () => throw new InvalidOperationException(), new SystemClock(),
             studio.Settings, new CartWallRepository(studio.Database), new CartridgeRepository(studio.Database),
             () => new CartridgePickerViewModel(media, new CategoryRepository(studio.Database)), status,
-            () => new X32Window(new X32ViewModel(studio.Preferences, status, studio.Channels)), studio.Faders, mic);
+            () => new X32Window(new X32ViewModel(studio.Preferences, status, studio.Channels)), studio.Faders, mic, backup: backup);
         hide(window);
         try
         {
@@ -45,6 +46,8 @@ internal static class InternalMixWindowChecks
             Assert.Equal(degraded ? Strings.MixFallback : Strings.Mix, Find<TextBlock>(window, "Status").Text);
             var banner = Assert.IsType<StudioBannerModel>(Find<StudioBanner>(window, "Banner").DataContext);
             Assert.Equal(degraded, banner.IsDegraded);
+            if (!degraded)
+                await VerifySilenceBackupAsync(studio, window, banner, backup);
 
             // Le conducteur alterne A puis B, comme sur la console.
             for (int i = 0; i < 3; i++)
@@ -92,6 +95,49 @@ internal static class InternalMixWindowChecks
         finally
         {
             window.Close();
+        }
+    }
+
+    private static async Task VerifySilenceBackupAsync(FaderStudio studio, MainWindow window, StudioBannerModel banner, TestBackup backup)
+    {
+        var enabled = Find<CheckBox>(window, "SilenceEnabled");
+        var duration = Find<TextBox>(window, "SilenceSeconds");
+        var save = Find<Button>(window, "SaveSilence");
+        Assert.False(enabled.IsChecked);
+        Assert.Equal("-55", Find<TextBox>(window, "SilenceThreshold").Text);
+        Assert.Equal("5", duration.Text);
+        enabled.IsChecked = true;
+        duration.Text = "1";
+        save.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await FaderStudio.UntilAsync(() => banner.Silence.StateText == SilenceText.Waiting, "veille en attente de son");
+        Assert.Equal(0, backup.Loads);
+
+        var deck = studio.Players[PlayerId.DeckB];
+        await deck.LoadAsync(studio.WriteWave(10), default, FadeSettings.None);
+        Assert.True(deck.TryPlay());
+        await FaderStudio.UntilAsync(() => banner.Silence.StateText == SilenceText.Monitoring, "programme surveillé");
+        Assert.True(deck.TryStop());
+        await FaderStudio.UntilAsync(() => studio.Players[PlayerId.DeckA].Snapshot.Display?.IsBackup == true &&
+            banner.Silence.StateText == SilenceText.Detected && banner.Panic.Phase == PanicPhase.Backup, "secours automatique à l'antenne");
+
+        banner.Panic.StopBackup();
+        await FaderStudio.UntilAsync(() => !studio.IsPlaying(PlayerId.DeckA) &&
+            banner.Silence.StateText == SilenceText.Waiting, "arrêt du secours");
+        Assert.Equal(1, backup.Loads);
+
+        enabled.IsChecked = false;
+        save.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await FaderStudio.UntilAsync(() => banner.Silence.StateText == SilenceText.Off && save.IsEnabled, "veille désactivée");
+    }
+
+    private sealed class TestBackup(string path) : IBackupSource
+    {
+        public int Loads { get; private set; }
+
+        public Task<IReadOnlyList<BackupTrack>> LoadAsync(CancellationToken token)
+        {
+            Loads++;
+            return Task.FromResult<IReadOnlyList<BackupTrack>>([new(path, "Secours", null, null)]);
         }
     }
 

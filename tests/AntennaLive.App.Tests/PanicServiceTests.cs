@@ -198,6 +198,82 @@ public sealed class PanicServiceTests
         Assert.Equal(PanicPhase.Backup, panic.Phase);
     }
 
+    [Fact]
+    public async Task AutomaticBackupUsesDeckAWithoutSilencingOtherPlayers()
+    {
+        var outputs = new FakeOutputs();
+        using var panic = Create(outputs, [One]);
+        await panic.TriggerForSilenceAsync(() => true, default);
+        await panic.TriggerForSilenceAsync(() => true, default);
+
+        Assert.Equal(PanicPhase.Backup, panic.Phase);
+        Assert.Equal(["play one.wav", "disarm"], outputs.Log);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AutomaticBackupFailureLeavesAllPlayersAlone(bool unreadable)
+    {
+        var outputs = new FakeOutputs { Unreadable = "*" };
+        using var panic = Create(outputs, unreadable ? [One] : []);
+        await panic.TriggerForSilenceAsync(() => true, default);
+
+        Assert.Equal(PanicPhase.Idle, panic.Phase);
+        Assert.Equal(unreadable ? PanicText.BackupFailed : PanicText.NoBackup, panic.Status);
+        Assert.Empty(outputs.Log);
+    }
+
+    [Fact]
+    public async Task RecoveredProgrammeCancelsAutomaticBackupDuringPreparation()
+    {
+        bool silent = true;
+        var outputs = new FakeOutputs { OnPrepare = _ => { silent = false; return Task.CompletedTask; } };
+        using var panic = Create(outputs, [One]);
+        await panic.TriggerForSilenceAsync(() => silent, default);
+
+        Assert.Equal(PanicPhase.Idle, panic.Phase);
+        Assert.Empty(outputs.Log);
+    }
+
+    [Fact]
+    public async Task ManualPanicCanInterruptAnAutomaticStart()
+    {
+        int preparing = 0;
+        var outputs = new FakeOutputs
+        {
+            OnPrepare = token => ++preparing == 1 ? Task.Delay(Timeout.InfiniteTimeSpan, token) : Task.CompletedTask
+        };
+        using var panic = Create(outputs, [One]);
+        var automatic = panic.TriggerForSilenceAsync(() => true, default);
+        Assert.Equal(PanicPhase.Silencing, panic.Phase);
+        await panic.TriggerAsync();
+        await automatic;
+
+        Assert.Equal(PanicPhase.Backup, panic.Phase);
+        Assert.Contains("cancelpress", outputs.Log);
+        Assert.Single(outputs.Log, entry => entry == "play one.wav");
+    }
+
+    [Fact]
+    public async Task StopCancelsANextBackupTrackStillBeingPrepared()
+    {
+        int preparing = 0;
+        var outputs = new FakeOutputs
+        {
+            OnPrepare = token => ++preparing == 1 ? Task.CompletedTask : Task.Delay(Timeout.InfiniteTimeSpan, token)
+        };
+        using var panic = Create(outputs, [One]);
+        await panic.TriggerAsync();
+        outputs.State = BackupDeckState.Finished;
+        panic.Tick();
+        panic.StopBackup();
+
+        Assert.Equal(2, preparing);
+        Assert.Equal(PanicPhase.Idle, panic.Phase);
+        Assert.Single(outputs.Log, entry => entry == "play one.wav");
+    }
+
     private static PanicService Create(FakeOutputs outputs, IReadOnlyList<BackupTrack> tracks) =>
         new(outputs, new FakeSource(tracks), () => TimeSpan.FromMilliseconds(300), new ManualTime(), new Random(1));
 
@@ -227,6 +303,7 @@ public sealed class PanicServiceTests
         public PlayerId? FailFade { get; init; }
         public PlayerId? FailPause { get; init; }
         public string? Unreadable { get; init; }
+        public Func<CancellationToken, Task>? OnPrepare { get; init; }
         public BackupDeckState State { get; set; } = BackupDeckState.Playing;
         public TimeSpan LastFade { get; private set; }
 
@@ -252,14 +329,17 @@ public sealed class PanicServiceTests
             return FailPause == id ? throw new InvalidOperationException() : true;
         }
 
-        public Task PlayBackupAsync(BackupTrack track, TimeSpan fadeOut, CancellationToken token)
+        public async Task PlayBackupAsync(BackupTrack track, TimeSpan fadeOut, CancellationToken token, Func<bool>? canPlay = null)
         {
+            if (OnPrepare is { } prepare)
+                await prepare(token);
+            if (canPlay?.Invoke() == false)
+                throw new OperationCanceledException();
             if (Unreadable == "*" || Unreadable == track.Path)
                 throw new IOException();
             Log.Add($"play {track.Path}");
             LastFade = fadeOut;
             State = BackupDeckState.Playing;
-            return Task.CompletedTask;
         }
 
         public BackupDeckState DeckState(BackupTrack track) => State;
