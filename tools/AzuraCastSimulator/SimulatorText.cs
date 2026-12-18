@@ -19,4 +19,9 @@ internal static class SimulatorText
     public static string State => Resources.GetString(nameof(State))!;
     public static string Live => Resources.GetString(nameof(Live))!;
     public static string H24 => Resources.GetString(nameof(H24))!;
+    public static string Slot => Resources.GetString(nameof(Slot))!;
+    public static string NoSlot => Resources.GetString(nameof(NoSlot))!;
+    public static string Metadata => Resources.GetString(nameof(Metadata))!;
+    public static string NoMetadata => Resources.GetString(nameof(NoMetadata))!;
+    public static string IcecastPasswordRequired => Resources.GetString(nameof(IcecastPasswordRequired))!;
 }

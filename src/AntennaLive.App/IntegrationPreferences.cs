@@ -14,14 +14,35 @@ internal sealed record IntegrationSettings(bool AzuraCastEnabled = false, bool O
     public AzuraCastSettings AzuraCastOrDefault => AzuraCast ?? new();
 }
 
+/// <summary>Envoi du titre du direct (AZC-04, ADR-38) : aucun, API AzuraCast ou Icecast.</summary>
+internal enum LiveMetadataMode { None = 0, AzuraCast = 1, Icecast = 2 }
+
+/// <summary>
+/// Accès à l'interface d'administration Icecast pour le titre du direct (AZC-04, ADR-38). Mot de passe chiffré DPAPI
+/// <c>LocalMachine</c>, lié à l'adresse, au point de montage et à l'utilisateur.
+/// </summary>
+internal sealed record IcecastSettings(Uri? Endpoint = null, string Mount = "", string User = "", byte[]? ProtectedPassword = null)
+{
+    public bool IsConfigured => Endpoint is not null && ProtectedPassword is not null;
+
+    public bool IsValid =>
+        Endpoint is null
+            ? Mount.Length == 0 && User.Length == 0 && ProtectedPassword is null
+            : OnAirDeskNetwork.IsEndpoint(Endpoint) && IcecastMetadataClient.IsMount(Mount) && IcecastMetadataClient.IsUser(User) &&
+              ProtectedPassword is not { Length: 0 };
+}
+
 /// <summary>
 /// Réglages AzuraCast (AZC-02, AZC-06, ADR-37). La clé API est facultative (Now Playing public) ; chiffrée DPAPI, elle est
 /// liée à l'adresse et à la station. Les délais sont en secondes, bornés à la saisie comme au chargement.
 /// </summary>
 internal sealed record AzuraCastSettings(Uri? Endpoint = null, string Station = "", byte[]? ProtectedKey = null,
     int PollSeconds = AzuraCastSettings.DefaultPoll, int DegradedFailures = AzuraCastSettings.DefaultFailures,
-    int DegradedSeconds = AzuraCastSettings.DefaultDegraded, int LiveAlertSeconds = AzuraCastSettings.DefaultLiveAlert)
+    int DegradedSeconds = AzuraCastSettings.DefaultDegraded, int LiveAlertSeconds = AzuraCastSettings.DefaultLiveAlert,
+    LiveMetadataMode Metadata = LiveMetadataMode.None, IcecastSettings? Icecast = null)
 {
+    public IcecastSettings IcecastOrDefault => Icecast ?? new();
+
     public const int DefaultPoll = 15, MinPoll = 10, MaxPoll = 60;
     public const int DefaultFailures = 3, MinFailures = 1, MaxFailures = 10;
     public const int DefaultDegraded = 45, MinDegraded = 15, MaxDegraded = 600;
@@ -36,12 +57,17 @@ internal sealed record AzuraCastSettings(Uri? Endpoint = null, string Station = 
         PollSeconds is >= MinPoll and <= MaxPoll &&
         DegradedFailures is >= MinFailures and <= MaxFailures &&
         DegradedSeconds is >= MinDegraded and <= MaxDegraded &&
-        LiveAlertSeconds is >= MinLiveAlert and <= MaxLiveAlert;
+        LiveAlertSeconds is >= MinLiveAlert and <= MaxLiveAlert &&
+        Enum.IsDefined(Metadata) && Icecast is null or { IsValid: true };
 }
 
-/// <summary>Saisie AzuraCast de la fenêtre Intégrations : clé vide = garder la clé enregistrée pour la même adresse et station.</summary>
+/// <summary>
+/// Saisie AzuraCast de la fenêtre Intégrations : clé ou mot de passe vide = garder celui enregistré pour la même adresse
+/// (et la même station, ou le même point de montage et utilisateur Icecast). Adresse Icecast vide = accès Icecast effacé.
+/// </summary>
 internal sealed record AzuraCastInput(string Address, string Station, string Key, int PollSeconds, int DegradedFailures,
-    int DegradedSeconds, int LiveAlertSeconds);
+    int DegradedSeconds, int LiveAlertSeconds, LiveMetadataMode Metadata = LiveMetadataMode.None, string IcecastAddress = "",
+    string IcecastMount = "", string IcecastUser = "", string IcecastPassword = "");
 
 internal sealed class IntegrationPreferences(SettingRepository repository, SecretProtector protector)
 {
@@ -69,6 +95,8 @@ internal sealed class IntegrationPreferences(SettingRepository repository, Secre
                 CryptographicOperations.ZeroMemory(protector.Unprotect(cipher, DataProtectionScope.LocalMachine));
             if (stored.AzuraCast?.ProtectedKey is { } key)
                 CryptographicOperations.ZeroMemory(protector.Unprotect(key, DataProtectionScope.LocalMachine));
+            if (stored.AzuraCast?.Icecast?.ProtectedPassword is { } password)
+                CryptographicOperations.ZeroMemory(protector.Unprotect(password, DataProtectionScope.LocalMachine));
             Volatile.Write(ref current, stored);
         }
         catch (Exception) when (!token.IsCancellationRequested)
@@ -137,10 +165,36 @@ internal sealed class IntegrationPreferences(SettingRepository repository, Secre
         var key = endpoint == old.Endpoint && station == old.Station ? old.ProtectedKey : null;
         if (input.Key.Length > 0)
             key = Protect(input.Key);
+        if (!BuildIcecast(input, old.IcecastOrDefault, out var icecast))
+            return null;
         var settings = new AzuraCastSettings(endpoint, station, key, input.PollSeconds, input.DegradedFailures,
-            input.DegradedSeconds, input.LiveAlertSeconds);
+            input.DegradedSeconds, input.LiveAlertSeconds, input.Metadata, icecast);
         return settings.IsValid ? settings : null;
     }
+
+    private bool BuildIcecast(AzuraCastInput input, IcecastSettings old, out IcecastSettings? icecast)
+    {
+        icecast = null;
+        if (!IsSecretText(input.IcecastPassword))
+            return false;
+        if (string.IsNullOrWhiteSpace(input.IcecastAddress))
+            return input.IcecastPassword.Length == 0;
+        if (!Uri.TryCreate(input.IcecastAddress.Trim(), UriKind.Absolute, out var endpoint) || !OnAirDeskNetwork.IsEndpoint(endpoint))
+            return false;
+        string mount = input.IcecastMount.Trim(), user = input.IcecastUser.Trim();
+        if (!IcecastMetadataClient.IsMount(mount) || !IcecastMetadataClient.IsUser(user))
+            return false;
+
+        var password = endpoint == old.Endpoint && mount == old.Mount && user == old.User ? old.ProtectedPassword : null;
+        if (input.IcecastPassword.Length > 0)
+            password = Protect(input.IcecastPassword);
+        icecast = new IcecastSettings(endpoint, mount, user, password);
+        return true;
+    }
+
+    /// <summary>Mot de passe Icecast en clair pour une seule requête ; null si aucun n'est enregistré.</summary>
+    public string? ReadIcecastPassword(IcecastSettings settings) =>
+        settings.ProtectedPassword is { } cipher ? Reveal(cipher) : null;
 
     private static bool IsSecretText(string text) => !text.Any(char.IsWhiteSpace) && !text.Any(char.IsControl);
 

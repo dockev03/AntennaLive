@@ -55,7 +55,7 @@ public partial class App : Application
             var window = host.Services.GetRequiredService<MainWindow>();
             window.InitializeIntegrations(integrations, host.Services.GetRequiredService<OnAirDeskSync>(),
                 webhookPreferences, host.Services.GetRequiredService<WebhookService>(),
-                host.Services.GetRequiredService<AzuraCastMonitor>());
+                host.Services.GetRequiredService<AzuraCastMonitor>(), host.Services.GetRequiredService<LiveMetadataSender>());
             await window.LoadSettingsAsync(CancellationToken.None);
             MainWindow = window;
             window.Show();
@@ -116,6 +116,9 @@ public partial class App : Application
         builder.Services.AddSingleton<IAzuraCastClient, AzuraCastHttpClient>();
         builder.Services.AddSingleton<AzuraCastMonitor>();
         builder.Services.AddHostedService(services => services.GetRequiredService<AzuraCastMonitor>());
+        builder.Services.AddSingleton<IIcecastMetadataClient, IcecastMetadataClient>();
+        builder.Services.AddSingleton<LiveMetadataSender>();
+        builder.Services.AddHostedService(services => services.GetRequiredService<LiveMetadataSender>());
         builder.Services.AddSingleton<X32StatusViewModel>();
         builder.Services.AddSingleton<X32Channels>();
         builder.Services.AddSingleton<MicOnAir>();

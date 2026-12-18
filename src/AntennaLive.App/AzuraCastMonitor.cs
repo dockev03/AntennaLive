@@ -6,18 +6,23 @@ namespace AntennaLive.App;
 
 internal enum AzuraCastStatus { Disabled, NotConfigured, InvalidSettings, Connecting, Online, Degraded, Unauthorized, StationNotFound }
 
-/// <summary>Photo de l'intégration pour l'affichage : dernier Now Playing connu, son heure et l'état du direct.</summary>
+/// <summary>
+/// Photo de l'intégration pour l'affichage : dernier Now Playing connu, son heure, l'état du direct (prise d'antenne :
+/// <see cref="LiveExpected"/>) et l'heure de reprise du H24 tirée de la grille, grisée si la grille ne répond plus.
+/// </summary>
 internal sealed record AzuraCastSnapshot(AzuraCastStatus Status, AzuraCastNowPlaying? NowPlaying, DateTimeOffset? Received,
-    LiveCheck Live, bool LiveExpected)
+    LiveCheck Live, bool LiveExpected, DateTimeOffset? ResumeAt = null, bool ResumeStale = false)
 {
     public static readonly AzuraCastSnapshot Off = new(AzuraCastStatus.Disabled, null, null, LiveCheck.None, false);
 }
 
 /// <summary>
-/// Lecture périodique du Now Playing AzuraCast (AZC-02) et contrôle de prise d'antenne (AZC-06), ADR-37. Tourne hors de
-/// l'interface et du moteur audio : une panne ou une lenteur n'a d'effet que sur le voyant et l'affichage. Le service se
-/// réveille chaque seconde pour que l'alerte du direct tombe à l'heure ; l'interrogation suit l'intervalle réglé, doublé
-/// après chaque échec jusqu'à 60 s. Un 401 ou un 404 ralentit l'interrogation à 60 s sans attendre la tolérance.
+/// Lecture périodique du Now Playing AzuraCast (AZC-02) et contrôle de prise d'antenne (AZC-06), ADR-37 ; lecture de la
+/// grille pour l'heure de reprise du H24 (AZC-05), ADR-38. Tourne hors de l'interface et du moteur audio : une panne ou une
+/// lenteur n'a d'effet que sur le voyant et l'affichage. Le service se réveille chaque seconde pour que l'alerte du direct
+/// tombe à l'heure ; l'interrogation suit l'intervalle réglé, doublé après chaque échec jusqu'à 60 s. Un 401 ou un 404
+/// ralentit l'interrogation à 60 s sans attendre la tolérance. La grille est lue toutes les <see cref="ScheduleInterval"/> ;
+/// sa panne ne change pas le voyant, elle grise seulement l'heure de reprise.
 /// </summary>
 internal sealed class AzuraCastMonitor(IntegrationPreferences preferences, TimeProvider time,
     ILogger<AzuraCastMonitor> logger, IAzuraCastClient client) : BackgroundService
@@ -25,19 +30,26 @@ internal sealed class AzuraCastMonitor(IntegrationPreferences preferences, TimeP
     internal static readonly TimeSpan Tick = TimeSpan.FromSeconds(1);
     internal static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
     internal static readonly TimeSpan MaxBackoff = TimeSpan.FromSeconds(60);
+    internal static readonly TimeSpan ScheduleInterval = TimeSpan.FromSeconds(60);
 
     private readonly Lock gate = new();
     private readonly LiveWatch live = new();
     private IntegrationSettings? configuration;
     private DateTimeOffset nextPoll;
+    private DateTimeOffset nextSchedule;
     private DateTimeOffset healthySince;
     private int failures;
+    private IReadOnlyList<AzuraCastScheduleEntry>? schedule;
+    private bool scheduleFresh;
     private AzuraCastSnapshot snapshot = AzuraCastSnapshot.Off;
 
     public AzuraCastSnapshot Snapshot => Volatile.Read(ref snapshot);
     public event Action? Changed;
 
-    /// <summary>Armement du contrôle de prise d'antenne par l'opérateur ; appelé depuis l'interface, sans attente.</summary>
+    /// <summary>
+    /// Prise d'antenne (vrai) ou rendu (faux) par l'opérateur (AZC-05) : arme ou désarme le contrôle de prise d'antenne.
+    /// Appelé depuis l'interface, sans attente.
+    /// </summary>
     public void SetLiveExpected(bool expected)
     {
         lock (gate)
@@ -52,14 +64,18 @@ internal sealed class AzuraCastMonitor(IntegrationPreferences preferences, TimeP
     {
         var settings = preferences.Current;
         var now = time.GetUtcNow();
+        bool pollNowPlaying, pollSchedule;
         lock (gate)
         {
             if (!ReferenceEquals(configuration, settings))
             {
                 configuration = settings;
                 nextPoll = now;
+                nextSchedule = now;
                 healthySince = now;
                 failures = 0;
+                schedule = null;
+                scheduleFresh = false;
                 live.Observe(null, now);
                 Publish(AzuraCastStatus.Connecting, null, null);
             }
@@ -72,7 +88,9 @@ internal sealed class AzuraCastMonitor(IntegrationPreferences preferences, TimeP
                 Publish(status, null, null);
                 return;
             }
-            if (now < nextPoll)
+            pollNowPlaying = now >= nextPoll;
+            pollSchedule = now >= nextSchedule;
+            if (!pollNowPlaying && !pollSchedule)
             {
                 Publish(Snapshot.Status, Snapshot.NowPlaying, Snapshot.Received);
                 return;
@@ -80,33 +98,70 @@ internal sealed class AzuraCastMonitor(IntegrationPreferences preferences, TimeP
         }
 
         var azura = settings.AzuraCastOrDefault;
-        AzuraCastFetch result;
-        using (var timeout = new CancellationTokenSource(Timeout, time))
-        using (var attempt = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, cancellationToken))
+        if (pollNowPlaying)
         {
-            try
+            var result = await AttemptAsync(token => client.GetNowPlayingAsync(azura.Endpoint!, azura.Station,
+                preferences.ReadAzuraCastKey(azura), token), new AzuraCastFetch(AzuraCastFetchStatus.Unreachable),
+                cancellationToken).ConfigureAwait(false);
+            now = time.GetUtcNow();
+            lock (gate)
             {
-                result = await client.GetNowPlayingAsync(azura.Endpoint!, azura.Station, preferences.ReadAzuraCastKey(azura),
-                    attempt.Token).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
-            {
-                result = new(AzuraCastFetchStatus.Unreachable);
-            }
-            catch (Exception error) when (!cancellationToken.IsCancellationRequested)
-            {
-                logger.LogWarning("AzuraCast : {ErrorType}", error.GetType().Name);
-                result = new(AzuraCastFetchStatus.Unreachable);
+                if (!ReferenceEquals(settings, preferences.Current))
+                    return;
+                Apply(result, azura, now);
             }
         }
+        if (pollSchedule)
+        {
+            var result = await AttemptAsync(token => client.GetScheduleAsync(azura.Endpoint!, azura.Station,
+                preferences.ReadAzuraCastKey(azura), token), new AzuraCastSchedule(AzuraCastFetchStatus.Unreachable),
+                cancellationToken).ConfigureAwait(false);
+            now = time.GetUtcNow();
+            lock (gate)
+            {
+                if (!ReferenceEquals(settings, preferences.Current))
+                    return;
+                ApplySchedule(result, now);
+            }
+        }
+    }
 
-        now = time.GetUtcNow();
-        lock (gate)
+    // Délai de 5 s par requête ; une panne inattendue devient « injoignable », seul l'arrêt du service remonte.
+    private async Task<T> AttemptAsync<T>(Func<CancellationToken, Task<T>> request, T unreachable,
+        CancellationToken cancellationToken)
+    {
+        using var timeout = new CancellationTokenSource(Timeout, time);
+        using var attempt = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, cancellationToken);
+        try
         {
-            if (!ReferenceEquals(settings, preferences.Current))
-                return;
-            Apply(result, azura, now);
+            return await request(attempt.Token).ConfigureAwait(false);
         }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return unreachable;
+        }
+        catch (Exception error) when (!cancellationToken.IsCancellationRequested)
+        {
+            logger.LogWarning("AzuraCast : {ErrorType}", error.GetType().Name);
+            return unreachable;
+        }
+    }
+
+    private void ApplySchedule(AzuraCastSchedule result, DateTimeOffset now)
+    {
+        nextSchedule = now + ScheduleInterval;
+        if (result is { Status: AzuraCastFetchStatus.Ok, Entries: { } entries })
+        {
+            schedule = entries;
+            scheduleFresh = true;
+        }
+        else
+        {
+            if (scheduleFresh || schedule is null)
+                logger.LogInformation("AzuraCast : grille indisponible ({Status})", result.Status);
+            scheduleFresh = false;
+        }
+        Publish(Snapshot.Status, Snapshot.NowPlaying, Snapshot.Received);
     }
 
     private void Apply(AzuraCastFetch result, AzuraCastSettings azura, DateTimeOffset now)
@@ -149,10 +204,13 @@ internal sealed class AzuraCastMonitor(IntegrationPreferences preferences, TimeP
 
     private void Publish(AzuraCastStatus status, AzuraCastNowPlaying? nowPlaying, DateTimeOffset? received)
     {
+        var now = time.GetUtcNow();
         var grace = TimeSpan.FromSeconds(preferences.Current.AzuraCastOrDefault.LiveAlertSeconds);
         bool active = status is not (AzuraCastStatus.Disabled or AzuraCastStatus.NotConfigured or AzuraCastStatus.InvalidSettings);
-        var check = active ? live.Evaluate(time.GetUtcNow(), grace) : LiveCheck.None;
-        var updated = new AzuraCastSnapshot(status, nowPlaying, received, check, live.Expected);
+        var check = active ? live.Evaluate(now, grace) : LiveCheck.None;
+        var resume = active ? H24Resume.Find(schedule, now) : null;
+        var updated = new AzuraCastSnapshot(status, nowPlaying, received, check, live.Expected, resume,
+            resume is not null && !scheduleFresh);
         if (Interlocked.Exchange(ref snapshot, updated) != updated)
             Changed?.Invoke();
     }

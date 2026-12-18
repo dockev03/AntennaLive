@@ -5,7 +5,8 @@
   <data name="Exposed" xml:space="preserve"><value>ATTENTION : le simulateur est joignable depuis le réseau. À ne pas utiliser pendant une diffusion.</value></data>
   <data name="Usage" xml:space="preserve"><value>Usage : AzuraCastSimulator [--reseau] [--port 8443] [--station radio]
   Sans option, seul ce poste peut s'y connecter (127.0.0.1). --reseau ouvre l'accès au réseau local.
-  Clé API exigée : définir la variable d'environnement AZURACAST_SIM_KEY avant le lancement (jamais en argument).</value></data>
+  Clé API exigée : définir la variable d'environnement AZURACAST_SIM_KEY avant le lancement (jamais en argument).
+  Mot de passe Icecast exigé : variable d'environnement ICECAST_SIM_PASSWORD (utilisateur admin ou source).</value></data>
   <data name="CertificateError" xml:space="preserve"><value>Aucun certificat HTTPS de développement. Lancez une fois : dotnet dev-certs https --trust</value></data>
   <data name="BindError" xml:space="preserve"><value>Port TCP {0} indisponible : un autre simulateur est peut-être ouvert.</value></data>
   <data name="KeyRequired" xml:space="preserve"><value>Clé API exigée (AZURACAST_SIM_KEY).</value></data>
@@ -13,7 +14,10 @@
   suivant          passe au titre suivant du H24
   auditeurs 42     fixe le nombre d'auditeurs
   direct 1         un DJ se connecte (0 : il se déconnecte)
+  grille 23:00     créneau de DJ de maintenant à 23:00 (grille aucune : plus de créneau)
+  métadonnées      dernier titre du direct reçu (API AzuraCast ou Icecast)
   panne délai      ne répond plus (aussi : panne 401, panne 500, panne json, panne 404)
+  panne métadonnées  l'envoi du titre du direct échoue (500)
   reprise          fin de la panne
   état             résumé
   quitter          ferme le simulateur</value></data>
@@ -21,5 +25,10 @@
   <data name="Restored" xml:space="preserve"><value>Fonctionnement normal rétabli.</value></data>
   <data name="State" xml:space="preserve"><value>En cours : {0} · auditeurs : {1} · {2} · panne : {3} · requêtes reçues : {4}</value></data>
   <data name="Live" xml:space="preserve"><value>DJ connecté</value></data>
+  <data name="Slot" xml:space="preserve"><value>Grille : créneau de DJ de {0} à {1}, le H24 reprend à {1}.</value></data>
+  <data name="NoSlot" xml:space="preserve"><value>Grille : aucun créneau de DJ.</value></data>
+  <data name="Metadata" xml:space="preserve"><value>Dernier titre du direct reçu ({0}) : {1}</value></data>
+  <data name="NoMetadata" xml:space="preserve"><value>Aucun titre du direct reçu.</value></data>
+  <data name="IcecastPasswordRequired" xml:space="preserve"><value>Mot de passe Icecast exigé (ICECAST_SIM_PASSWORD).</value></data>
   <data name="H24" xml:space="preserve"><value>H24</value></data>
 </root>

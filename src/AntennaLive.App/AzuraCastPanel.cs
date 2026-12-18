@@ -1,19 +1,29 @@
 using System.Globalization;
 using AntennaLive.Integrations.AzuraCast;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace AntennaLive.App;
 
 /// <summary>
 /// Affichage AzuraCast partagé par les fenêtres (UI.md) : pied « H24 AZURACAST » du 24" (AZC-02) et, dans le bandeau,
-/// l'armement « Direct attendu » et l'alerte de prise d'antenne (AZC-06). Mis à jour sur le thread de l'interface.
+/// la prise et le rendu d'antenne (AZC-05), l'alerte de prise d'antenne (AZC-06) et le badge des métadonnées du direct
+/// (AZC-04). Pied : heure de reprise du H24 (« REPREND À », AZC-05). Mis à jour sur le thread de l'interface.
 /// </summary>
 public sealed class AzuraCastPanel : ObservableObject
 {
     private bool updating;
 
-    /// <summary>Relais vers le service : armement par l'opérateur.</summary>
+    public AzuraCastPanel() => ToggleAirCommand = new RelayCommand(ToggleAir);
+
+    /// <summary>Relais vers le service : prise (vrai) ou rendu (faux) d'antenne par l'opérateur.</summary>
     internal Action<bool>? ExpectedChanged { get; set; }
+
+    /// <summary>Confirmation du rendu d'antenne (boîte de dialogue) ; sans elle, le rendu est immédiat.</summary>
+    internal Func<bool>? ConfirmRelease { get; set; }
+
+    /// <summary>Bouton PRENDRE L'ANTENNE / RENDRE L'ANTENNE du bandeau.</summary>
+    public IRelayCommand ToggleAirCommand { get; }
 
     public bool IsActive { get; private set => SetProperty(ref field, value); }
     public string Header { get; private set => SetProperty(ref field, value); } = "";
@@ -24,13 +34,21 @@ public sealed class AzuraCastPanel : ObservableObject
     public string Stale { get; private set => SetProperty(ref field, value); } = "";
     public string LiveAlert { get; private set => SetProperty(ref field, value); } = "";
     public LightState LiveAlertLevel { get; private set => SetProperty(ref field, value); }
+    public string AirLabel { get; private set => SetProperty(ref field, value); } = AzuraCastText.AirTake;
+    public string Resume { get; private set => SetProperty(ref field, value); } = "";
+    public bool IsResumeStale { get; private set => SetProperty(ref field, value); }
+    public string MetadataAlert { get; private set => SetProperty(ref field, value); } = "";
+    public LightState MetadataAlertLevel { get; private set => SetProperty(ref field, value); }
 
     public bool LiveExpected
     {
         get;
         set
         {
-            if (SetProperty(ref field, value) && !updating)
+            if (!SetProperty(ref field, value))
+                return;
+            AirLabel = value ? AzuraCastText.AirRelease : AzuraCastText.AirTake;
+            if (!updating)
                 ExpectedChanged?.Invoke(value);
         }
     }
@@ -42,6 +60,10 @@ public sealed class AzuraCastPanel : ObservableObject
         finally { updating = false; }
 
         IsActive = snapshot.Status is not AzuraCastStatus.Disabled;
+        Resume = snapshot.ResumeAt is { } resume
+            ? string.Format(AzuraCastText.ResumeAt, TimeZoneInfo.ConvertTime(resume, zone).ToString("HH:mm", CultureInfo.InvariantCulture))
+            : snapshot.LiveExpected && IsActive ? AzuraCastText.ResumeUnknown : "";
+        IsResumeStale = snapshot.ResumeStale;
         Header = string.Format(AzuraCastText.Footer, StatusText(snapshot));
         var playing = snapshot.NowPlaying;
         Current = string.Format(AzuraCastText.Current, Song(playing?.Current));
@@ -60,6 +82,23 @@ public sealed class AzuraCastPanel : ObservableObject
             LiveCheck.Unverified => (LightState.Error, AzuraCastText.LiveUnverified),
             _ => (LightState.Off, "")
         };
+    }
+
+    /// <summary>Badge MÉTADONNÉES du bandeau : rien tant que l'envoi se passe bien.</summary>
+    internal void ApplyMetadata(LiveMetadataStatus status) =>
+        (MetadataAlertLevel, MetadataAlert) = status switch
+        {
+            LiveMetadataStatus.Failed => (LightState.Error, AzuraCastText.MetadataFailed),
+            LiveMetadataStatus.Refused => (LightState.Error, AzuraCastText.MetadataRefused),
+            LiveMetadataStatus.NotConfigured => (LightState.Warning, AzuraCastText.MetadataNotConfigured),
+            _ => (LightState.Off, "")
+        };
+
+    private void ToggleAir()
+    {
+        if (LiveExpected && ConfirmRelease is { } confirm && !confirm())
+            return;
+        LiveExpected = !LiveExpected;
     }
 
     /// <summary>Texte d'état du voyant AZURACAST du bandeau, avec son niveau et son détail.</summary>

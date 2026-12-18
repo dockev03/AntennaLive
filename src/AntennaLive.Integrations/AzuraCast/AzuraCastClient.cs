@@ -27,25 +27,92 @@ public sealed record AzuraCastFetch(AzuraCastFetchStatus Status, AzuraCastNowPla
 }
 
 /// <summary>
-/// Lecture du Now Playing AzuraCast. Une annulation (arrêt ou délai dépassé) remonte en
-/// <see cref="OperationCanceledException"/> ; toute autre panne est rendue comme un statut, jamais comme une exception.
-/// La clé API, facultative, ne figure dans aucun message ni journal.
+/// Entrée de la grille AzuraCast (<c>GET /api/station/{station}/schedule</c>, entité <c>Api/StationSchedule</c>) : une
+/// playlist ou un créneau de DJ (« streamer »), avec son début et sa fin (AZC-05).
+/// </summary>
+public sealed record AzuraCastScheduleEntry(string Type, string Name, DateTimeOffset Start, DateTimeOffset End, bool IsNow)
+{
+    public const string StreamerType = "streamer";
+    public bool IsStreamer => string.Equals(Type, StreamerType, StringComparison.Ordinal);
+}
+
+public sealed record AzuraCastSchedule(AzuraCastFetchStatus Status, IReadOnlyList<AzuraCastScheduleEntry>? Entries = null)
+{
+    public static AzuraCastSchedule Success(IReadOnlyList<AzuraCastScheduleEntry> entries) => new(AzuraCastFetchStatus.Ok, entries);
+}
+
+/// <summary>
+/// Titre du direct envoyé à AzuraCast ou à Icecast (AZC-04). Les textes sont nettoyés (caractères de contrôle retirés)
+/// et coupés à <see cref="MaxText"/> caractères.
+/// </summary>
+public sealed record LiveMetadata
+{
+    public const int MaxText = 200;
+
+    public LiveMetadata(string? title, string? artist)
+    {
+        Title = Clean(title);
+        Artist = Clean(artist);
+    }
+
+    public string Title { get; }
+    public string Artist { get; }
+    public bool IsEmpty => Title.Length == 0 && Artist.Length == 0;
+
+    /// <summary>Forme « Artiste - Titre » attendue par Icecast (<c>song</c>).</summary>
+    public string Song => Artist.Length == 0 ? Title : Title.Length == 0 ? Artist : Artist + " - " + Title;
+
+    private static string Clean(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+            return "";
+        var kept = new string(text.Where(c => !char.IsControl(c)).ToArray()).Trim();
+        return kept.Length <= MaxText ? kept : kept[..MaxText];
+    }
+}
+
+/// <summary>
+/// Échanges REST avec AzuraCast. Une annulation (arrêt ou délai dépassé) remonte en <see cref="OperationCanceledException"/> ;
+/// toute autre panne est rendue comme un statut, jamais comme une exception. La clé API, facultative pour la lecture,
+/// ne figure dans aucun message ni journal.
 /// </summary>
 public interface IAzuraCastClient
 {
     Task<AzuraCastFetch> GetNowPlayingAsync(Uri endpoint, string station, string? apiKey, CancellationToken cancellationToken);
+
+    /// <summary>Grille de la station (AZC-05), lisible sans clé si l'API publique de la station est activée.</summary>
+    Task<AzuraCastSchedule> GetScheduleAsync(Uri endpoint, string station, string? apiKey, CancellationToken cancellationToken);
+
+    /// <summary>Titre du direct (AZC-04) par <c>POST /api/station/{station}/nowplaying/update</c> ; clé exigée par AzuraCast.</summary>
+    Task<AzuraCastFetchStatus> UpdateMetadataAsync(Uri endpoint, string station, string apiKey, LiveMetadata metadata,
+        CancellationToken cancellationToken);
+}
+
+/// <summary>Envoi du titre du direct à Icecast (<c>/admin/metadata</c>, AZC-04). Mêmes conventions que <see cref="IAzuraCastClient"/>.</summary>
+public interface IIcecastMetadataClient
+{
+    Task<AzuraCastFetchStatus> UpdateAsync(Uri endpoint, string mount, string user, string password, LiveMetadata metadata,
+        CancellationToken cancellationToken);
 }
 
 /// <summary>Simulateur en mémoire pour les tests : réponse fixe, panne choisie ou réponse qui ne vient jamais.</summary>
-internal sealed class AzuraCastSimulator : IAzuraCastClient
+internal sealed class AzuraCastSimulator : IAzuraCastClient, IIcecastMetadataClient
 {
     private AzuraCastNowPlaying nowPlaying = Sample(false);
+    private IReadOnlyList<AzuraCastScheduleEntry> schedule = [];
     private int failure;
+    private int scheduleFailure;
+    private int metadataFailure;
     private int hang;
+    private int metadataHang;
     private int requests;
+    private int scheduleRequests;
     private string? lastApiKey;
+    private readonly Lock gate = new();
+    private readonly List<(string Target, LiveMetadata Metadata, string Secret)> sent = [];
 
     public AzuraCastNowPlaying NowPlaying { get => Volatile.Read(ref nowPlaying); set => Volatile.Write(ref nowPlaying, value); }
+    public IReadOnlyList<AzuraCastScheduleEntry> Schedule { get => Volatile.Read(ref schedule); set => Volatile.Write(ref schedule, value); }
 
     /// <summary><see cref="AzuraCastFetchStatus.Ok"/> : réponse normale ; sinon la panne renvoyée.</summary>
     public AzuraCastFetchStatus Failure
@@ -54,10 +121,30 @@ internal sealed class AzuraCastSimulator : IAzuraCastClient
         set => Volatile.Write(ref failure, (int)value);
     }
 
+    public AzuraCastFetchStatus ScheduleFailure
+    {
+        get => (AzuraCastFetchStatus)Volatile.Read(ref scheduleFailure);
+        set => Volatile.Write(ref scheduleFailure, (int)value);
+    }
+
+    public AzuraCastFetchStatus MetadataFailure
+    {
+        get => (AzuraCastFetchStatus)Volatile.Read(ref metadataFailure);
+        set => Volatile.Write(ref metadataFailure, (int)value);
+    }
+
     /// <summary>Vrai : la requête attend jusqu'à son annulation (délai dépassé).</summary>
     public bool Hang { get => Volatile.Read(ref hang) != 0; set => Volatile.Write(ref hang, value ? 1 : 0); }
+    public bool MetadataHang { get => Volatile.Read(ref metadataHang) != 0; set => Volatile.Write(ref metadataHang, value ? 1 : 0); }
     public int Requests => Volatile.Read(ref requests);
+    public int ScheduleRequests => Volatile.Read(ref scheduleRequests);
     public string? LastApiKey => Volatile.Read(ref lastApiKey);
+
+    /// <summary>Métadonnées reçues : « azuracast » ou « icecast », le titre et le secret présenté (clé ou mot de passe).</summary>
+    public IReadOnlyList<(string Target, LiveMetadata Metadata, string Secret)> Sent
+    {
+        get { lock (gate) return [.. sent]; }
+    }
 
     public bool IsLive
     {
@@ -75,6 +162,34 @@ internal sealed class AzuraCastSimulator : IAzuraCastClient
             await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken).ConfigureAwait(false);
         var status = Failure;
         return status == AzuraCastFetchStatus.Ok ? AzuraCastFetch.Success(NowPlaying) : new AzuraCastFetch(status);
+    }
+
+    public Task<AzuraCastSchedule> GetScheduleAsync(Uri endpoint, string station, string? apiKey,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        Interlocked.Increment(ref scheduleRequests);
+        var status = ScheduleFailure;
+        return Task.FromResult(status == AzuraCastFetchStatus.Ok ? AzuraCastSchedule.Success(Schedule) : new AzuraCastSchedule(status));
+    }
+
+    public Task<AzuraCastFetchStatus> UpdateMetadataAsync(Uri endpoint, string station, string apiKey, LiveMetadata metadata,
+        CancellationToken cancellationToken) => Record("azuracast", metadata, apiKey, cancellationToken);
+
+    public Task<AzuraCastFetchStatus> UpdateAsync(Uri endpoint, string mount, string user, string password,
+        LiveMetadata metadata, CancellationToken cancellationToken) => Record("icecast", metadata, password, cancellationToken);
+
+    private async Task<AzuraCastFetchStatus> Record(string target, LiveMetadata metadata, string secret,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (MetadataHang)
+            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken).ConfigureAwait(false);
+        var status = MetadataFailure;
+        if (status == AzuraCastFetchStatus.Ok)
+            lock (gate)
+                sent.Add((target, metadata, secret));
+        return status;
     }
 
     internal static AzuraCastNowPlaying Sample(bool live) =>

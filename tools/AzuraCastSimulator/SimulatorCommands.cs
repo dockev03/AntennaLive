@@ -6,7 +6,7 @@ namespace AntennaLive.Tools.AzuraCast;
 public static class SimulatorCommands
 {
     /// <summary>Texte à afficher, ou null pour quitter.</summary>
-    public static string? Execute(SimulatedStation station, string line, DateTimeOffset now)
+    public static string? Execute(SimulatedStation station, string line, DateTimeOffset now, TimeZoneInfo? zone = null)
     {
         string[] words = line.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         switch (words)
@@ -20,11 +20,26 @@ public static class SimulatorCommands
             case ["direct", "0" or "1"]:
                 station.SetLive(words[1] == "1", now);
                 return Describe(station);
+            case ["grille", "aucune" or "aucun"]:
+                station.SetLiveSlot(null, now, zone ?? TimeZoneInfo.Local);
+                return DescribeSlot(station, zone);
+            case ["grille", var text] when TimeOnly.TryParseExact(text, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None,
+                out var end):
+                station.SetLiveSlot(end, now, zone ?? TimeZoneInfo.Local);
+                return DescribeSlot(station, zone);
+            case ["métadonnées" or "metadonnees"]:
+                return station.LastMetadata is { } received
+                    ? string.Format(SimulatorText.Metadata, received.Via, received.Text)
+                    : SimulatorText.NoMetadata;
+            case ["panne", "métadonnées" or "metadonnees"]:
+                station.MetadataFailure = true;
+                return string.Format(SimulatorText.Outage, words[1]);
             case ["panne", var kind] when Failure(kind) is { } failure:
                 station.Failure = failure;
                 return string.Format(SimulatorText.Outage, kind);
             case ["reprise"]:
                 station.Failure = SimulatedFailure.None;
+                station.MetadataFailure = false;
                 return SimulatorText.Restored;
             case ["etat" or "état"]:
                 return Describe(station);
@@ -44,6 +59,12 @@ public static class SimulatorCommands
         "404" => SimulatedFailure.NotFound,
         _ => null
     };
+
+    private static string DescribeSlot(SimulatedStation station, TimeZoneInfo? zone) =>
+        station.LiveSlot is { } slot
+            ? string.Format(SimulatorText.Slot, TimeZoneInfo.ConvertTime(slot.Start, zone ?? TimeZoneInfo.Local).ToString("HH:mm", CultureInfo.InvariantCulture),
+                TimeZoneInfo.ConvertTime(slot.End, zone ?? TimeZoneInfo.Local).ToString("HH:mm", CultureInfo.InvariantCulture))
+            : SimulatorText.NoSlot;
 
     private static string Describe(SimulatedStation station) =>
         string.Format(CultureInfo.CurrentCulture, SimulatorText.State, station.CurrentTitle, station.Listeners,

@@ -34,7 +34,8 @@ for (int i = 0; i < args.Length; i++)
 
 // La clé vient de l'environnement, jamais de la ligne de commande (visible dans la liste des processus).
 string? key = Environment.GetEnvironmentVariable("AZURACAST_SIM_KEY") is { Length: > 0 } configured ? configured : null;
-var station = new SimulatedStation(shortcode, key);
+string? icecastPassword = Environment.GetEnvironmentVariable("ICECAST_SIM_PASSWORD") is { Length: > 0 } password ? password : null;
+var station = new SimulatedStation(shortcode, key, icecastPassword);
 var endpoint = new IPEndPoint(exposed ? IPAddress.Any : IPAddress.Loopback, port);
 
 var builder = WebApplication.CreateSlimBuilder();
@@ -67,6 +68,36 @@ app.MapGet("/api/nowplaying/{id}", async context =>
     await context.Response.WriteAsync(response.Body ?? "", context.RequestAborted);
 });
 
+app.MapGet("/api/station/{id}/schedule", async context =>
+{
+    string id = context.Request.RouteValues["id"] as string ?? "";
+    await WriteAsync(context, station.RespondSchedule(id, DateTimeOffset.UtcNow), "application/json; charset=utf-8");
+});
+
+app.MapPost("/api/station/{id}/nowplaying/update", async context =>
+{
+    string id = context.Request.RouteValues["id"] as string ?? "";
+    string? presented = context.Request.Headers["X-API-Key"].FirstOrDefault();
+    string? title = null, artist = null;
+    if (context.Request.HasFormContentType)
+    {
+        var form = await context.Request.ReadFormAsync(context.RequestAborted);
+        title = form["title"].FirstOrDefault();
+        artist = form["artist"].FirstOrDefault();
+    }
+    await WriteAsync(context, station.RespondMetadata(id, presented, title, artist), "application/json; charset=utf-8");
+});
+
+app.MapGet("/admin/metadata", async context =>
+{
+    var query = context.Request.Query;
+    var response = station.RespondIcecast(query["mount"].FirstOrDefault(), query["mode"].FirstOrDefault(),
+        query["song"].FirstOrDefault(), context.Request.Headers.Authorization.FirstOrDefault());
+    if (response.Status == 401)
+        context.Response.Headers.WWWAuthenticate = "Basic realm=\"Icecast2 Server\"";
+    await WriteAsync(context, response, "text/xml; charset=utf-8");
+});
+
 try
 {
     await app.StartAsync();
@@ -89,9 +120,24 @@ await using (app)
         Console.WriteLine(SimulatorText.Exposed);
     if (key is not null)
         Console.WriteLine(SimulatorText.KeyRequired);
+    if (icecastPassword is not null)
+        Console.WriteLine(SimulatorText.IcecastPasswordRequired);
     Console.WriteLine(SimulatorText.Help);
     while (Console.ReadLine() is { } line && SimulatorCommands.Execute(station, line, DateTimeOffset.UtcNow) is { } answer)
         Console.WriteLine(answer);
     await app.StopAsync();
 }
 return 0;
+
+static async Task WriteAsync(HttpContext context, SimulatedResponse response, string contentType)
+{
+    if (response.Hang)
+    {
+        try { await Task.Delay(Timeout.InfiniteTimeSpan, context.RequestAborted); }
+        catch (OperationCanceledException) { }
+        return;
+    }
+    context.Response.StatusCode = response.Status;
+    context.Response.ContentType = contentType;
+    await context.Response.WriteAsync(response.Body ?? "", context.RequestAborted);
+}

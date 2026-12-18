@@ -28,6 +28,11 @@ public partial class IntegrationWindow : Window
         AzuraFailures.Text = azura.DegradedFailures.ToString(CultureInfo.CurrentCulture);
         AzuraDegraded.Text = azura.DegradedSeconds.ToString(CultureInfo.CurrentCulture);
         AzuraLiveAlert.Text = azura.LiveAlertSeconds.ToString(CultureInfo.CurrentCulture);
+        MetadataMode.SelectedIndex = (int)azura.Metadata;
+        var icecast = azura.IcecastOrDefault;
+        IcecastAddress.Text = icecast.Endpoint?.AbsoluteUri ?? "";
+        IcecastMount.Text = icecast.Mount;
+        IcecastUser.Text = icecast.User;
         RefreshCredential();
         if (preferences.LoadFailed)
             Note.Text = IntegrationText.LoadError;
@@ -37,12 +42,16 @@ public partial class IntegrationWindow : Window
     {
         SavedCredential.Visibility = preferences.Current.ProtectedToken is null ? Visibility.Collapsed : Visibility.Visible;
         SavedAzuraKey.Visibility = preferences.Current.AzuraCast?.ProtectedKey is null ? Visibility.Collapsed : Visibility.Visible;
+        SavedIcecastPassword.Visibility = preferences.Current.AzuraCast?.Icecast?.ProtectedPassword is null
+            ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private AzuraCastInput? ReadAzuraCast() =>
         Number(AzuraPoll) is { } poll && Number(AzuraFailures) is { } failures && Number(AzuraDegraded) is { } degraded &&
         Number(AzuraLiveAlert) is { } alert
-            ? new AzuraCastInput(AzuraAddress.Text, AzuraStation.Text, AzuraKey.Password, poll, failures, degraded, alert)
+            ? new AzuraCastInput(AzuraAddress.Text, AzuraStation.Text, AzuraKey.Password, poll, failures, degraded, alert,
+                (LiveMetadataMode)Math.Max(0, MetadataMode.SelectedIndex), IcecastAddress.Text, IcecastMount.Text, IcecastUser.Text,
+                IcecastPassword.Password)
             : null;
 
     private static int? Number(System.Windows.Controls.TextBox box) =>
@@ -60,6 +69,7 @@ public partial class IntegrationWindow : Window
             if (saved)
             {
                 Credential.Clear();
+                IcecastPassword.Clear();
                 AzuraKey.Clear();
                 RefreshCredential();
             }
@@ -85,6 +95,7 @@ public partial class IntegrationWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         Credential.Clear();
+        IcecastPassword.Clear();
         AzuraKey.Clear();
         lifetime.Cancel();
         lifetime.Dispose();

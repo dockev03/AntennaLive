@@ -74,8 +74,10 @@ public sealed class StudioBannerModel : ObservableObject
     /// <summary>Now Playing H24 et contrôle de prise d'antenne (AZC-02, AZC-06), affichés dans le bandeau et au pied du 24".</summary>
     public AzuraCastPanel AzuraCastPanel { get; } = new();
 
-    internal void SetIntegrations(AzuraCastSnapshot azuraCast, OnAirDeskStatus status, TimeZoneInfo? zone = null)
+    internal void SetIntegrations(AzuraCastSnapshot azuraCast, OnAirDeskStatus status, TimeZoneInfo? zone = null,
+        LiveMetadataStatus metadata = LiveMetadataStatus.Off)
     {
+        AzuraCastPanel.ApplyMetadata(metadata);
         var (azuraLight, azuraText, azuraDetail) = AzuraCastPanel.Light(azuraCast);
         AzuraCast.Set(azuraLight, azuraText, azuraDetail);
         AzuraCastPanel.Apply(azuraCast, zone ?? TimeZoneInfo.Local);
