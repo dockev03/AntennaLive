@@ -23,6 +23,8 @@ public partial class MainWindow
     private RundownSchedule? rundownSchedule;
 
     /// <summary>Prochain titre à son rang, sans tenir compte des heures fixes.</summary>
+    private RundownReference? rundownReference;
+
     private int NextInOrder => RundownSequence.NextTrack(rundownRows, rundownNext);
 
     /// <summary>
@@ -195,7 +197,16 @@ public partial class MainWindow
             var audio = row.Audio!;
             int inOrder = NextInOrder;
             rundownSource = audio;
-            row.StartedAt = rundownClock.Now;
+            var startedAt = rundownClock.Now;
+            if (rundownReference is null)
+            {
+                var points = RundownFixedTimes.Points(rundownRows, index + 1, openRundown?.AirDate,
+                    startedAt, startedAt, time.LocalTimeZone);
+                var plan = RundownSequence.Schedule(rundownRows, index + 1, new(row, TimeSpan.Zero, true),
+                    startedAt, rundownMode, true, players.DefaultFades.Crossfade, points, fixedArmed: true);
+                rundownReference = new(rundownRows, index + 1, plan);
+            }
+            row.StartedAt = startedAt;
             webhooks?.TrackStarted(row.Display.Title, row.Display.Artist);
             if (rundownNext > 0)
             {
@@ -337,6 +348,11 @@ public partial class MainWindow
         RundownRemaining.Text = string.Format(Strings.RundownRemaining,
             FormatTime(TimeSpan.FromSeconds(Math.Ceiling((end.At - now).TotalSeconds)), tenths: false));
         RundownFinish.Text = string.Format(Strings.RundownFinish, hasUpcoming || hasPlayingTime ? Describe(end) : Strings.Empty);
+
+        if (rundownReference is null)
+            bannerModel.SetRundownDrift(null);
+        else if (hasUpcoming || hasPlayingTime)
+            bannerModel.SetRundownDrift(rundownReference.Compare(rundownRows, rundownNext, schedule with { End = end }));
 
         ShowFixedTime();
 

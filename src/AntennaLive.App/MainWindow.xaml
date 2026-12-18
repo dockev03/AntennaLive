@@ -242,10 +242,15 @@
                                             <DockPanel VerticalAlignment="Center">
                                                 <TextBlock x:Name="Badge" Text="{Binding Badge}" FontWeight="Bold" Margin="0,0,10,0"
                                                            Foreground="{StaticResource MutedBrush}"/>
+                                                <TextBlock x:Name="PriorityBadge" Text="{Binding PriorityLabel}" FontWeight="Bold"
+                                                           Margin="0,0,10,0" Foreground="{StaticResource OrangeBrush}"/>
                                                 <TextBlock x:Name="RowTitle" Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
                                             </DockPanel>
                                         </Grid>
                                         <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding PriorityLabel}" Value="">
+                                                <Setter TargetName="PriorityBadge" Property="Visibility" Value="Collapsed"/>
+                                            </DataTrigger>
                                             <DataTrigger Binding="{Binding Badge}" Value="">
                                                 <Setter TargetName="Badge" Property="Visibility" Value="Collapsed"/>
                                             </DataTrigger>
@@ -338,6 +343,10 @@
                                 IsEnabled="False" Click="RundownFirstClick"/>
                         <Button x:Name="RundownRemove" Content="{x:Static local:Strings.RundownRemove}"
                                 IsEnabled="False" Click="RundownRemoveClick"/>
+                        <Button x:Name="RundownRequired" Content="{x:Static local:RundownText.Lock}"
+                                IsEnabled="False" Click="RundownRequiredClick"/>
+                        <Button x:Name="RundownCutCandidate" Content="{x:Static local:RundownText.MarkCut}"
+                                IsEnabled="False" Click="RundownCutCandidateClick"/>
                         <Button x:Name="RundownFixed" Content="{x:Static local:RundownText.SetFixed}"
                                 IsEnabled="False" Click="RundownFixedClick"/>
                         <Button x:Name="RundownEdit" Content="{x:Static local:RundownText.Edit}"

@@ -49,7 +49,8 @@ public sealed class RundownStore(RundownRepository rundowns, MediaRepository med
         RundownFile file = new(RundownFile.CurrentVersion, info.Name, info.AirDate,
             [.. items.Select(item => new RundownFileRow(item.Id, item.Kind, item.Title, item.Artist,
                 item.Duration, item.Transition, item.Fixed,
-                item.MediaId is { } mediaId && paths.TryGetValue(mediaId, out var currentPath) ? currentPath : item.SourcePath))]);
+                item.MediaId is { } mediaId && paths.TryGetValue(mediaId, out var currentPath) ? currentPath : item.SourcePath,
+                item.Priority))]);
         await file.WriteAsync(path, token);
         return true;
     }

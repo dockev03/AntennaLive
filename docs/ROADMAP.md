@@ -67,7 +67,7 @@ Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différé
 | [x] | 11a | Conducteur enregistré et préparé à l'avance, éléments spéciaux | CON-16 CON-13 |
 | [x] | 11a bis | Export et import d'un conducteur en fichier, pour le préparer sur un autre PC | CON-16 (suite) |
 | [x] | 11b 🧠 | Heures fixes dures / souples, compteur jusqu'à la prochaine | CON-14 CON-15 |
-| [ ] | 11c | Avance / retard, éléments verrouillés, éléments à couper | CON-20 CON-18 CON-19 |
+| [x] | 11c | Avance / retard, éléments verrouillés, éléments à couper | CON-20 CON-18 CON-19 |
 | [ ] | 11d | Log de diffusion (as-run), historique par élément | CON-17 MED-15 |
 | [ ] | 12a 🧠 | Normalisation loudness à la lecture, cue in / cue out automatiques | MED-10 MED-09 |
 | [ ] | 12b | Éditeur de marqueurs avec forme d'onde, forme d'onde sur les lecteurs A/B | MED-08 |

@@ -12,7 +12,8 @@ public sealed record RundownInfo(long Id, string Name, DateOnly? AirDate, DateTi
 /// <param name="StartedAt">Heure réelle de départ ; nulle si la ligne n'est pas encore passée.</param>
 /// <param name="Fixed">Heure à laquelle la ligne est calée (CON-14).</param>
 public sealed record RundownItem(Guid Id, RundownItemKind Kind, long? MediaId, string Title, string? Artist,
-    TimeSpan Duration, RundownTransition Transition, DateTimeOffset? StartedAt, FixedTime? Fixed = null, string? SourcePath = null);
+    TimeSpan Duration, RundownTransition Transition, DateTimeOffset? StartedAt, FixedTime? Fixed = null, string? SourcePath = null,
+    RundownPriority Priority = RundownPriority.Normal);
 
 /// <summary>Conducteurs enregistrés (CON-16). Une liste de lignes est toujours écrite en entier, dans une transaction.</summary>
 public sealed class RundownRepository(StudioDatabase database, TimeProvider time)
@@ -50,6 +51,7 @@ public sealed class RundownRepository(StudioDatabase database, TimeProvider time
         public long DurationTicks { get; set; }
         public long Transition { get; set; }
         public string? StartedAt { get; set; }
+        public int Priority { get; set; }
         public string? FixedTime { get; set; }
         public long? FixedMode { get; set; }
         public string? SourcePath { get; set; }
@@ -57,7 +59,7 @@ public sealed class RundownRepository(StudioDatabase database, TimeProvider time
         public RundownItem ToItem() => new(Guid.Parse(Id), (RundownItemKind)Kind, MediaId, Title, Artist,
             TimeSpan.FromTicks(DurationTicks), (RundownTransition)Transition, StartedAt is null ? null : ParseTime(StartedAt),
             FixedTime is null ? null : new(TimeOnly.ParseExact(FixedTime, TimeFormat, CultureInfo.InvariantCulture),
-                (FixedTimeMode)FixedMode!.Value), SourcePath);
+                (FixedTimeMode)FixedMode!.Value), SourcePath, (RundownPriority)Priority);
     }
 
     /// <summary>Les plus récents d'abord, ceux sans date à la fin.</summary>
@@ -135,7 +137,7 @@ public sealed class RundownRepository(StudioDatabase database, TimeProvider time
         connection.Query<ItemRow>("""
             SELECT id AS Id, kind AS Kind, media_id AS MediaId, title AS Title, artist AS Artist,
                    duration_ticks AS DurationTicks, transition AS Transition, started_at AS StartedAt,
-                   fixed_time AS FixedTime, fixed_mode AS FixedMode, source_path AS SourcePath
+                   fixed_time AS FixedTime, fixed_mode AS FixedMode, source_path AS SourcePath, priority AS Priority
             FROM rundown_item WHERE rundown_id = @id ORDER BY position
             """, new { id }, transaction).Select(row => row.ToItem()).AsList();
 
@@ -149,9 +151,9 @@ public sealed class RundownRepository(StudioDatabase database, TimeProvider time
             // Un média supprimé entre-temps laisse la ligne sans média au lieu de refuser tout le conducteur.
             connection.Execute("""
                 INSERT INTO rundown_item(id, rundown_id, position, kind, media_id, title, artist, duration_ticks,
-                                         transition, started_at, fixed_time, fixed_mode, source_path)
+                                         transition, started_at, fixed_time, fixed_mode, source_path, priority)
                 VALUES (@ItemId, @id, @position, @Kind, (SELECT id FROM media WHERE id = @MediaId), @Title, @Artist,
-                        @Ticks, @Transition, @StartedAt, @FixedTime, @FixedMode, @SourcePath)
+                        @Ticks, @Transition, @StartedAt, @FixedTime, @FixedMode, @SourcePath, @Priority)
                 """, new
             {
                 ItemId = item.Id.ToString("D"),
@@ -162,6 +164,7 @@ public sealed class RundownRepository(StudioDatabase database, TimeProvider time
                 item.Title,
                 item.Artist,
                 item.SourcePath,
+                Priority = (int)item.Priority,
                 item.Duration.Ticks,
                 Transition = (int)item.Transition,
                 StartedAt = item.StartedAt?.ToString("O", CultureInfo.InvariantCulture),

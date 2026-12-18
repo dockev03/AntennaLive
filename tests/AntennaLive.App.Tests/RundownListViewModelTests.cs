@@ -144,8 +144,9 @@ public sealed class RundownListViewModelTests : IDisposable
         RundownItem[] items =
         [
             new(Guid.NewGuid(), RundownItemKind.Track, null, "A repointer", "Artiste", TimeSpan.FromSeconds(9),
-                RundownTransition.Fade, started, fixedTime, old),
-            new(Guid.NewGuid(), RundownItemKind.Stop, null, "", null, default, default, started),
+                RundownTransition.Fade, started, fixedTime, old, RundownPriority.Required),
+            new(Guid.NewGuid(), RundownItemKind.Stop, null, "", null, default, default, started,
+                Priority: RundownPriority.CutCandidate),
             new(Guid.NewGuid(), RundownItemKind.Microphone, null, "Météo", null, TimeSpan.FromSeconds(45), default, null),
             new(Guid.NewGuid(), RundownItemKind.Note, null, "Lire", null, default, default, null),
             new(Guid.NewGuid(), RundownItemKind.Comment, null, "Préparer", null, default, default, null),

@@ -47,7 +47,13 @@ public sealed class FixedTimeView : ObservableObject
         var size = gap.Duration();
         string text = size < TimeSpan.FromSeconds(1) ? BannerText.FixedOnTime
             : string.Format(gap > TimeSpan.Zero ? BannerText.FixedOver : BannerText.FixedShort, RundownRow.FormatDuration(size));
-        return (text, size >= TimeSpan.FromMinutes(2) ? RundownAlertLevel.Red
-            : size >= TimeSpan.FromSeconds(30) ? RundownAlertLevel.Orange : RundownAlertLevel.None);
+        return (text, DriftAlert(gap));
+    }
+
+    internal static RundownAlertLevel DriftAlert(TimeSpan gap)
+    {
+        var size = gap.Duration();
+        return size >= TimeSpan.FromMinutes(2) ? RundownAlertLevel.Red
+            : size >= TimeSpan.FromSeconds(30) ? RundownAlertLevel.Orange : RundownAlertLevel.None;
     }
 }

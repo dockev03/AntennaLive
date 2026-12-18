@@ -79,4 +79,10 @@ public static class RundownText
     public static string Imported => Resources.GetString(nameof(Imported))!;
     public static string ImportedWithMissing => Resources.GetString(nameof(ImportedWithMissing))!;
     public static string InvalidFile => Resources.GetString(nameof(InvalidFile))!;
+    public static string Required => Resources.GetString(nameof(Required))!;
+    public static string CutCandidate => Resources.GetString(nameof(CutCandidate))!;
+    public static string Lock => Resources.GetString(nameof(Lock))!;
+    public static string Unlock => Resources.GetString(nameof(Unlock))!;
+    public static string MarkCut => Resources.GetString(nameof(MarkCut))!;
+    public static string UnmarkCut => Resources.GetString(nameof(UnmarkCut))!;
 }

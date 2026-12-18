@@ -132,9 +132,15 @@ public partial class MainWindow
 
     private void RundownRemoveClick(object sender, RoutedEventArgs e)
     {
-        if (RundownList.SelectedItem is not RundownRow row)
-            return;
+        if (RundownList.SelectedItem is RundownRow row)
+            RemoveRundownRow(row);
+    }
+
+    internal void RemoveRundownRow(RundownRow row)
+    {
         ObserveRundownStarts();
+        if (row.Priority == RundownPriority.Required || row.HasStarted)
+            return;
         int index = rundownRows.IndexOf(row);
         if (index < rundownNext)
             return;
@@ -143,6 +149,22 @@ public partial class MainWindow
         if (index >= rundownNext)
             rundownRows.RemoveAt(index);
         FinishRundownEdit(null);
+    }
+
+    private void RundownRequiredClick(object sender, RoutedEventArgs e) => TogglePriority(RundownPriority.Required);
+
+    private void RundownCutCandidateClick(object sender, RoutedEventArgs e) => TogglePriority(RundownPriority.CutCandidate);
+
+    private void TogglePriority(RundownPriority priority)
+    {
+        ObserveRundownStarts();
+        if (RundownList.SelectedItem is not RundownRow { HasStarted: false } row ||
+            rundownRows.IndexOf(row) < rundownNext ||
+            (priority == RundownPriority.CutCandidate && row.Priority == RundownPriority.Required))
+            return;
+
+        row.Priority = row.Priority == priority ? RundownPriority.Normal : priority;
+        RefreshRundownActions();
     }
 
     private void BeginRundownEdit(int index)
@@ -201,7 +223,12 @@ public partial class MainWindow
         int index = selected ? rundownRows.IndexOf((RundownRow)RundownList.SelectedItem) : -1;
         bool editable = selected && index >= rundownNext && RundownList.SelectedItem is RundownRow { HasStarted: false };
         RundownFirst.IsEnabled = editable && index > rundownNext;
-        RundownRemove.IsEnabled = editable;
+        var priority = (RundownList.SelectedItem as RundownRow)?.Priority;
+        RundownRemove.IsEnabled = editable && priority != RundownPriority.Required;
+        RundownRequired.IsEnabled = editable;
+        RundownRequired.Content = priority == RundownPriority.Required ? RundownText.Unlock : RundownText.Lock;
+        RundownCutCandidate.IsEnabled = editable && priority != RundownPriority.Required;
+        RundownCutCandidate.Content = priority == RundownPriority.CutCandidate ? RundownText.UnmarkCut : RundownText.MarkCut;
         RundownFixed.IsEnabled = editable && RundownList.SelectedItem is RundownRow { IsTrack: true };
         RundownEdit.IsEnabled = editable && RundownList.SelectedItem is RundownRow { IsTrack: false };
         RefreshHeadphones();

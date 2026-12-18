@@ -126,54 +126,71 @@
                         </Style>
                     </TextBlock.Style>
                 </TextBlock>
-                <!-- Prochaine heure fixe (CON-15) : compteur et écart prévu ; l'état se lit aussi dans le texte. -->
-                <StackPanel Grid.Column="2" DataContext="{Binding FixedTime}" x:Name="FixedPanel" VerticalAlignment="Center" Margin="12,0,0,0">
-                    <StackPanel.Style>
-                        <Style TargetType="StackPanel">
-                            <Setter Property="Visibility" Value="Collapsed"/>
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsVisible}" Value="True">
-                                    <Setter Property="Visibility" Value="Visible"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </StackPanel.Style>
-                    <TextBlock x:Name="FixedLabel" Text="{Binding Label}" Foreground="{StaticResource MutedBrush}" MaxWidth="260"
-                               FontSize="{StaticResource FontSizeSmall}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock x:Name="FixedCountdown" Text="{Binding Countdown}" FontFamily="{StaticResource DigitsFont}"
-                                   FontSize="{StaticResource FontSizeOnAir}" FontWeight="Bold"
-                                   AutomationProperties.Name="{x:Static local:BannerText.FixedCountdown}">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding CountdownLevel}" Value="Orange">
-                                            <Setter Property="Foreground" Value="{StaticResource OrangeBrush}"/>
-                                        </DataTrigger>
-                                        <DataTrigger Binding="{Binding CountdownLevel}" Value="Red">
-                                            <Setter Property="Foreground" Value="{StaticResource ErrorBrush}"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
-                        <TextBlock x:Name="FixedDrift" Text="{Binding Drift}" FontSize="{StaticResource FontSizeSection}" FontWeight="SemiBold"
-                                   VerticalAlignment="Center" Margin="12,0,0,0">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding DriftLevel}" Value="Orange">
-                                            <Setter Property="Foreground" Value="{StaticResource OrangeBrush}"/>
-                                        </DataTrigger>
-                                        <DataTrigger Binding="{Binding DriftLevel}" Value="Red">
-                                            <Setter Property="Foreground" Value="{StaticResource ErrorBrush}"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
+                <StackPanel Grid.Column="2" Margin="12,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding RundownDrift}" FontSize="{StaticResource FontSizeSmall}" FontWeight="SemiBold">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding RundownDriftLevel}" Value="Orange">
+                                        <Setter Property="Foreground" Value="{StaticResource OrangeBrush}"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding RundownDriftLevel}" Value="Red">
+                                        <Setter Property="Foreground" Value="{StaticResource ErrorBrush}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <!-- Prochaine heure fixe (CON-15) : compteur et écart prévu ; l'état se lit aussi dans le texte. -->
+                    <StackPanel DataContext="{Binding FixedTime}" x:Name="FixedPanel">
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsVisible}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <TextBlock x:Name="FixedLabel" Text="{Binding Label}" Foreground="{StaticResource MutedBrush}" MaxWidth="260"
+                                   FontSize="{StaticResource FontSizeSmall}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock x:Name="FixedCountdown" Text="{Binding Countdown}" FontFamily="{StaticResource DigitsFont}"
+                                       FontSize="{StaticResource FontSizeOnAir}" FontWeight="Bold"
+                                       AutomationProperties.Name="{x:Static local:BannerText.FixedCountdown}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding CountdownLevel}" Value="Orange">
+                                                <Setter Property="Foreground" Value="{StaticResource OrangeBrush}"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding CountdownLevel}" Value="Red">
+                                                <Setter Property="Foreground" Value="{StaticResource ErrorBrush}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <TextBlock x:Name="FixedDrift" Text="{Binding Drift}" FontSize="{StaticResource FontSizeSection}" FontWeight="SemiBold"
+                                       VerticalAlignment="Center" Margin="12,0,0,0">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding DriftLevel}" Value="Orange">
+                                                <Setter Property="Foreground" Value="{StaticResource OrangeBrush}"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding DriftLevel}" Value="Red">
+                                                <Setter Property="Foreground" Value="{StaticResource ErrorBrush}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </StackPanel>
                     </StackPanel>
                 </StackPanel>
                 <TextBlock Grid.Column="3" Text="{Binding Clock.Text, Mode=OneWay}" FontFamily="{StaticResource DigitsFont}"

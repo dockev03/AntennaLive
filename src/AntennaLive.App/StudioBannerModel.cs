@@ -39,6 +39,23 @@ public sealed class StudioBannerModel : ObservableObject
     public StationIdentity Station { get; }
     public FixedTimeView FixedTime { get; } = new();
 
+    public string RundownDrift { get; private set => SetProperty(ref field, value); } = BannerText.RundownDriftPending;
+    public RundownAlertLevel RundownDriftLevel { get; private set => SetProperty(ref field, value); }
+
+    internal void SetRundownDrift(TimeSpan? drift)
+    {
+        RundownDriftLevel = drift is { } gap ? FixedTimeView.DriftAlert(gap) : RundownAlertLevel.None;
+        RundownDrift = drift is { } value
+            ? string.Format(BannerText.RundownDrift, FormatDrift(value)) : BannerText.RundownDriftPending;
+
+        static string FormatDrift(TimeSpan value)
+        {
+            string duration = RundownRow.FormatDuration(value.Duration());
+            return value.Duration() < TimeSpan.FromSeconds(1) ? duration
+                : string.Format(value > TimeSpan.Zero ? BannerText.RundownDriftLate : BannerText.RundownDriftAhead, duration);
+        }
+    }
+
     public StatusLight Audio { get; } = new("audio", BannerText.AudioLabel);
     public StatusLight X32 { get; } = new("x32", BannerText.X32Label);
     public StatusLight AzuraCast { get; } = new("azuracast", BannerText.AzuraCastLabel);
