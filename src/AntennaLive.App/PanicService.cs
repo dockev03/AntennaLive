@@ -28,7 +28,7 @@ public interface IPanicOutputs
     bool FadeStop(PlayerId id, TimeSpan fade);
     bool Pause(PlayerId id);
     /// <summary>Joue sur le lecteur A en fondant ce qui y joue déjà.</summary>
-    Task PlayBackupAsync(BackupTrack track, TimeSpan fadeOut, CancellationToken token);
+    Task PlayBackupAsync(BackupTrack track, TimeSpan fadeOut, CancellationToken token, Func<bool>? canPlay = null);
     BackupDeckState DeckState(BackupTrack track);
 }
 
@@ -51,7 +51,9 @@ public sealed class PanicService(IPanicOutputs outputs, IBackupSource? source, F
     private readonly CancellationTokenSource lifetime = new();
     private List<BackupTrack> queue = [];
     private int index = -1;
-    private bool advancing;
+    private CancellationTokenSource? advancing;
+    private CancellationTokenSource? automaticStart;
+    private Task? automaticTrigger;
     private long? mismatchSince;
 
     public PanicPhase Phase { get; private set => SetProperty(ref field, value); }
@@ -60,14 +62,43 @@ public sealed class PanicService(IPanicOutputs outputs, IBackupSource? source, F
 
     public async Task TriggerAsync(CancellationToken token = default)
     {
+        if (Phase == PanicPhase.Silencing && automaticTrigger is { } pending)
+        {
+            automaticStart?.Cancel();
+            await pending;
+        }
+        await StartBackupAsync(null, token);
+    }
+
+    internal async Task TriggerForSilenceAsync(Func<bool> stillSilent, CancellationToken token)
+    {
         if (Phase != PanicPhase.Idle)
+            return;
+        using var operation = CancellationTokenSource.CreateLinkedTokenSource(token);
+        automaticStart = operation;
+        try
+        {
+            automaticTrigger = StartBackupAsync(stillSilent, operation.Token);
+            await automaticTrigger;
+        }
+        finally
+        {
+            automaticStart = null;
+            automaticTrigger = null;
+        }
+    }
+
+    private async Task StartBackupAsync(Func<bool>? stillSilent, CancellationToken token)
+    {
+        if (Phase != PanicPhase.Idle || stillSilent?.Invoke() == false)
             return;
         Phase = PanicPhase.Silencing;
         Status = "";
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(token, lifetime.Token);
         try
         {
-            SilenceEverything();
+            if (stillSilent is null)
+                SilenceEverything();
             IReadOnlyList<BackupTrack> tracks = [];
             if (source is not null)
             {
@@ -77,12 +108,17 @@ public sealed class PanicService(IPanicOutputs outputs, IBackupSource? source, F
             queue = [.. tracks.OrderBy(_ => rng.Next())];
             index = -1;
             Current = null;
-            if (queue.Count > 0 && await StartNextAsync(linked.Token))
+            if (stillSilent?.Invoke() == false)
+                throw new OperationCanceledException();
+            if (queue.Count > 0 && await StartNextAsync(linked.Token, stillSilent))
             {
+                if (stillSilent is not null)
+                    Attempt("désarmer le conducteur", outputs.DisarmRundown);
                 Phase = PanicPhase.Backup;
                 return;
             }
-            Attempt("arrêter le lecteur A", () => outputs.FadeStop(PlayerId.DeckA, stopFade()));
+            if (stillSilent is null)
+                Attempt("arrêter le lecteur A", () => outputs.FadeStop(PlayerId.DeckA, stopFade()));
             Status = queue.Count == 0 ? PanicText.NoBackup : PanicText.BackupFailed;
             Phase = PanicPhase.Idle;
         }
@@ -95,7 +131,7 @@ public sealed class PanicService(IPanicOutputs outputs, IBackupSource? source, F
     /// <summary>À appeler régulièrement depuis le thread UI : enchaîne les titres de secours ou constate la reprise en main.</summary>
     public void Tick()
     {
-        if (Phase != PanicPhase.Backup || advancing || Current is not { } current)
+        if (Phase != PanicPhase.Backup || advancing is not null || Current is not { } current)
             return;
         switch (outputs.DeckState(current))
         {
@@ -104,8 +140,8 @@ public sealed class PanicService(IPanicOutputs outputs, IBackupSource? source, F
                 break;
             case BackupDeckState.Finished:
                 mismatchSince = null;
-                advancing = true;
-                _ = AdvanceAsync();
+                advancing = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
+                _ = AdvanceAsync(advancing);
                 break;
             case BackupDeckState.TakenOver:
                 mismatchSince ??= clock.GetTimestamp();
@@ -120,6 +156,7 @@ public sealed class PanicService(IPanicOutputs outputs, IBackupSource? source, F
     {
         if (Phase != PanicPhase.Backup)
             return;
+        advancing?.Cancel();
         Attempt("arrêter le secours", () => outputs.FadeStop(PlayerId.DeckA, stopFade()));
         Dismiss();
     }
@@ -128,7 +165,11 @@ public sealed class PanicService(IPanicOutputs outputs, IBackupSource? source, F
     public void Dismiss()
     {
         if (Phase == PanicPhase.Silencing)
+        {
+            automaticStart?.Cancel();
             return;
+        }
+        advancing?.Cancel();
         Phase = PanicPhase.Idle;
         Status = "";
         Current = null;
@@ -152,25 +193,26 @@ public sealed class PanicService(IPanicOutputs outputs, IBackupSource? source, F
         }
     }
 
-    private async Task AdvanceAsync()
+    private async Task AdvanceAsync(CancellationTokenSource operation)
     {
         try
         {
-            if (!await StartNextAsync(lifetime.Token) && Phase == PanicPhase.Backup)
+            if (!await StartNextAsync(operation.Token) && Phase == PanicPhase.Backup && !operation.IsCancellationRequested)
             {
-                Status = PanicText.BackupFailed;
                 Dismiss();
+                Status = PanicText.BackupFailed;
             }
         }
         catch (OperationCanceledException) { }
         finally
         {
-            advancing = false;
+            advancing = null;
+            operation.Dispose();
         }
     }
 
     /// <summary>Lance le titre suivant ; un fichier illisible est sauté. Faux si aucun n'a pu démarrer.</summary>
-    private async Task<bool> StartNextAsync(CancellationToken token)
+    private async Task<bool> StartNextAsync(CancellationToken token, Func<bool>? canPlay = null)
     {
         for (int attempt = 0; attempt < queue.Count; attempt++)
         {
@@ -178,7 +220,11 @@ public sealed class PanicService(IPanicOutputs outputs, IBackupSource? source, F
             var track = queue[index];
             try
             {
-                await outputs.PlayBackupAsync(track, stopFade(), token);
+                token.ThrowIfCancellationRequested();
+                if (canPlay?.Invoke() == false)
+                    throw new OperationCanceledException();
+                await outputs.PlayBackupAsync(track, stopFade(), token, canPlay);
+                token.ThrowIfCancellationRequested();
                 Current = track;
                 mismatchSince = null;
                 Status = string.Format(PanicText.BackupPlaying, string.IsNullOrWhiteSpace(track.Artist)

@@ -21,6 +21,7 @@ public sealed class StudioOutput : IAsyncDisposable
     private volatile bool mixRequested;
     private volatile MixDevices selection = new();
     private volatile AudioDevice? program;
+    private volatile SilenceSettings silence = new();
     private bool disposed;
 
     public StudioOutput(StudioPlayers players)
@@ -56,6 +57,28 @@ public sealed class StudioOutput : IAsyncDisposable
 
     /// <summary>Carte du programme réellement ouverte en mixage interne.</summary>
     public AudioDevice? ProgramDevice => Mode == OutputMode.Mix ? program : null;
+
+    public SilenceSettings Silence => silence;
+
+    public void ConfigureSilence(SilenceSettings settings)
+    {
+        if (!settings.IsValid)
+            throw new ArgumentOutOfRangeException(nameof(settings));
+        silence = settings;
+        ResetSilence();
+    }
+
+    public void ResetSilence() => players.ResetSilenceMeter(silence);
+
+    public ProgramSilence ReadSilence()
+    {
+        if (players.SilenceMeter is not { } meter)
+            return ProgramSilence.Off;
+        var mode = Mode;
+        if (mode == OutputMode.Offline || (mode == OutputMode.Mix && !mixRequested))
+            return ProgramSilence.Unavailable;
+        return meter.Read();
+    }
 
     public Task<IReadOnlyList<AudioDevice>> ListDevicesAsync(CancellationToken token) => Task.Run(devices.List, token);
 
@@ -95,9 +118,14 @@ public sealed class StudioOutput : IAsyncDisposable
                 return;
 
             Close();
+            ResetSilence();
             mixRequested = mixOnly;
-            if (!mixOnly && TryStartDriver(token))
-                return;
+            if (!mixOnly)
+            {
+                var monitor = silence;
+                if ((monitor.Enabled && TryStartDriver(monitor.UsbPair, token)) || TryStartDriver(null, token))
+                    return;
+            }
 
             token.ThrowIfCancellationRequested();
             var target = FindProgram();
@@ -127,7 +155,7 @@ public sealed class StudioOutput : IAsyncDisposable
         return devices.IsActive(chosen.Id) ? chosen : throw new ProgramDeviceMissingException(chosen.Name);
     }
 
-    private bool TryStartDriver(CancellationToken token)
+    private bool TryStartDriver(int? firstInput, CancellationToken token)
     {
         IXUsbDriver? candidate = null;
         try
@@ -137,7 +165,14 @@ public sealed class StudioOutput : IAsyncDisposable
                 return false;
 
             token.ThrowIfCancellationRequested();
-            candidate.Start(players);
+            if (firstInput is { } input)
+            {
+                if (candidate.InputChannels <= input)
+                    return false;
+                candidate.StartDuplex(players, input);
+            }
+            else
+                candidate.Start(players);
             token.ThrowIfCancellationRequested();
             if (!candidate.IsOnline)
                 return false;
@@ -153,7 +188,12 @@ public sealed class StudioOutput : IAsyncDisposable
         }
         finally
         {
-            candidate?.Dispose();
+            if (candidate is not null)
+            {
+                candidate.Dispose();
+                if (firstInput is not null)
+                    ResetSilence();
+            }
         }
     }
 

@@ -196,7 +196,7 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
     /// current sound fades out over <paramref name="fadeOut"/> (zero = hard cut). Also starts an idle lane.
     /// </summary>
     public async Task PlayReplacingAsync(string path, TimeSpan fadeOut, PlaybackDisplay? display, bool loop,
-        CancellationToken token)
+        CancellationToken token, Func<bool>? canPlay = null)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(fadeOut, TimeSpan.Zero);
         var fades = new FadeSettings(TimeSpan.Zero, TimeSpan.Zero, TimeSpan.Zero, DefaultFades.Curve);
@@ -206,6 +206,8 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
             lock (control)
             {
                 token.ThrowIfCancellationRequested();
+                if (canPlay?.Invoke() == false)
+                    throw new OperationCanceledException();
                 ObjectDisposedException.ThrowIf(disposed, this);
                 if (!commands.TryEnqueue(new EngineCommand(CommandKind.ReplaceWithFade, next, FadeSettings.Frames(fadeOut))))
                     throw new InvalidOperationException("Audio command queue full.");

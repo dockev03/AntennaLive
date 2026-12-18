@@ -25,7 +25,8 @@ public sealed class StudioBannerModel : ObservableObject
         Station = station ?? StationIdentity.Default("");
         Audio.Set(LightState.Off, BannerText.AudioStopped, BannerText.AudioStoppedDetail);
         SetIntegrations(false, OnAirDeskStatus.Disabled);
-        Lights = [Audio, X32, AzuraCast, OnAirDesk];
+        SetSilence(ProgramSilence.Off, false);
+        Lights = [Audio, X32, AzuraCast, OnAirDesk, Silence];
         this.x32 = x32;
         RefreshX32();
         if (x32 is not null)
@@ -60,7 +61,22 @@ public sealed class StudioBannerModel : ObservableObject
     public StatusLight X32 { get; } = new("x32", BannerText.X32Label);
     public StatusLight AzuraCast { get; } = new("azuracast", BannerText.AzuraCastLabel);
     public StatusLight OnAirDesk { get; } = new("onairdesk", BannerText.OnAirDeskLabel);
+    public StatusLight Silence { get; } = new("silence", SilenceText.Label);
     public IReadOnlyList<StatusLight> Lights { get; }
+
+    internal void SetSilence(ProgramSilence state, bool automaticBackup)
+    {
+        var (light, label, detail) = state switch
+        {
+            ProgramSilence.Off => (LightState.Off, SilenceText.Off, SilenceText.OffDetail),
+            ProgramSilence.Unavailable => (LightState.Warning, SilenceText.Unavailable, SilenceText.UnavailableDetail),
+            _ when automaticBackup || state == ProgramSilence.Detected => (LightState.Error, SilenceText.Detected, SilenceText.DetectedDetail),
+            ProgramSilence.WaitingForSignal => (LightState.Warning, SilenceText.Waiting, SilenceText.WaitingDetail),
+            _ => (LightState.Ok, SilenceText.Monitoring, SilenceText.MonitoringDetail)
+        };
+        if (Silence.State != light || Silence.StateText != label)
+            Silence.Set(light, label, detail);
+    }
 
     /// <summary>Mode du conducteur, déjà mis en forme (« MODE AUTO »).</summary>
     public string RundownModeText { get => rundownModeText; private set => SetProperty(ref rundownModeText, value); }

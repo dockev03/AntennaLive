@@ -118,6 +118,7 @@ public partial class MainWindow : Window
         await LoadRundownAlertsAsync(token);
         await LoadPanicFadeAsync(token);
         await LoadDevicesAsync(token);
+        await LoadSilenceAsync(token);
         bool validFades = await fadePreferences.LoadAsync(token);
         ShowDefaults();
         if (!validFades)
@@ -215,6 +216,8 @@ public partial class MainWindow : Window
     private async void Disconnect(bool lost)
     {
         timer.Stop();
+        ResetSilence();
+        panic.Dismiss();
         SuspendRundown();
         Transport.Visibility = Visibility.Collapsed;
         ProgramPanel.Visibility = Visibility.Collapsed;
@@ -232,6 +235,7 @@ public partial class MainWindow : Window
         lastOnAir = default;
         RefreshHeadphones();
         bannerModel.SetAudio(output.Mode);
+        RefreshSilence();
         ResetRundownPreparation();
         StartRundownButton.IsEnabled = false;
         Connection.Visibility = Visibility.Visible;
@@ -401,6 +405,7 @@ public partial class MainWindow : Window
         }
         bannerModel.SetAudio(output.Mode, output.IsFallback);
 
+        RefreshSilence();
         panic.Tick();
         ApplyFaderEvents();
         RefreshRundownQueue();

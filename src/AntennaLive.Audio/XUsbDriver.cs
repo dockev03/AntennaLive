@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using NAudio.Wave;
 
@@ -6,8 +7,10 @@ namespace AntennaLive.Audio;
 internal interface IXUsbDriver : IDisposable
 {
     int OutputChannels { get; }
+    int InputChannels { get; }
     bool IsOnline { get; }
     void Start(IWaveProvider source);
+    void StartDuplex(StudioPlayers players, int firstInput);
 }
 
 [SupportedOSPlatform("windows")]
@@ -29,6 +32,7 @@ internal sealed class XUsbDriver : IXUsbDriver
         names.FirstOrDefault(name => name.Contains("X-USB", StringComparison.OrdinalIgnoreCase));
 
     public int OutputChannels => device.Capabilities.NbOutputChannels;
+    public int InputChannels => device.Capabilities.NbInputChannels;
     public bool IsOnline => !lost && device.State == AsioDeviceState.Running;
 
     public void Start(IWaveProvider source)
@@ -37,6 +41,36 @@ internal sealed class XUsbDriver : IXUsbDriver
         // in order. NAudio allocates its conversion buffer before Start.
         device.InitPlayback(new AsioPlaybackOptions { Source = source });
         device.Start();
+    }
+
+    public void StartDuplex(StudioPlayers players, int firstInput)
+    {
+        const int channels = RoutingMatrix.ChannelCount;
+        int frames = device.Capabilities.BufferPreferredSize;
+        float[] interleaved = new float[checked(frames * channels)];
+        device.InitDuplex(new AsioDuplexOptions
+        {
+            InputChannels = [firstInput - 1, firstInput],
+            OutputChannels = Enumerable.Range(0, channels).ToArray(),
+            SampleRate = Player.SampleRate,
+            BufferSize = frames,
+            Processor = Process
+        });
+        device.Start();
+
+        void Process(in AsioProcessBuffers buffers)
+        {
+            var samples = interleaved.AsSpan(0, buffers.Frames * channels);
+            players.Read(MemoryMarshal.AsBytes(samples));
+            for (int channel = 0; channel < channels; channel++)
+            {
+                var destination = buffers.GetOutput(channel);
+                for (int frame = 0, index = channel; frame < destination.Length; frame++, index += channels)
+                    destination[frame] = samples[index];
+            }
+            if (buffers.InputChannelCount == 2 && buffers.SampleRate == Player.SampleRate)
+                players.ObserveXUsbProgram(firstInput, buffers.GetInput(0), buffers.GetInput(1));
+        }
     }
 
     private void OnLost(object? sender, EventArgs args) => lost = true;

@@ -40,6 +40,48 @@ public sealed class StudioOutputTests
         Assert.True(second.Disposed);
     }
 
+    [Fact]
+    public async Task XUsbMonitorsOnlyTheSelectedInputPairAndDisarmsOnLoss()
+    {
+        await using var players = new StudioPlayers();
+        var driver = new SimulatedDriver { InputChannels = 32 };
+        await using var output = new StudioOutput(players, () => driver, new FakeAudioDevices());
+        output.ConfigureSilence(new(Enabled: true, UsbPair: 31));
+        await output.StartAsync(false, default);
+
+        Assert.Equal(31, driver.FirstInput);
+        players.ObserveXUsbProgram(1, [.5f], [.5f]);
+        Assert.Equal(ProgramSilence.Unavailable, output.ReadSilence());
+        players.ObserveXUsbProgram(31, [.5f], [0]);
+        Assert.Equal(ProgramSilence.Monitoring, output.ReadSilence());
+
+        output.ConfigureSilence(new(Enabled: true, UsbPair: 29));
+        players.ObserveXUsbProgram(31, [.5f], [0]);
+        Assert.Equal(ProgramSilence.Unavailable, output.ReadSilence());
+        output.ConfigureSilence(new(Enabled: true, UsbPair: 31));
+        players.ObserveXUsbProgram(31, [.5f], [0]);
+        driver.IsOnline = false;
+        Assert.Equal(ProgramSilence.Unavailable, output.ReadSilence());
+    }
+
+    [Fact]
+    public async Task FailedCaptureKeepsAsioPlaybackAvailable()
+    {
+        await using var players = new StudioPlayers();
+        var duplex = new SimulatedDriver { InputChannels = 32, FailDuplex = true };
+        var playback = new SimulatedDriver();
+        var drivers = new Queue<SimulatedDriver>([duplex, playback]);
+        await using var output = new StudioOutput(players, drivers.Dequeue, new FakeAudioDevices());
+        output.ConfigureSilence(new(Enabled: true));
+
+        await output.StartAsync(false, default);
+
+        Assert.True(duplex.Disposed);
+        Assert.Same(players, playback.Source);
+        Assert.Equal(OutputMode.XUsb, output.Mode);
+        Assert.Equal(ProgramSilence.Unavailable, output.ReadSilence());
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(16)]
@@ -285,6 +327,9 @@ public sealed class StudioOutputTests
     private sealed class SimulatedDriver : IXUsbDriver
     {
         public int OutputChannels { get; init; } = 32;
+        public int InputChannels { get; init; }
+        public int? FirstInput { get; private set; }
+        public bool FailDuplex { get; init; }
         public bool IsOnline { get; set; }
         public bool Fail { get; init; }
         public bool Disposed { get; private set; }
@@ -296,6 +341,14 @@ public sealed class StudioOutputTests
             if (Fail)
                 throw new IOException();
             IsOnline = true;
+        }
+
+        public void StartDuplex(StudioPlayers players, int firstInput)
+        {
+            FirstInput = firstInput;
+            if (FailDuplex)
+                throw new IOException();
+            Start(players);
         }
 
         public void Dispose()
