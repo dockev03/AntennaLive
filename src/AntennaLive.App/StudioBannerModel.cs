@@ -24,7 +24,7 @@ public sealed class StudioBannerModel : ObservableObject
         Hold = hold;
         Station = station ?? StationIdentity.Default("");
         Audio.Set(LightState.Off, BannerText.AudioStopped, BannerText.AudioStoppedDetail);
-        SetIntegrations(false, OnAirDeskStatus.Disabled);
+        SetIntegrations(AzuraCastSnapshot.Off, OnAirDeskStatus.Disabled);
         SetSilence(ProgramSilence.Off, false);
         Lights = [Audio, X32, AzuraCast, OnAirDesk, Silence];
         this.x32 = x32;
@@ -87,10 +87,16 @@ public sealed class StudioBannerModel : ObservableObject
     public void SetRundownMode(string localizedMode) =>
         RundownModeText = string.Format(BannerText.Mode, localizedMode.ToUpperInvariant());
 
-    internal void SetIntegrations(bool azuraCastEnabled, OnAirDeskStatus status)
+    /// <summary>Now Playing H24 et contrôle de prise d'antenne (AZC-02, AZC-06), affichés dans le bandeau et au pied du 24".</summary>
+    public AzuraCastPanel AzuraCastPanel { get; } = new();
+
+    internal void SetIntegrations(AzuraCastSnapshot azuraCast, OnAirDeskStatus status, TimeZoneInfo? zone = null,
+        LiveMetadataStatus metadata = LiveMetadataStatus.Off)
     {
-        AzuraCast.Set(LightState.Off, azuraCastEnabled ? IntegrationText.Pending : IntegrationText.Standalone,
-            azuraCastEnabled ? IntegrationText.AzuraCastPending : IntegrationText.StandaloneDetail);
+        AzuraCastPanel.ApplyMetadata(metadata);
+        var (azuraLight, azuraText, azuraDetail) = AzuraCastPanel.Light(azuraCast);
+        AzuraCast.Set(azuraLight, azuraText, azuraDetail);
+        AzuraCastPanel.Apply(azuraCast, zone ?? TimeZoneInfo.Local);
         var (light, label, detail) = status switch
         {
             OnAirDeskStatus.Connected => (LightState.Ok, IntegrationText.Connected, IntegrationText.ConnectedDetail),

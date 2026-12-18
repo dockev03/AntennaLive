@@ -11,6 +11,13 @@ internal sealed class DecodedTrack : IAsyncDisposable
     private const int Capacity = Player.SampleRate;
     private const int BlockSamples = 2 * 1200;
     private const int ExcerptSeconds = 10;
+
+    /// <summary>La boucle d'intro se décide quand il reste au plus ce nombre de trames à lire avant la fin d'intro.</summary>
+    internal const int LoopDecisionFrames = Player.SampleRate / 10;
+
+    /// <summary>Plus courte intro bouclée : en dessous, le décodeur ne suivrait pas sans trou.</summary>
+    internal static readonly TimeSpan MinimumIntroLoop = TimeSpan.FromSeconds(1);
+
     private readonly TaskCompletionSource ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private volatile bool retired;
     private readonly Task worker;
@@ -18,15 +25,28 @@ internal sealed class DecodedTrack : IAsyncDisposable
     private volatile bool failed;
 
     private readonly bool loop;
+    private readonly float gain;
+    private readonly IntroHold? hold;
+    private readonly bool micLoop;
     // Worker thread only: samples read since the last seek, to stop on an empty file.
     private long readSinceSeek;
+    // Worker thread only: intro loop state (MED-09).
+    private long loopEnd;
+    private long sourceFrames;
+    private bool introPassed;
+    private bool atLoopPoint;
+    // Frames added by intro loops, read by the render and UI threads.
+    private long loopFrames;
 
     private DecodedTrack(string path, FadeSettings fades, PlaybackMarkers markers, PreviewPoint? preview,
-        PlaybackDisplay? display, bool loop)
+        PlaybackDisplay? display, bool loop, float gain, IntroHold? hold, bool micLoop)
     {
         Fades = fades;
         Display = display;
         this.loop = loop;
+        this.gain = float.IsFinite(gain) && gain >= 0 ? gain : 1;
+        this.hold = loop || preview.HasValue ? null : hold;
+        this.micLoop = micLoop;
         worker = Task.Factory.StartNew(() => Decode(path, markers, preview), CancellationToken.None,
             TaskCreationOptions.LongRunning, TaskScheduler.Default);
     }
@@ -35,22 +55,36 @@ internal sealed class DecodedTrack : IAsyncDisposable
     public FadeSettings Fades { get; }
     public bool Closed => worker.IsCompleted;
     // A looping track has no end: the render thread never computes a release against its length.
-    public long Length => loop ? long.MaxValue : buffer is { Complete: true } pcm ? pcm.WrittenFrames : expectedFrames;
+    public long Length => loop ? long.MaxValue : buffer is { Complete: true } pcm ? pcm.WrittenFrames : expectedFrames + LoopFrames;
     public bool IsLoop => loop;
-    public long? FadeOutFrame { get; private set; }
+    public long? FadeOutFrame => fadeOutFrame is long frame ? frame + LoopFrames : null;
     public bool Failed => failed;
-    public TimeSpan Duration { get; private set; }
-    public TimeSpan? IntroLength { get; private set; }
-    public TimeSpan? SegueOffset { get; private set; }
+    public TimeSpan Duration => duration + LoopTime;
+    public TimeSpan? IntroLength => introLength is { } intro ? intro + LoopTime : null;
+    public TimeSpan? SegueOffset => segueOffset is { } segue ? segue + LoopTime : null;
     public PlaybackDisplay? Display { get; }
     internal long? RundownId { get; set; }
+
+    /// <summary>Vrai si ce titre peut boucler son intro (fin d'intro assez loin du cue in, lecteur A/B).</summary>
+    public bool CanLoopIntro => Volatile.Read(ref loopEnd) > 0;
+    public bool MicLoop => micLoop;
+    public float Gain => gain;
+
+    private long LoopFrames => Interlocked.Read(ref loopFrames);
+    private TimeSpan LoopTime => TimeSpan.FromSeconds((double)LoopFrames / Player.SampleRate);
+
     private long expectedFrames;
+    private long? fadeOutFrame;
+    private TimeSpan duration;
+    private TimeSpan? introLength;
+    private TimeSpan? segueOffset;
 
     public static async Task<DecodedTrack> OpenAsync(string path, FadeSettings fades, CancellationToken cancellationToken,
-        PlaybackMarkers markers, PreviewPoint? preview, PlaybackDisplay? display, bool loop = false)
+        PlaybackMarkers markers, PreviewPoint? preview, PlaybackDisplay? display, bool loop = false, float gain = 1,
+        IntroHold? hold = null, bool micLoop = false)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var track = new DecodedTrack(path, fades, markers, preview, display, loop);
+        var track = new DecodedTrack(path, fades, markers, preview, display, loop, gain, hold, micLoop);
         try
         {
             await track.ready.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -77,15 +111,19 @@ internal sealed class DecodedTrack : IAsyncDisposable
             using var reader = OpenReader(path);
             var (start, end) = PlaybackRange(reader.TotalTime, markers, preview);
             long firstFrame = FadeSettings.Frames(start);
-            Duration = end - start;
+            duration = end - start;
             if (RundownTiming.SegueOffset(markers, start, end) is { } segue)
-                SegueOffset = TimeSpan.FromSeconds((double)(FadeSettings.Frames(start + segue) - firstFrame) / Player.SampleRate);
+                segueOffset = TimeSpan.FromSeconds((double)(FadeSettings.Frames(start + segue) - firstFrame) / Player.SampleRate);
             if (preview is null && markers.IntroEnd is { } intro && intro > start && intro <= end)
-                IntroLength = intro - start;
+            {
+                introLength = intro - start;
+                if (hold is not null && intro < end && intro - start >= MinimumIntroLoop)
+                    Volatile.Write(ref loopEnd, FadeSettings.Frames(intro) - firstFrame);
+            }
             expectedFrames = FadeSettings.Frames(end) - firstFrame;
-            long frameLimit = !loop && (preview.HasValue || markers.CueOut == end) ? expectedFrames : long.MaxValue;
+            long baseLimit = !loop && (preview.HasValue || markers.CueOut == end) ? expectedFrames : long.MaxValue;
             if (preview is null && markers.FadeOut is { } fade && fade >= start && fade < end)
-                FadeOutFrame = Math.Min(FadeSettings.Frames(fade) - firstFrame, expectedFrames - 1);
+                fadeOutFrame = Math.Min(FadeSettings.Frames(fade) - firstFrame, expectedFrames - 1);
 
             long startByte = (long)Math.Round(start.TotalSeconds * reader.WaveFormat.SampleRate) * reader.BlockAlign;
             if (startByte > 0)
@@ -95,9 +133,12 @@ internal sealed class DecodedTrack : IAsyncDisposable
             while (!retired)
             {
                 var source = ConvertToStereo(reader);
-                readSinceSeek = 0;
+                readSinceSeek = sourceFrames = 0;
+                introPassed = atLoopPoint = false;
+                Interlocked.Exchange(ref loopFrames, 0);
+                long frameLimit = baseLimit;
                 var pcm = new PcmBuffer(Capacity);
-                Fill(pcm, ref source, reader, startByte, block, frameLimit);
+                Fill(pcm, ref source, reader, startByte, block, ref frameLimit);
                 if (pcm.Drained)
                     throw new InvalidDataException("Empty audio stream.");
 
@@ -106,8 +147,10 @@ internal sealed class DecodedTrack : IAsyncDisposable
                 while (buffer != null && !retired)
                 {
                     Thread.Sleep(10);
-                    if (!pcm.Complete)
-                        Fill(pcm, ref source, reader, startByte, block, frameLimit);
+                    if (atLoopPoint && pcm.UnreadFrames <= LoopDecisionFrames)
+                        DecideLoop(ref source, reader, startByte, ref frameLimit);
+                    if (!pcm.Complete && !atLoopPoint)
+                        Fill(pcm, ref source, reader, startByte, block, ref frameLimit);
                 }
 
                 if (!retired)
@@ -119,6 +162,23 @@ internal sealed class DecodedTrack : IAsyncDisposable
             failed = true;
             ready.TrySetException(error);
         }
+    }
+
+    // Decided as late as possible, so a microphone closed during the loop is heard within about 100 ms.
+    private void DecideLoop(ref ISampleProvider source, WaveStream reader, long startByte, ref long frameLimit)
+    {
+        atLoopPoint = false;
+        if (hold?.Holds(micLoop) != true)
+        {
+            introPassed = true;
+            return;
+        }
+        reader.Position = startByte;
+        source = ConvertToStereo(reader);
+        sourceFrames = 0;
+        if (frameLimit != long.MaxValue)
+            frameLimit += loopEnd;
+        Interlocked.Add(ref loopFrames, loopEnd);
     }
 
     private static (TimeSpan Start, TimeSpan End) PlaybackRange(TimeSpan duration, PlaybackMarkers markers,
@@ -140,12 +200,18 @@ internal sealed class DecodedTrack : IAsyncDisposable
     }
 
     private void Fill(PcmBuffer pcm, ref ISampleProvider source, WaveStream reader, long startByte, float[] block,
-        long frameLimit)
+        ref long frameLimit)
     {
         long remaining = frameLimit - pcm.WrittenFrames;
         while (remaining > 0 && pcm.Free >= block.Length && !retired)
         {
-            int count = 2 * (int)Math.Min(remaining, block.Length / 2);
+            long untilLoop = loopEnd > 0 && !introPassed ? loopEnd - sourceFrames : long.MaxValue;
+            if (untilLoop <= 0)
+            {
+                atLoopPoint = true;
+                return;
+            }
+            int count = 2 * (int)Math.Min(Math.Min(remaining, untilLoop), block.Length / 2);
             int read = source.Read(block.AsSpan(0, count));
             if (read == 0)
             {
@@ -163,7 +229,14 @@ internal sealed class DecodedTrack : IAsyncDisposable
             readSinceSeek += read;
             if ((read & 1) != 0)
                 throw new InvalidDataException("Incomplete stereo frame.");
-            pcm.Write(block.AsSpan(0, read));
+            var written = block.AsSpan(0, read);
+            if (gain != 1)
+            {
+                foreach (ref float sample in written)
+                    sample *= gain;
+            }
+            pcm.Write(written);
+            sourceFrames += read / 2;
             remaining -= read / 2;
         }
         if (remaining == 0)

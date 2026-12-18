@@ -3,6 +3,7 @@ using System.Windows;
 using AntennaLive.Audio;
 using AntennaLive.Core;
 using AntennaLive.Data;
+using AntennaLive.Integrations.AzuraCast;
 using AntennaLive.Integrations.OnAirDesk;
 using AntennaLive.Integrations.X32;
 using AntennaLive.Library;
@@ -44,12 +45,19 @@ public partial class App : Application
             await host.Services.GetRequiredService<StudioDatabase>().InitializeAsync(CancellationToken.None);
             var integrations = host.Services.GetRequiredService<IntegrationPreferences>();
             await integrations.LoadAsync(CancellationToken.None);
+            await host.Services.GetRequiredService<AzuraCastLibraryPreferences>().LoadAsync(CancellationToken.None);
             var webhookPreferences = host.Services.GetRequiredService<WebhookPreferences>();
             await webhookPreferences.LoadAsync(CancellationToken.None);
+            // Avant l'analyse de fond, qui lit le seuil de silence (MED-09), et avant le premier fichier ouvert (MED-10).
+            if (!await host.Services.GetRequiredService<LoudnessPreferences>().LoadAsync(CancellationToken.None))
+                Log.Warning("Réglages de loudness illisibles : valeurs par défaut appliquées");
+            host.Services.GetRequiredService<MicIntroLoop>();
             await host.StartAsync(CancellationToken.None);
             var window = host.Services.GetRequiredService<MainWindow>();
             window.InitializeIntegrations(integrations, host.Services.GetRequiredService<OnAirDeskSync>(),
-                webhookPreferences, host.Services.GetRequiredService<WebhookService>());
+                webhookPreferences, host.Services.GetRequiredService<WebhookService>(),
+                host.Services.GetRequiredService<AzuraCastMonitor>(), host.Services.GetRequiredService<LiveMetadataSender>(),
+                host.Services.GetRequiredService<StudioAir>());
             await window.LoadSettingsAsync(CancellationToken.None);
             MainWindow = window;
             window.Show();
@@ -98,6 +106,7 @@ public partial class App : Application
         builder.Services.AddSingleton<StudioOutput>();
         builder.Services.AddSingleton<RoutingSettings>();
         builder.Services.AddSingleton<FadePreferences>();
+        builder.Services.AddSingleton<LoudnessPreferences>();
         builder.Services.AddSingleton<IX32Console, X32Client>();
         builder.Services.AddSingleton<X32Preferences>();
         builder.Services.AddSingleton<IntegrationPreferences>();
@@ -106,9 +115,24 @@ public partial class App : Application
         builder.Services.AddSingleton<WebhookService>();
         builder.Services.AddSingleton<OnAirDeskSync>();
         builder.Services.AddHostedService(services => services.GetRequiredService<OnAirDeskSync>());
+        builder.Services.AddSingleton<IAzuraCastClient, AzuraCastHttpClient>();
+        builder.Services.AddSingleton<AzuraCastMonitor>();
+        builder.Services.AddHostedService(services => services.GetRequiredService<AzuraCastMonitor>());
+        builder.Services.AddSingleton<StudioAir>();
+        builder.Services.AddSingleton<AzuraCastMediaRepository>();
+        builder.Services.AddSingleton<AzuraCastLibraryPreferences>();
+        builder.Services.AddSingleton<AzuraCastLibrarySync>();
+        builder.Services.AddHostedService(services => services.GetRequiredService<AzuraCastLibrarySync>());
+        builder.Services.AddTransient<AzuraCastLibraryViewModel>();
+        builder.Services.AddTransient<AzuraCastLibraryWindow>();
+        builder.Services.AddSingleton<Func<AzuraCastLibraryWindow>>(services => services.GetRequiredService<AzuraCastLibraryWindow>);
+        builder.Services.AddSingleton<IIcecastMetadataClient, IcecastMetadataClient>();
+        builder.Services.AddSingleton<LiveMetadataSender>();
+        builder.Services.AddHostedService(services => services.GetRequiredService<LiveMetadataSender>());
         builder.Services.AddSingleton<X32StatusViewModel>();
         builder.Services.AddSingleton<X32Channels>();
         builder.Services.AddSingleton<MicOnAir>();
+        builder.Services.AddSingleton<MicIntroLoop>();
         builder.Services.AddSingleton<FaderStartService>();
         // Avant X32Service : les tranches doivent être écoutées dès la première connexion.
         builder.Services.AddHostedService(services => services.GetRequiredService<FaderStartService>());

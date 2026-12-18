@@ -17,6 +17,7 @@ public partial class CartridgeWindow : Window
             Banner.Visibility = Visibility.Collapsed;
         else
             Banner.DataContext = banner;
+        AzuraFooter.DataContext = banner?.AzuraCastPanel; // Sans bandeau, pas de pied AzuraCast non plus.
         this.createPicker = createPicker;
         // Chargement, rafraîchissement et fermeture du modèle appartiennent à la fenêtre principale (PER-01) :
         // fermer cette fenêtre la masque, les cartouches restent chargées pour le fader start.

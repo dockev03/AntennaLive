@@ -1,0 +1,65 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="WindowTitle" xml:space="preserve"><value>Médiathèque AzuraCast</value></data>
+  <data name="Open" xml:space="preserve"><value>Médiathèque AzuraCast</value></data>
+  <data name="OpenTip" xml:space="preserve"><value>Titres du H24 : rattacher, fusionner, télécharger, reprendre les cues</value></data>
+  <data name="Intro" xml:space="preserve"><value>Copie de la médiathèque AzuraCast. Les cues saisis dans AzuraCast remplissent les marqueurs vides : votre saisie dans AntennaLive l’emporte. Rien ne tourne pendant un direct.</value></data>
+  <data name="SyncNow" xml:space="preserve"><value>Synchroniser maintenant</value></data>
+  <data name="Import" xml:space="preserve"><value>Importer la sélection</value></data>
+  <data name="ImportTip" xml:space="preserve"><value>Rattache les titres choisis ; un fichier absent du dossier local est téléchargé depuis AzuraCast.</value></data>
+  <data name="Attach" xml:space="preserve"><value>Rattacher à un fichier…</value></data>
+  <data name="Merge" xml:space="preserve"><value>Fusionner avec un titre…</value></data>
+  <data name="Detach" xml:space="preserve"><value>Détacher</value></data>
+  <data name="Purge" xml:space="preserve"><value>Oublier les titres retirés</value></data>
+  <data name="PurgeConfirm" xml:space="preserve"><value>Oublier les titres retirés d’AzuraCast dans cette liste ? Les titres de votre médiathèque ne sont pas supprimés.</value></data>
+  <data name="PurgeTitle" xml:space="preserve"><value>Titres retirés</value></data>
+  <data name="SelectOne" xml:space="preserve"><value>Choisissez un seul titre.</value></data>
+  <data name="Settings" xml:space="preserve"><value>Réglages de synchronisation</value></data>
+  <data name="Folder" xml:space="preserve"><value>Dossier local de la médiathèque AzuraCast (fichiers cherchés puis téléchargés ici)</value></data>
+  <data name="Browse" xml:space="preserve"><value>Parcourir…</value></data>
+  <data name="Scheduled" xml:space="preserve"><value>Synchroniser automatiquement selon le planning</value></data>
+  <data name="Days" xml:space="preserve"><value>Jours</value></data>
+  <data name="Times" xml:space="preserve"><value>Heures (ex. 06:00, 18:30)</value></data>
+  <data name="Save" xml:space="preserve"><value>Enregistrer les réglages</value></data>
+  <data name="SettingsSaved" xml:space="preserve"><value>Réglages enregistrés.</value></data>
+  <data name="SettingsInvalid" xml:space="preserve"><value>Réglages refusés : dossier en chemin complet, heures au format HH:mm (8 au plus), au moins un jour et une heure pour le planning.</value></data>
+  <data name="Search" xml:space="preserve"><value>Rechercher (titre, artiste, chemin)</value></data>
+  <data name="StateFilterLabel" xml:space="preserve"><value>État</value></data>
+  <data name="Title" xml:space="preserve"><value>Titre</value></data>
+  <data name="Artist" xml:space="preserve"><value>Artiste</value></data>
+  <data name="Duration" xml:space="preserve"><value>Durée</value></data>
+  <data name="State" xml:space="preserve"><value>État</value></data>
+  <data name="Cues" xml:space="preserve"><value>Cues AzuraCast</value></data>
+  <data name="RemotePath" xml:space="preserve"><value>Chemin AzuraCast</value></data>
+  <data name="LocalTitle" xml:space="preserve"><value>Titre local</value></data>
+  <data name="MergePickerTitle" xml:space="preserve"><value>Fusionner avec un titre de la médiathèque</value></data>
+  <data name="AttachFilter" xml:space="preserve"><value>Fichiers audio|*.wav;*.mp3;*.flac;*.aac;*.m4a;*.ogg</value></data>
+  <data name="FilterAll" xml:space="preserve"><value>Tous</value></data>
+  <data name="StateLinked" xml:space="preserve"><value>Rattaché</value></data>
+  <data name="StateFound" xml:space="preserve"><value>Fichier trouvé</value></data>
+  <data name="StateMissing" xml:space="preserve"><value>Sans fichier local</value></data>
+  <data name="StateRemoved" xml:space="preserve"><value>Retiré d’AzuraCast</value></data>
+  <data name="StateInvalid" xml:space="preserve"><value>Chemin refusé</value></data>
+  <data name="CueIn" xml:space="preserve"><value>cue in {0}</value></data>
+  <data name="CueOut" xml:space="preserve"><value>cue out {0}</value></data>
+  <data name="Segue" xml:space="preserve"><value>enchaînement {0}</value></data>
+  <data name="FadeOut" xml:space="preserve"><value>fondu {0:0.0} s avant la fin</value></data>
+  <data name="Count" xml:space="preserve"><value>{0} titres affichés sur {1}</value></data>
+  <data name="CountLimited" xml:space="preserve"><value>{2} premiers titres affichés sur {0} trouvés ({1} au total) : affinez la recherche</value></data>
+  <data name="Imported" xml:space="preserve"><value>{0} titres rattachés, dont {1} téléchargés ; {2} en échec.</value></data>
+  <data name="LastSync" xml:space="preserve"><value>Dernière synchronisation : {0}.</value></data>
+  <data name="NeverSynced" xml:space="preserve"><value>Jamais synchronisée.</value></data>
+  <data name="Report" xml:space="preserve"><value>{0} nouveaux, {1} retirés, {2} rattachés, {3} mis à jour, {4} fichiers trouvés à importer, {5} sans fichier local.</value></data>
+  <data name="OnAir" xml:space="preserve"><value>EN DIRECT : synchronisation et import suspendus jusqu’au rendu de l’antenne et à l’arrêt des lecteurs A/B.</value></data>
+  <data name="Pending" xml:space="preserve"><value>Synchronisation planifiée en attente de la fin du direct.</value></data>
+  <data name="Running" xml:space="preserve"><value>Synchronisation en cours…</value></data>
+  <data name="Done" xml:space="preserve"><value>Terminé.</value></data>
+  <data name="Busy" xml:space="preserve"><value>Une opération est déjà en cours.</value></data>
+  <data name="NotConfigured" xml:space="preserve"><value>AzuraCast n’est pas activé ou configuré (Outils → Intégrations).</value></data>
+  <data name="NoFolder" xml:space="preserve"><value>Choisissez d’abord le dossier local de la médiathèque AzuraCast.</value></data>
+  <data name="Unauthorized" xml:space="preserve"><value>Clé API refusée : elle doit porter le droit Media de la station.</value></data>
+  <data name="StationNotFound" xml:space="preserve"><value>Station inconnue d’AzuraCast.</value></data>
+  <data name="Unreachable" xml:space="preserve"><value>AzuraCast ne répond pas : la dernière liste reste affichée.</value></data>
+  <data name="Failed" xml:space="preserve"><value>Échec de l’opération : voir le journal.</value></data>
+</root>

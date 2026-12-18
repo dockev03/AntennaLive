@@ -14,6 +14,7 @@ tests/
   AntennaLive.Core.Tests, AntennaLive.Audio.Tests, AntennaLive.Integrations.Tests
 tools/
   X32Simulator (console) : rejoue identité, faders, ON, abonnements, panne (X32-05)
+  AzuraCastSimulator (console HTTPS, Kestrel du SDK) : Now Playing, auditeurs, DJ connecté, pannes (AZC-02, AZC-06), grille et réception du titre du direct par l'API ou par Icecast (AZC-05, AZC-04), médiathèque et téléchargement de fichiers WAV muets (AZC-03)
 ```
 Dépendances : `App → (Audio, Library, Integrations, Data) → Core`. Jamais l'inverse.
 
@@ -126,6 +127,20 @@ La migration 004 ajoute six colonnes facultatives en ticks `TimeSpan`. Un réimp
 
 **Recette hors antenne.** Pendant la diffusion sur A, renseigner les six temps, puis écouter Début, Fin d'intro et Fin en vérifiant la paire Preview sur la X32. Précharger le média sur B et contrôler ses bornes et son fondu de sortie. Rouvrir la médiathèque et vérifier les valeurs enregistrées.
 
+### Normalisation, cues proposés et boucle d'intro (12a, MED-10, MED-09)
+
+L'analyse enregistre aussi la crête absolue du fichier (`peak_dbfs`) et mesure les silences de bord au seuil réglé (`LoudnessSettings`, clé `audio.loudness.v1`). `MediaItem` porte les mesures (`Loudness`), les cues proposés (`AutoCues`) et l'option `IntroLoop` ; `PlayMarkers` complète les marqueurs saisis par les cues proposés et sert au conducteur, aux lecteurs A/B et à la pré-écoute. Les dernières mesures restent lues pendant une nouvelle analyse. Un changement de seuil incrémente la révision de tous les médias : une analyse en cours au seuil précédent ne peut plus s'enregistrer.
+
+Chaque `Player` convertit les mesures en gain linéaire à l'ouverture du fichier. `DecodedTrack` multiplie les échantillons dans son thread de décodage, avant le tampon circulaire : le rendu ne change pas. La boucle d'intro suit `IntroHold` (un par lecteur : micro ouvert, relayé par `MicIntroLoop` depuis le thread réseau, et demande manuelle). Le décodeur s'arrête d'écrire à la fin d'intro et décide quand il reste au plus 100 ms à lire : retour au cue in, ou suite du titre. Les trames ajoutées décalent `Length`, `Duration`, `IntroLength`, `SegueOffset` et le repère de fondu, lus sans verrou par le rendu et l'interface. Une intro de moins d'une seconde ne boucle pas. Un retour au début (Arrêt) remet les tours à zéro.
+
+### Éditeur de marqueurs et forme d'onde (12b, MED-08)
+
+`WaveformPeaks` et `WaveformViewport` (Core) portent les crêtes et la fenêtre visible, sans WPF : conversions temps et pixel, zoom centré sur le pointeur (borné à 1 ms par pixel), défilement, aimantation. `WaveformReader` (Audio) calcule à la demande les crêtes fines d'un fichier (une case d'une milliseconde, minimum et maximum, même durée que l'analyse) ; `MediaRepository.WaveformAsync` relit à la demande la forme d'onde enregistrée à l'analyse (un octet par 100 ms), jamais dans la liste des médias. `WaveformControl` (App) dessine, avec une géométrie remise en cache tant que la fenêtre ne change pas, et gère souris, tactile (un doigt, pincement à deux) et clavier.
+
+`MarkersDialog` calcule les crêtes fines en tâche de fond à l'ouverture, hors du thread audio, et reste utilisable sans elles (fichier illisible : message, champs actifs). La pré-écoute libre passe par `StudioPreview.PlayFromAsync` : le lecteur de pré-écoute (ADR-29, ADR-30) lit depuis le curseur jusqu'à la fin du fichier avec le gain de loudness ; la tête de lecture vient de `StudioOutput.PreviewSnapshot` et n'est affichée que tant que cette fenêtre est la propriétaire de la pré-écoute.
+
+Sur les lecteurs A/B, `DeckWaveform` lit une fois par titre (identifiant du média de l'instantané) les marqueurs et la forme d'onde enregistrée, puis ne déplace que la tête de lecture (cue in + position lue ; bornée dans l'intro pendant la boucle d'intro). Aucun accès au moteur audio, aucune écriture.
+
 ### Lecteurs du conducteur (03a, CON-01 à CON-03)
 
 Déposer un titre de la médiathèque sur **Précharger** dans le bloc A ou B. On peut aussi choisir le lecteur dans le sélecteur commun, qui propose l'autre lecteur après un lancement. Chaque bloc commande sa propre paire. En mixage interne, les deux blocs sont disponibles et sortent ensemble.
@@ -176,7 +191,7 @@ X32Client (réception) ──▶ X32Channels ──▶ FaderStartService ──�
 ## Modèle de données (SQLite, principales tables)
 | Table | Champs clés |
 |---|---|
-| `media` | id, path, hash, title, artist, album, year, genre, category_id, duration, cue_in, intro_end, segue, outro_start, fade_out, cue_out, loudness_lufs, bpm, valid_from/to, notes, missing |
+| `media` | id, path, hash, title, artist, album, year, genre, category_id, duration, cue_in, intro_end, segue, outro_start, fade_out, cue_out, loudness_lufs, peak_dbfs, intro_loop, bpm, valid_from/to, notes, missing |
 | `category` | id, parent_id, name, color |
 | `tag`, `media_tag` | étiquettes libres (MED-16) |
 | `rundown` | conducteur enregistré (migration 008) : nom, `air_date` facultative, `modified_at` |
@@ -184,6 +199,7 @@ X32Client (réception) ──▶ X32Channels ──▶ FaderStartService ──�
 | `cart_page` | page : position, nom, `grid_columns` et `grid_rows` (1 à 8, 6 × 4 par défaut). Profil animateur : CW-09 (V1) |
 | `cart_button` | case (`page_id`, `grid_row`, `grid_column`) : `media_id` (SET NULL à la suppression du média). Une case hors grille est conservée. `button_mode` (0 one-shot, 1 boucle, 2 toggle, 3 redémarrage, migration 006) ; lane, gain, couleur, groupe : étapes suivantes |
 | `cartridge_slot` | slot 1 à 8 (clé), `media_id` (SET NULL à la suppression du média), migration 007. La sortie est dans le réglage de routage, la tranche X32 dans `x32.channels.v1` (ADR-22) ; file d'attente (CAR-07) : étape suivante |
+| `azuracast_media` | copie de la médiathèque AzuraCast (migration 014, AZC-03, ADR-39) : station, `unique_id` (unique par station), `remote_id`, chemin, tags, longueur, cues tels qu'AzuraCast les donne (`fade_out` compté depuis la fin), `media_id` (titre local rattaché, unique par station, SET NULL à la suppression du média), `removed`, `seen_at` |
 | `play_log` | as-run : media_id, started_at, ended_at, source (A/B/cart/cartouche) |
 | `setting` | clé/valeur JSON (routage, intégrations ; X32 : `x32.connection.v1` et `x32.channels.v1`) |
 Marqueurs stockés en **échantillons** ou ms (int64). Migrations : `src/AntennaLive.Data/Migrations/NNN_*.sql`.

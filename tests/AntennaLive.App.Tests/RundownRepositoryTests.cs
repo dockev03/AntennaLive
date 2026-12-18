@@ -162,6 +162,8 @@ public sealed class RundownRepositoryTests : IDisposable
         using (var connection = Connect())
         {
             connection.Execute("""
+                DROP TABLE azuracast_media;
+                ALTER TABLE media DROP COLUMN peak_dbfs; ALTER TABLE media DROP COLUMN intro_loop;
                 DROP TABLE as_run; DROP TABLE rundown_item; DROP TABLE rundown; PRAGMA user_version=7;
                 INSERT INTO media(path, path_key, title, duration_ticks) VALUES ('a.wav', 'A.WAV', 'Gardé', 10);
                 """);
@@ -198,9 +200,12 @@ public sealed class RundownRepositoryTests : IDisposable
         using (var connection = Connect())
         {
             connection.Execute("""
+                DROP TABLE azuracast_media;
                 ALTER TABLE rundown_item DROP COLUMN fixed_mode;
                 ALTER TABLE rundown_item DROP COLUMN fixed_time;
                 ALTER TABLE rundown_item DROP COLUMN source_path;
+                ALTER TABLE media DROP COLUMN peak_dbfs;
+                ALTER TABLE media DROP COLUMN intro_loop;
                 DROP TABLE as_run;
                 PRAGMA user_version=8;
                 """);

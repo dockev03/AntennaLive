@@ -16,6 +16,7 @@ Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité : description.
 
 - **MED-08** (Cx 4) **Éditeur de marqueurs avec forme d'onde** : Fenêtre d'édition avec forme d'onde zoomable, pré-écoute et placement des marqueurs à la souris / au tactile.
   - 💬 PO : J'aimerai que cette forme d'onde s'affiche aussi sur les lecteurs A/B
+  - **Livré en 12b** : voir ADR-36. Fenêtre **Marqueurs…** de la médiathèque, forme d'onde zoomable (1 ms par pixel), bande de forme d'onde sur les lecteurs A/B.
 - **MED-09** (Cx 2) **Détection automatique des silences** : Placement automatique du cue in / cue out en coupant les silences de début et de fin (réglable en dB).
   - 💬 PO : Possibilité de mettre en boucle le cun-in jusqu'à que l'animateur arrete de parler
 - **MED-10** (Cx 3) **Normalisation loudness EBU R128** : Analyse du volume perçu (LUFS) à l'import, gain stocké en base et appliqué à la lecture (non destructif). Fini les jingles qui hurlent.

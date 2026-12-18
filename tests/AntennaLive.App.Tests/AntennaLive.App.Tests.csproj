@@ -13,5 +13,6 @@
     <None Update="Fixtures/*" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="../../src/AntennaLive.App/AntennaLive.App.csproj" />
     <ProjectReference Include="../../tools/X32Simulator/X32Simulator.csproj" />
+    <ProjectReference Include="../../tools/AzuraCastSimulator/AzuraCastSimulator.csproj" />
   </ItemGroup>
 </Project>

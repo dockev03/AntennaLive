@@ -32,6 +32,7 @@ public partial class MainWindow : Window
     private readonly string?[] files = new string?[RoutingMatrix.PlayerCount];
     private readonly string?[] preparedFiles = new string?[RoutingMatrix.PlayerCount];
     private int loadingIndex = -1;
+    private readonly DeckWaveform[] deckWaveforms;
 
     public MainWindow(StudioPlayers players, StudioOutput output, RoutingSettings settings, FadePreferences fadePreferences,
         Func<LibraryWindow> createLibrary, IClock rundownClock, SettingRepository rundownSettings,
@@ -39,9 +40,10 @@ public partial class MainWindow : Window
         X32StatusViewModel x32Status, Func<X32Window> createX32Window, FaderStartService faderStart, MicOnAir micOnAir,
         ScreenLayoutService? layout = null, IBackupSource? backup = null, TimeProvider? time = null,
         StationIdentity? station = null, RundownStore? rundownStore = null, AsRunRepository? asRun = null,
-        AsRunService? asRunService = null)
+        AsRunService? asRunService = null, MediaRepository? media = null)
     {
         InitializeComponent();
+        deckWaveforms = [new(DeckA.Wave, media, lifetime.Token), new(DeckB.Wave, media, lifetime.Token)];
         InitializeAsRun(asRun, asRunService, rundownClock);
         ConfirmRundown = ShowConfirmation;
         AskRundownItem = ShowItemDialog;
@@ -331,10 +333,11 @@ public partial class MainWindow : Window
         output.IsAudible((PlayerId)index);
 
     private Task PreloadMediaAsync(int index, MediaRow row) => LoadFileAsync(index, row.Track.Path,
-        new(row.Track.Title, row.Track.Artist, row.Category.Value?.Color) { MediaId = row.Track.Id }, true, row.Track.Markers);
+        new(row.Track.Title, row.Track.Artist, row.Category.Value?.Color) { MediaId = row.Track.Id }, true, row.Track.PlayMarkers,
+        row.Track.Loudness, row.Track.IntroLoop);
 
     private async Task LoadFileAsync(int index, string path, PlaybackDisplay display, bool preload,
-        PlaybackMarkers markers = default)
+        PlaybackMarkers markers = default, MediaLoudness loudness = default, bool introLoop = false)
     {
         if (!CanLoad(index) || ReadFades() is not { } fades)
             return;
@@ -347,12 +350,12 @@ public partial class MainWindow : Window
             var player = players[(PlayerId)index];
             if (preload)
             {
-                await player.PreloadAsync(path, lifetime.Token, fades, markers, display);
+                await player.PreloadAsync(path, lifetime.Token, fades, markers, display, loudness, introLoop);
                 preparedFiles[index] = display.Title;
             }
             else
             {
-                await player.LoadAsync(path, lifetime.Token, fades, display);
+                await player.LoadAsync(path, lifetime.Token, fades, display, loudness);
                 files[index] = display.Title;
                 preparedFiles[index] = null;
             }

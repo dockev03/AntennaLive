@@ -242,6 +242,8 @@ public sealed class RundownWindowTests
             await FixedTimeWindowChecks.VerifyHardAsync(HideFromDesktop);
             Enter("heures fixes souples");
             await FixedTimeWindowChecks.VerifySoftAndManualAsync(HideFromDesktop);
+            Enter("loudness et boucle d'intro");
+            await LoudnessWindowChecks.VerifyAsync(HideFromDesktop);
             Enter("disposition des écrans");
             await ScreenLayoutWindowChecks.VerifyAsync(HideFromDesktop);
         }

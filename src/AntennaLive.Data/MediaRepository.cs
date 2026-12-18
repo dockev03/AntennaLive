@@ -12,7 +12,10 @@ public sealed class MediaRepository(StudioDatabase database)
         SELECT id, path, title, artist, album, year, genre,
                duration_ticks AS DurationTicks, category_id AS CategoryId,
                id AS MediaId, cue_in_ticks AS CueIn, intro_end_ticks AS IntroEnd, segue_ticks AS Segue,
-               outro_start_ticks AS OutroStart, fade_out_ticks AS FadeOut, cue_out_ticks AS CueOut
+               outro_start_ticks AS OutroStart, fade_out_ticks AS FadeOut, cue_out_ticks AS CueOut,
+               id AS AnalysisId, intro_loop AS IntroLoop, loudness_lufs AS LoudnessLufs, peak_dbfs AS PeakDbfs,
+               analyzed_duration_ticks AS AnalyzedDurationTicks, leading_silence_ticks AS LeadingSilenceTicks,
+               trailing_silence_ticks AS TrailingSilenceTicks
         FROM media
         """;
 
@@ -28,8 +31,14 @@ public sealed class MediaRepository(StudioDatabase database)
             new { paths = JsonSerializer.Serialize(paths.Select(path => path.ToUpperInvariant())) }, token);
 
     private Task<List<MediaItem>> QueryAsync(string clause, object? parameters, CancellationToken token) =>
-        database.RunAsync(connection => connection.Query<MediaItem, MarkerRow, MediaItem>(Select + clause,
-            (item, row) => item with { Markers = row.Markers }, parameters, splitOn: "MediaId").AsList(), token);
+        database.RunAsync(connection => connection.Query<MediaItem, MarkerRow, AnalysisRow, MediaItem>(Select + clause,
+            (item, row, analysis) => item with
+            {
+                Markers = row.Markers,
+                IntroLoop = analysis.IntroLoop != 0,
+                Loudness = new(analysis.LoudnessLufs, analysis.PeakDbfs),
+                AutoCues = analysis.AutoCues
+            }, parameters, splitOn: "MediaId,AnalysisId").AsList(), token);
 
     private sealed record MarkerRow(long MediaId, long? CueIn, long? IntroEnd, long? Segue,
         long? OutroStart, long? FadeOut, long? CueOut)
@@ -40,18 +49,35 @@ public sealed class MediaRepository(StudioDatabase database)
         private static TimeSpan? ToTime(long? ticks) => ticks is long value ? TimeSpan.FromTicks(value) : null;
     }
 
-    public Task<bool> SaveMarkersAsync(MediaItem item, PlaybackMarkers markers, CancellationToken token)
+    // Les dernières mesures enregistrées restent appliquées pendant une nouvelle analyse : le niveau ne saute pas.
+    private sealed record AnalysisRow(long AnalysisId, long IntroLoop, double? LoudnessLufs, double? PeakDbfs,
+        long? AnalyzedDurationTicks, long? LeadingSilenceTicks, long? TrailingSilenceTicks)
+    {
+        public AutoCues AutoCues =>
+            AnalyzedDurationTicks is long duration && LeadingSilenceTicks is long leading && TrailingSilenceTicks is long trailing
+                ? AutoCues.FromSilences(TimeSpan.FromTicks(duration), TimeSpan.FromTicks(leading), TimeSpan.FromTicks(trailing))
+                : default;
+    }
+
+    public Task<bool> SaveMarkersAsync(MediaItem item, PlaybackMarkers markers, CancellationToken token) =>
+        SaveMarkersAsync(item, markers, item.IntroLoop, token);
+
+    /// <summary>Marqueurs manuels et boucle d'intro (MED-09), ignorée sans fin d'intro.</summary>
+    public Task<bool> SaveMarkersAsync(MediaItem item, PlaybackMarkers markers, bool introLoop, CancellationToken token)
     {
         if (markers != default && !markers.Fits(item.Duration))
             throw new ArgumentOutOfRangeException(nameof(markers));
+        introLoop &= markers.IntroEnd is not null; // Sans fin d'intro, rien à boucler.
 
         return database.RunAsync(connection => connection.Execute("""
             UPDATE media SET cue_in_ticks = @CueIn, intro_end_ticks = @IntroEnd, segue_ticks = @Segue,
-                outro_start_ticks = @OutroStart, fade_out_ticks = @FadeOut, cue_out_ticks = @CueOut
+                outro_start_ticks = @OutroStart, fade_out_ticks = @FadeOut, cue_out_ticks = @CueOut,
+                intro_loop = @IntroLoop
             WHERE id = @Id AND duration_ticks = @DurationTicks
             """, new
         {
             item.Id,
+            IntroLoop = introLoop,
             item.DurationTicks,
             CueIn = markers.CueIn?.Ticks,
             IntroEnd = markers.IntroEnd?.Ticks,
@@ -61,6 +87,22 @@ public sealed class MediaRepository(StudioDatabase database)
             CueOut = markers.CueOut?.Ticks
         }) == 1, token);
     }
+
+    /// <summary>
+    /// Tags venus de la médiathèque AzuraCast (AZC-03, ADR-39) : titre, artiste, album et genre seulement, jamais les
+    /// marqueurs, la catégorie ni l'analyse. Faux si rien n'a changé.
+    /// </summary>
+    public Task<bool> UpdateTagsAsync(long id, string title, string? artist, string? album, string? genre,
+        CancellationToken token) =>
+        database.RunAsync(connection => connection.Execute("""
+            UPDATE media SET title = @title, artist = @artist, album = @album, genre = @genre
+            WHERE id = @id AND (title IS NOT @title OR artist IS NOT @artist OR album IS NOT @album OR genre IS NOT @genre)
+            """, new { id, title, artist, album, genre }) == 1, token);
+
+    /// <summary>Forme d'onde enregistrée à l'analyse (un octet de crête par 100 ms), lue à la demande : jamais dans la liste.</summary>
+    public Task<byte[]?> WaveformAsync(long id, CancellationToken token) =>
+        database.RunAsync(connection => connection.QuerySingleOrDefault<byte[]?>(
+            "SELECT waveform FROM media WHERE id = @id", new { id }), token);
 
     public Task SaveBatchAsync(IReadOnlyList<MediaItem> items, CancellationToken token) =>
         database.RunAsync(connection =>
@@ -112,7 +154,7 @@ public sealed class MediaRepository(StudioDatabase database)
             UPDATE media SET analyzed_revision = @Revision, analysis_failed = @Failed,
                 loudness_lufs = @LoudnessLufs, analyzed_duration_ticks = @DurationTicks,
                 leading_silence_ticks = @LeadingSilenceTicks, trailing_silence_ticks = @TrailingSilenceTicks,
-                waveform = @Waveform
+                waveform = @Waveform, peak_dbfs = @PeakDbfs
             WHERE id = @Id AND revision = @Revision AND analyzed_revision <> @Revision
             """, new
         {
@@ -123,8 +165,16 @@ public sealed class MediaRepository(StudioDatabase database)
             DurationTicks = analysis?.DurationTicks,
             LeadingSilenceTicks = analysis?.LeadingSilenceTicks,
             TrailingSilenceTicks = analysis?.TrailingSilenceTicks,
-            Waveform = analysis?.Waveform
+            Waveform = analysis?.Waveform,
+            PeakDbfs = analysis?.PeakDbfs
         }), token);
+
+    /// <summary>
+    /// Relance l'analyse de toute la médiathèque (seuil de silence changé). Une analyse en cours au mauvais seuil ne
+    /// peut plus s'enregistrer. Les mesures précédentes restent lues jusqu'à la nouvelle.
+    /// </summary>
+    public Task ReanalyzeAllAsync(CancellationToken token) =>
+        database.RunAsync(connection => connection.Execute("UPDATE media SET revision = revision + 1"), token);
 
     public Task AssignAsync(IReadOnlyList<long> ids, long? categoryId, CancellationToken token) =>
         database.RunAsync(connection =>

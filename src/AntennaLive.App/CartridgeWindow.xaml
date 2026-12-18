@@ -98,6 +98,67 @@
             <TextBlock Text="{Binding Header}" FontSize="{StaticResource FontSizeSection}" FontWeight="Bold" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
         </DockPanel>
         <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+            <!-- Pied H24 AZURACAST (AZC-02, AZC-05) : grisé avec l'heure de la dernière lecture quand AzuraCast ne répond plus. -->
+            <Border x:Name="AzuraFooter" Background="{StaticResource SurfaceBrush}" CornerRadius="6" Padding="10,6" Margin="0,0,0,8">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <WrapPanel>
+                    <WrapPanel.Style>
+                        <Style TargetType="WrapPanel">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsStale}" Value="True">
+                                    <Setter Property="Opacity" Value="0.55"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </WrapPanel.Style>
+                    <TextBlock x:Name="AzuraHeader" Text="{Binding Header}" FontWeight="Bold" Foreground="{StaticResource MutedBrush}"
+                               Margin="0,0,18,0" VerticalAlignment="Center"/>
+                    <!-- Heure de reprise du H24 (AZC-05), lue dans la grille AzuraCast ; grisée si la grille ne répond plus. -->
+                    <TextBlock x:Name="AzuraResume" Text="{Binding Resume}" FontWeight="Bold" Foreground="{StaticResource WarningBrush}"
+                               Margin="0,0,18,0" VerticalAlignment="Center">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Resume}" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding IsResumeStale}" Value="True">
+                                        <Setter Property="Opacity" Value="0.55"/>
+                                        <Setter Property="ToolTip" Value="{x:Static local:AzuraCastText.ResumeStaleHelp}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <TextBlock x:Name="AzuraCurrent" Text="{Binding Current}" Foreground="{StaticResource TextBrush}" Margin="0,0,18,0"
+                               MaxWidth="520" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="AzuraNext" Text="{Binding Next}" Foreground="{StaticResource MutedBrush}" Margin="0,0,18,0"
+                               MaxWidth="420" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="AzuraListeners" Text="{Binding Listeners}" Foreground="{StaticResource TextBrush}" Margin="0,0,18,0"
+                               VerticalAlignment="Center"/>
+                    <TextBlock x:Name="AzuraStale" Text="{Binding Stale}" Foreground="{StaticResource WarningBrush}" VerticalAlignment="Center">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsStale}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </WrapPanel>
+            </Border>
             <Border Style="{StaticResource OfflineBanner}">
                 <TextBlock Text="{x:Static local:CartridgeText.Offline}" Foreground="{StaticResource ErrorTextBrush}" TextWrapping="Wrap"/>
             </Border>

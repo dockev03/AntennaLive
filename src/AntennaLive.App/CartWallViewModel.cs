@@ -117,7 +117,8 @@ public sealed class CartWallViewModel(CartWallRepository wall, StudioPlayers pla
         var watch = Stopwatch.StartNew();
         try
         {
-            await player.PlayReplacingAsync(slot.Path, fade, button.Display, slot.Mode == CartButtonMode.Loop, mine.Token);
+            await player.PlayReplacingAsync(slot.Path, fade, button.Display, slot.Mode == CartButtonMode.Loop, mine.Token,
+                slot.Loudness);
             LastStartLatency = watch.Elapsed;
             Debug.WriteLine($"CartWall: démarrage en {LastStartLatency.TotalMilliseconds:F0} ms");
             Status = "";

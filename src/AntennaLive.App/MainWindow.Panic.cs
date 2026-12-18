@@ -49,7 +49,7 @@ public partial class MainWindow
                 MediaId = track.MediaId,
                 IsBackup = true
             };
-            await window.players[PlayerId.DeckA].PlayReplacingAsync(track.Path, fadeOut, display, false, token, canPlay);
+            await window.players[PlayerId.DeckA].PlayReplacingAsync(track.Path, fadeOut, display, false, token, canPlay: canPlay);
             backupDisplay = display;
         }
 

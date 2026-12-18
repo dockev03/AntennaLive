@@ -47,6 +47,92 @@
                         <TextBlock Text="{x:Static local:BannerText.Degraded}" Foreground="{StaticResource OnAccentBrush}"
                                    FontSize="{StaticResource FontSizeSmall}" FontWeight="Bold"/>
                     </Border>
+                    <!-- Prise et rendu d'antenne (AZC-05) et contrôle de prise d'antenne (AZC-06) : alerte en texte, couleur en renfort. -->
+                    <StackPanel x:Name="LivePanel" Orientation="Horizontal" DataContext="{Binding AzuraCastPanel}" Margin="12,0,0,0">
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <Button x:Name="AirButton" Command="{Binding ToggleAirCommand}" Content="{Binding AirLabel}" Padding="12,2"
+                                VerticalAlignment="Center" FontWeight="Bold" MinHeight="{x:Static local:TouchTargets.Minimum}"
+                                ToolTip="{x:Static local:AzuraCastText.AirHelp}"
+                                AutomationProperties.Name="{Binding AirLabel}"
+                                AutomationProperties.HelpText="{x:Static local:AzuraCastText.AirHelp}">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                    <Style.Triggers>
+                                        <!-- Antenne prise : le bouton passe au rouge antenne, son libellé dit le geste suivant. -->
+                                        <DataTrigger Binding="{Binding LiveExpected}" Value="True">
+                                            <Setter Property="Background" Value="{DynamicResource OnAirBrush}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                        <Border x:Name="LiveAlertBadge" CornerRadius="10" Padding="8,1" Margin="8,0,0,0" VerticalAlignment="Center"
+                                AutomationProperties.Name="{Binding LiveAlert}">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding LiveAlertLevel}" Value="Off">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding LiveAlertLevel}" Value="Error">
+                                            <Setter Property="Background" Value="{StaticResource ErrorBrush}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <TextBlock Text="{Binding LiveAlert}" FontSize="{StaticResource FontSizeSmall}" FontWeight="Bold">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding LiveAlertLevel}" Value="Error">
+                                                <Setter Property="Foreground" Value="{StaticResource OnStrongBrush}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Border>
+                        <!-- Métadonnées du direct (AZC-04) : visible seulement en cas de problème. -->
+                        <Border x:Name="MetadataBadge" CornerRadius="10" Padding="8,1" Margin="8,0,0,0" VerticalAlignment="Center"
+                                AutomationProperties.Name="{Binding MetadataAlert}">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Background" Value="{StaticResource WarningSurfaceBrush}"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding MetadataAlertLevel}" Value="Off">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding MetadataAlertLevel}" Value="Error">
+                                            <Setter Property="Background" Value="{StaticResource ErrorSurfaceBrush}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <TextBlock Text="{Binding MetadataAlert}" FontSize="{StaticResource FontSizeSmall}" FontWeight="Bold">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{StaticResource WarningTextBrush}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding MetadataAlertLevel}" Value="Error">
+                                                <Setter Property="Foreground" Value="{StaticResource ErrorTextBrush}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Border>
+                    </StackPanel>
                 </StackPanel>
                 <ItemsControl Grid.Column="2" ItemsSource="{Binding Lights}" HorizontalAlignment="Right" VerticalAlignment="Center"
                               Focusable="False" AutomationProperties.Name="{x:Static local:BannerText.Lights}">

@@ -9,6 +9,8 @@ namespace AntennaLive.App;
 public partial class LibraryWindow : Window
 {
     private readonly LibraryViewModel model;
+    private readonly LoudnessPreferences? loudness;
+    private readonly StudioOutput output;
 
     internal StudioPreview Preview { get; set; }
     private string shownReason = "";
@@ -17,9 +19,18 @@ public partial class LibraryWindow : Window
     internal event Action<IReadOnlyList<MediaRow>>? AddToRundownRequested;
     internal event Action<MediaRow, Point>? TrackTouchDropped;
 
-    public LibraryWindow(LibraryViewModel model, StudioOutput output)
+    private readonly Func<AzuraCastLibraryWindow>? azuraCast;
+    private AzuraCastLibraryWindow? azuraCastWindow;
+
+    public LibraryWindow(LibraryViewModel model, StudioOutput output, LoudnessPreferences? loudness = null,
+        IServiceProvider? services = null)
     {
         InitializeComponent();
+        azuraCast = services?.GetService(typeof(Func<AzuraCastLibraryWindow>)) as Func<AzuraCastLibraryWindow>;
+        AzuraCastButton.Visibility = azuraCast is null ? Visibility.Collapsed : Visibility.Visible;
+        this.loudness = loudness;
+        this.output = output;
+        LoudnessButton.Visibility = loudness is null ? Visibility.Collapsed : Visibility.Visible;
         Preview = new StudioPreview(output);
         DataContext = this.model = model;
         GridDrag.EnableTouch(Tracks, source => GridDrag.Cell(Tracks, source)?.DataContext as MediaRow, (row, screen) =>
@@ -81,7 +92,7 @@ public partial class LibraryWindow : Window
         }
 
         PreviewStatus.Text = "";
-        var dialog = new MarkersDialog(row.Track) { Owner = this };
+        var dialog = new MarkersDialog(row.Track, Preview, output) { Owner = this };
         using var historyLifetime = new CancellationTokenSource();
         dialog.Loaded += async (_, _) =>
         {
@@ -105,8 +116,34 @@ public partial class LibraryWindow : Window
             dialog.DiffusionHistory.Visibility = Visibility.Visible;
         };
         dialog.Closed += (_, _) => historyLifetime.Cancel();
-        if (dialog.ShowDialog() == true && await model.SaveMarkersAsync(row.Track, dialog.Markers) is { } updated)
+        if (dialog.ShowDialog() == true && await model.SaveMarkersAsync(row.Track, dialog.Markers, dialog.IntroLoopEnabled) is { } updated)
             Tracks.SelectedItem = updated;
+    }
+
+    // Médiathèque AzuraCast (AZC-03) : une seule fenêtre ; la médiathèque locale se relit à sa fermeture.
+    private void AzuraCastClick(object sender, RoutedEventArgs e)
+    {
+        if (azuraCastWindow is not null)
+        {
+            azuraCastWindow.Activate();
+            return;
+        }
+        if (azuraCast is null)
+            return;
+        azuraCastWindow = azuraCast();
+        azuraCastWindow.Owner = this;
+        azuraCastWindow.Closed += async (_, _) =>
+        {
+            azuraCastWindow = null;
+            await model.LoadAsync();
+        };
+        azuraCastWindow.Show();
+    }
+
+    private void LoudnessClick(object sender, RoutedEventArgs e)
+    {
+        if (loudness is not null && new LoudnessDialog(loudness) { Owner = this }.ShowDialog() == true)
+            model.Status = LoudnessText.Saved;
     }
 
     private async Task StopPreviewAsync() => PreviewStatus.Text = await Preview.StopAsync(this);

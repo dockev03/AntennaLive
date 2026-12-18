@@ -69,11 +69,11 @@ Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différé
 | [x] | 11b 🧠 | Heures fixes dures / souples, compteur jusqu'à la prochaine | CON-14 CON-15 |
 | [x] | 11c | Avance / retard, éléments verrouillés, éléments à couper | CON-20 CON-18 CON-19 |
 | [x] | 11d | Log de diffusion (as-run), historique par élément | CON-17 MED-15 |
-| [ ] | 12a 🧠 | Normalisation loudness à la lecture, cue in / cue out automatiques | MED-10 MED-09 |
-| [ ] | 12b | Éditeur de marqueurs avec forme d'onde, forme d'onde sur les lecteurs A/B | MED-08 |
-| [ ] | 13a | Client AzuraCast et simulateur, Now Playing H24, contrôle de prise d'antenne | AZC-02 AZC-06 |
-| [ ] | 13b | Prise / rendu d'antenne, envoi des métadonnées du direct | AZC-05 AZC-04 |
-| [ ] | 13c | Synchronisation de la médiathèque AzuraCast | AZC-03 |
+| [x] | 12a 🧠 | Normalisation loudness à la lecture, cue in / cue out automatiques | MED-10 MED-09 |
+| [x] | 12b | Éditeur de marqueurs avec forme d'onde, forme d'onde sur les lecteurs A/B | MED-08 |
+| [x] | 13a | Client AzuraCast et simulateur, Now Playing H24, contrôle de prise d'antenne | AZC-02 AZC-06 |
+| [x] | 13b | Prise / rendu d'antenne, envoi des métadonnées du direct | AZC-05 AZC-04 |
+| [x] | 13c | Synchronisation de la médiathèque AzuraCast | AZC-03 |
 | [x] | 14a 🧠 | Détection de blanc et lancement du secours | AUD-09 |
 | [ ] | 14b | Test des sorties, réglages Windows, export des journaux | AUD-11 AUD-12 INS-11 |
 | [ ] | 14c 🧠 | Relance automatique avec reprise de l'état, sauvegarde / restauration | INS-08 INS-07 |
@@ -116,7 +116,7 @@ Sans modification d'OnAir-Desk : 13b (la bascule suit déjà AzuraCast), 11c et 
 
 À trancher au début de l'étape (en plus des questions ouvertes de `DECISIONS.md`) :
 - ~~**10b** : comportement si la carte du casque disparaît en direct~~ : tranché, carte de secours puis coupure de la pré-écoute (ADR-30).
-- **12a** : boucle du cue in tant que l'animateur parle (question ouverte 5).
+- ~~**12a** : boucle du cue in tant que l'animateur parle~~ : tranché, boucle d'intro au micro ou au bouton (ADR-35).
 - **14c** : processus audio séparé ou maintien dans l'application (ADR-5).
 - **16a** : priorité entre le signal direct d'AntennaLive et celui d'AzuraCast s'ils se contredisent.
 - **16b** : heures fixes. Dans OnAir-Desk, ce sont des horaires de la station, pas des lignes du conducteur, sans notion dure / souple : les importer ou les garder propres à AntennaLive (`OAD-08` les suppose dans le conducteur).

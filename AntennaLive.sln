@@ -29,6 +29,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "X32Simulator", "tools\X32Si
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AntennaLive.Integrations.Tests", "tests\AntennaLive.Integrations.Tests\AntennaLive.Integrations.Tests.csproj", "{6535191D-9FD1-4F2A-A77F-996DD5BF8A56}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AzuraCastSimulator", "tools\AzuraCastSimulator\AzuraCastSimulator.csproj", "{460C445A-10CE-4AC2-B6FE-4064198B9F84}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -159,6 +161,18 @@ Global
 		{6535191D-9FD1-4F2A-A77F-996DD5BF8A56}.Release|x64.Build.0 = Release|Any CPU
 		{6535191D-9FD1-4F2A-A77F-996DD5BF8A56}.Release|x86.ActiveCfg = Release|Any CPU
 		{6535191D-9FD1-4F2A-A77F-996DD5BF8A56}.Release|x86.Build.0 = Release|Any CPU
+		{460C445A-10CE-4AC2-B6FE-4064198B9F84}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{460C445A-10CE-4AC2-B6FE-4064198B9F84}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{460C445A-10CE-4AC2-B6FE-4064198B9F84}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{460C445A-10CE-4AC2-B6FE-4064198B9F84}.Debug|x64.Build.0 = Debug|Any CPU
+		{460C445A-10CE-4AC2-B6FE-4064198B9F84}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{460C445A-10CE-4AC2-B6FE-4064198B9F84}.Debug|x86.Build.0 = Debug|Any CPU
+		{460C445A-10CE-4AC2-B6FE-4064198B9F84}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{460C445A-10CE-4AC2-B6FE-4064198B9F84}.Release|Any CPU.Build.0 = Release|Any CPU
+		{460C445A-10CE-4AC2-B6FE-4064198B9F84}.Release|x64.ActiveCfg = Release|Any CPU
+		{460C445A-10CE-4AC2-B6FE-4064198B9F84}.Release|x64.Build.0 = Release|Any CPU
+		{460C445A-10CE-4AC2-B6FE-4064198B9F84}.Release|x86.ActiveCfg = Release|Any CPU
+		{460C445A-10CE-4AC2-B6FE-4064198B9F84}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -174,5 +188,6 @@ Global
 		{BE017FFC-1F3F-4F3C-A68E-4A13FE9E792D} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{F52D5255-FFBC-444D-AE68-EC0BA350B6A2} = {07C2787E-EAC7-C090-1BA3-A61EC2A24D84}
 		{6535191D-9FD1-4F2A-A77F-996DD5BF8A56} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
+		{460C445A-10CE-4AC2-B6FE-4064198B9F84} = {07C2787E-EAC7-C090-1BA3-A61EC2A24D84}
 	EndGlobalSection
 EndGlobal

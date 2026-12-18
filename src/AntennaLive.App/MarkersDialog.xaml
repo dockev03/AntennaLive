@@ -2,49 +2,100 @@
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  xmlns:local="clr-namespace:AntennaLive.App"
- Title="{x:Static local:LibraryText.EditMarkers}" SizeToContent="Height" Width="560"
- WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
+ Title="{x:Static local:LibraryText.EditMarkers}" Width="1000" Height="740" MinWidth="820" MinHeight="640"
+ WindowStartupLocation="CenterOwner" ResizeMode="CanResize"
  Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextBrush}" FontSize="{StaticResource FontSizeBody}">
-    <StackPanel Margin="24">
-        <TextBlock x:Name="TrackTitle" FontSize="{StaticResource FontSizeSection}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-        <TextBlock x:Name="DiffusionHistory" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="Collapsed"/>
-        <TextBlock x:Name="FormatHint" Margin="0,8,0,14" TextWrapping="Wrap"/>
-        <Grid>
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*" MinHeight="200"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0">
+            <TextBlock x:Name="TrackTitle" FontSize="{StaticResource FontSizeSection}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+            <TextBlock x:Name="DiffusionHistory" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="Collapsed"/>
+            <TextBlock x:Name="FormatHint" Margin="0,8,0,10" TextWrapping="Wrap"/>
+        </StackPanel>
+
+        <local:WaveformControl x:Name="Wave" Grid.Row="1" Height="Auto" MinHeight="200" Editable="True" ShowRuler="True"
+                               AutomationProperties.Name="{x:Static local:LibraryText.EditMarkers}"
+                               AutomationProperties.HelpText="{x:Static local:LibraryText.EditorHint}"/>
+
+        <DockPanel Grid.Row="2" Margin="0,8,0,0">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Content="{x:Static local:LibraryText.ZoomOut}" Click="ZoomOutClick"/>
+                <Button Content="{x:Static local:LibraryText.ZoomIn}" Click="ZoomInClick"/>
+                <Button Content="{x:Static local:LibraryText.ZoomFit}" Click="ZoomFitClick"/>
+                <CheckBox x:Name="LogScale" Content="{x:Static local:LibraryText.LogScale}" ToolTip="{x:Static local:LibraryText.LogScaleTip}"
+                          Margin="12,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource TextBrush}" Click="LogScaleClick"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal">
+                <Button x:Name="PlayButton" Style="{StaticResource Primary}" Content="{x:Static local:LibraryText.PlayFromCursor}" Click="PlayClick"/>
+                <Button x:Name="StopButton" Content="{x:Static local:LibraryText.StopPreview}" Click="StopClick"/>
+                <TextBlock x:Name="PreviewStatus" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource WarningTextBrush}" TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+        </DockPanel>
+        <TextBlock x:Name="Position" Grid.Row="3" Margin="0,6,0,0" Foreground="{StaticResource MutedBrush}"/>
+
+        <Grid Grid.Row="4" Margin="0,10,0,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="155"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
-            <Label Grid.Row="0" Target="{Binding ElementName=CueIn}" Content="{x:Static local:LibraryText.CueIn}"
-                   Foreground="{StaticResource TextBrush}" VerticalAlignment="Center"/>
-            <TextBox x:Name="CueIn" Grid.Row="0" Grid.Column="1" Margin="0,3" Padding="6,4"/>
-            <Label Grid.Row="1" Target="{Binding ElementName=IntroEnd}" Content="{x:Static local:LibraryText.IntroEnd}"
-                   Foreground="{StaticResource TextBrush}" VerticalAlignment="Center"/>
-            <TextBox x:Name="IntroEnd" Grid.Row="1" Grid.Column="1" Margin="0,3" Padding="6,4"/>
-            <Label Grid.Row="2" Target="{Binding ElementName=Segue}" Content="{x:Static local:LibraryText.Segue}"
-                   Foreground="{StaticResource TextBrush}" VerticalAlignment="Center"/>
-            <TextBox x:Name="Segue" Grid.Row="2" Grid.Column="1" Margin="0,3" Padding="6,4"/>
-            <Label Grid.Row="3" Target="{Binding ElementName=OutroStart}" Content="{x:Static local:LibraryText.OutroStart}"
-                   Foreground="{StaticResource TextBrush}" VerticalAlignment="Center"/>
-            <TextBox x:Name="OutroStart" Grid.Row="3" Grid.Column="1" Margin="0,3" Padding="6,4"/>
-            <Label Grid.Row="4" Target="{Binding ElementName=FadeOut}" Content="{x:Static local:LibraryText.FadeOut}"
-                   Foreground="{StaticResource TextBrush}" VerticalAlignment="Center"/>
-            <TextBox x:Name="FadeOut" Grid.Row="4" Grid.Column="1" Margin="0,3" Padding="6,4"/>
-            <Label Grid.Row="5" Target="{Binding ElementName=CueOut}" Content="{x:Static local:LibraryText.CueOut}"
-                   Foreground="{StaticResource TextBrush}" VerticalAlignment="Center"/>
-            <TextBox x:Name="CueOut" Grid.Row="5" Grid.Column="1" Margin="0,3" Padding="6,4"/>
+            <DockPanel Grid.Row="0" Grid.Column="0" Margin="0,0,12,0">
+                <Button DockPanel.Dock="Right" Content="{x:Static local:LibraryText.PlaceHere}" ToolTip="{x:Static local:LibraryText.PlaceHereTip}" Tag="CueIn" Click="PlaceClick"/>
+                <Label Width="68" Target="{Binding ElementName=CueIn}" Content="{x:Static local:LibraryText.CueIn}" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center"/>
+                <TextBox x:Name="CueIn" Margin="0,3" Padding="6,4"/>
+            </DockPanel>
+            <DockPanel Grid.Row="0" Grid.Column="1" Margin="0,0,12,0">
+                <Button DockPanel.Dock="Right" Content="{x:Static local:LibraryText.PlaceHere}" ToolTip="{x:Static local:LibraryText.PlaceHereTip}" Tag="IntroEnd" Click="PlaceClick"/>
+                <Label Width="68" Target="{Binding ElementName=IntroEnd}" Content="{x:Static local:LibraryText.IntroEnd}" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center"/>
+                <TextBox x:Name="IntroEnd" Margin="0,3" Padding="6,4"/>
+            </DockPanel>
+            <DockPanel Grid.Row="0" Grid.Column="2">
+                <Button DockPanel.Dock="Right" Content="{x:Static local:LibraryText.PlaceHere}" ToolTip="{x:Static local:LibraryText.PlaceHereTip}" Tag="Segue" Click="PlaceClick"/>
+                <Label Width="68" Target="{Binding ElementName=Segue}" Content="{x:Static local:LibraryText.Segue}" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center"/>
+                <TextBox x:Name="Segue" Margin="0,3" Padding="6,4"/>
+            </DockPanel>
+            <DockPanel Grid.Row="1" Grid.Column="0" Margin="0,0,12,0">
+                <Button DockPanel.Dock="Right" Content="{x:Static local:LibraryText.PlaceHere}" ToolTip="{x:Static local:LibraryText.PlaceHereTip}" Tag="OutroStart" Click="PlaceClick"/>
+                <Label Width="68" Target="{Binding ElementName=OutroStart}" Content="{x:Static local:LibraryText.OutroStart}" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center"/>
+                <TextBox x:Name="OutroStart" Margin="0,3" Padding="6,4"/>
+            </DockPanel>
+            <DockPanel Grid.Row="1" Grid.Column="1" Margin="0,0,12,0">
+                <Button DockPanel.Dock="Right" Content="{x:Static local:LibraryText.PlaceHere}" ToolTip="{x:Static local:LibraryText.PlaceHereTip}" Tag="FadeOut" Click="PlaceClick"/>
+                <Label Width="68" Target="{Binding ElementName=FadeOut}" Content="{x:Static local:LibraryText.FadeOut}" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center"/>
+                <TextBox x:Name="FadeOut" Margin="0,3" Padding="6,4"/>
+            </DockPanel>
+            <DockPanel Grid.Row="1" Grid.Column="2">
+                <Button DockPanel.Dock="Right" Content="{x:Static local:LibraryText.PlaceHere}" ToolTip="{x:Static local:LibraryText.PlaceHereTip}" Tag="CueOut" Click="PlaceClick"/>
+                <Label Width="68" Target="{Binding ElementName=CueOut}" Content="{x:Static local:LibraryText.CueOut}" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center"/>
+                <TextBox x:Name="CueOut" Margin="0,3" Padding="6,4"/>
+            </DockPanel>
         </Grid>
-        <TextBlock x:Name="Error" TextWrapping="Wrap" Foreground="{StaticResource ErrorTextBrush}" Margin="0,8"/>
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-            <Button Content="{x:Static local:LibraryText.Cancel}" IsCancel="True"/>
-            <Button Content="{x:Static local:LibraryText.Save}" Style="{StaticResource Primary}" IsDefault="True" Click="SaveClick"/>
+
+        <StackPanel Grid.Row="5">
+            <DockPanel Margin="0,10,0,0">
+                <Button x:Name="AdoptButton" DockPanel.Dock="Right" Content="{x:Static local:LibraryText.AdoptAuto}"
+                        ToolTip="{x:Static local:LibraryText.AdoptAutoTip}" Click="AdoptClick"/>
+                <CheckBox x:Name="IntroLoop" Content="{x:Static local:LoudnessText.MarkersIntroLoop}"
+                          Foreground="{StaticResource TextBrush}" VerticalContentAlignment="Center"/>
+            </DockPanel>
+            <TextBlock x:Name="Analysis" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,8,0,0"/>
+            <TextBlock x:Name="Error" TextWrapping="Wrap" Foreground="{StaticResource ErrorTextBrush}" Margin="0,8"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="{x:Static local:LibraryText.Cancel}" IsCancel="True"/>
+                <Button Content="{x:Static local:LibraryText.Save}" Style="{StaticResource Primary}" IsDefault="True" Click="SaveClick"/>
+            </StackPanel>
         </StackPanel>
-    </StackPanel>
+    </Grid>
 </Window>

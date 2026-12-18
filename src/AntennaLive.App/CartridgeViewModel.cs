@@ -187,7 +187,7 @@ public sealed class CartridgeViewModel(CartridgeRepository cartridges, StudioPla
         slot.Loading = true;
         try
         {
-            await PlayerOf(slot).LoadAsync(data.Path, token, FadeSettings.None, slot.Display);
+            await PlayerOf(slot).LoadAsync(data.Path, token, FadeSettings.None, slot.Display, data.Loudness);
             slot.Loaded = true;
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }

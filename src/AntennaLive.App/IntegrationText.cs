@@ -19,7 +19,6 @@ public static class IntegrationText
     public static string Disabled => Get(nameof(Disabled));
     public static string DisabledDetail => Get(nameof(DisabledDetail));
     public static string Pending => Get(nameof(Pending));
-    public static string AzuraCastPending => Get(nameof(AzuraCastPending));
     public static string OnAirDeskPending => Get(nameof(OnAirDeskPending));
     public static string Connecting => Get(nameof(Connecting));
     public static string ConnectingDetail => Get(nameof(ConnectingDetail));
