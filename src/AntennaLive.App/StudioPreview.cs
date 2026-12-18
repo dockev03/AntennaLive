@@ -32,7 +32,7 @@ internal sealed class StudioPreview(StudioOutput output)
             await operations.WaitAsync(request.Token);
             try
             {
-                await output.PreviewAsync(track.Path, track.Markers, point, request.Token);
+                await output.PreviewAsync(track.Path, track.PlayMarkers, point, request.Token, track.Loudness);
                 playingOwner = owner;
                 return "";
             }

@@ -46,6 +46,10 @@ public partial class App : Application
             await integrations.LoadAsync(CancellationToken.None);
             var webhookPreferences = host.Services.GetRequiredService<WebhookPreferences>();
             await webhookPreferences.LoadAsync(CancellationToken.None);
+            // Avant l'analyse de fond, qui lit le seuil de silence (MED-09), et avant le premier fichier ouvert (MED-10).
+            if (!await host.Services.GetRequiredService<LoudnessPreferences>().LoadAsync(CancellationToken.None))
+                Log.Warning("Réglages de loudness illisibles : valeurs par défaut appliquées");
+            host.Services.GetRequiredService<MicIntroLoop>();
             await host.StartAsync(CancellationToken.None);
             var window = host.Services.GetRequiredService<MainWindow>();
             window.InitializeIntegrations(integrations, host.Services.GetRequiredService<OnAirDeskSync>(),
@@ -98,6 +102,7 @@ public partial class App : Application
         builder.Services.AddSingleton<StudioOutput>();
         builder.Services.AddSingleton<RoutingSettings>();
         builder.Services.AddSingleton<FadePreferences>();
+        builder.Services.AddSingleton<LoudnessPreferences>();
         builder.Services.AddSingleton<IX32Console, X32Client>();
         builder.Services.AddSingleton<X32Preferences>();
         builder.Services.AddSingleton<IntegrationPreferences>();
@@ -109,6 +114,7 @@ public partial class App : Application
         builder.Services.AddSingleton<X32StatusViewModel>();
         builder.Services.AddSingleton<X32Channels>();
         builder.Services.AddSingleton<MicOnAir>();
+        builder.Services.AddSingleton<MicIntroLoop>();
         builder.Services.AddSingleton<FaderStartService>();
         // Avant X32Service : les tranches doivent être écoutées dès la première connexion.
         builder.Services.AddHostedService(services => services.GetRequiredService<FaderStartService>());

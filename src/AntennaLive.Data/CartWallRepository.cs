@@ -6,7 +6,11 @@ namespace AntennaLive.Data;
 public sealed record CartPage(long Id, int Position, string Name, int Columns, int Rows);
 
 public sealed record CartSlot(int Row, int Column, long MediaId, string Path, string Title, string? Artist,
-    TimeSpan Duration, string? CategoryColor, CartButtonMode Mode = CartButtonMode.OneShot);
+    TimeSpan Duration, string? CategoryColor, CartButtonMode Mode = CartButtonMode.OneShot)
+{
+    /// <summary>Mesures pour la normalisation à la lecture (MED-10).</summary>
+    public MediaLoudness Loudness { get; init; }
+}
 
 public sealed class CartWallRepository(StudioDatabase database)
 {
@@ -39,10 +43,13 @@ public sealed class CartWallRepository(StudioDatabase database)
         public string? Artist { get; set; }
         public long DurationTicks { get; set; }
         public string? CategoryColor { get; set; }
+        public double? LoudnessLufs { get; set; }
+        public double? PeakDbfs { get; set; }
         public long ButtonMode { get; set; }
 
         public CartSlot ToSlot() => new((int)GridRow, (int)GridColumn, MediaId, Path, Title, Artist,
-            TimeSpan.FromTicks(DurationTicks), CategoryColor, (CartButtonMode)ButtonMode);
+            TimeSpan.FromTicks(DurationTicks), CategoryColor, (CartButtonMode)ButtonMode)
+        { Loudness = new(LoudnessLufs, PeakDbfs) };
     }
 
     public Task<List<CartPage>> ListPagesAsync(CancellationToken token) =>
@@ -97,7 +104,7 @@ public sealed class CartWallRepository(StudioDatabase database)
         database.RunAsync(connection => connection.Query<SlotRow>("""
             SELECT b.grid_row AS GridRow, b.grid_column AS GridColumn, m.id AS MediaId, m.path AS Path,
                    m.title AS Title, m.artist AS Artist, m.duration_ticks AS DurationTicks,
-                   c.color AS CategoryColor, b.button_mode AS ButtonMode
+                   m.loudness_lufs AS LoudnessLufs, m.peak_dbfs AS PeakDbfs, c.color AS CategoryColor, b.button_mode AS ButtonMode
             FROM cart_button b
             JOIN media m ON m.id = b.media_id
             LEFT JOIN category c ON c.id = m.category_id

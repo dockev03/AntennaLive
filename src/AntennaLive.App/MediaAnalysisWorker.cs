@@ -6,7 +6,8 @@ using Microsoft.Extensions.Logging;
 
 namespace AntennaLive.App;
 
-internal sealed class MediaAnalysisWorker(MediaRepository media, TimeProvider clock, ILogger<MediaAnalysisWorker> logger) : BackgroundService
+internal sealed class MediaAnalysisWorker(MediaRepository media, TimeProvider clock, ILogger<MediaAnalysisWorker> logger,
+    LoudnessPreferences? preferences = null) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -20,7 +21,8 @@ internal sealed class MediaAnalysisWorker(MediaRepository media, TimeProvider cl
                     AudioAnalysis? result;
                     try
                     {
-                        result = await AudioAnalyzer.AnalyzeAsync(item.Path, stoppingToken).ConfigureAwait(false);
+                        result = await AudioAnalyzer.AnalyzeAsync(item.Path,
+                            preferences?.Current.SilenceThresholdDb ?? LoudnessSettings.DefaultSilenceThreshold, stoppingToken).ConfigureAwait(false);
                     }
                     catch (Exception error) when (error is not OperationCanceledException)
                     {

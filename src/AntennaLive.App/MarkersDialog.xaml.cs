@@ -7,8 +7,10 @@ namespace AntennaLive.App;
 public partial class MarkersDialog : Window
 {
     private readonly TimeSpan duration;
+    private readonly AutoCues autoCues;
 
     public PlaybackMarkers Markers { get; private set; }
+    public bool IntroLoopEnabled { get; private set; }
 
     public MarkersDialog(MediaItem track)
     {
@@ -23,6 +25,12 @@ public partial class MarkersDialog : Window
         OutroStart.Text = Format(markers.OutroStart);
         FadeOut.Text = Format(markers.FadeOut);
         CueOut.Text = Format(markers.CueOut);
+        autoCues = track.AutoCues;
+        IntroLoop.IsChecked = track.IntroLoop;
+        Analysis.Text = string.Format(CultureInfo.CurrentCulture, LoudnessText.MarkersAnalysis,
+            track.Loudness.Lufs is { } lufs ? string.Format(CultureInfo.CurrentCulture, LoudnessText.LufsValue, lufs) : LoudnessText.NotMeasured,
+            autoCues.CueIn is { } cueIn ? Format(cueIn) : LoudnessText.NoCue,
+            autoCues.CueOut is { } cueOut ? Format(cueOut) : LoudnessText.NoCue);
         Loaded += (_, _) => CueIn.Focus();
     }
 
@@ -59,6 +67,15 @@ public partial class MarkersDialog : Window
             return;
         }
 
+        bool introLoop = IntroLoop.IsChecked == true;
+        var played = autoCues.Apply(markers, duration);
+        if (introLoop && (markers.IntroEnd is not { } intro || intro - (played.CueIn ?? TimeSpan.Zero) < TimeSpan.FromSeconds(1)))
+        {
+            Error.Text = LoudnessText.MarkersIntroLoopNeedsIntro;
+            return;
+        }
+
+        IntroLoopEnabled = introLoop;
         Markers = markers;
         DialogResult = true;
     }

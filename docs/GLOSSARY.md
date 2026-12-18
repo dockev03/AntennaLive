@@ -10,6 +10,7 @@
 | PFL | Pre-Fader Listen : pré-écoute casque hors antenne. |
 | Cue in / cue out | Début / fin utiles du fichier (blancs exclus). |
 | Fin d'intro | Moment où le chant commence : l'animateur parle jusque-là. |
+| Boucle d'intro | Retour au cue in à chaque fin d'intro tant que l'animateur parle (micro ouvert) ou que le bouton est enfoncé. |
 | Point d'enchaînement (segue) | Moment où lancer l'élément suivant. |
 | Outro | Fin instrumentale du titre. |
 | Bed | Fond musical en boucle sous la voix. |

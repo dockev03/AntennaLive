@@ -29,6 +29,29 @@ public sealed class AudioAnalyzerTests : IDisposable
         Assert.Null(result.LoudnessLufs);
     }
 
+    [Fact]
+    public async Task SilenceThresholdIsAdjustableAndThePeakIsMeasured()
+    {
+        // 0,01 = -40 dBFS : du son au seuil par défaut (-50), du silence à -30.
+        string path = WriteWave(1, 48000, i => i < 4800 ? 0.01f : i < 43200 ? -0.5f : 0.01f);
+        var standard = await AudioAnalyzer.AnalyzeAsync(path, default);
+        Assert.Equal(0, standard.LeadingSilenceTicks);
+        Assert.Equal(0, standard.TrailingSilenceTicks);
+        Assert.Equal(-6.0206, standard.PeakDbfs!.Value, 3);
+
+        var strict = await AudioAnalyzer.AnalyzeAsync(path, -30, default);
+        Assert.Equal(TimeSpan.FromMilliseconds(100).Ticks, strict.LeadingSilenceTicks);
+        Assert.Equal(TimeSpan.FromMilliseconds(100).Ticks, strict.TrailingSilenceTicks);
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => AudioAnalyzer.AnalyzeAsync(path, 1, default));
+    }
+
+    [Fact]
+    public async Task SilentFileHasNoPeak()
+    {
+        var result = await AudioAnalyzer.AnalyzeAsync(WriteWave(1, 4800, _ => 0), default);
+        Assert.Null(result.PeakDbfs);
+    }
+
     private string WriteWave(int channels, int frames, Func<int, float> value)
     {
         var path = Path.Combine(directory.FullName, "analysis.wav");

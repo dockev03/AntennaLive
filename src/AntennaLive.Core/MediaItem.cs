@@ -4,5 +4,19 @@ public sealed record MediaItem(long Id, string Path, string Title, string? Artis
     long? Year, string? Genre, long DurationTicks, long? CategoryId)
 {
     public TimeSpan Duration => TimeSpan.FromTicks(DurationTicks);
+
+    /// <summary>Marqueurs saisis à la main (MED-05).</summary>
     public PlaybackMarkers Markers { get; init; }
+
+    /// <summary>Cues proposés par l'analyse à jour (MED-09), vides sans analyse.</summary>
+    public AutoCues AutoCues { get; init; }
+
+    /// <summary>Mesures de l'analyse à jour (MED-10), vides sans analyse.</summary>
+    public MediaLoudness Loudness { get; init; }
+
+    /// <summary>Boucle d'intro tant que le micro est ouvert (MED-09).</summary>
+    public bool IntroLoop { get; init; }
+
+    /// <summary>Marqueurs réellement lus : la saisie manuelle, complétée par les cues proposés.</summary>
+    public PlaybackMarkers PlayMarkers => AutoCues.Apply(Markers, Duration);
 }

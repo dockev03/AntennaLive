@@ -158,16 +158,16 @@ public sealed class RundownRow : ObservableObject, IRundownEntry
     internal RundownRow WithText(string text, TimeSpan duration) => new(Id, Kind, text, null,
         Kind == RundownItemKind.Microphone ? duration : TimeSpan.Zero);
 
-    private (TimeSpan Start, TimeSpan End) Range => RundownTiming.PlaybackRange(Media.Duration, Media.Markers);
+    private (TimeSpan Start, TimeSpan End) Range => RundownTiming.PlaybackRange(Media.Duration, Media.PlayMarkers);
     public TimeSpan Duration => Audio?.Duration ?? (track is null ? storedDuration : Range.End - Range.Start);
     public TimeSpan? Segue => Audio is { } audio ? audio.Segue :
-        track is null ? null : RundownTiming.SegueOffset(Media.Markers, Range.Start, Range.End);
+        track is null ? null : RundownTiming.SegueOffset(Media.PlayMarkers, Range.Start, Range.End);
     TimeSpan? IRundownEntry.Crossfade => Audio?.Crossfade;
     public string DurationText => IsTrack || Kind == RundownItemKind.Microphone ? FormatDuration(Duration) : "";
-    internal TimeSpan? Intro => track is not null && Media.Markers.IntroEnd is { } intro && intro > Range.Start && intro < Range.End
+    internal TimeSpan? Intro => track is not null && Media.PlayMarkers.IntroEnd is { } intro && intro > Range.Start && intro < Range.End
         ? intro - Range.Start : null;
     /// <summary>Durée entre le début de l'outro et la fin de lecture, si le repère existe.</summary>
-    internal TimeSpan? Outro => track is not null && Media.Markers.OutroStart is { } outro && outro > Range.Start && outro < Range.End
+    internal TimeSpan? Outro => track is not null && Media.PlayMarkers.OutroStart is { } outro && outro > Range.Start && outro < Range.End
         ? Range.End - outro : null;
     public string IntroText => Intro is { } intro ? FormatDuration(intro) : "";
 

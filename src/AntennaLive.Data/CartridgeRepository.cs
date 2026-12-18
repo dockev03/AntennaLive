@@ -1,9 +1,14 @@
+using AntennaLive.Core;
 using Dapper;
 
 namespace AntennaLive.Data;
 
 public sealed record CartridgeSlot(int Slot, long MediaId, string Path, string Title, string? Artist,
-    TimeSpan Duration, string? CategoryColor);
+    TimeSpan Duration, string? CategoryColor)
+{
+    /// <summary>Mesures pour la normalisation à la lecture (MED-10).</summary>
+    public MediaLoudness Loudness { get; init; }
+}
 
 public sealed class CartridgeRepository(StudioDatabase database)
 {
@@ -18,16 +23,19 @@ public sealed class CartridgeRepository(StudioDatabase database)
         public string? Artist { get; set; }
         public long DurationTicks { get; set; }
         public string? CategoryColor { get; set; }
+        public double? LoudnessLufs { get; set; }
+        public double? PeakDbfs { get; set; }
 
         public CartridgeSlot ToSlot() => new((int)Slot, MediaId, Path, Title, Artist,
-            TimeSpan.FromTicks(DurationTicks), CategoryColor);
+            TimeSpan.FromTicks(DurationTicks), CategoryColor)
+        { Loudness = new(LoudnessLufs, PeakDbfs) };
     }
 
     /// <summary>Les cartouches affectées. Une cartouche dont le média a été supprimé n'apparaît plus.</summary>
     public Task<List<CartridgeSlot>> ListAsync(CancellationToken token) =>
         database.RunAsync(connection => connection.Query<SlotRow>("""
             SELECT s.slot AS Slot, m.id AS MediaId, m.path AS Path, m.title AS Title, m.artist AS Artist,
-                   m.duration_ticks AS DurationTicks, c.color AS CategoryColor
+                   m.duration_ticks AS DurationTicks, m.loudness_lufs AS LoudnessLufs, m.peak_dbfs AS PeakDbfs, c.color AS CategoryColor
             FROM cartridge_slot s
             JOIN media m ON m.id = s.media_id
             LEFT JOIN category c ON c.id = m.category_id
