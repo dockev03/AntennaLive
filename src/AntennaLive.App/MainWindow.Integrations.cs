@@ -35,6 +35,8 @@ public partial class MainWindow
             // La synchronisation de la médiathèque AzuraCast (AZC-03) ne tourne jamais entre la prise et le rendu.
             bannerModel.AzuraCastPanel.ExpectedChanged = expected =>
             {
+                if (expected)
+                    output.StopOutputTest();
                 air?.SetLive(expected);
                 azuraCast.SetLiveExpected(expected);
             };
@@ -64,7 +66,10 @@ public partial class MainWindow
         {
             if (!string.IsNullOrEmpty(e.PropertyName))
                 return;
-            webhooks?.MicChanged(micOnAir.State); // Sans blocage : l'envoi part sur un autre thread.
+            var mic = micOnAir.State;
+            if (mic == MicState.Open)
+                output.StopOutputTest();
+            webhooks?.MicChanged(mic); // Sans blocage : l'envoi part sur un autre thread.
             Dispatcher.InvokeAsync(PublishStudioState);
         }
 

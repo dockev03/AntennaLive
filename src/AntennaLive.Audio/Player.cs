@@ -271,7 +271,7 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
             Apply(commands.Dequeue());
     }
 
-    internal void Render(Span<byte> buffer, PlaybackStarts? starts = null, PlayerId id = default,
+    internal bool Render(Span<byte> buffer, PlaybackStarts? starts = null, PlayerId id = default,
         IClock? clock = null, TimeProvider? time = null)
     {
         int bytes = 0;
@@ -330,6 +330,7 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
             StartOrder = startOrder
         };
         Volatile.Write(ref version, unchecked(version + 1));
+        return audible;
     }
 
     internal bool IsCurrent(DecodedTrack candidate) => ReferenceEquals(track, candidate);

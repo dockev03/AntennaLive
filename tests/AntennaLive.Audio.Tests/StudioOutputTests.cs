@@ -324,6 +324,49 @@ public sealed class StudioOutputTests
         Assert.Equal(PlayerState.Empty, players[PlayerId.Preview].Snapshot.State);
     }
 
+    [Theory]
+    [InlineData(false, 28)]
+    [InlineData(true, 29)]
+    public async Task OutputTestRendersOneSecondOnOnlyTheRoutedChannel(bool right, int channel)
+    {
+        await using var players = new StudioPlayers();
+        var routes = RoutingMatrix.Default.ToArray();
+        routes[0] = 29;
+        players.Routing = new RoutingMatrix(routes);
+        var driver = new SimulatedDriver();
+        await using var output = new StudioOutput(players, () => driver, new FakeAudioDevices());
+        Assert.False(output.TryStartOutputTest(players.Routing, PlayerId.DeckA, right));
+        await output.StartAsync(false, default);
+        Assert.False(output.TryStartOutputTest(RoutingMatrix.Default, PlayerId.DeckA, right));
+
+        const int stride = RoutingMatrix.ChannelCount;
+        var samples = new float[(Player.SampleRate + 128) * stride];
+        var warmUp = new float[128 * stride];
+        long allocations = await RenderProbe.MeasureAsync(
+            () =>
+            {
+                Assert.True(output.TryStartOutputTest(players.Routing, PlayerId.DeckA, right));
+                driver.Source!.Read(MemoryMarshal.AsBytes(warmUp.AsSpan()));
+                output.StopOutputTest();
+                Assert.True(output.TryStartOutputTest(players.Routing, PlayerId.DeckA, right));
+            },
+            () => driver.Source!.Read(MemoryMarshal.AsBytes(samples.AsSpan())));
+
+        Assert.Equal(0, allocations);
+        for (int frame = 0; frame < samples.Length / stride; frame++)
+        {
+            for (int side = 0; side < stride; side++)
+                if (side != channel || frame >= Player.SampleRate)
+                    Assert.Equal(0f, samples[frame * stride + side]);
+        }
+        Assert.Equal(0.063095734f, samples[252 * stride + channel], precision: 7);
+        Assert.NotEqual(0f, samples[(Player.SampleRate - 2) * stride + channel]);
+        Assert.True(output.TryStartOutputTest(players.Routing, PlayerId.DeckA, right));
+        output.StopOutputTest();
+        driver.Source!.Read(MemoryMarshal.AsBytes(warmUp.AsSpan()));
+        Assert.All(warmUp, sample => Assert.Equal(0f, sample));
+    }
+
     private sealed class SimulatedDriver : IXUsbDriver
     {
         public int OutputChannels { get; init; } = 32;

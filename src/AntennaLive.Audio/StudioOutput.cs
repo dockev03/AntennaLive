@@ -60,6 +60,23 @@ public sealed class StudioOutput : IAsyncDisposable
 
     public SilenceSettings Silence => silence;
 
+    public bool TryStartOutputTest(RoutingMatrix routes, PlayerId id, bool right)
+    {
+        ArgumentOutOfRangeException.ThrowIfGreaterThan((uint)id, (uint)PlayerId.Preview);
+        if (!lifecycle.Wait(0))
+            return false;
+        try
+        {
+            return Mode == OutputMode.XUsb && players.TryStartOutputTest(routes, id, right);
+        }
+        finally
+        {
+            lifecycle.Release();
+        }
+    }
+
+    public void StopOutputTest() => players.StopOutputTest();
+
     public void ConfigureSilence(SilenceSettings settings)
     {
         if (!settings.IsValid)
@@ -242,6 +259,7 @@ public sealed class StudioOutput : IAsyncDisposable
 
     private void Close()
     {
+        players.StopOutputTest();
         if (driver == null && mix == null)
             return;
         players.SetRundownLaunch(null);

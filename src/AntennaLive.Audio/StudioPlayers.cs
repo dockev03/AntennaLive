@@ -10,6 +10,20 @@ public sealed class StudioPlayers : IWaveProvider, IAsyncDisposable
     private readonly float[] scratch = new float[4096 * 2];
     private RoutingMatrix routing = RoutingMatrix.Default;
     private readonly RundownPlayback rundown;
+    private volatile OutputTestTone? outputTest;
+
+    internal bool TryStartOutputTest(RoutingMatrix routes, PlayerId id, bool right)
+    {
+        if (!ReferenceEquals(Routing, routes))
+            return false;
+        foreach (var player in players)
+            if (player.Snapshot.State is PlayerState.Playing or PlayerState.Ending)
+                return false;
+
+        return Interlocked.CompareExchange(ref outputTest, new OutputTestTone(routes, id, right), null) is null;
+    }
+
+    internal void StopOutputTest() => outputTest = null;
     private readonly TimeProvider time;
     private readonly IClock? clock;
     internal volatile ProgramSilenceMeter? SilenceMeter;
@@ -122,6 +136,7 @@ public sealed class StudioPlayers : IWaveProvider, IAsyncDisposable
         for (int i = 0; i < mixed; i++)
             players[i].ApplyCommands();
         rundown.StartImmediate();
+        var test = routes is null ? null : outputTest;
         var launch = rundown.Request;
         long untilFixed = rundown.FramesToFixed(time);
         while (output.Length >= stride)
@@ -134,15 +149,26 @@ public sealed class StudioPlayers : IWaveProvider, IAsyncDisposable
             int frames = (int)Math.Min(Math.Min(output.Length / stride, scratch.Length / 2), untilFixed);
             frames = rundown.LimitFrames(ref launch, frames);
             var stereo = scratch.AsSpan(0, frames * 2);
+            bool busy = test is not null && !ReferenceEquals(test.Routes, routes);
             for (int i = 0; i < mixed; i++)
             {
-                players[i].Render(MemoryMarshal.AsBytes(stereo),
+                bool running = test is not null && players[i].RenderState is PlayerState.Playing or PlayerState.Ending;
+                bool rendered = players[i].Render(MemoryMarshal.AsBytes(stereo),
                     i == (int)PlayerId.Preview ? null : Starts, (PlayerId)i, clock, time);
+                busy |= running || rendered;
                 int offset = routes is null ? 0 : routes[(PlayerId)i] - 1;
                 for (int sample = 0; sample < stereo.Length; sample += 2, offset += stride)
                 {
                     output[offset] += stereo[sample];
                     output[offset + 1] += stereo[sample + 1];
+                }
+            }
+            if (test is not null)
+            {
+                if (busy || (ReferenceEquals(outputTest, test) && test.Write(output, frames)))
+                {
+                    Interlocked.CompareExchange(ref outputTest, null, test);
+                    test = null;
                 }
             }
             output = output[(frames * stride)..];

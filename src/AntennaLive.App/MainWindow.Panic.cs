@@ -31,6 +31,7 @@ public partial class MainWindow
 
         public void DisarmRundown()
         {
+            window.output.StopOutputTest();
             window.SuspendRundown();
             window.ResetRundownPreparation();
             window.rundownSource = null;
