@@ -88,6 +88,17 @@ public sealed class MediaRepository(StudioDatabase database)
         }) == 1, token);
     }
 
+    /// <summary>
+    /// Tags venus de la médiathèque AzuraCast (AZC-03, ADR-39) : titre, artiste, album et genre seulement, jamais les
+    /// marqueurs, la catégorie ni l'analyse. Faux si rien n'a changé.
+    /// </summary>
+    public Task<bool> UpdateTagsAsync(long id, string title, string? artist, string? album, string? genre,
+        CancellationToken token) =>
+        database.RunAsync(connection => connection.Execute("""
+            UPDATE media SET title = @title, artist = @artist, album = @album, genre = @genre
+            WHERE id = @id AND (title IS NOT @title OR artist IS NOT @artist OR album IS NOT @album OR genre IS NOT @genre)
+            """, new { id, title, artist, album, genre }) == 1, token);
+
     /// <summary>Forme d'onde enregistrée à l'analyse (un octet de crête par 100 ms), lue à la demande : jamais dans la liste.</summary>
     public Task<byte[]?> WaveformAsync(long id, CancellationToken token) =>
         database.RunAsync(connection => connection.QuerySingleOrDefault<byte[]?>(

@@ -37,8 +37,18 @@ public static class SimulatorCommands
             case ["panne", var kind] when Failure(kind) is { } failure:
                 station.Failure = failure;
                 return string.Format(SimulatorText.Outage, kind);
+            case ["médias" or "medias", var text] when int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out int count):
+                station.SetMedia(count);
+                return string.Format(CultureInfo.CurrentCulture, SimulatorText.Media, station.MediaCount);
+            case ["médias" or "medias", "retirer", var text] when int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out int count):
+                station.RemoveMedia(count);
+                return string.Format(CultureInfo.CurrentCulture, SimulatorText.Media, station.MediaCount);
+            case ["panne", "médias" or "medias"]:
+                station.MediaFailure = true;
+                return string.Format(SimulatorText.Outage, words[1]);
             case ["reprise"]:
                 station.Failure = SimulatedFailure.None;
+                station.MediaFailure = false;
                 station.MetadataFailure = false;
                 return SimulatorText.Restored;
             case ["etat" or "état"]:

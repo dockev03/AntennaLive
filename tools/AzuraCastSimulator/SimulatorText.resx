@@ -18,9 +18,13 @@
   métadonnées      dernier titre du direct reçu (API AzuraCast ou Icecast)
   panne délai      ne répond plus (aussi : panne 401, panne 500, panne json, panne 404)
   panne métadonnées  l'envoi du titre du direct échoue (500)
+  médias 500      médiathèque de 500 titres (fichiers WAV muets, cues sur un titre sur deux)
+  médias retirer 2 retire les 2 derniers titres de la médiathèque
+  panne médias     la liste et le téléchargement des fichiers échouent (500)
   reprise          fin de la panne
   état             résumé
   quitter          ferme le simulateur</value></data>
+  <data name="Media" xml:space="preserve"><value>Médiathèque simulée : {0} titres.</value></data>
   <data name="Outage" xml:space="preserve"><value>Panne simulée : {0}.</value></data>
   <data name="Restored" xml:space="preserve"><value>Fonctionnement normal rétabli.</value></data>
   <data name="State" xml:space="preserve"><value>En cours : {0} · auditeurs : {1} · {2} · panne : {3} · requêtes reçues : {4}</value></data>

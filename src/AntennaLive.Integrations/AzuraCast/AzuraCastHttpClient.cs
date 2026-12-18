@@ -42,6 +42,16 @@ public sealed class AzuraCastHttpClient : IAzuraCastClient, IDisposable
 
     internal const int ScheduleRows = 20;
 
+    // Pages de la médiathèque : assez grandes pour peu de requêtes, assez petites pour rester sous le plafond de réponse.
+    internal const int MediaPageSize = 500;
+    internal const int MaxMediaResponseBytes = 8 * 1024 * 1024;
+
+    internal static Uri MediaUri(Uri endpoint, string station, int page) =>
+        new(endpoint, "/api/station/" + Uri.EscapeDataString(station) + "/files?per_page=" + MediaPageSize + "&page=" + page);
+
+    internal static Uri PlayUri(Uri endpoint, string station, long remoteId) =>
+        new(endpoint, "/api/station/" + Uri.EscapeDataString(station) + "/file/" + remoteId + "/play");
+
     public async Task<AzuraCastFetch> GetNowPlayingAsync(Uri endpoint, string station, string? apiKey,
         CancellationToken cancellationToken)
     {
@@ -84,6 +94,60 @@ public sealed class AzuraCastHttpClient : IAzuraCastClient, IDisposable
         return (await SendAsync(endpoint, request, cancellationToken).ConfigureAwait(false)).Status;
     }
 
+    public async Task<AzuraCastMediaPage> GetMediaPageAsync(Uri endpoint, string station, string? apiKey, int page,
+        CancellationToken cancellationToken)
+    {
+        if (!OnAirDeskNetwork.IsEndpoint(endpoint) || !IsStation(station) || page is < 1 or > AzuraCastMediaParser.MaxPages)
+            return new(AzuraCastFetchStatus.InvalidResponse);
+        using var request = Request(HttpMethod.Get, MediaUri(endpoint, station, page), apiKey);
+        var (status, body) = await SendAsync(endpoint, request, cancellationToken, MaxMediaResponseBytes).ConfigureAwait(false);
+        if (status != AzuraCastFetchStatus.Ok)
+            return new(status);
+        return body is not null && AzuraCastMediaParser.Parse(body) is { } parsed
+            ? parsed
+            : new(AzuraCastFetchStatus.InvalidResponse);
+    }
+
+    /// <summary>
+    /// Copie le fichier par morceaux : jamais entier en mémoire. Plafond dépassé (annoncé ou constaté) : réponse invalide, la
+    /// copie partielle reste à jeter par l'appelant.
+    /// </summary>
+    public async Task<AzuraCastFetchStatus> DownloadMediaAsync(Uri endpoint, string station, string? apiKey, long remoteId,
+        Stream destination, long maxBytes, CancellationToken cancellationToken)
+    {
+        if (!OnAirDeskNetwork.IsEndpoint(endpoint) || !IsStation(station) || remoteId <= 0)
+            return AzuraCastFetchStatus.InvalidResponse;
+        using var request = Request(HttpMethod.Get, PlayUri(endpoint, station, remoteId), apiKey);
+        request.Headers.Accept.Clear();
+        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("*/*"));
+        try
+        {
+            using var response = await ClientFor(endpoint)
+                .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+            var status = StatusOf(response.StatusCode);
+            if (status != AzuraCastFetchStatus.Ok)
+                return status;
+            if (response.Content.Headers.ContentLength > maxBytes)
+                return AzuraCastFetchStatus.InvalidResponse;
+            await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+            var chunk = new byte[64 * 1024];
+            long total = 0;
+            int read;
+            while ((read = await stream.ReadAsync(chunk, cancellationToken).ConfigureAwait(false)) > 0)
+            {
+                total += read;
+                if (total > maxBytes)
+                    return AzuraCastFetchStatus.InvalidResponse;
+                await destination.WriteAsync(chunk.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
+            }
+            return total > 0 ? AzuraCastFetchStatus.Ok : AzuraCastFetchStatus.InvalidResponse;
+        }
+        catch (HttpRequestException)
+        {
+            return AzuraCastFetchStatus.Unreachable;
+        }
+    }
+
     private static HttpRequestMessage Request(HttpMethod method, Uri uri, string? apiKey)
     {
         var request = new HttpRequestMessage(method, uri);
@@ -94,7 +158,7 @@ public sealed class AzuraCastHttpClient : IAzuraCastClient, IDisposable
     }
 
     private async Task<(AzuraCastFetchStatus Status, byte[]? Body)> SendAsync(Uri endpoint, HttpRequestMessage request,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, int maxBytes = MaxResponseBytes)
     {
         try
         {
@@ -103,7 +167,7 @@ public sealed class AzuraCastHttpClient : IAzuraCastClient, IDisposable
             var status = StatusOf(response.StatusCode);
             if (status != AzuraCastFetchStatus.Ok)
                 return (status, null);
-            return (AzuraCastFetchStatus.Ok, await ReadBoundedAsync(response.Content, cancellationToken).ConfigureAwait(false));
+            return (AzuraCastFetchStatus.Ok, await ReadBoundedAsync(response.Content, cancellationToken, maxBytes).ConfigureAwait(false));
         }
         catch (HttpRequestException)
         {
@@ -120,9 +184,10 @@ public sealed class AzuraCastHttpClient : IAzuraCastClient, IDisposable
         _ => AzuraCastFetchStatus.InvalidResponse
     };
 
-    internal static async Task<byte[]?> ReadBoundedAsync(HttpContent content, CancellationToken cancellationToken)
+    internal static async Task<byte[]?> ReadBoundedAsync(HttpContent content, CancellationToken cancellationToken,
+        int maxBytes = MaxResponseBytes)
     {
-        if (content.Headers.ContentLength > MaxResponseBytes)
+        if (content.Headers.ContentLength > maxBytes)
             return null;
         await using var stream = await content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
         using var buffer = new MemoryStream();
@@ -130,7 +195,7 @@ public sealed class AzuraCastHttpClient : IAzuraCastClient, IDisposable
         int read;
         while ((read = await stream.ReadAsync(chunk, cancellationToken).ConfigureAwait(false)) > 0)
         {
-            if (buffer.Length + read > MaxResponseBytes)
+            if (buffer.Length + read > maxBytes)
                 return null;
             buffer.Write(chunk, 0, read);
         }

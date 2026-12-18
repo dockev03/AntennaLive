@@ -38,6 +38,8 @@
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" IsEnabled="{Binding IsReady}">
                 <Button Content="{x:Static local:LibraryText.Files}" Style="{StaticResource Primary}" Click="FilesClick"/>
                 <Button Content="{x:Static local:LibraryText.Folders}" Click="FoldersClick"/>
+                <Button x:Name="AzuraCastButton" Content="{x:Static local:AzuraCastLibraryText.Open}"
+                        ToolTip="{x:Static local:AzuraCastLibraryText.OpenTip}" Click="AzuraCastClick" Visibility="Collapsed"/>
                 <Button x:Name="LoudnessButton" Content="{x:Static local:LoudnessText.Settings}"
                         ToolTip="{x:Static local:LoudnessText.SettingsTip}" Click="LoudnessClick" Visibility="Collapsed"/>
             </StackPanel>

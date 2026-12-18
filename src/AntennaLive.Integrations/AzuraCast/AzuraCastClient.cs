@@ -86,6 +86,20 @@ public interface IAzuraCastClient
     /// <summary>Titre du direct (AZC-04) par <c>POST /api/station/{station}/nowplaying/update</c> ; clé exigée par AzuraCast.</summary>
     Task<AzuraCastFetchStatus> UpdateMetadataAsync(Uri endpoint, string station, string apiKey, LiveMetadata metadata,
         CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Une page de la médiathèque (AZC-03) par <c>GET /api/station/{station}/files</c>, numérotée à partir de 1. La clé doit
+    /// porter le droit <i>Media</i> d'AzuraCast.
+    /// </summary>
+    Task<AzuraCastMediaPage> GetMediaPageAsync(Uri endpoint, string station, string? apiKey, int page,
+        CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Fichier audio entier d'un titre (<c>GET /api/station/{station}/file/{id}/play</c>), copié dans
+    /// <paramref name="destination"/> sans tout garder en mémoire. Au-delà de <paramref name="maxBytes"/> : réponse invalide.
+    /// </summary>
+    Task<AzuraCastFetchStatus> DownloadMediaAsync(Uri endpoint, string station, string? apiKey, long remoteId,
+        Stream destination, long maxBytes, CancellationToken cancellationToken);
 }
 
 /// <summary>Envoi du titre du direct à Icecast (<c>/admin/metadata</c>, AZC-04). Mêmes conventions que <see cref="IAzuraCastClient"/>.</summary>
@@ -190,6 +204,59 @@ internal sealed class AzuraCastSimulator : IAzuraCastClient, IIcecastMetadataCli
             lock (gate)
                 sent.Add((target, metadata, secret));
         return status;
+    }
+
+    private IReadOnlyList<AzuraCastMediaItem> media = [];
+    private int mediaFailure;
+    private int mediaRequests;
+    private int downloads;
+
+    /// <summary>Médiathèque servie (AZC-03), découpée en pages de <see cref="MediaPageSize"/> titres.</summary>
+    public IReadOnlyList<AzuraCastMediaItem> Media { get => Volatile.Read(ref media); set => Volatile.Write(ref media, value); }
+    public int MediaPageSize { get; set; } = 500;
+    public AzuraCastFetchStatus MediaFailure
+    {
+        get => (AzuraCastFetchStatus)Volatile.Read(ref mediaFailure);
+        set => Volatile.Write(ref mediaFailure, (int)value);
+    }
+    public int MediaRequests => Volatile.Read(ref mediaRequests);
+    public int Downloads => Volatile.Read(ref downloads);
+
+    /// <summary>Contenu servi pour un téléchargement : quelques octets fixes par défaut.</summary>
+    public Func<AzuraCastMediaItem, byte[]> FileContent { get; set; } = item => System.Text.Encoding.UTF8.GetBytes(item.UniqueId);
+
+    public Task<AzuraCastMediaPage> GetMediaPageAsync(Uri endpoint, string station, string? apiKey, int page,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        Interlocked.Increment(ref mediaRequests);
+        Volatile.Write(ref lastApiKey, apiKey);
+        var status = MediaFailure;
+        if (status != AzuraCastFetchStatus.Ok)
+            return Task.FromResult(new AzuraCastMediaPage(status));
+        var all = Media;
+        int size = Math.Max(1, MediaPageSize);
+        int pages = Math.Max(1, (all.Count + size - 1) / size);
+        return Task.FromResult(AzuraCastMediaPage.Success([.. all.Skip((page - 1) * size).Take(size)], pages));
+    }
+
+    public async Task<AzuraCastFetchStatus> DownloadMediaAsync(Uri endpoint, string station, string? apiKey, long remoteId,
+        Stream destination, long maxBytes, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        Interlocked.Increment(ref downloads);
+        if (Hang)
+            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken).ConfigureAwait(false);
+        var status = MediaFailure;
+        if (status != AzuraCastFetchStatus.Ok)
+            return status;
+        if (Media.FirstOrDefault(item => item.RemoteId == remoteId) is not { } found)
+            return AzuraCastFetchStatus.NotFound;
+        var bytes = FileContent(found);
+        if (bytes.Length > maxBytes)
+            return AzuraCastFetchStatus.InvalidResponse;
+        await destination.WriteAsync(bytes, cancellationToken).ConfigureAwait(false);
+        return AzuraCastFetchStatus.Ok;
     }
 
     internal static AzuraCastNowPlaying Sample(bool live) =>

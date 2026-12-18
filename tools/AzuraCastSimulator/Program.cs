@@ -98,6 +98,30 @@ app.MapGet("/admin/metadata", async context =>
     await WriteAsync(context, response, "text/xml; charset=utf-8");
 });
 
+app.MapGet("/api/station/{id}/files", async context =>
+{
+    string id = context.Request.RouteValues["id"] as string ?? "";
+    string? presented = context.Request.Headers["X-API-Key"].FirstOrDefault();
+    var query = context.Request.Query;
+    int? perPage = int.TryParse(query["per_page"].FirstOrDefault(), NumberStyles.None, CultureInfo.InvariantCulture, out int size)
+        ? size : null;
+    int page = int.TryParse(query["page"].FirstOrDefault(), NumberStyles.None, CultureInfo.InvariantCulture, out int number)
+        ? number : 1;
+    await WriteAsync(context, station.RespondMedia(id, presented, perPage, page), "application/json; charset=utf-8");
+});
+
+app.MapGet("/api/station/{id}/file/{media}/play", async context =>
+{
+    string id = context.Request.RouteValues["id"] as string ?? "";
+    string media = context.Request.RouteValues["media"] as string ?? "";
+    string? presented = context.Request.Headers["X-API-Key"].FirstOrDefault();
+    var file = station.RespondFile(id, presented, media);
+    context.Response.StatusCode = file.Status;
+    context.Response.ContentType = file.ContentType;
+    context.Response.ContentLength = file.Body.Length;
+    await context.Response.Body.WriteAsync(file.Body, context.RequestAborted);
+});
+
 try
 {
     await app.StartAsync();
