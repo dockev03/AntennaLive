@@ -15,8 +15,10 @@ public sealed record SimulatedResponse(int Status, string? Body, bool Hang = fal
 /// HTTPS de Program.cs et les tests appellent <see cref="Respond"/>. Depuis 13b : grille (<see cref="RespondSchedule"/>) et
 /// réception du titre du direct par l'API AzuraCast (<see cref="RespondMetadata"/>) ou par Icecast (<see cref="RespondIcecast"/>).
 /// </summary>
-public sealed class SimulatedStation(string shortcode, string? apiKey = null, string? icecastPassword = null)
+public sealed partial class SimulatedStation(string shortcode, string? apiKey = null, string? icecastPassword = null)
 {
+    private string? ApiKey => apiKey;
+
     private static readonly (string Artist, string Title, int Seconds)[] Playlist =
     [
         ("Artiste Un", "Premier titre H24", 212),

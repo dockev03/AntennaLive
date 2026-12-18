@@ -13,11 +13,13 @@ public partial class MainWindow
     private WebhookPreferences? webhookPreferences;
     private WebhookService? webhooks;
     private LiveMetadataSender? liveMetadata;
+    private StudioAir? studioAir;
 
     internal void InitializeIntegrations(IntegrationPreferences preferences, OnAirDeskSync sync,
         WebhookPreferences webhookSettings, WebhookService webhookService, AzuraCastMonitor? azuraCast = null,
-        LiveMetadataSender? metadata = null)
+        LiveMetadataSender? metadata = null, StudioAir? air = null)
     {
+        studioAir = air;
         integrationPreferences = preferences;
         studioSync = sync;
         webhookPreferences = webhookSettings;
@@ -30,7 +32,12 @@ public partial class MainWindow
         {
             azuraCast.Changed += QueueRefresh;
             // Prise et rendu d'antenne (AZC-05) : le rendu demande confirmation, la prise part tout de suite.
-            bannerModel.AzuraCastPanel.ExpectedChanged = azuraCast.SetLiveExpected;
+            // La synchronisation de la médiathèque AzuraCast (AZC-03) ne tourne jamais entre la prise et le rendu.
+            bannerModel.AzuraCastPanel.ExpectedChanged = expected =>
+            {
+                air?.SetLive(expected);
+                azuraCast.SetLiveExpected(expected);
+            };
             bannerModel.AzuraCastPanel.ConfirmRelease = () => MessageBox.Show(this, AzuraCastText.ConfirmRelease,
                 AzuraCastText.ConfirmReleaseTitle, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) ==
                 MessageBoxResult.Yes;
@@ -69,12 +76,14 @@ public partial class MainWindow
 
     private void PublishStudioState()
     {
-        if (studioSync is null)
-            return;
         RundownRow? current = null;
         if (rundownSource is { } source && rundownNext > 0 &&
             SnapshotFor(source).State is PlayerState.Playing or PlayerState.Ending or PlayerState.Paused)
             current = rundownRows[rundownNext - 1];
+        // Titre en cours sur A/B : la synchronisation de la médiathèque AzuraCast attend (ADR-39).
+        studioAir?.SetDecksPlaying(current is not null);
+        if (studioSync is null)
+            return;
         var (next, cutAt) = ForecastNext();
         studioSync.Publish(StudioStateBuilder.Build(current, next, players.DefaultFades.Crossfade, micOnAir.State, RundownHeld, cutAt));
         // Titre du direct (AZC-04) : le service n'envoie qu'entre la prise et le rendu d'antenne, et seulement au changement.

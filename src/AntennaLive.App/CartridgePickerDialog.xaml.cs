@@ -8,10 +8,16 @@ public partial class CartridgePickerDialog : Window
     private readonly CartridgePickerViewModel model;
 
     public CartridgePickerDialog(CartridgePickerViewModel model, int cartridge)
+        : this(model, string.Format(CartridgeText.PickerTitle, cartridge))
+    {
+    }
+
+    /// <summary>Même recherche pour choisir un titre ailleurs (fusion AzuraCast, AZC-03).</summary>
+    public CartridgePickerDialog(CartridgePickerViewModel model, string title)
     {
         InitializeComponent();
         DataContext = this.model = model;
-        Title = string.Format(CartridgeText.PickerTitle, cartridge);
+        Title = title;
         Loaded += async (_, _) =>
         {
             SearchBox.Focus();

@@ -1,0 +1,71 @@
+using System.Resources;
+
+namespace AntennaLive.App;
+
+/// <summary>Textes de la vue Médiathèque AzuraCast (AZC-03).</summary>
+public static class AzuraCastLibraryText
+{
+    private static readonly ResourceManager Resources = new("AntennaLive.App.AzuraCastLibraryText", typeof(AzuraCastLibraryText).Assembly);
+    public static string WindowTitle => Get(nameof(WindowTitle));
+    public static string Open => Get(nameof(Open));
+    public static string OpenTip => Get(nameof(OpenTip));
+    public static string Intro => Get(nameof(Intro));
+    public static string SyncNow => Get(nameof(SyncNow));
+    public static string Import => Get(nameof(Import));
+    public static string ImportTip => Get(nameof(ImportTip));
+    public static string Attach => Get(nameof(Attach));
+    public static string Merge => Get(nameof(Merge));
+    public static string Detach => Get(nameof(Detach));
+    public static string Purge => Get(nameof(Purge));
+    public static string PurgeConfirm => Get(nameof(PurgeConfirm));
+    public static string PurgeTitle => Get(nameof(PurgeTitle));
+    public static string SelectOne => Get(nameof(SelectOne));
+    public static string Settings => Get(nameof(Settings));
+    public static string Folder => Get(nameof(Folder));
+    public static string Browse => Get(nameof(Browse));
+    public static string Scheduled => Get(nameof(Scheduled));
+    public static string Days => Get(nameof(Days));
+    public static string Times => Get(nameof(Times));
+    public static string Save => Get(nameof(Save));
+    public static string SettingsSaved => Get(nameof(SettingsSaved));
+    public static string SettingsInvalid => Get(nameof(SettingsInvalid));
+    public static string Search => Get(nameof(Search));
+    public static string StateFilterLabel => Get(nameof(StateFilterLabel));
+    public static string Title => Get(nameof(Title));
+    public static string Artist => Get(nameof(Artist));
+    public static string Duration => Get(nameof(Duration));
+    public static string State => Get(nameof(State));
+    public static string Cues => Get(nameof(Cues));
+    public static string RemotePath => Get(nameof(RemotePath));
+    public static string LocalTitle => Get(nameof(LocalTitle));
+    public static string MergePickerTitle => Get(nameof(MergePickerTitle));
+    public static string AttachFilter => Get(nameof(AttachFilter));
+    public static string FilterAll => Get(nameof(FilterAll));
+    public static string StateLinked => Get(nameof(StateLinked));
+    public static string StateFound => Get(nameof(StateFound));
+    public static string StateMissing => Get(nameof(StateMissing));
+    public static string StateRemoved => Get(nameof(StateRemoved));
+    public static string StateInvalid => Get(nameof(StateInvalid));
+    public static string CueIn => Get(nameof(CueIn));
+    public static string CueOut => Get(nameof(CueOut));
+    public static string Segue => Get(nameof(Segue));
+    public static string FadeOut => Get(nameof(FadeOut));
+    public static string Count => Get(nameof(Count));
+    public static string CountLimited => Get(nameof(CountLimited));
+    public static string Imported => Get(nameof(Imported));
+    public static string LastSync => Get(nameof(LastSync));
+    public static string NeverSynced => Get(nameof(NeverSynced));
+    public static string Report => Get(nameof(Report));
+    public static string OnAir => Get(nameof(OnAir));
+    public static string Pending => Get(nameof(Pending));
+    public static string Running => Get(nameof(Running));
+    public static string Done => Get(nameof(Done));
+    public static string Busy => Get(nameof(Busy));
+    public static string NotConfigured => Get(nameof(NotConfigured));
+    public static string NoFolder => Get(nameof(NoFolder));
+    public static string Unauthorized => Get(nameof(Unauthorized));
+    public static string StationNotFound => Get(nameof(StationNotFound));
+    public static string Unreachable => Get(nameof(Unreachable));
+    public static string Failed => Get(nameof(Failed));
+    private static string Get(string name) => Resources.GetString(name)!;
+}
