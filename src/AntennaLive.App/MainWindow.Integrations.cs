@@ -13,7 +13,7 @@ public partial class MainWindow
     private WebhookService? webhooks;
 
     internal void InitializeIntegrations(IntegrationPreferences preferences, OnAirDeskSync sync,
-        WebhookPreferences webhookSettings, WebhookService webhookService)
+        WebhookPreferences webhookSettings, WebhookService webhookService, AzuraCastMonitor? azuraCast = null)
     {
         integrationPreferences = preferences;
         studioSync = sync;
@@ -22,11 +22,18 @@ public partial class MainWindow
         IntegrationSettingsButton.IsEnabled = true;
         preferences.Changed += QueueRefresh;
         sync.StatusChanged += QueueRefresh;
+        if (azuraCast is not null)
+        {
+            azuraCast.Changed += QueueRefresh;
+            bannerModel.AzuraCastPanel.ExpectedChanged = azuraCast.SetLiveExpected;
+        }
         micOnAir.PropertyChanged += MicChanged;
         Closed += (_, _) =>
         {
             preferences.Changed -= QueueRefresh;
             sync.StatusChanged -= QueueRefresh;
+            if (azuraCast is not null)
+                azuraCast.Changed -= QueueRefresh;
             micOnAir.PropertyChanged -= MicChanged;
         };
         RefreshIntegrations();
@@ -44,7 +51,7 @@ public partial class MainWindow
 
         void QueueRefresh() => Dispatcher.InvokeAsync(RefreshIntegrations);
         void RefreshIntegrations() =>
-            bannerModel.SetIntegrations(preferences.Current.AzuraCastEnabled, sync.Status);
+            bannerModel.SetIntegrations(azuraCast?.Snapshot ?? AzuraCastSnapshot.Off, sync.Status, time.LocalTimeZone);
     }
 
     private void PublishStudioState()

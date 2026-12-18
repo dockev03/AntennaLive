@@ -15,7 +15,6 @@
   <data name="Disabled" xml:space="preserve"><value>DÉSACTIVÉ</value></data>
   <data name="DisabledDetail" xml:space="preserve"><value>La liaison OnAir-Desk est désactivée.</value></data>
   <data name="Pending" xml:space="preserve"><value>EN ATTENTE</value></data>
-  <data name="AzuraCastPending" xml:space="preserve"><value>Le raccordement à AzuraCast est prévu en V1. Le studio fonctionne en autonome.</value></data>
   <data name="OnAirDeskPending" xml:space="preserve"><value>OnAir-Desk reçoit le titre en cours, le suivant et l’état du micro. Une panne n’a aucune incidence sur l’antenne.</value></data>
   <data name="Connecting" xml:space="preserve"><value>CONNEXION…</value></data>
   <data name="ConnectingDetail" xml:space="preserve"><value>Connexion au service OnAir-Desk.</value></data>

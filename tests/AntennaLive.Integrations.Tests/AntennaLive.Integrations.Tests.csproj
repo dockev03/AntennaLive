@@ -11,5 +11,6 @@
   <ItemGroup>
     <ProjectReference Include="../../src/AntennaLive.Integrations/AntennaLive.Integrations.csproj" />
     <ProjectReference Include="../../tools/X32Simulator/X32Simulator.csproj" />
+    <ProjectReference Include="../../tools/AzuraCastSimulator/AzuraCastSimulator.csproj" />
   </ItemGroup>
 </Project>

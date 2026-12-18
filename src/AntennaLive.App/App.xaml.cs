@@ -3,6 +3,7 @@ using System.Windows;
 using AntennaLive.Audio;
 using AntennaLive.Core;
 using AntennaLive.Data;
+using AntennaLive.Integrations.AzuraCast;
 using AntennaLive.Integrations.OnAirDesk;
 using AntennaLive.Integrations.X32;
 using AntennaLive.Library;
@@ -53,7 +54,8 @@ public partial class App : Application
             await host.StartAsync(CancellationToken.None);
             var window = host.Services.GetRequiredService<MainWindow>();
             window.InitializeIntegrations(integrations, host.Services.GetRequiredService<OnAirDeskSync>(),
-                webhookPreferences, host.Services.GetRequiredService<WebhookService>());
+                webhookPreferences, host.Services.GetRequiredService<WebhookService>(),
+                host.Services.GetRequiredService<AzuraCastMonitor>());
             await window.LoadSettingsAsync(CancellationToken.None);
             MainWindow = window;
             window.Show();
@@ -111,6 +113,9 @@ public partial class App : Application
         builder.Services.AddSingleton<WebhookService>();
         builder.Services.AddSingleton<OnAirDeskSync>();
         builder.Services.AddHostedService(services => services.GetRequiredService<OnAirDeskSync>());
+        builder.Services.AddSingleton<IAzuraCastClient, AzuraCastHttpClient>();
+        builder.Services.AddSingleton<AzuraCastMonitor>();
+        builder.Services.AddHostedService(services => services.GetRequiredService<AzuraCastMonitor>());
         builder.Services.AddSingleton<X32StatusViewModel>();
         builder.Services.AddSingleton<X32Channels>();
         builder.Services.AddSingleton<MicOnAir>();
