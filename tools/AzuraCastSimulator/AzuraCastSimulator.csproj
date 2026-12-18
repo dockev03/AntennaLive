@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>AntennaLive.Tools.AzuraCast</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Kestrel, fourni par le SDK .NET (licence MIT) : aucun paquet NuGet. Outil de test seulement, jamais livré avec l'appli. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+</Project>

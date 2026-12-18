@@ -1,0 +1,40 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Intro" xml:space="preserve"><value>AzuraCast fournit le Now Playing du H24 et confirme la réception du direct. Une panne n’a aucune incidence sur l’antenne.</value></data>
+  <data name="Address" xml:space="preserve"><value>Adresse HTTPS interne d’AzuraCast</value></data>
+  <data name="Station" xml:space="preserve"><value>Nom court de la station (shortcode)</value></data>
+  <data name="Key" xml:space="preserve"><value>Clé API AzuraCast (facultative)</value></data>
+  <data name="KeySaved" xml:space="preserve"><value>Clé enregistrée. Laissez le champ vide pour la conserver à la même adresse et station.</value></data>
+  <data name="PollSeconds" xml:space="preserve"><value>Intervalle de lecture (s, 10 à 60)</value></data>
+  <data name="DegradedFailures" xml:space="preserve"><value>Échecs de suite avant le mode dégradé (1 à 10)</value></data>
+  <data name="DegradedSeconds" xml:space="preserve"><value>Ou durée sans réponse avant le mode dégradé (s, 15 à 600)</value></data>
+  <data name="LiveAlertSeconds" xml:space="preserve"><value>Délai avant l’alerte de direct non reçu (s, 5 à 300)</value></data>
+  <data name="Bounds" xml:space="preserve"><value>Vérifiez l’adresse et la station d’AzuraCast (les deux ou aucune), la clé et les délais dans leurs bornes.</value></data>
+  <data name="Footer" xml:space="preserve"><value>H24 AZURACAST · {0}</value></data>
+  <data name="Current" xml:space="preserve"><value>En cours : {0}</value></data>
+  <data name="Next" xml:space="preserve"><value>Ensuite : {0}</value></data>
+  <data name="Song" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="Unknown" xml:space="preserve"><value>inconnu</value></data>
+  <data name="Listeners" xml:space="preserve"><value>Auditeurs : {0}</value></data>
+  <data name="ListenersUnknown" xml:space="preserve"><value>Auditeurs : inconnu</value></data>
+  <data name="Stale" xml:space="preserve"><value>Dernière lecture à {0}</value></data>
+  <data name="OnlineH24" xml:space="preserve"><value>H24</value></data>
+  <data name="OnlineLive" xml:space="preserve"><value>DIRECT</value></data>
+  <data name="OnlineDetail" xml:space="preserve"><value>AzuraCast répond. H24 : la programmation automatique est à l’antenne ; DIRECT : un DJ est connecté.</value></data>
+  <data name="ConnectingDetail" xml:space="preserve"><value>Lecture du Now Playing AzuraCast en cours.</value></data>
+  <data name="Degraded" xml:space="preserve"><value>DÉGRADÉ</value></data>
+  <data name="DegradedDetail" xml:space="preserve"><value>AzuraCast ne répond plus. L’antenne continue ; le dernier Now Playing reste affiché en grisé.</value></data>
+  <data name="Unauthorized" xml:space="preserve"><value>CLÉ REFUSÉE</value></data>
+  <data name="UnauthorizedDetail" xml:space="preserve"><value>AzuraCast refuse la clé API. Saisissez une clé valide dans Outils → Intégrations.</value></data>
+  <data name="StationNotFound" xml:space="preserve"><value>STATION INCONNUE</value></data>
+  <data name="StationNotFoundDetail" xml:space="preserve"><value>AzuraCast ne connaît pas cette station. Vérifiez son identifiant dans Outils → Intégrations.</value></data>
+  <data name="NotConfigured" xml:space="preserve"><value>NON CONFIGURÉ</value></data>
+  <data name="NotConfiguredDetail" xml:space="preserve"><value>Renseignez l’adresse et la station d’AzuraCast dans Outils → Intégrations.</value></data>
+  <data name="LiveExpected" xml:space="preserve"><value>Direct attendu</value></data>
+  <data name="LiveExpectedHelp" xml:space="preserve"><value>Armé, AntennaLive vérifie qu’AzuraCast reçoit le direct et alerte sinon.</value></data>
+  <data name="LiveWaiting" xml:space="preserve"><value>DIRECT EN ATTENTE</value></data>
+  <data name="LiveReceived" xml:space="preserve"><value>DIRECT REÇU</value></data>
+  <data name="LiveMissing" xml:space="preserve"><value>DIRECT NON REÇU PAR AZURACAST</value></data>
+  <data name="LiveUnverified" xml:space="preserve"><value>DIRECT NON VÉRIFIÉ : AZURACAST INJOIGNABLE</value></data>
+</root>

@@ -14,6 +14,7 @@ tests/
   AntennaLive.Core.Tests, AntennaLive.Audio.Tests, AntennaLive.Integrations.Tests
 tools/
   X32Simulator (console) : rejoue identité, faders, ON, abonnements, panne (X32-05)
+  AzuraCastSimulator (console HTTPS, Kestrel du SDK) : Now Playing, auditeurs, DJ connecté, pannes (AZC-02, AZC-06)
 ```
 Dépendances : `App → (Audio, Library, Integrations, Data) → Core`. Jamais l'inverse.
 

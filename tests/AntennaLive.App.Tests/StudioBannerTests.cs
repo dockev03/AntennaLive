@@ -13,13 +13,13 @@ public sealed class StudioBannerTests
         using var panic = new PanicService(null!, null, () => TimeSpan.Zero, time);
         var banner = new StudioBannerModel(new StudioClock(time), null, panic, new PanicHold(time));
         banner.SetAudio(OutputMode.XUsb);
-        banner.SetIntegrations(false, OnAirDeskStatus.Offline);
+        banner.SetIntegrations(AzuraCastSnapshot.Off, OnAirDeskStatus.Offline);
         Assert.Equal(IntegrationText.Standalone, banner.AzuraCast.StateText);
         Assert.Equal(IntegrationText.Offline, banner.OnAirDesk.StateText);
         Assert.False(banner.IsDegraded);
 
         banner.SetAudio(OutputMode.Mix, fallback: true);
-        banner.SetIntegrations(false, OnAirDeskStatus.Connected);
+        banner.SetIntegrations(AzuraCastSnapshot.Off, OnAirDeskStatus.Connected);
         Assert.Equal(LightState.Ok, banner.OnAirDesk.State);
         Assert.True(banner.IsDegraded);
     }

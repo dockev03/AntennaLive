@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Windows;
 
 namespace AntennaLive.App;
@@ -20,13 +21,32 @@ public partial class IntegrationWindow : Window
         AzuraCastEnabled.IsChecked = current.AzuraCastEnabled;
         OnAirDeskEnabled.IsChecked = current.OnAirDeskEnabled;
         Address.Text = current.Endpoint?.AbsoluteUri ?? "";
+        var azura = current.AzuraCastOrDefault;
+        AzuraAddress.Text = azura.Endpoint?.AbsoluteUri ?? "";
+        AzuraStation.Text = azura.Station;
+        AzuraPoll.Text = azura.PollSeconds.ToString(CultureInfo.CurrentCulture);
+        AzuraFailures.Text = azura.DegradedFailures.ToString(CultureInfo.CurrentCulture);
+        AzuraDegraded.Text = azura.DegradedSeconds.ToString(CultureInfo.CurrentCulture);
+        AzuraLiveAlert.Text = azura.LiveAlertSeconds.ToString(CultureInfo.CurrentCulture);
         RefreshCredential();
         if (preferences.LoadFailed)
             Note.Text = IntegrationText.LoadError;
     }
 
-    private void RefreshCredential() =>
+    private void RefreshCredential()
+    {
         SavedCredential.Visibility = preferences.Current.ProtectedToken is null ? Visibility.Collapsed : Visibility.Visible;
+        SavedAzuraKey.Visibility = preferences.Current.AzuraCast?.ProtectedKey is null ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private AzuraCastInput? ReadAzuraCast() =>
+        Number(AzuraPoll) is { } poll && Number(AzuraFailures) is { } failures && Number(AzuraDegraded) is { } degraded &&
+        Number(AzuraLiveAlert) is { } alert
+            ? new AzuraCastInput(AzuraAddress.Text, AzuraStation.Text, AzuraKey.Password, poll, failures, degraded, alert)
+            : null;
+
+    private static int? Number(System.Windows.Controls.TextBox box) =>
+        int.TryParse(box.Text.Trim(), NumberStyles.None, CultureInfo.CurrentCulture, out int value) ? value : null;
 
     private async void SaveClick(object sender, RoutedEventArgs e)
     {
@@ -34,14 +54,16 @@ public partial class IntegrationWindow : Window
         var token = lifetime.Token;
         try
         {
-            bool saved = await preferences.SaveAsync(AzuraCastEnabled.IsChecked == true,
-                OnAirDeskEnabled.IsChecked == true, Address.Text, Credential.Password, token);
+            var azura = ReadAzuraCast();
+            bool saved = azura is not null && await preferences.SaveAsync(AzuraCastEnabled.IsChecked == true,
+                OnAirDeskEnabled.IsChecked == true, Address.Text, Credential.Password, azura, token);
             if (saved)
             {
                 Credential.Clear();
+                AzuraKey.Clear();
                 RefreshCredential();
             }
-            Note.Text = saved ? Strings.Saved : IntegrationText.InvalidInput;
+            Note.Text = saved ? Strings.Saved : IntegrationText.InvalidInput + " " + AzuraCastText.Bounds;
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
         catch (Exception) { Note.Text = Strings.SaveError; }
@@ -63,6 +85,7 @@ public partial class IntegrationWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         Credential.Clear();
+        AzuraKey.Clear();
         lifetime.Cancel();
         lifetime.Dispose();
         base.OnClosed(e);
