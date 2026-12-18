@@ -13,6 +13,9 @@ Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité : description.
 - **AZC-04** (Cx 2) **Envoi des métadonnées en direct** : Pendant le direct, le titre en cours est envoyé à AzuraCast / Icecast (affichage sur le site et les applis).
 - **AZC-05** (Cx 3) **Prise / rendu d'antenne** : Bascule H24 → direct et retour, avec rappel visuel de l'heure de rendu d'antenne.
 - **AZC-06** (Cx 2) **Contrôle de prise d'antenne** : Vérifie que le direct est bien reçu par AzuraCast (DJ connecté) et alerte sinon.
+- **AZC-12** (Cx 3) **Écoute du retour antenne H24** : Écoute à la demande du flux public AzuraCast sur la sortie casque PFL ou une paire de sorties dédiée affectée à une tranche X32 choisie pour le monitoring studio. Le retour est exclu du mix programme et de tous les bus qui alimentent l'encodeur. Si la sortie d'écoute est indisponible, le retour se coupe. Le voyant de réception audio s'appuie sur le décodage effectif du flux, indépendamment de l'état de l'API Now Playing. Une alerte visuelle signale la perte du flux pendant l'écoute, sans impact sur le direct. La recette sur X32 vérifie l'absence du retour à l'entrée de l'encodeur, y compris avec le fader de la tranche ouvert.
+  - **Déclenchement** : la montée du fader de la tranche dédiée au-dessus du seuil déclenche la connexion au flux. Le retour devient audible après la mise en tampon. Redescendre sous le seuil coupe le retour studio et arrête la lecture si le PFL est inactif. Le PFL peut lancer ou maintenir l'écoute au casque indépendamment de la position du fader.
+  - **État au démarrage** : afficher « Connexion en cours » pendant l'ouverture du flux et la mise en tampon initiale. À la réception de l'audio décodé, allumer le voyant de réception. Si la connexion initiale échoue, afficher un échec de connexion. L'alerte de perte du flux s'applique après le début de la réception audio.
 
 ## V2
 
