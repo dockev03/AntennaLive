@@ -13,8 +13,8 @@ Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité : description.
 ## V1
 
 - **INS-06** (Cx 2) **Installeur Windows** : Installation en un clic (Inno Setup ou MSIX), assistant de première configuration (carte son, X32, dossiers).
-- **INS-07** (Cx 2) **Sauvegarde / restauration** : Sauvegarde planifiée de la base et de la configuration, restauration en un clic.
-- **INS-08** (Cx 3) **Démarrage et relance automatiques** : Lancement au démarrage de Windows, relance automatique après plantage avec reprise de l'état.
+- **INS-07** (Cx 2) **Sauvegarde / restauration** : Sauvegarde quotidienne de la base et de la charte, avec sept archives automatiques conservées. Dans **Outils**, sauvegarde à la demande et restauration avec confirmation et redémarrage.
+- **INS-08** (Cx 3) **Démarrage et relance automatiques** : Case **Outils → Démarrer avec Windows**, décochée par défaut. Après un plantage, le superviseur relance le studio et rouvre le conducteur à l'arrêt.
 - **INS-09** (Cx 2) **Documentation utilisateur** : Guide animateur (1 page) + guide d'installation / administration.
 - **INS-10** (Cx 2) **CI GitHub Actions et versions** : Compilation, tests et publication de l'installeur à chaque tag de version.
 - **INS-11** (Cx 1) **Export des journaux pour le support** : Un bouton crée une archive des logs et de la configuration (sans secrets).

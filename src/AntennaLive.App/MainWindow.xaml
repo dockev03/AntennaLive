@@ -370,6 +370,13 @@
                                     IsEnabled="False"/>
                             <Button x:Name="DiagnosticsButton" Content="{x:Static local:DiagnosticsText.Title}"
                                     Click="DiagnosticsClick" HorizontalAlignment="Left" Margin="0,0,0,10" IsEnabled="False"/>
+                            <CheckBox x:Name="StartWithWindows" Content="{x:Static local:MaintenanceText.StartWithWindows}"
+                                      Foreground="{StaticResource TextBrush}" IsEnabled="False" Click="StartWithWindowsClick"/>
+                            <WrapPanel x:Name="BackupControls" Margin="0,6,0,0" IsEnabled="False">
+                                <Button Content="{x:Static local:MaintenanceText.BackUp}" Click="BackUpClick"/>
+                                <Button Content="{x:Static local:MaintenanceText.Restore}" Click="RestoreClick"/>
+                            </WrapPanel>
+                            <TextBlock x:Name="MaintenanceStatus" TextWrapping="Wrap" Foreground="{StaticResource TextBrush}"/>
                             <ComboBox x:Name="SourcePicker" Width="220" HorizontalAlignment="Left" SelectionChanged="SourceChanged"/>
                             <TextBlock x:Name="FileName" Margin="0,10,0,4" TextTrimming="CharacterEllipsis"/>
                             <TextBlock x:Name="Time" Foreground="{DynamicResource AccentBrush}" FontFamily="{StaticResource DigitsFont}"

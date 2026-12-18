@@ -76,7 +76,7 @@ Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différé
 | [x] | 13c | Synchronisation de la médiathèque AzuraCast | AZC-03 |
 | [x] | 14a 🧠 | Détection de blanc et lancement du secours | AUD-09 |
 | [x] | 14b | Test des sorties, réglages Windows, export des journaux | AUD-11 AUD-12 INS-11 |
-| [ ] | 14c 🧠 | Relance automatique avec reprise de l'état, sauvegarde / restauration | INS-08 INS-07 |
+| [x] | 14c 🧠 | Relance automatique avec reprise de l'état, sauvegarde / restauration | INS-08 INS-07 |
 | [ ] | 15a | Étiquettes libres, décennie automatique | MED-16 MED-17 |
 | [ ] | 15b | Dossiers surveillés, dates de validité, glisser depuis l'Explorateur | MED-11 MED-13 MED-18 |
 | [ ] | 15c | Fichiers manquants, contrôle à l'import | MED-12 MED-19 |
@@ -117,7 +117,7 @@ Sans modification d'OnAir-Desk : 13b (la bascule suit déjà AzuraCast), 11c et 
 À trancher au début de l'étape (en plus des questions ouvertes de `DECISIONS.md`) :
 - ~~**10b** : comportement si la carte du casque disparaît en direct~~ : tranché, carte de secours puis coupure de la pré-écoute (ADR-30).
 - ~~**12a** : boucle du cue in tant que l'animateur parle~~ : tranché, boucle d'intro au micro ou au bouton (ADR-35).
-- **14c** : processus audio séparé ou maintien dans l'application (ADR-5).
+- **14c** : maintien du moteur audio dans l'application WPF et superviseur séparé (ADR-5, ADR-42).
 - **16a** : priorité entre le signal direct d'AntennaLive et celui d'AzuraCast s'ils se contredisent.
 - **16b** : heures fixes. Dans OnAir-Desk, ce sont des horaires de la station, pas des lignes du conducteur, sans notion dure / souple : les importer ou les garder propres à AntennaLive (`OAD-08` les suppose dans le conducteur).
 - **16c** : OnAir-Desk interroge AntennaLive (premier port ouvert sur le poste studio, réseau interne, jeton) ou AntennaLive lui envoie son catalogue (aucun port ouvert).
