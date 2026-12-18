@@ -91,6 +91,11 @@ public sealed class FixedLaunchTests : IAsyncDisposable
         Read(120); // L'interface n'a rien republié : le titre préparé se présente à la fin du premier, puis du flash.
         Assert.True(flash.Started);
         Assert.False(skipped.Started);
+        Assert.True(studio.Starts.TryRead(out var loggedFirst));
+        Assert.Same(first.TrackDisplay, loggedFirst.Display);
+        Assert.True(studio.Starts.TryRead(out var loggedFlash));
+        Assert.Same(flash.TrackDisplay, loggedFlash.Display);
+        Assert.False(studio.Starts.TryRead(out _));
 
         // La suite repart normalement une fois l'interface à jour, sur deux titres d'affilée.
         studio.SetFixedLaunch(null, null, default);

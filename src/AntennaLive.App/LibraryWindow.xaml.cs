@@ -82,6 +82,29 @@ public partial class LibraryWindow : Window
 
         PreviewStatus.Text = "";
         var dialog = new MarkersDialog(row.Track) { Owner = this };
+        using var historyLifetime = new CancellationTokenSource();
+        dialog.Loaded += async (_, _) =>
+        {
+            if (model.LoadHistoryAsync(row.Track.Id, historyLifetime.Token) is not { } query)
+                return;
+            try
+            {
+                var summary = await query;
+                if (historyLifetime.IsCancellationRequested)
+                    return;
+                dialog.DiffusionHistory.Text = string.Format(AsRunText.History, summary.Count,
+                    summary.LastLocal?.ToString("G") ?? AsRunText.Never);
+            }
+            catch (OperationCanceledException) when (historyLifetime.IsCancellationRequested) { return; }
+            catch (Exception)
+            {
+                if (historyLifetime.IsCancellationRequested)
+                    return;
+                dialog.DiffusionHistory.Text = AsRunText.ReadError;
+            }
+            dialog.DiffusionHistory.Visibility = Visibility.Visible;
+        };
+        dialog.Closed += (_, _) => historyLifetime.Cancel();
         if (dialog.ShowDialog() == true && await model.SaveMarkersAsync(row.Track, dialog.Markers) is { } updated)
             Tracks.SelectedItem = updated;
     }

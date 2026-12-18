@@ -17,11 +17,14 @@ public sealed record MediaRow(MediaItem Track, CategoryChoice Category)
 }
 
 public sealed partial class LibraryViewModel(MediaRepository media, CategoryRepository categories,
-    MediaImporter importer) : ObservableObject
+    MediaImporter importer, AsRunRepository? asRun = null) : ObservableObject
 {
     private readonly CancellationTokenSource lifetime = new();
     private MediaRow[] allRows = [];
     private CancellationTokenSource? searchCancellation;
+
+    internal Task<AsRunSummary>? LoadHistoryAsync(long mediaId, CancellationToken token) =>
+        asRun?.SummarizeAsync(mediaId, token);
 
     public string Search
     {

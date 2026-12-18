@@ -31,7 +31,11 @@ public sealed class RundownRow : ObservableObject, IRundownEntry
     {
         Id = id;
         this.track = track;
-        Display = new(track.Track.Title, track.Track.Artist, track.Category.Value?.Color);
+        Display = new(track.Track.Title, track.Track.Artist, track.Category.Value?.Color)
+        {
+            MediaId = track.Track.Id,
+            RundownItemId = Id
+        };
         CategoryBrush = ThemeApplier.FromHex(track.Category.Value?.Color, ThemeApplier.Accent());
     }
 

@@ -19,6 +19,9 @@
             <!-- Accès aux écrans et à la console : une seule rangée, qui passe à la ligne si la fenêtre est étroite. -->
             <WrapPanel Margin="0,0,0,8">
                 <Button Content="{x:Static local:LibraryText.Library}" Click="LibraryClick"/>
+                <Button x:Name="AsRunButton" Content="{x:Static local:AsRunText.Journal}" Click="AsRunClick"/>
+                <TextBlock x:Name="AsRunWarning" Foreground="{StaticResource WarningBrush}" VerticalAlignment="Center"
+                           TextWrapping="Wrap" Margin="4,0,8,0" Visibility="Collapsed"/>
                 <Button Content="{x:Static local:CartWallText.CartWall}" Click="CartWallClick"/>
                 <Button Content="{x:Static local:CartridgeText.Cartridges}" Click="CartridgeClick"/>
                 <Button x:Name="X32Indicator" Background="{StaticResource SurfaceBrush}" Click="X32Click"

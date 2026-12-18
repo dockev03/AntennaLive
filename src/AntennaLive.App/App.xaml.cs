@@ -80,6 +80,9 @@ public partial class App : Application
         builder.Services.AddSingleton<CartWallRepository>();
         builder.Services.AddSingleton<CartridgeRepository>();
         builder.Services.AddSingleton<RundownRepository>();
+        builder.Services.AddSingleton<AsRunRepository>();
+        builder.Services.AddSingleton<AsRunService>();
+        builder.Services.AddHostedService(services => services.GetRequiredService<AsRunService>());
         builder.Services.AddSingleton<RundownStore>();
         builder.Services.AddTransient<CartridgePickerViewModel>();
         builder.Services.AddSingleton<Func<CartridgePickerViewModel>>(services => services.GetRequiredService<CartridgePickerViewModel>);
@@ -128,7 +131,22 @@ public partial class App : Application
             {
                 Task.Run(async () =>
                 {
-                    try { await running.StopAsync(TimeSpan.FromSeconds(3)).ConfigureAwait(false); }
+                    try
+                    {
+                        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+                        try
+                        {
+                            await running.Services.GetRequiredService<StudioOutput>().StopAsync(timeout.Token).ConfigureAwait(false);
+                        }
+                        finally
+                        {
+                            await running.StopAsync(timeout.Token).ConfigureAwait(false);
+                        }
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        Log.Warning("Délai dépassé à l'arrêt du studio");
+                    }
                     finally
                     {
                         if (running is IAsyncDisposable asyncHost)

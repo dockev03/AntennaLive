@@ -29,7 +29,7 @@ public sealed class BackupPlaylistSource(CategoryRepository categories, MediaRep
         var colors = all.ToDictionary(c => c.Id, c => c.Color);
         return items
             .Where(item => item.CategoryId is long id && ids.Contains(id))
-            .Select(item => new BackupTrack(item.Path, item.Title, item.Artist, colors[item.CategoryId!.Value]))
+            .Select(item => new BackupTrack(item.Path, item.Title, item.Artist, colors[item.CategoryId!.Value]) { MediaId = item.Id })
             .ToList();
     }
 

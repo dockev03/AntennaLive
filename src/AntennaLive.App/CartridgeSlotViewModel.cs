@@ -79,7 +79,7 @@ public sealed class CartridgeSlotViewModel(int number) : ObservableObject
     public void Assign(CartridgeSlot? slot)
     {
         Slot = slot;
-        Display = slot is null ? null : new PlaybackDisplay(slot.Title, slot.Artist, slot.CategoryColor);
+        Display = slot is null ? null : new PlaybackDisplay(slot.Title, slot.Artist, slot.CategoryColor) { MediaId = slot.MediaId };
         Loaded = Failed = Loading = Rewinding = false;
         Title = slot?.Title ?? "";
         Artist = slot?.Artist ?? "";

@@ -6,7 +6,12 @@ namespace AntennaLive.Audio;
 
 public enum PlayerState { Empty, Loaded, Playing, Paused, Ending, Played }
 
-public sealed record PlaybackDisplay(string Title, string? Artist = null, string? CategoryColor = null);
+public sealed record PlaybackDisplay(string Title, string? Artist = null, string? CategoryColor = null)
+{
+    public long? MediaId { get; init; }
+    public Guid? RundownItemId { get; init; }
+    public bool IsBackup { get; init; }
+}
 
 public readonly record struct PlayerSnapshot(PlayerState State, long Frames, TimeSpan Duration,
     long Underruns, bool DecodeFailed)
@@ -243,7 +248,8 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
             Apply(commands.Dequeue());
     }
 
-    internal void Render(Span<byte> buffer)
+    internal void Render(Span<byte> buffer, PlaybackStarts? starts = null, PlayerId id = default,
+        IClock? clock = null, TimeProvider? time = null)
     {
         int bytes = 0;
         bool failed = track?.Failed == true;
@@ -262,6 +268,8 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
             {
                 startOrder = Interlocked.Increment(ref playbackOrder);
                 starting = false;
+                if (frames == 0 && starts is not null && track.Display is { } display)
+                    starts.Record(new(id, display, clock?.Now ?? time!.GetUtcNow(), track.RundownId));
             }
             bool supplied = transition.Apply(track, frames, output[..samples]);
             frames += samples / 2;

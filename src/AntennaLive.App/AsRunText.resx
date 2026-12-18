@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Journal" xml:space="preserve"><value>Journal de diffusion</value></data>
+  <data name="From" xml:space="preserve"><value>Du</value></data>
+  <data name="Through" xml:space="preserve"><value>Au</value></data>
+  <data name="Refresh" xml:space="preserve"><value>Actualiser</value></data>
+  <data name="Export" xml:space="preserve"><value>Exporter CSV…</value></data>
+  <data name="Start" xml:space="preserve"><value>Départ</value></data>
+  <data name="Source" xml:space="preserve"><value>Source</value></data>
+  <data name="Track" xml:space="preserve"><value>Titre</value></data>
+  <data name="Artist" xml:space="preserve"><value>Artiste</value></data>
+  <data name="InvalidDates" xml:space="preserve"><value>Choisissez des dates de début et de fin valides.</value></data>
+  <data name="Total" xml:space="preserve"><value>Passages sur la période : {0:N0}</value></data>
+  <data name="ReadError" xml:space="preserve"><value>Impossible de lire le journal de diffusion.</value></data>
+  <data name="CsvFilter" xml:space="preserve"><value>Fichiers CSV (*.csv)|*.csv</value></data>
+  <data name="Exported" xml:space="preserve"><value>Export CSV enregistré.</value></data>
+  <data name="ExportError" xml:space="preserve"><value>Impossible d’enregistrer le CSV.</value></data>
+  <data name="WriteError" xml:space="preserve"><value>Journal de diffusion : écriture en attente</value></data>
+  <data name="Dropped" xml:space="preserve"><value>Journal de diffusion incomplet : des départs ont été perdus</value></data>
+  <data name="History" xml:space="preserve"><value>Passages : {0:N0} · Dernière diffusion : {1}</value></data>
+  <data name="Never" xml:space="preserve"><value>Jamais</value></data>
+</root>
