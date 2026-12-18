@@ -7,6 +7,8 @@ namespace AntennaLive.App;
 
 public sealed class CartButtonViewModel(int number, int row, int column) : ObservableObject
 {
+    public bool IsOutsideValidity { get; internal set => SetProperty(ref field, value); }
+
     public const string DefaultColor = "#AFBED2";
 
     public int Number { get; } = number;

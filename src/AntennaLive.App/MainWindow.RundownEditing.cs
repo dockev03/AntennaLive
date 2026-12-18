@@ -35,7 +35,7 @@ public partial class MainWindow
     private void RundownDragOver(object sender, DragEventArgs e)
     {
         e.Effects = DragDropEffects.None;
-        if (DropIndex(e.GetPosition(RundownList)) is { } index)
+        if (!openingRundown && DropIndex(e.GetPosition(RundownList)) is { } index)
         {
             if (e.Data.GetData(typeof(RundownRow)) is RundownRow row && rundownRows.Contains(row))
             {
@@ -44,13 +44,14 @@ public partial class MainWindow
                 else if (!row.HasStarted && e.AllowedEffects.HasFlag(DragDropEffects.Move))
                     e.Effects = DragDropEffects.Move;
             }
-            else if (e.AllowedEffects.HasFlag(DragDropEffects.Copy) && e.Data.GetDataPresent(typeof(MediaRow)))
+            else if (e.AllowedEffects.HasFlag(DragDropEffects.Copy) &&
+                (e.Data.GetDataPresent(typeof(MediaRow)) || (explorerDrop is not null && e.Data.GetDataPresent(DataFormats.FileDrop))))
                 e.Effects = DragDropEffects.Copy;
         }
         e.Handled = true;
     }
 
-    private void RundownDrop(object sender, DragEventArgs e)
+    private async void RundownDrop(object sender, DragEventArgs e)
     {
         RundownDragOver(sender, e);
         if (DropIndex(e.GetPosition(RundownList)) is not { } index)
@@ -59,6 +60,47 @@ public partial class MainWindow
             DropRundownRow(row, index);
         else if (e.Effects == DragDropEffects.Copy && e.Data.GetData(typeof(MediaRow)) is MediaRow track)
             InsertRundownTrack(track, index);
+        else if (e.Effects == DragDropEffects.Copy && e.Data.GetData(DataFormats.FileDrop) is string[] paths)
+            await DropExplorerRundownAsync(paths, index);
+    }
+
+    internal async Task DropExplorerRundownAsync(string[] paths, int index)
+    {
+        if (explorerDrop is null || openingRundown)
+            return;
+        var document = openRundown?.Id;
+        var anchor = index < rundownRows.Count ? rundownRows[index] : null;
+        try
+        {
+            var tracks = await explorerDrop.ResolveAsync(paths, lifetime.Token);
+            var byId = categories is null ? [] : await categories.ListAsync(lifetime.Token);
+            if (openingRundown || document != openRundown?.Id)
+                return;
+            index = anchor is null ? rundownRows.Count : rundownRows.IndexOf(anchor);
+            if (index < 0)
+                return;
+
+            var unclassified = new CategoryChoice(null, LibraryText.Unclassified, LibraryText.Unclassified);
+            var choices = byId.ToDictionary(item => item.Id, item => new CategoryChoice(item, item.Name, item.Name));
+            if (tracks.Count > 0)
+            {
+                index = Math.Clamp(index, rundownNext, rundownRows.Count);
+                BeginRundownEdit(index);
+                RundownRow? last = null;
+                foreach (var track in tracks)
+                {
+                    var choice = track.CategoryId is long id ? choices.GetValueOrDefault(id, unclassified) : unclassified;
+                    last = new RundownRow(new(track, choice));
+                    index = Math.Max(index, rundownNext);
+                    rundownRows.Insert(index++, last);
+                }
+                FinishRundownEdit(last);
+                library?.RefreshCatalog();
+            }
+            Error.Text = string.Format(LibraryText.DropSummary, tracks.Count, paths.Length - tracks.Count);
+        }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+        catch (Exception) { Error.Text = LibraryText.Error; }
     }
 
     private int? DropIndex(Point point)
@@ -170,7 +212,7 @@ public partial class MainWindow
     private void BeginRundownEdit(int index)
     {
         // Deux titres au plus sont préparés : une modification après le second ne les concerne pas.
-        int second = RundownSequence.NextTrack(rundownRows, NextTrackIndex + 1);
+        int second = NextEligibleTrack(NextTrackIndex + 1);
         if (index > second)
             return;
         rundownPreparation?.Cancel();

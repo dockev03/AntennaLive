@@ -1,6 +1,6 @@
 using System.Windows;
 using System.Windows.Media;
-using AntennaLive.Data;
+using AntennaLive.Library;
 
 namespace AntennaLive.App;
 
@@ -9,9 +9,14 @@ public partial class CartridgeWindow : Window
     private readonly CartridgeViewModel model;
     private readonly Func<CartridgePickerViewModel> createPicker;
 
-    public CartridgeWindow(CartridgeViewModel model, Func<CartridgePickerViewModel> createPicker, StudioBannerModel? banner = null)
+    private readonly ExplorerMediaDrop? explorerDrop;
+    internal event Action? ExplorerImported;
+
+    public CartridgeWindow(CartridgeViewModel model, Func<CartridgePickerViewModel> createPicker, StudioBannerModel? banner = null,
+        ExplorerMediaDrop? explorerDrop = null)
     {
         InitializeComponent();
+        this.explorerDrop = explorerDrop;
         DataContext = this.model = model;
         if (banner is null)
             Banner.Visibility = Visibility.Collapsed;
@@ -67,7 +72,9 @@ public partial class CartridgeWindow : Window
 
     private void CardDragOver(object sender, DragEventArgs e)
     {
-        bool accepts = e.Data.GetDataPresent(typeof(MediaRow)) && e.AllowedEffects.HasFlag(DragDropEffects.Copy);
+        bool accepts = e.AllowedEffects.HasFlag(DragDropEffects.Copy) &&
+            (e.Data.GetDataPresent(typeof(MediaRow)) || (explorerDrop is not null &&
+                e.Data.GetData(DataFormats.FileDrop) is string[] { Length: 1 } paths && MediaImporter.SupportsFile(paths[0])));
         e.Effects = accepts ? DragDropEffects.Copy : DragDropEffects.None;
         if (sender is FrameworkElement { DataContext: CartridgeSlotViewModel slot })
             slot.IsDropTarget = accepts;
@@ -86,8 +93,15 @@ public partial class CartridgeWindow : Window
         if (sender is not FrameworkElement { DataContext: CartridgeSlotViewModel slot })
             return;
         slot.IsDropTarget = false;
+        if (!e.AllowedEffects.HasFlag(DragDropEffects.Copy))
+            return;
         if (e.Data.GetData(typeof(MediaRow)) is MediaRow row)
             await model.DropAsync(slot, row.Track.Id);
+        else if (explorerDrop is not null && e.Data.GetData(DataFormats.FileDrop) is string[] paths)
+        {
+            if (await model.DropFileAsync(slot, paths, explorerDrop))
+                ExplorerImported?.Invoke();
+        }
     }
 
     private async void ApplyAlertsClick(object sender, RoutedEventArgs e) =>

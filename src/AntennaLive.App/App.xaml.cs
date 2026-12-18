@@ -54,6 +54,8 @@ public partial class App : Application
             foreach (var field in charter.Ignored)
                 Log.Warning("Charte de la station : champ {Field} ignoré", field);
             await host.Services.GetRequiredService<StudioDatabase>().InitializeAsync(CancellationToken.None);
+            host.Services.GetRequiredService<StudioPlayers>().SetMediaValidity(
+                await host.Services.GetRequiredService<MediaRepository>().ListValidityAsync(CancellationToken.None));
             var integrations = host.Services.GetRequiredService<IntegrationPreferences>();
             await integrations.LoadAsync(CancellationToken.None);
             await host.Services.GetRequiredService<AzuraCastLibraryPreferences>().LoadAsync(CancellationToken.None);
@@ -63,6 +65,14 @@ public partial class App : Application
             if (!await host.Services.GetRequiredService<LoudnessPreferences>().LoadAsync(CancellationToken.None))
                 Log.Warning("Réglages de loudness illisibles : valeurs par défaut appliquées");
             host.Services.GetRequiredService<MicIntroLoop>();
+            try
+            {
+                await host.Services.GetRequiredService<WatchedFolderService>().LoadAsync(CancellationToken.None);
+            }
+            catch (System.Text.Json.JsonException)
+            {
+                Log.Warning("Réglages des dossiers surveillés illisibles");
+            }
             await host.StartAsync(CancellationToken.None);
             var window = host.Services.GetRequiredService<MainWindow>();
             window.InitializeIntegrations(integrations, host.Services.GetRequiredService<OnAirDeskSync>(),
@@ -111,6 +121,9 @@ public partial class App : Application
         builder.Services.AddTransient<CartridgePickerViewModel>();
         builder.Services.AddSingleton<Func<CartridgePickerViewModel>>(services => services.GetRequiredService<CartridgePickerViewModel>);
         builder.Services.AddSingleton<MediaImporter>();
+        builder.Services.AddSingleton<ExplorerMediaDrop>();
+        builder.Services.AddSingleton<WatchedFolderService>();
+        builder.Services.AddHostedService<WatchedFolderWorker>();
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddSingleton<IClock>(new LocalClock());
         if (maintenanceDirectory is not null)

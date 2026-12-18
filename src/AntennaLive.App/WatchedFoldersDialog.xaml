@@ -1,0 +1,22 @@
+<Window x:Class="AntennaLive.App.WatchedFoldersDialog"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:local="clr-namespace:AntennaLive.App"
+ Title="{x:Static local:LibraryText.WatchFolders}" Width="730" Height="390"
+ WindowStartupLocation="CenterOwner" Background="{StaticResource SurfaceBrush}"
+ Foreground="{StaticResource TextBrush}" FontSize="{StaticResource FontSizeBody}">
+    <DockPanel Margin="24">
+        <StackPanel DockPanel.Dock="Top">
+            <Label Target="{Binding ElementName=Category}" Content="{x:Static local:LibraryText.WatchCategory}" Foreground="{StaticResource TextBrush}"/>
+            <ComboBox x:Name="Category" DisplayMemberPath="FullName"/>
+            <StackPanel x:Name="Actions" Orientation="Horizontal" Margin="0,6">
+                <Button Content="{x:Static local:LibraryText.Folders}" Style="{StaticResource Primary}" Click="AddClick"/>
+                <Button Content="{x:Static local:LibraryText.WatchRemove}" Click="RemoveClick"/>
+            </StackPanel>
+        </StackPanel>
+        <TextBlock x:Name="Status" DockPanel.Dock="Bottom" Margin="0,8,0,0" TextWrapping="Wrap"
+                   Foreground="{StaticResource WarningBrush}"/>
+        <ListBox x:Name="Folders" DisplayMemberPath="Label" AutomationProperties.Name="{x:Static local:LibraryText.WatchFolders}"
+                 Background="{StaticResource SurfaceRaisedBrush}" Foreground="{StaticResource TextBrush}"/>
+    </DockPanel>
+</Window>

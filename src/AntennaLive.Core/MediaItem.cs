@@ -3,6 +3,7 @@ namespace AntennaLive.Core;
 public sealed record MediaItem(long Id, string Path, string Title, string? Artist, string? Album,
     long? Year, string? Genre, long DurationTicks, long? CategoryId)
 {
+    public MediaValidity Validity { get; init; }
     public long? TrackNumber { get; init; }
     public long? TrackCount { get; init; }
     public long? DiscNumber { get; init; }

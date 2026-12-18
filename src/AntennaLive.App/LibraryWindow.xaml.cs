@@ -2,6 +2,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using AntennaLive.Audio;
+using AntennaLive.Library;
+using System.Windows.Threading;
 using Microsoft.Win32;
 
 namespace AntennaLive.App;
@@ -11,9 +13,11 @@ public partial class LibraryWindow : Window
     private readonly LibraryViewModel model;
     private readonly LoudnessPreferences? loudness;
     private readonly StudioOutput output;
+    private readonly WatchedFolderService? watchedFolders;
 
     internal StudioPreview Preview { get; set; }
     private string shownReason = "";
+    private bool catalogRefreshRequested;
     private Point dragOrigin;
     private MediaRow? dragRow;
     internal Func<CancellationToken, Task>? RefreshStudioTags { set => model.RefreshStudioTags = value; }
@@ -24,13 +28,15 @@ public partial class LibraryWindow : Window
     private AzuraCastLibraryWindow? azuraCastWindow;
 
     public LibraryWindow(LibraryViewModel model, StudioOutput output, LoudnessPreferences? loudness = null,
-        IServiceProvider? services = null)
+        IServiceProvider? services = null, WatchedFolderService? watchedFolders = null)
     {
         InitializeComponent();
         azuraCast = services?.GetService(typeof(Func<AzuraCastLibraryWindow>)) as Func<AzuraCastLibraryWindow>;
         AzuraCastButton.Visibility = azuraCast is null ? Visibility.Collapsed : Visibility.Visible;
         this.loudness = loudness;
         this.output = output;
+        this.watchedFolders = watchedFolders;
+        WatchFoldersButton.Visibility = watchedFolders is null ? Visibility.Collapsed : Visibility.Visible;
         LoudnessButton.Visibility = loudness is null ? Visibility.Collapsed : Visibility.Visible;
         Preview = new StudioPreview(output);
         DataContext = this.model = model;
@@ -39,7 +45,28 @@ public partial class LibraryWindow : Window
             if (!new Rect(RenderSize).Contains(PointFromScreen(screen)))
                 TrackTouchDropped?.Invoke(row, screen);
         });
-        Loaded += async (_, _) => await model.LoadAsync();
+        var refresh = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        long revision = watchedFolders?.Revision ?? 0;
+        refresh.Tick += async (_, _) =>
+        {
+            if (!model.IsReady)
+                return;
+            if (catalogRefreshRequested || (watchedFolders is not null && revision != watchedFolders.Revision))
+            {
+                catalogRefreshRequested = false;
+                revision = watchedFolders?.Revision ?? 0;
+                await model.RefreshCatalogAsync();
+            }
+            else
+                model.RefreshValidity();
+        };
+        Loaded += async (_, _) =>
+        {
+            await model.LoadAsync();
+            if (IsVisible)
+                refresh.Start();
+        };
+        Closed += (_, _) => refresh.Stop();
         Closed += async (_, _) =>
         {
             model.Close();
@@ -56,6 +83,29 @@ public partial class LibraryWindow : Window
         else if (PreviewStatus.Text == shownReason)
             PreviewStatus.Text = "";
         shownReason = available ? "" : reason;
+    }
+
+    internal void RefreshCatalog() => catalogRefreshRequested = true;
+
+    private void WatchFoldersClick(object sender, RoutedEventArgs e)
+    {
+        if (watchedFolders is not null)
+            new WatchedFoldersDialog(watchedFolders, model.Choices, model.Target) { Owner = this }.ShowDialog();
+    }
+
+    private async void EditValidityClick(object sender, RoutedEventArgs e)
+    {
+        if (Tracks.SelectedItem is not MediaRow row)
+        {
+            model.Status = LibraryText.SelectTracks;
+            return;
+        }
+        var dialog = new MediaValidityDialog(row.Track.Validity) { Owner = this };
+        if (dialog.ShowDialog() == true)
+        {
+            await model.SaveValidityAsync(row.Track.Id, dialog.Value);
+            Tracks.SelectedItem = model.Rows.FirstOrDefault(item => item.Track.Id == row.Track.Id);
+        }
     }
 
     private async void PreviewStartClick(object sender, RoutedEventArgs e) => await PreviewAsync(PreviewPoint.Start);

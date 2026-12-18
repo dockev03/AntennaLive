@@ -12,9 +12,17 @@ public sealed class MediaImporter(MediaRepository media)
         ".wav", ".mp3", ".flac", ".aac", ".m4a", ".ogg"
     };
 
+    public static bool SupportsFile(string path) => Extensions.Contains(Path.GetExtension(path));
+
     // Directory enumeration and TagLib are synchronous. Keep both off the caller's thread.
     public Task<ImportResult> ImportAsync(IReadOnlyList<string> paths, long? categoryId,
-        IProgress<ImportResult>? progress, CancellationToken token) => Task.Run(async () =>
+        IProgress<ImportResult>? progress, CancellationToken token) => ImportAsync(paths, categoryId, progress, false, token);
+
+    internal Task<ImportResult> ImportNewFilesAsync(IReadOnlyList<string> paths, long? categoryId, CancellationToken token) =>
+        ImportAsync(paths, categoryId, null, true, token);
+
+    private Task<ImportResult> ImportAsync(IReadOnlyList<string> paths, long? categoryId,
+        IProgress<ImportResult>? progress, bool newFilesOnly, CancellationToken token) => Task.Run(async () =>
     {
         const int batchSize = 64;
         var batch = new List<MediaItem>(batchSize);
@@ -33,7 +41,7 @@ public sealed class MediaImporter(MediaRepository media)
                 var attributes = File.GetAttributes(path);
                 if (attributes.HasFlag(FileAttributes.Directory))
                 {
-                    if (attributes.HasFlag(FileAttributes.ReparsePoint))
+                    if (newFilesOnly || attributes.HasFlag(FileAttributes.ReparsePoint))
                     {
                         skipped++;
                         continue;
@@ -46,7 +54,7 @@ public sealed class MediaImporter(MediaRepository media)
                     continue;
                 }
 
-                if (!Extensions.Contains(Path.GetExtension(path)))
+                if (!SupportsFile(path))
                 {
                     skipped++;
                     continue;
@@ -62,16 +70,30 @@ public sealed class MediaImporter(MediaRepository media)
 
             if (batch.Count == batchSize)
             {
-                await media.SaveBatchAsync(batch, token);
-                saved += batch.Count;
-                batch.Clear();
+                await SaveAsync();
                 progress?.Report(new ImportResult(saved, skipped, failed));
             }
         }
 
         token.ThrowIfCancellationRequested();
         if (batch.Count > 0)
-            await media.SaveBatchAsync(batch, token);
-        return new ImportResult(saved + batch.Count, skipped, failed);
+            await SaveAsync();
+        return new ImportResult(saved, skipped, failed);
+
+        async Task SaveAsync()
+        {
+            if (newFilesOnly)
+            {
+                int added = await media.AddNewBatchAsync(batch, token);
+                saved += added;
+                skipped += batch.Count - added;
+            }
+            else
+            {
+                await media.SaveBatchAsync(batch, token);
+                saved += batch.Count;
+            }
+            batch.Clear();
+        }
     }, token);
 }

@@ -4,6 +4,7 @@ using System.Windows.Controls.Primitives;
 using AntennaLive.Audio;
 using AntennaLive.Core;
 using AntennaLive.Data;
+using AntennaLive.Library;
 using Xunit;
 
 namespace AntennaLive.App.Tests;
@@ -41,7 +42,8 @@ internal static class RundownFileWindowChecks
                 studio.Settings, new CartWallRepository(studio.Database), new CartridgeRepository(studio.Database),
                 () => new CartridgePickerViewModel(Media, new CategoryRepository(studio.Database)), status,
                 () => new X32Window(new X32ViewModel(studio.Preferences, status, studio.Channels)), studio.Faders, mic,
-                rundownStore: new RundownStore(Rundowns, Media, new CategoryRepository(studio.Database), studio.Settings, clock))
+                rundownStore: new RundownStore(Rundowns, Media, new CategoryRepository(studio.Database), studio.Settings, clock),
+                explorerDrop: new ExplorerMediaDrop(Media, new MediaImporter(Media)), categories: new CategoryRepository(studio.Database))
             {
                 ConfirmRundown = _ => throw new InvalidOperationException("Confirmation inattendue."),
                 AskRundownItem = (_, _) => throw new InvalidOperationException("Saisie inattendue.")

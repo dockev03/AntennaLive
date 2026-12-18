@@ -78,7 +78,7 @@ Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différé
 | [x] | 14b | Test des sorties, réglages Windows, export des journaux | AUD-11 AUD-12 INS-11 |
 | [x] | 14c 🧠 | Relance automatique avec reprise de l'état, sauvegarde / restauration | INS-08 INS-07 |
 | [x] | 15a | Étiquettes libres, décennie automatique | MED-16 MED-17 |
-| [ ] | 15b | Dossiers surveillés, dates de validité, glisser depuis l'Explorateur | MED-11 MED-13 MED-18 |
+| [x] | 15b | Dossiers surveillés, dates de validité, glisser depuis l'Explorateur | MED-11 MED-13 MED-18 |
 | [ ] | 15c | Fichiers manquants, contrôle à l'import | MED-12 MED-19 |
 | [x] | 15d | Tags audio enrichis et affichage artiste / titre dans le studio | MED-29 |
 | [ ] | 16a 🔗 | Contrat d'API versionné, position de lecture exacte, signal direct / hors direct | OAD-11 OAD-06 OAD-07 |

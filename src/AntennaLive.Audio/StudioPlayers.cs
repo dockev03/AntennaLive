@@ -6,7 +6,8 @@ namespace AntennaLive.Audio;
 
 public sealed class StudioPlayers : IWaveProvider, IAsyncDisposable
 {
-    private readonly Player[] players = Enumerable.Range(0, RoutingMatrix.PlayerCount).Select(_ => new Player()).ToArray();
+    private readonly Player[] players;
+    private readonly PlaybackValidity validity;
     private readonly float[] scratch = new float[4096 * 2];
     private RoutingMatrix routing = RoutingMatrix.Default;
     private readonly RundownPlayback rundown;
@@ -45,9 +46,19 @@ public sealed class StudioPlayers : IWaveProvider, IAsyncDisposable
     {
         this.time = time ?? TimeProvider.System;
         this.clock = clock;
-        rundown = new RundownPlayback(players);
+        validity = new PlaybackValidity(this.time, clock);
+        players = Enumerable.Range(0, RoutingMatrix.PlayerCount).Select(_ => new Player(validity)).ToArray();
+        rundown = new RundownPlayback(players, validity);
         MixProgram = new StereoMix(this);
     }
+
+    public void SetMediaValidity(IEnumerable<KeyValuePair<long, MediaValidity>> periods) => validity.Replace(periods);
+
+    public void SetMediaValidity(long id, MediaValidity period) => validity.Set(id, period);
+
+    public void SynchronizeMediaValidity() => validity.Synchronize();
+
+    public bool CanStartMedia(long? mediaId, TimeSpan delay = default) => validity.Allows(mediaId, delay);
 
     public Player this[PlayerId id] => players[(int)id];
 

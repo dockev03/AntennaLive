@@ -54,6 +54,7 @@ public sealed class CartridgeSlotViewModel(int number) : ObservableObject
     public string PlayLabel { get; private set => SetProperty(ref field, value); } = CartridgeText.Play;
     public bool IsEmpty { get; private set { if (SetProperty(ref field, value)) OnPropertyChanged(nameof(HasSound)); } } = true;
     public bool HasSound => !IsEmpty;
+    public bool IsOutsideValidity { get; internal set => SetProperty(ref field, value); }
     public bool IsOnAir { get; private set => SetProperty(ref field, value); }
     public bool IsPaused { get; private set => SetProperty(ref field, value); }
     public bool IsEnding { get; private set => SetProperty(ref field, value); }

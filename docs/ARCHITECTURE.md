@@ -106,6 +106,12 @@ La migration 002 ajoute `media`. La clé unique `path_key` contient le chemin ab
 
 **Étiquettes et décennies (15a, MED-16, MED-17).** La fenêtre permet de modifier les étiquettes d'un titre, une par ligne. La recherche les inclut et les filtres par étiquette et par décennie se combinent avec le texte saisi. Le réimport conserve les associations. La décennie est calculée à partir de l'année du média, arrondie à la dizaine inférieure. Les médias sans année restent visibles avec le filtre Toutes les décennies.
 
+**Dossiers surveillés, validité et dépôt Windows (15b, MED-11, MED-13, MED-18).** `WatchedFolderService` lit `library.watchedFolders.v1` et parcourt les dossiers configurés en tâche de fond. Les notifications de `FileSystemWatcher` déclenchent un relevé et un relevé de secours a lieu toutes les 30 s. Un fichier est importé après deux relevés stables et une ouverture qui exclut les écritures. Les jonctions sont ignorées et l'entrée déjà connue est conservée. L'Explorateur réutilise le même import par chemin pour insérer le lot au point de dépôt dans le conducteur ou affecter un fichier à une cartouche disponible.
+
+La migration 017 ajoute `valid_from` et `valid_to`, en numéros de jours `DateOnly`. L'application traduit les dates locales inclusives en échéances monotones et publie un instantané lu par le moteur au départ. Le callback vérifie les départs préparés, y compris les heures dures, avant de toucher à la lecture sortante. Il ne consulte ni la base ni l'interface. Le conducteur Auto saute les titres hors période. La validité suit l'identifiant du média et les réimports la conservent.
+
+**Recette 15b hors antenne.** Choisir une catégorie et surveiller un dossier pendant une lecture. Y copier un WAV, vérifier son import, redémarrer puis vérifier que le WAV n'est présent qu'une fois. Déposer deux fichiers de l'Explorateur entre deux lignes du conducteur puis un fichier sur une cartouche. Régler la fin de validité sur la veille. Vérifier le refus en Manuel et au fader X32, puis le saut en Auto et la disponibilité de la pré-écoute.
+
 **Recette hors antenne.** Lancer une lecture, déposer un dossier contenant plusieurs formats et un fichier illisible, puis annuler et relancer l’import. Contrôler la progression du lecteur, les compteurs d’import et les durées. Classer plusieurs titres, modifier la couleur et rouvrir la médiathèque. Vérifier la persistance et l’absence de doublon après un nouveau dépôt du même dossier.
 
 ### Recherche, pré-écoute et analyse (02b, MED-04, MED-06, MED-07)

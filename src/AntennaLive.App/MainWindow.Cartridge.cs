@@ -46,7 +46,8 @@ public partial class MainWindow
         var model = EnsureCartridges();
         if (cartridgeWindow is null)
         {
-            cartridgeWindow = new CartridgeWindow(model, createCartridgePicker, bannerModel) { Owner = this };
+            cartridgeWindow = new CartridgeWindow(model, createCartridgePicker, bannerModel, explorerDrop) { Owner = this };
+            cartridgeWindow.ExplorerImported += () => library?.RefreshCatalog();
             layout?.Register(StudioModule.Cartridges, cartridgeWindow);
             cartridgeWindow.Closed += (_, _) => cartridgeWindow = null;
         }
