@@ -150,6 +150,7 @@ public partial class MainWindow
         view.PauseButton.IsEnabled = playing;
         view.StopButton.IsEnabled = playing || snapshot.State is PlayerState.Paused or PlayerState.Played;
         ShowIntroLoop(view, player, snapshot);
+        deckWaveforms[index].Update(snapshot);
     }
 
     private void ShowIntroLoop(DeckView view, Player player, PlayerSnapshot snapshot)

@@ -13,6 +13,16 @@ namespace AntennaLive.App.Tests;
 /// </summary>
 internal static class LoudnessWindowChecks
 {
+    private static async Task WaitAsync(Func<bool> condition)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(15);
+        while (!condition())
+        {
+            Assert.True(DateTime.UtcNow < deadline, "Condition non atteinte.");
+            await Task.Delay(20);
+        }
+    }
+
     public static async Task VerifyAsync(Action<Window> hide)
     {
         var folder = Directory.CreateTempSubdirectory();
@@ -45,7 +55,37 @@ internal static class LoudnessWindowChecks
             var analysis = ((TextBlock)markers.FindName("Analysis")).Text;
             Assert.Contains("LUFS", analysis);
             Assert.Contains("00:00:01", analysis);
+            // Fichier introuvable : la forme d'onde annonce l'échec, les temps restent saisissables (MED-08).
+            var missingWave = (WaveformControl)markers.FindName("Wave");
+            await WaitAsync(() => missingWave.Message == LibraryText.WaveformError);
             markers.Close();
+
+            string wav = Path.Combine(folder.FullName, "edit.wav");
+            using (var writer = new NAudio.Wave.WaveFileWriter(wav, NAudio.Wave.WaveFormat.CreateIeeeFloatWaveFormat(48000, 1)))
+                for (int i = 0; i < 48000 * 3; i++)
+                    writer.WriteSample(i % 48 < 24 ? 0.5f : -0.5f);
+            var editable = track with { Path = wav, Markers = default, IntroLoop = false };
+            var editor = new MarkersDialog(editable);
+            hide(editor);
+            editor.Show();
+            var wave = (WaveformControl)editor.FindName("Wave");
+            await WaitAsync(() => wave.Peaks is not null);
+            Assert.Equal(3000, wave.Peaks!.Length);
+            Assert.Equal(editable.AutoCues, wave.AutoCues);
+
+            var cueIn = (TextBox)editor.FindName("CueIn");
+            var cueOut = (TextBox)editor.FindName("CueOut");
+            var error = (TextBlock)editor.FindName("Error");
+            cueIn.Text = "00:00:00.500";
+            Assert.Equal(TimeSpan.FromMilliseconds(500), wave.Markers.CueIn);
+            cueIn.Text = "00:00:00.5"; // à moitié saisi : la forme d'onde garde le dernier repère valide
+            Assert.Equal(TimeSpan.FromMilliseconds(500), wave.Markers.CueIn);
+            cueIn.Text = "00:00:02.000";
+            cueOut.Text = "00:00:01.000";
+            Assert.Equal(LibraryText.MarkersOutOfOrder, error.Text);
+            cueOut.Text = "00:00:02.500";
+            Assert.Equal("", error.Text);
+            editor.Close();
         }
         finally
         {

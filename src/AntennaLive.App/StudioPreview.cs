@@ -18,7 +18,26 @@ internal sealed class StudioPreview(StudioOutput output)
         _ => LibraryText.PreviewUnavailable
     };
 
-    public async Task<string> PlayAsync(object owner, MediaItem track, PreviewPoint point, CancellationToken token)
+    /// <summary>Ce propriétaire est-il celui qui est entendu ? Faux dès qu'un autre écran lance sa propre pré-écoute.</summary>
+    public bool IsPlayingFor(object owner) => playingOwner == owner;
+
+    public Task<string> PlayAsync(object owner, MediaItem track, PreviewPoint point, CancellationToken token) =>
+        PlayAsync(owner, track, track.PlayMarkers, point, token);
+
+    /// <summary>
+    /// Pré-écoute depuis une position libre de l'éditeur (MED-08) jusqu'à la fin du fichier : les marqueurs en cours de
+    /// saisie ne coupent pas l'écoute, pour entendre ce qu'il y a de part et d'autre d'un cue. Le gain de loudness reste
+    /// appliqué : on entend le niveau d'antenne.
+    /// </summary>
+    public Task<string> PlayFromAsync(object owner, MediaItem track, TimeSpan from, CancellationToken token)
+    {
+        var last = track.Duration - TimeSpan.FromMilliseconds(10);
+        var start = TimeSpan.FromTicks(Math.Clamp(from.Ticks, 0, Math.Max(0, last.Ticks)));
+        return PlayAsync(owner, track, new PlaybackMarkers(CueIn: start), PreviewPoint.Full, token);
+    }
+
+    private async Task<string> PlayAsync(object owner, MediaItem track, PlaybackMarkers markers, PreviewPoint point,
+        CancellationToken token)
     {
         if (!output.IsAudible(PlayerId.Preview))
             return Unavailable(output);
@@ -32,7 +51,7 @@ internal sealed class StudioPreview(StudioOutput output)
             await operations.WaitAsync(request.Token);
             try
             {
-                await output.PreviewAsync(track.Path, track.PlayMarkers, point, request.Token, track.Loudness);
+                await output.PreviewAsync(track.Path, markers, point, request.Token, track.Loudness);
                 playingOwner = owner;
                 return "";
             }

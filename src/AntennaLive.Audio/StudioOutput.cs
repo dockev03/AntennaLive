@@ -181,6 +181,9 @@ public sealed class StudioOutput : IAsyncDisposable
 
     public ValueTask StopPreviewAsync() => players[PlayerId.Preview].UnloadAsync();
 
+    /// <summary>État de la pré-écoute, lu sans verrou par l'éditeur de marqueurs (MED-08) pour la tête de lecture.</summary>
+    public PlayerSnapshot PreviewSnapshot => players[PlayerId.Preview].Snapshot;
+
     public Task StopAsync(CancellationToken token) => Task.Run(() => StopAsync(false, token), token);
 
     private async Task StopAsync(bool disposing, CancellationToken token)

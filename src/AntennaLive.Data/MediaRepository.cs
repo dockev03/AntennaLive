@@ -88,6 +88,11 @@ public sealed class MediaRepository(StudioDatabase database)
         }) == 1, token);
     }
 
+    /// <summary>Forme d'onde enregistrée à l'analyse (un octet de crête par 100 ms), lue à la demande : jamais dans la liste.</summary>
+    public Task<byte[]?> WaveformAsync(long id, CancellationToken token) =>
+        database.RunAsync(connection => connection.QuerySingleOrDefault<byte[]?>(
+            "SELECT waveform FROM media WHERE id = @id", new { id }), token);
+
     public Task SaveBatchAsync(IReadOnlyList<MediaItem> items, CancellationToken token) =>
         database.RunAsync(connection =>
         {
