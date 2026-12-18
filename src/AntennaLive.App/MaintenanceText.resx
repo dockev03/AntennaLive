@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="StartWithWindows" xml:space="preserve"><value>Démarrer avec Windows</value></data>
+  <data name="BackUp" xml:space="preserve"><value>Sauvegarder maintenant</value></data>
+  <data name="Restore" xml:space="preserve"><value>Restaurer une sauvegarde</value></data>
+  <data name="ZipFilter" xml:space="preserve"><value>Sauvegarde AntennaLive (*.zip)|*.zip</value></data>
+  <data name="StartupFailed" xml:space="preserve"><value>Le réglage de démarrage avec Windows est inaccessible.</value></data>
+  <data name="BackupBusy" xml:space="preserve"><value>Sauvegarde en cours…</value></data>
+  <data name="BackupDone" xml:space="preserve"><value>Sauvegarde terminée.</value></data>
+  <data name="BackupFailed" xml:space="preserve"><value>La sauvegarde a échoué. Consultez le journal du studio.</value></data>
+  <data name="RestoreBusy" xml:space="preserve"><value>Vérification de la sauvegarde…</value></data>
+  <data name="RestoreFailed" xml:space="preserve"><value>La restauration a échoué. Consultez le journal du studio.</value></data>
+  <data name="RestoreBlocked" xml:space="preserve"><value>Quittez le direct, fermez le micro et arrêtez le secours avant de restaurer.</value></data>
+  <data name="RestoreConfirm" xml:space="preserve"><value>Restaurer cette sauvegarde et redémarrer AntennaLive ? Les données actuelles seront remplacées.</value></data>
+  <data name="RestoreRolledBack" xml:space="preserve"><value>La restauration a échoué. Les données précédentes ont été remises en place.</value></data>
+</root>

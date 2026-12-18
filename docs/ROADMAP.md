@@ -1,6 +1,6 @@
 ﻿# Roadmap
 
-MVP = faire un direct complet au studio (60 fonctionnalités, charge ≈121). V1 = confort/fiabilité (62, ≈133). V2 = extras (50, ≈128). Complexité : 1 = quelques heures, 3 = quelques soirées, 5 = plusieurs semaines.
+MVP = faire un direct complet au studio (60 fonctionnalités, charge ≈121). V1 = confort/fiabilité (63, ≈136). V2 = extras (50, ≈128). Complexité : 1 = quelques heures, 3 = quelques soirées, 5 = plusieurs semaines.
 
 ## Estimation (14/12/2026)
 Base : complexité convertie en heures (1 = 3 h, 2 = 6 h, 3 = 10 h, 4 = 20 h, 5 = 40 h) + 40 % (intégration, débogage audio, tests X32 réelle, finitions UI). Fourchette ±30 %, à recaler après les étapes 01a à 01c.
@@ -8,9 +8,9 @@ Base : complexité convertie en heures (1 = 3 h, 2 = 6 h, 3 = 10 h, 4 = 20 h, 5 
 | Version | Fonctionnalités | Charge brute | Développeur seul | Avec Claude Code (temps humain) | Sessions |
 |---|---|---|---|---|---|
 | MVP | 60 | ~390 h | ~545 h | ~185 h | 24 |
-| V1 | 62 | ~450 h | ~635 h | ~225 h | ~25 |
+| V1 | 63 | ~450 h | ~635 h | ~225 h | ~25 |
 | V2 | 50 | ~465 h | ~650 h | ~230 h | ~20 |
-| Total | 172 | ~1 300 h | ~1 830 h | ~640 h | ~68 |
+| Total | 173 | ~1 300 h | ~1 830 h | ~640 h | ~68 |
 
 Durée calendaire avec Claude Code :
 
@@ -76,13 +76,14 @@ Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différé
 | [x] | 13c | Synchronisation de la médiathèque AzuraCast | AZC-03 |
 | [x] | 14a 🧠 | Détection de blanc et lancement du secours | AUD-09 |
 | [x] | 14b | Test des sorties, réglages Windows, export des journaux | AUD-11 AUD-12 INS-11 |
-| [ ] | 14c 🧠 | Relance automatique avec reprise de l'état, sauvegarde / restauration | INS-08 INS-07 |
+| [x] | 14c 🧠 | Relance automatique avec reprise de l'état, sauvegarde / restauration | INS-08 INS-07 |
 | [ ] | 15a | Étiquettes libres, décennie automatique | MED-16 MED-17 |
 | [ ] | 15b | Dossiers surveillés, dates de validité, glisser depuis l'Explorateur | MED-11 MED-13 MED-18 |
 | [ ] | 15c | Fichiers manquants, contrôle à l'import | MED-12 MED-19 |
 | [ ] | 16a 🔗 | Contrat d'API versionné, position de lecture exacte, signal direct / hors direct | OAD-11 OAD-06 OAD-07 |
 | [ ] | 16b 🔗 | Import du conducteur OnAir-Desk, heures réelles de passage | OAD-08 OAD-10 |
 | [ ] | 16c 🔗 | Médiathèque AntennaLive comme bibliothèque OnAir-Desk | OAD-09 |
+| [ ] | 16d 🧠 | Écoute du retour H24 AzuraCast au casque PFL ou sur une tranche X32 dédiée, isolée du programme et de l'encodeur, avec voyant de réception audio et alerte en cas de perte du flux pendant l'écoute. Validation X32 à la recette V1 | AZC-12 |
 | [ ] | 17a 🧠 | Voies A à D, groupes exclusifs | CW-07 CW-12 |
 | [ ] | 17b | Pages par animateur, verrouillage, gain et couleur par bouton | CW-09 CW-10 CW-11 |
 | [ ] | 17c | File d'attente par cartouche, chargement du suivant, boucle | CAR-07 CAR-08 CAR-09 |
@@ -95,9 +96,9 @@ Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différé
 | [ ] | 20a | Assistant de premier lancement | PER-06 |
 | [ ] | 20b | Installeur Windows, publication à chaque tag de version | INS-06 INS-10 |
 | [ ] | 20c | Guide animateur, guide d'installation et d'administration | INS-09 |
-| [ ] | 20d ⏳ | Recette V1 : émission complète avec heures fixes, bascule H24, blanc provoqué, relance après plantage, installation sur un poste vierge | |
+| [ ] | 20d ⏳ | Recette V1 : émission complète avec heures fixes, bascule H24, blanc provoqué, relance après plantage, installation sur un poste vierge. Pendant le direct, couper le flux de retour H24 en cours d'écoute et vérifier que le voyant de réception audio s'éteint, que l'alerte s'affiche et que le direct continue sans interruption | AZC-12 (recette) |
 
-33 étapes de développement et une recette, contre ~25 sessions estimées : à recaler après le lot 11.
+34 étapes de développement et une recette, contre ~25 sessions estimées : à recaler après le lot 11.
 
 Raisons de l'ordre :
 - **10a d'abord** : sans X-USB, seul le lecteur A était audible (ADR-10). Le mixage interne (ADR-29) permet d'essayer à l'oreille les étapes suivantes avant l'arrivée de la X32.
@@ -117,7 +118,7 @@ Sans modification d'OnAir-Desk : 13b (la bascule suit déjà AzuraCast), 11c et 
 À trancher au début de l'étape (en plus des questions ouvertes de `DECISIONS.md`) :
 - ~~**10b** : comportement si la carte du casque disparaît en direct~~ : tranché, carte de secours puis coupure de la pré-écoute (ADR-30).
 - ~~**12a** : boucle du cue in tant que l'animateur parle~~ : tranché, boucle d'intro au micro ou au bouton (ADR-35).
-- **14c** : processus audio séparé ou maintien dans l'application (ADR-5).
+- **14c** : maintien du moteur audio dans l'application WPF et superviseur séparé (ADR-5, ADR-42).
 - **16a** : priorité entre le signal direct d'AntennaLive et celui d'AzuraCast s'ils se contredisent.
 - **16b** : heures fixes. Dans OnAir-Desk, ce sont des horaires de la station, pas des lignes du conducteur, sans notion dure / souple : les importer ou les garder propres à AntennaLive (`OAD-08` les suppose dans le conducteur).
 - **16c** : OnAir-Desk interroge AntennaLive (premier port ouvert sur le poste studio, réseau interne, jeton) ou AntennaLive lui envoie son catalogue (aucun port ouvert).

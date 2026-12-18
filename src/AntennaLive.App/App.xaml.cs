@@ -7,6 +7,7 @@ using AntennaLive.Integrations.AzuraCast;
 using AntennaLive.Integrations.OnAirDesk;
 using AntennaLive.Integrations.X32;
 using AntennaLive.Library;
+using AntennaLive.Supervisor;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -29,6 +30,13 @@ public partial class App : Application
         base.OnStartup(e);
         try
         {
+            if (!e.Args.Contains(StudioProcessContract.SupervisedArgument, StringComparer.Ordinal))
+            {
+                StudioStartup.LaunchSupervisor();
+                Shutdown();
+                return;
+            }
+
             studioInstance = StudioInstance.TryAcquire();
             if (studioInstance is null)
             {
@@ -37,9 +45,12 @@ public partial class App : Application
                 return;
             }
             var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "AntennaLive");
+            if (!await Task.Run(() => StudioRestore.ApplyPending(directory)))
+                MessageBox.Show(MaintenanceText.RestoreRolledBack, Strings.Title, MessageBoxButton.OK, MessageBoxImage.Warning);
             var charter = await StationCharter.LoadAsync(directory, Strings.Title, CancellationToken.None);
             ThemeApplier.Apply(Resources, charter.Identity); // Avant toute fenêtre : les ressources statiques se figent au chargement.
-            host = BuildHost(Path.Combine(directory, "logs"), Path.Combine(directory, "studio.db"), charter.Identity);
+            host = BuildHost(Path.Combine(directory, "logs"), Path.Combine(directory, StudioBackup.DatabaseName),
+                charter.Identity, directory);
             foreach (var field in charter.Ignored)
                 Log.Warning("Charte de la station : champ {Field} ignoré", field);
             await host.Services.GetRequiredService<StudioDatabase>().InitializeAsync(CancellationToken.None);
@@ -59,6 +70,7 @@ public partial class App : Application
                 host.Services.GetRequiredService<AzuraCastMonitor>(), host.Services.GetRequiredService<LiveMetadataSender>(),
                 host.Services.GetRequiredService<StudioAir>());
             window.SupportArchive = host.Services.GetRequiredService<SupportArchive>();
+            window.InitializeMaintenance(host.Services.GetRequiredService<StudioBackup>());
             await window.LoadSettingsAsync(CancellationToken.None);
             MainWindow = window;
             window.Show();
@@ -68,11 +80,12 @@ public partial class App : Application
         {
             Log.Error("Échec du démarrage : {ErrorType}", ex.GetType().Name);
             MessageBox.Show(Strings.StartError, Strings.Title, MessageBoxButton.OK, MessageBoxImage.Error);
-            Shutdown(1);
+            Shutdown(StudioProcessContract.StartupFailed);
         }
     }
 
-    internal static IHost BuildHost(string directory, string databasePath, StationIdentity? station = null)
+    internal static IHost BuildHost(string directory, string databasePath, StationIdentity? station = null,
+        string? maintenanceDirectory = null)
     {
         Directory.CreateDirectory(directory);
         var builder = Host.CreateEmptyApplicationBuilder(null);
@@ -100,6 +113,14 @@ public partial class App : Application
         builder.Services.AddSingleton<MediaImporter>();
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddSingleton<IClock>(new LocalClock());
+        if (maintenanceDirectory is not null)
+        {
+            builder.Services.AddSingleton(services =>
+                new StudioBackup(maintenanceDirectory, services.GetRequiredService<StudioDatabase>()));
+            builder.Services.AddHostedService(services => new StudioBackupSchedule(maintenanceDirectory,
+                services.GetRequiredService<StudioBackup>(), services.GetRequiredService<IClock>(),
+                services.GetRequiredService<TimeProvider>()));
+        }
         builder.Services.AddHostedService<MediaAnalysisWorker>();
         builder.Services.AddTransient<LibraryViewModel>();
         builder.Services.AddTransient<LibraryWindow>();
@@ -183,6 +204,10 @@ public partial class App : Application
                     }
                 }).GetAwaiter().GetResult();
             }
+        }
+        catch (Exception ex)
+        {
+            Log.Warning("Échec à l'arrêt du studio : {ErrorType}", ex.GetType().Name);
         }
         finally
         {

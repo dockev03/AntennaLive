@@ -18,6 +18,7 @@
     <ProjectReference Include="../AntennaLive.Data/AntennaLive.Data.csproj" />
     <ProjectReference Include="../AntennaLive.Library/AntennaLive.Library.csproj" />
     <ProjectReference Include="../AntennaLive.Integrations/AntennaLive.Integrations.csproj" />
+    <ProjectReference Include="../AntennaLive.Supervisor/AntennaLive.Supervisor.csproj" />
     <InternalsVisibleTo Include="AntennaLive.App.Tests" />
   </ItemGroup>
 </Project>

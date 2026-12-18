@@ -10,6 +10,7 @@ src/
   AntennaLive.Library      Import, tags (TagLib#), analyse en tâche de fond (durée, silences, loudness R128, BPM), dossiers surveillés.
   AntennaLive.Integrations X32 (OSC), AzuraCast (REST), OnAir-Desk (client), webhooks. Chacun derrière une interface + simulateur.
   AntennaLive.App          WPF / MVVM : fenêtres multi-écrans, ViewModels, DI (Microsoft.Extensions.Hosting). `ScreenLayoutService` place les fenêtres (calcul pur dans `LayoutPlanner`, P/Invoke dans `Win32MonitorProvider`), sur le thread de l'interface uniquement.
+  AntennaLive.Supervisor   Exécutable Windows : lancement et relance du studio selon le code de sortie. Aucun accès à l'audio, à la base ou au réseau.
 tests/
   AntennaLive.Core.Tests, AntennaLive.Audio.Tests, AntennaLive.Integrations.Tests
 tools/
@@ -215,4 +216,14 @@ Les accès SQLite se font hors des threads UI et audio. Pour une sauvegarde à c
 **Recette Windows et support.** Comparer le plan dans les Options d'alimentation, les modes secteur et batterie dans Paramètres et la priorité dans le Gestionnaire des tâches. Une valeur USB indisponible peut dépendre du plan ou du pilote. Exporter le ZIP pendant que le journal est ouvert, puis contrôler le JSON et les fichiers dans `logs/`.
 
 ## Journalisation & robustesse
-Serilog fichier roulant (`%ProgramData%\AntennaLive\logs`), aucun log dans le callback audio (ring buffer → flush différé). Crash UI ≠ crash audio à terme (V1 : envisager processus audio séparé, cf. DECISIONS).
+Serilog fichier roulant (`%ProgramData%\AntennaLive\logs`), aucun log dans le callback audio (ring buffer → flush différé). Le moteur reste dans le processus WPF (ADR-5). Un plantage du processus coupe la sortie locale. Le superviseur attend cinq secondes, puis relance le studio dans la même session, jusqu'à trois tentatives dans une fenêtre de cinq minutes. Le verrou d'instance studio reste détenu par l'application. Le conducteur rouvre à l'arrêt selon l'ADR-31.
+
+### Relance et sauvegarde (14c, INS-08, INS-07)
+
+**Outils → Démarrer avec Windows** inscrit le chemin du superviseur au démarrage du compte Windows courant (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run`). La case est décochée par défaut. Un lancement manuel passe aussi par le superviseur. Ce réglage dépend du compte et de l'emplacement de l'exécutable.
+
+`StudioBackupSchedule` crée une archive par jour de présence, dès le démarrage si l'archive du jour manque. Les tentatives suivantes sont espacées de cinq minutes. Les sept dernières archives automatiques restent dans `%ProgramData%\AntennaLive\backups`. **Sauvegarder maintenant** écrit l'archive à l'emplacement choisi. Le ZIP versionné contient la base SQLite, `station.json` et le logo local référencé lorsqu'ils existent. La base contient aussi les réglages et leurs secrets chiffrés. Sur un autre poste, ressaisir les identifiants protégés par DPAPI et vérifier les chemins des médias et le routage.
+
+**Restaurer une sauvegarde** vérifie l'archive et l'intégrité de la base avant confirmation et redémarrage. Au prochain lancement, le studio détient le verrou d'instance et applique la restauration avant d'ouvrir SQLite. Il place d'abord les fichiers d'origine, y compris les fichiers annexes SQLite présents, dans la zone de restauration. Une interruption pendant l'installation reprend à partir des fichiers préparés. Si l'installation échoue, le studio réinstalle les originaux. Les fichiers précédents restent dans `.restore-previous/previous` jusqu'à la restauration suivante.
+
+**Recette hors antenne.** Ouvrir un conducteur avec des lignes jouées, tuer uniquement le processus WPF, puis vérifier sa réouverture à l'arrêt. Quitter normalement et contrôler que le superviseur s'arrête. Tester les deux états de « Démarrer avec Windows » en fermant puis en rouvrant la session du compte studio. Créer une sauvegarde, changer un réglage, restaurer, puis vérifier le réglage, la charte et l'état du conducteur.
