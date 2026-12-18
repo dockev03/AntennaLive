@@ -15,7 +15,10 @@ public sealed class MediaRepository(StudioDatabase database)
                outro_start_ticks AS OutroStart, fade_out_ticks AS FadeOut, cue_out_ticks AS CueOut,
                id AS AnalysisId, intro_loop AS IntroLoop, loudness_lufs AS LoudnessLufs, peak_dbfs AS PeakDbfs,
                analyzed_duration_ticks AS AnalyzedDurationTicks, leading_silence_ticks AS LeadingSilenceTicks,
-               trailing_silence_ticks AS TrailingSilenceTicks
+               trailing_silence_ticks AS TrailingSilenceTicks,
+               id AS TagMediaId, (SELECT json_group_array(tag.name ORDER BY tag.name_key)
+                FROM media_tag JOIN tag ON tag.id = media_tag.tag_id
+                WHERE media_tag.media_id = media.id) AS TagsJson
         FROM media
         """;
 
@@ -31,14 +34,15 @@ public sealed class MediaRepository(StudioDatabase database)
             new { paths = JsonSerializer.Serialize(paths.Select(path => path.ToUpperInvariant())) }, token);
 
     private Task<List<MediaItem>> QueryAsync(string clause, object? parameters, CancellationToken token) =>
-        database.RunAsync(connection => connection.Query<MediaItem, MarkerRow, AnalysisRow, MediaItem>(Select + clause,
-            (item, row, analysis) => item with
+        database.RunAsync(connection => connection.Query<MediaItem, MarkerRow, AnalysisRow, TagRow, MediaItem>(Select + clause,
+            (item, row, analysis, tags) => item with
             {
                 Markers = row.Markers,
                 IntroLoop = analysis.IntroLoop != 0,
                 Loudness = new(analysis.LoudnessLufs, analysis.PeakDbfs),
-                AutoCues = analysis.AutoCues
-            }, parameters, splitOn: "MediaId,AnalysisId").AsList(), token);
+                AutoCues = analysis.AutoCues,
+                Tags = tags.Names
+            }, parameters, splitOn: "MediaId,AnalysisId,TagMediaId").AsList(), token);
 
     private sealed record MarkerRow(long MediaId, long? CueIn, long? IntroEnd, long? Segue,
         long? OutroStart, long? FadeOut, long? CueOut)
@@ -58,6 +62,41 @@ public sealed class MediaRepository(StudioDatabase database)
                 ? AutoCues.FromSilences(TimeSpan.FromTicks(duration), TimeSpan.FromTicks(leading), TimeSpan.FromTicks(trailing))
                 : default;
     }
+
+    private sealed class TagRow
+    {
+        public string? TagsJson { get; set; }
+
+        public IReadOnlyList<string> Names => TagsJson is null or "[]"
+            ? [] : Array.AsReadOnly(JsonSerializer.Deserialize<string[]>(TagsJson)!);
+    }
+
+    public Task<bool> SaveTagsAsync(long id, IEnumerable<string> names, CancellationToken token) =>
+        database.RunAsync(connection =>
+        {
+            using var transaction = connection.BeginTransaction();
+            if (connection.ExecuteScalar<long?>("SELECT id FROM media WHERE id = @id", new { id }, transaction) is null)
+                return false;
+
+            connection.Execute("DELETE FROM media_tag WHERE media_id = @id", new { id }, transaction);
+            var tags = names.Select(name => name.Trim().Normalize())
+                .Where(name => name.Length > 0)
+                .Select(name => new { id, name, key = name.ToUpperInvariant() })
+                .DistinctBy(tag => tag.key);
+            foreach (var tag in tags)
+            {
+                token.ThrowIfCancellationRequested();
+                connection.Execute("""
+                    INSERT INTO tag(name, name_key) VALUES (@name, @key) ON CONFLICT(name_key) DO NOTHING;
+                    INSERT INTO media_tag(media_id, tag_id) SELECT @id, id FROM tag WHERE name_key = @key;
+                    """, tag, transaction);
+            }
+            connection.Execute("DELETE FROM tag WHERE NOT EXISTS (SELECT 1 FROM media_tag WHERE tag_id = tag.id)",
+                transaction: transaction);
+            token.ThrowIfCancellationRequested();
+            transaction.Commit();
+            return true;
+        }, token);
 
     public Task<bool> SaveMarkersAsync(MediaItem item, PlaybackMarkers markers, CancellationToken token) =>
         SaveMarkersAsync(item, markers, item.IntroLoop, token);

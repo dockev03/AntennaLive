@@ -45,7 +45,7 @@
   <data name="Hierarchy" xml:space="preserve"><value>{0}  /  {1}</value></data>
   <data name="ChildIndent" xml:space="preserve"><value>    ↳  {0}</value></data>
   <data name="WindowTitle" xml:space="preserve"><value>AntennaLive · Médiathèque</value></data>
-  <data name="Search" xml:space="preserve"><value>Rechercher par titre, artiste, catégorie ou année</value></data>
+  <data name="Search" xml:space="preserve"><value>Rechercher par titre, artiste, catégorie, année ou étiquette</value></data>
   <data name="PreviewStart" xml:space="preserve"><value>PFL · Début</value></data>
   <data name="PreviewEnd" xml:space="preserve"><value>PFL · Fin</value></data>
   <data name="PreviewStop" xml:space="preserve"><value>Arrêter la PFL</value></data>
@@ -91,4 +91,12 @@
   <data name="NoPosition" xml:space="preserve"><value>aucun</value></data>
   <data name="NoPlacePosition" xml:space="preserve"><value>Posez d'abord le curseur sur la forme d'onde, ou lancez l'écoute.</value></data>
   <data name="MarkersOutOfOrder" xml:space="preserve"><value>Ces repères ne tiennent pas encore : le cue out doit suivre le cue in, les autres repères entre les deux.</value></data>
+  <data name="Tags" xml:space="preserve"><value>Étiquettes</value></data>
+  <data name="EditTags" xml:space="preserve"><value>Étiquettes…</value></data>
+  <data name="TagsHint" xml:space="preserve"><value>Saisir une étiquette par ligne. Effacer une ligne pour retirer son étiquette.</value></data>
+  <data name="AllTags" xml:space="preserve"><value>Toutes les étiquettes</value></data>
+  <data name="AllDecades" xml:space="preserve"><value>Toutes les décennies</value></data>
+  <data name="Decade" xml:space="preserve"><value>Décennie</value></data>
+  <data name="DecadeFormat" xml:space="preserve"><value>{0:00}s</value></data>
+  <data name="MediaUnavailable" xml:space="preserve"><value>Ce média ne figure plus dans la médiathèque.</value></data>
 </root>

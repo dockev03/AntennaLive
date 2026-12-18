@@ -1,6 +1,8 @@
 using AntennaLive.Core;
 using AntennaLive.Data;
 using AntennaLive.Library;
+using Dapper;
+using Microsoft.Data.Sqlite;
 using Xunit;
 
 namespace AntennaLive.App.Tests;
@@ -96,6 +98,63 @@ public sealed class LibraryViewModelTests : IDisposable
         model.Search = "";
         await model.SearchTask;
         Assert.Equal(2, model.Rows.Count);
+        model.Close();
+    }
+
+    [Fact]
+    public async Task TagsAndDecadesCombineWithSearchAndSurviveReimport()
+    {
+        var path = Path.Combine(directory.FullName, "library.db");
+        var database = new StudioDatabase(path);
+        await database.InitializeAsync(default);
+        var media = new MediaRepository(database);
+        var firstTrack = new MediaItem(0, "a.wav", "Titre A", null, null, 1989, null, 1, null);
+        await media.SaveBatchAsync([
+            firstTrack,
+            new MediaItem(0, "b.wav", "Titre B", null, null, 1990, null, 1, null),
+            new MediaItem(0, "c.wav", "Titre C", null, null, 1999, null, 1, null),
+            new MediaItem(0, "d.wav", "Titre D", null, null, 2000, null, 1, null),
+            new MediaItem(0, "e.wav", "Titre E", null, null, null, null, 1, null)
+        ], default);
+
+        using (var connection = new SqliteConnection($"Data Source={path};Pooling=False"))
+        {
+            connection.Open();
+            connection.Execute("DROP TABLE media_tag; DROP TABLE tag; PRAGMA user_version=14;");
+        }
+
+        var model = await OpenAsync();
+        Assert.Equal(new long?[] { 1980, 1990, 1990, 2000, null }, model.Rows.Select(row => row.Track.Decade));
+        Assert.Equal(["80s", "90s", "2000s"], model.DecadeChoices.Skip(1).Select(choice => choice.Label));
+        Assert.All(model.Rows, row => Assert.Empty(row.Track.Tags));
+
+        long first = model.Rows[0].Track.Id;
+        long second = model.Rows[1].Track.Id;
+        var updated = await model.SaveTagsAsync(first, [" FR ", "fr", "Noël", "NOËL", " "]);
+        Assert.Equal(["FR", "Noël"], updated!.Track.Tags);
+        await model.SaveTagsAsync(second, ["fr", "Noël"]);
+        Assert.Equal(["FR", "Noël"], model.TagChoices.Skip(1).Select(choice => choice.Name));
+
+        model.Search = "titre noel";
+        await model.SearchTask;
+        Assert.Equal(2, model.Rows.Count);
+        model.TagFilter = model.TagChoices.Single(choice => choice.Name == "FR");
+        model.DecadeFilter = model.DecadeChoices.Single(choice => choice.Year == 1990);
+        await model.SearchTask;
+        Assert.Equal(second, Assert.Single(model.Rows).Track.Id);
+
+        await media.SaveBatchAsync([firstTrack with { Year = 1995 }], default);
+        await model.LoadAsync();
+        Assert.Equal(["FR", "Noël"], model.Rows.Single(row => row.Track.Id == first).Track.Tags);
+        Assert.Equal(2, model.Rows.Count);
+
+        await model.SaveTagsAsync(first, []);
+        Assert.Equal(second, Assert.Single(model.Rows).Track.Id);
+        model.Close();
+
+        model = await OpenAsync();
+        Assert.Empty(model.Rows.Single(row => row.Track.Id == first).Track.Tags);
+        Assert.Equal(["FR", "Noël"], model.Rows.Single(row => row.Track.Id == second).Track.Tags);
         model.Close();
     }
 
