@@ -6,6 +6,15 @@ public static class LibraryText
 {
     private static readonly ResourceManager Resources = new("AntennaLive.App.LibraryText", typeof(LibraryText).Assembly);
 
+    public static string Metadata => Resources.GetString(nameof(Metadata))!;
+    public static string TrackNumber => Resources.GetString(nameof(TrackNumber))!;
+    public static string TrackCount => Resources.GetString(nameof(TrackCount))!;
+    public static string DiscNumber => Resources.GetString(nameof(DiscNumber))!;
+    public static string DiscCount => Resources.GetString(nameof(DiscCount))!;
+    public static string AlbumArtist => Resources.GetString(nameof(AlbumArtist))!;
+    public static string Composer => Resources.GetString(nameof(Composer))!;
+    public static string Bpm => Resources.GetString(nameof(Bpm))!;
+    public static string Comment => Resources.GetString(nameof(Comment))!;
     public static string Library => Resources.GetString(nameof(Library))!;
     public static string Files => Resources.GetString(nameof(Files))!;
     public static string Folders => Resources.GetString(nameof(Folders))!;

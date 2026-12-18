@@ -19,6 +19,7 @@ public partial class MainWindow : Window
     private readonly RoutingSettings settings;
     private readonly FadePreferences fadePreferences;
     private readonly Func<LibraryWindow> createLibrary;
+    private readonly MediaRepository? mediaRepository;
     private readonly TimeProvider time;
     private LibraryWindow? library;
     private readonly CartWallRepository cartWallPages;
@@ -43,6 +44,7 @@ public partial class MainWindow : Window
         AsRunService? asRunService = null, MediaRepository? media = null)
     {
         InitializeComponent();
+        mediaRepository = media;
         deckWaveforms = [new(DeckA.Wave, media, lifetime.Token), new(DeckB.Wave, media, lifetime.Token)];
         InitializeAsRun(asRun, asRunService, rundownClock);
         ConfirmRundown = ShowConfirmation;
@@ -95,6 +97,7 @@ public partial class MainWindow : Window
             library.Owner = this;
             layout?.Register(StudioModule.Library, library);
             library.Preview = preview;
+            library.RefreshStudioTags = RefreshStudioTagsAsync;
             library.AddToRundownRequested += AddToRundown;
             library.TrackTouchDropped += DropLibraryTouch;
             library.Closed += (_, _) => library = null;
@@ -106,6 +109,31 @@ public partial class MainWindow : Window
             if (library.WindowState == WindowState.Minimized)
                 library.WindowState = WindowState.Normal;
             library.Activate();
+        }
+    }
+
+    private async Task RefreshStudioTagsAsync(CancellationToken token)
+    {
+        if (mediaRepository is null)
+            return;
+
+        var buttons = cartWallModel?.Buttons ?? [];
+        var cartridges = cartridgeModel?.Slots.ToArray() ?? [];
+        var ids = buttons.Select(button => button.Slot?.MediaId)
+            .Concat(cartridges.Select(cartridge => cartridge.Slot?.MediaId)).OfType<long>().Distinct().ToArray();
+        if (ids.Length == 0)
+            return;
+
+        var tags = (await mediaRepository.FindAsync(ids, token)).ToDictionary(item => item.Id);
+        foreach (var button in buttons)
+        {
+            if (button.Slot is { } slot && tags.TryGetValue(slot.MediaId, out var item))
+                button.ShowTags(item.Title, item.Artist);
+        }
+        foreach (var cartridge in cartridges)
+        {
+            if (cartridge.Slot is { } slot && tags.TryGetValue(slot.MediaId, out var item))
+                cartridge.ShowTags(item.Title, item.Artist);
         }
     }
 

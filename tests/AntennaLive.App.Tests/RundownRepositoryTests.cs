@@ -161,6 +161,7 @@ public sealed class RundownRepositoryTests : IDisposable
         await OpenAsync();
         using (var connection = Connect())
         {
+            connection.Execute(PersistenceTests.DropEmbeddedMetadata);
             connection.Execute("""
                 DROP TABLE media_tag; DROP TABLE tag;
                 DROP TABLE azuracast_media;
@@ -200,6 +201,7 @@ public sealed class RundownRepositoryTests : IDisposable
         await rundowns.SaveItemsAsync(rundown.Id, [item], default);
         using (var connection = Connect())
         {
+            connection.Execute(PersistenceTests.DropEmbeddedMetadata);
             connection.Execute("""
                 DROP TABLE media_tag; DROP TABLE tag;
                 DROP TABLE azuracast_media;

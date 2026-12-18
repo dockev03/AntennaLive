@@ -18,7 +18,10 @@ public sealed class MediaRepository(StudioDatabase database)
                trailing_silence_ticks AS TrailingSilenceTicks,
                id AS TagMediaId, (SELECT json_group_array(tag.name ORDER BY tag.name_key)
                 FROM media_tag JOIN tag ON tag.id = media_tag.tag_id
-                WHERE media_tag.media_id = media.id) AS TagsJson
+                WHERE media_tag.media_id = media.id) AS TagsJson,
+               track_number AS TrackNumber, track_count AS TrackCount,
+               disc_number AS DiscNumber, disc_count AS DiscCount, album_artist AS AlbumArtist,
+               composer AS Composer, bpm AS Bpm, comment AS Comment
         FROM media
         """;
 
@@ -41,6 +44,14 @@ public sealed class MediaRepository(StudioDatabase database)
                 IntroLoop = analysis.IntroLoop != 0,
                 Loudness = new(analysis.LoudnessLufs, analysis.PeakDbfs),
                 AutoCues = analysis.AutoCues,
+                TrackNumber = tags.TrackNumber,
+                TrackCount = tags.TrackCount,
+                DiscNumber = tags.DiscNumber,
+                DiscCount = tags.DiscCount,
+                AlbumArtist = tags.AlbumArtist,
+                Composer = tags.Composer,
+                Bpm = tags.Bpm,
+                Comment = tags.Comment,
                 Tags = tags.Names
             }, parameters, splitOn: "MediaId,AnalysisId,TagMediaId").AsList(), token);
 
@@ -66,6 +77,14 @@ public sealed class MediaRepository(StudioDatabase database)
     private sealed class TagRow
     {
         public string? TagsJson { get; set; }
+        public long? TrackNumber { get; set; }
+        public long? TrackCount { get; set; }
+        public long? DiscNumber { get; set; }
+        public long? DiscCount { get; set; }
+        public string? AlbumArtist { get; set; }
+        public string? Composer { get; set; }
+        public long? Bpm { get; set; }
+        public string? Comment { get; set; }
 
         public IReadOnlyList<string> Names => TagsJson is null or "[]"
             ? [] : Array.AsReadOnly(JsonSerializer.Deserialize<string[]>(TagsJson)!);
@@ -152,11 +171,17 @@ public sealed class MediaRepository(StudioDatabase database)
                 token.ThrowIfCancellationRequested();
                 // Re-reading tags must never undo a manual classification.
                 connection.Execute("""
-                    INSERT INTO media(path, path_key, title, artist, album, year, genre, duration_ticks, category_id)
-                    VALUES (@Path, @Key, @Title, @Artist, @Album, @Year, @Genre, @DurationTicks, @CategoryId)
+                    INSERT INTO media(path, path_key, title, artist, album, year, genre, duration_ticks, category_id,
+                        track_number, track_count, disc_number, disc_count, album_artist, composer, bpm, comment)
+                    VALUES (@Path, @Key, @Title, @Artist, @Album, @Year, @Genre, @DurationTicks, @CategoryId,
+                        @TrackNumber, @TrackCount, @DiscNumber, @DiscCount, @AlbumArtist, @Composer, @Bpm, @Comment)
                     ON CONFLICT(path_key) DO UPDATE SET
                         path=excluded.path, title=excluded.title, artist=excluded.artist, album=excluded.album,
                         year=excluded.year, genre=excluded.genre, duration_ticks=excluded.duration_ticks,
+                        track_number=excluded.track_number, track_count=excluded.track_count,
+                        disc_number=excluded.disc_number, disc_count=excluded.disc_count,
+                        album_artist=excluded.album_artist, composer=excluded.composer, bpm=excluded.bpm,
+                        comment=excluded.comment,
                         cue_in_ticks=CASE WHEN cue_in_ticks < excluded.duration_ticks THEN cue_in_ticks END,
                         intro_end_ticks=CASE WHEN intro_end_ticks < excluded.duration_ticks THEN intro_end_ticks END,
                         segue_ticks=CASE WHEN segue_ticks < excluded.duration_ticks THEN segue_ticks END,
@@ -174,6 +199,14 @@ public sealed class MediaRepository(StudioDatabase database)
                     item.Year,
                     item.Genre,
                     item.DurationTicks,
+                    item.TrackNumber,
+                    item.TrackCount,
+                    item.DiscNumber,
+                    item.DiscCount,
+                    item.AlbumArtist,
+                    item.Composer,
+                    item.Bpm,
+                    item.Comment,
                     item.CategoryId
                 }, transaction);
             }

@@ -8,6 +8,17 @@ namespace AntennaLive.App.Tests;
 
 public sealed class PersistenceTests : IDisposable
 {
+    internal const string DropEmbeddedMetadata = """
+        ALTER TABLE media DROP COLUMN track_number;
+        ALTER TABLE media DROP COLUMN track_count;
+        ALTER TABLE media DROP COLUMN disc_number;
+        ALTER TABLE media DROP COLUMN disc_count;
+        ALTER TABLE media DROP COLUMN album_artist;
+        ALTER TABLE media DROP COLUMN composer;
+        ALTER TABLE media DROP COLUMN bpm;
+        ALTER TABLE media DROP COLUMN comment;
+        """;
+
     private readonly DirectoryInfo directory = Directory.CreateTempSubdirectory();
     private string DatabasePath => Path.Combine(directory.FullName, "studio.db");
 
@@ -37,7 +48,7 @@ public sealed class PersistenceTests : IDisposable
         await restarted.InitializeAsync(default);
         Assert.Equal("[2]", await new SettingRepository(restarted).GetAsync(key, default));
         using var connection = Open();
-        Assert.Equal(15, connection.ExecuteScalar<int>("PRAGMA user_version"));
+        Assert.Equal(16, connection.ExecuteScalar<int>("PRAGMA user_version"));
     }
 
     [Fact]

@@ -113,6 +113,7 @@ public sealed class CartWallViewModel(CartWallRepository wall, StudioPlayers pla
         }
 
         // Un appui plus récent, ou un Stop, annule celui qui est encore en train d'ouvrir son fichier.
+        button.PrepareDisplay();
         var mine = StartPress();
         var watch = Stopwatch.StartNew();
         try

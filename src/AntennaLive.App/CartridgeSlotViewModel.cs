@@ -81,11 +81,22 @@ public sealed class CartridgeSlotViewModel(int number) : ObservableObject
         Slot = slot;
         Display = slot is null ? null : new PlaybackDisplay(slot.Title, slot.Artist, slot.CategoryColor) { MediaId = slot.MediaId };
         Loaded = Failed = Loading = Rewinding = false;
-        Title = slot?.Title ?? "";
-        Artist = slot?.Artist ?? "";
+        ShowTags(slot?.Title ?? "", slot?.Artist);
         Color = slot?.CategoryColor ?? DefaultColor;
         IsEmpty = slot is null;
         Apply(CartridgeState.Resolve(slot is not null, Display, default, slot?.Duration ?? TimeSpan.Zero));
+    }
+
+    internal void ShowTags(string title, string? artist)
+    {
+        Title = title;
+        Artist = artist ?? "";
+    }
+
+    internal void PrepareDisplay()
+    {
+        if (Slot is { } slot && (Display?.Title != Title || (Display?.Artist ?? "") != Artist))
+            Display = new PlaybackDisplay(Title, Artist == "" ? null : Artist, slot.CategoryColor) { MediaId = slot.MediaId };
     }
 
     public void Apply(CartridgeState state)

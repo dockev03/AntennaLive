@@ -34,8 +34,21 @@
                                     </DockPanel>
                                     <TextBlock DockPanel.Dock="Bottom" Text="{Binding TimeText}" FontFamily="{StaticResource DigitsFont}"
                                                FontSize="{StaticResource FontSizeDigits}" FontWeight="Bold" HorizontalAlignment="Right"/>
-                                    <TextBlock Text="{Binding Title}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
-                                               FontWeight="SemiBold" FontSize="{StaticResource FontSizeRow}" VerticalAlignment="Center"/>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis"
+                                                   FontWeight="SemiBold" FontSize="{StaticResource FontSizeRow}"/>
+                                        <TextBlock Text="{Binding Artist}" TextTrimming="CharacterEllipsis" FontSize="{StaticResource FontSizeSmall}">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Artist}" Value="">
+                                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </StackPanel>
                                 </DockPanel>
                                 <ProgressBar Grid.Row="2" Height="5" Maximum="1" Value="{Binding Progress, Mode=OneWay}"
                                              Background="Transparent" BorderThickness="0" Foreground="{StaticResource OnStrongBrush}"

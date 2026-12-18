@@ -139,6 +139,9 @@ public partial class MainWindow
         view.Route.Text = asio ? string.Format(Strings.XUsbPair, string.Format(Strings.Pair, channel, channel + 1))
             : Strings.MixRoute;
         ShowFader(view, id, playing);
+        var artist = snapshot.DecodeFailed ? null : snapshot.Display?.Artist;
+        view.ArtistText.Text = artist ?? "";
+        view.ArtistText.Visibility = string.IsNullOrWhiteSpace(artist) ? Visibility.Collapsed : Visibility.Visible;
         view.TitleText.Text = snapshot.DecodeFailed ? Strings.FileError : snapshot.Display?.Title ?? Strings.Empty;
         var next = queued?.Display.Title ?? preparedFiles[index];
         view.Next.Text = next is null ? Strings.NoNext : string.Format(Strings.Ready, next);

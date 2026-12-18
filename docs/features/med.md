@@ -30,6 +30,8 @@ Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité : description.
 - **MED-18** (Cx 2) **Glisser depuis l'Explorateur Windows** : Un fichier glissé depuis Windows dans le conducteur ou une cartouche est importé à la volée.
 - **MED-19** (Cx 3) **Contrôle des fichiers à l'import** : Détection des fichiers corrompus, tronqués ou de qualité trop faible, avec rapport d'import.
 
+- **MED-29** (Cx 2) **Tags audio enrichis et affichage studio** : À l’import, lire aussi les numéros et totaux de piste et de disque, l’artiste de l’album, le compositeur, le BPM renseigné dans le fichier et le commentaire. La fiche de la médiathèque affiche les valeurs disponibles. Les lecteurs A/B affichent l’artiste au-dessus du titre, le cart wall sous le titre. Le conducteur et le cartoucheur reprennent les mêmes champs. Si le titre manque, utiliser le nom du fichier.
+
 ## V2
 
 - **MED-20** (Cx 3) **Détection BPM** : Calcul automatique du tempo (affiché comme sur la vidéo), utile pour les enchaînements.

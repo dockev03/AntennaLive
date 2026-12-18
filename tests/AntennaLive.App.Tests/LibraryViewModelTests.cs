@@ -120,6 +120,7 @@ public sealed class LibraryViewModelTests : IDisposable
         using (var connection = new SqliteConnection($"Data Source={path};Pooling=False"))
         {
             connection.Open();
+            connection.Execute(PersistenceTests.DropEmbeddedMetadata);
             connection.Execute("DROP TABLE media_tag; DROP TABLE tag; PRAGMA user_version=14;");
         }
 

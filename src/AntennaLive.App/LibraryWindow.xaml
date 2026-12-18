@@ -137,6 +137,7 @@
                 </WrapPanel>
                 <Button Content="{x:Static local:LibraryText.EditMarkers}" Click="EditMarkersClick"
                         IsEnabled="{Binding IsReady}"/>
+                <Button Content="{x:Static local:LibraryText.Metadata}" Click="MetadataClick"/>
                 <Button x:Name="AddToRundown" Content="{x:Static local:Strings.RundownAdd}" Click="AddToRundownClick"
                         IsEnabled="{Binding IsReady}"/>
                 <TextBlock x:Name="PreviewStatus" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{StaticResource WarningBrush}" Margin="6,0"/>

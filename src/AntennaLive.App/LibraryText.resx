@@ -91,6 +91,15 @@
   <data name="NoPosition" xml:space="preserve"><value>aucun</value></data>
   <data name="NoPlacePosition" xml:space="preserve"><value>Posez d'abord le curseur sur la forme d'onde, ou lancez l'écoute.</value></data>
   <data name="MarkersOutOfOrder" xml:space="preserve"><value>Ces repères ne tiennent pas encore : le cue out doit suivre le cue in, les autres repères entre les deux.</value></data>
+  <data name="Metadata" xml:space="preserve"><value>Métadonnées…</value></data>
+  <data name="TrackNumber" xml:space="preserve"><value>Piste</value></data>
+  <data name="TrackCount" xml:space="preserve"><value>Nombre de pistes</value></data>
+  <data name="DiscNumber" xml:space="preserve"><value>Disque</value></data>
+  <data name="DiscCount" xml:space="preserve"><value>Nombre de disques</value></data>
+  <data name="AlbumArtist" xml:space="preserve"><value>Artiste de l’album</value></data>
+  <data name="Composer" xml:space="preserve"><value>Compositeur</value></data>
+  <data name="Bpm" xml:space="preserve"><value>BPM</value></data>
+  <data name="Comment" xml:space="preserve"><value>Commentaire</value></data>
   <data name="Tags" xml:space="preserve"><value>Étiquettes</value></data>
   <data name="EditTags" xml:space="preserve"><value>Étiquettes…</value></data>
   <data name="TagsHint" xml:space="preserve"><value>Saisir une étiquette par ligne. Effacer une ligne pour retirer son étiquette.</value></data>
