@@ -10,6 +10,7 @@ public partial class LibraryWindow : Window
 {
     private readonly LibraryViewModel model;
     private readonly LoudnessPreferences? loudness;
+    private readonly StudioOutput output;
 
     internal StudioPreview Preview { get; set; }
     private string shownReason = "";
@@ -22,6 +23,7 @@ public partial class LibraryWindow : Window
     {
         InitializeComponent();
         this.loudness = loudness;
+        this.output = output;
         LoudnessButton.Visibility = loudness is null ? Visibility.Collapsed : Visibility.Visible;
         Preview = new StudioPreview(output);
         DataContext = this.model = model;
@@ -84,7 +86,7 @@ public partial class LibraryWindow : Window
         }
 
         PreviewStatus.Text = "";
-        var dialog = new MarkersDialog(row.Track) { Owner = this };
+        var dialog = new MarkersDialog(row.Track, Preview, output) { Owner = this };
         using var historyLifetime = new CancellationTokenSource();
         dialog.Loaded += async (_, _) =>
         {

@@ -126,6 +126,14 @@ L'analyse enregistre aussi la crête absolue du fichier (`peak_dbfs`) et mesure 
 
 Chaque `Player` convertit les mesures en gain linéaire à l'ouverture du fichier. `DecodedTrack` multiplie les échantillons dans son thread de décodage, avant le tampon circulaire : le rendu ne change pas. La boucle d'intro suit `IntroHold` (un par lecteur : micro ouvert, relayé par `MicIntroLoop` depuis le thread réseau, et demande manuelle). Le décodeur s'arrête d'écrire à la fin d'intro et décide quand il reste au plus 100 ms à lire : retour au cue in, ou suite du titre. Les trames ajoutées décalent `Length`, `Duration`, `IntroLength`, `SegueOffset` et le repère de fondu, lus sans verrou par le rendu et l'interface. Une intro de moins d'une seconde ne boucle pas. Un retour au début (Arrêt) remet les tours à zéro.
 
+### Éditeur de marqueurs et forme d'onde (12b, MED-08)
+
+`WaveformPeaks` et `WaveformViewport` (Core) portent les crêtes et la fenêtre visible, sans WPF : conversions temps et pixel, zoom centré sur le pointeur (borné à 1 ms par pixel), défilement, aimantation. `WaveformReader` (Audio) calcule à la demande les crêtes fines d'un fichier (une case d'une milliseconde, minimum et maximum, même durée que l'analyse) ; `MediaRepository.WaveformAsync` relit à la demande la forme d'onde enregistrée à l'analyse (un octet par 100 ms), jamais dans la liste des médias. `WaveformControl` (App) dessine, avec une géométrie remise en cache tant que la fenêtre ne change pas, et gère souris, tactile (un doigt, pincement à deux) et clavier.
+
+`MarkersDialog` calcule les crêtes fines en tâche de fond à l'ouverture, hors du thread audio, et reste utilisable sans elles (fichier illisible : message, champs actifs). La pré-écoute libre passe par `StudioPreview.PlayFromAsync` : le lecteur de pré-écoute (ADR-29, ADR-30) lit depuis le curseur jusqu'à la fin du fichier avec le gain de loudness ; la tête de lecture vient de `StudioOutput.PreviewSnapshot` et n'est affichée que tant que cette fenêtre est la propriétaire de la pré-écoute.
+
+Sur les lecteurs A/B, `DeckWaveform` lit une fois par titre (identifiant du média de l'instantané) les marqueurs et la forme d'onde enregistrée, puis ne déplace que la tête de lecture (cue in + position lue ; bornée dans l'intro pendant la boucle d'intro). Aucun accès au moteur audio, aucune écriture.
+
 ### Lecteurs du conducteur (03a, CON-01 à CON-03)
 
 Déposer un titre de la médiathèque sur **Précharger** dans le bloc A ou B. On peut aussi choisir le lecteur dans le sélecteur commun, qui propose l'autre lecteur après un lancement. Chaque bloc commande sa propre paire. En mixage interne, les deux blocs sont disponibles et sortent ensemble.

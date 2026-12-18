@@ -65,4 +65,30 @@
   <data name="MarkerInvalidRange" xml:space="preserve"><value>Le cue out doit suivre le cue in et ne peut pas dépasser la durée du fichier. Les autres repères doivent se situer dans cet intervalle, avant le cue out.</value></data>
   <data name="SelectOneTrack" xml:space="preserve"><value>Sélectionnez un seul titre pour modifier ses marqueurs.</value></data>
   <data name="MarkersChanged" xml:space="preserve"><value>La durée du média a changé. Rouvrez les marqueurs pour vérifier les temps.</value></data>
+  <data name="TagCueIn" xml:space="preserve"><value>IN</value></data>
+  <data name="TagIntroEnd" xml:space="preserve"><value>INTRO</value></data>
+  <data name="TagSegue" xml:space="preserve"><value>SEGUE</value></data>
+  <data name="TagOutroStart" xml:space="preserve"><value>OUTRO</value></data>
+  <data name="TagFadeOut" xml:space="preserve"><value>FONDU</value></data>
+  <data name="TagCueOut" xml:space="preserve"><value>OUT</value></data>
+  <data name="TagAuto" xml:space="preserve"><value> auto</value></data>
+  <data name="WaveformLoading" xml:space="preserve"><value>Calcul de la forme d'onde…</value></data>
+  <data name="WaveformError" xml:space="preserve"><value>Forme d'onde indisponible : le fichier n'a pas pu être lu. Les temps restent saisissables.</value></data>
+  <data name="WaveformNone" xml:space="preserve"><value>Pas encore analysé</value></data>
+  <data name="EditorHint" xml:space="preserve"><value>Molette : zoom. Maj + molette ou glisser : défilement. Deux doigts : pincement. Un appui pose le curseur ; glisser une poignée déplace le repère (il s'aimante aux autres). Flèches : 10 ms, Maj 1 ms, Ctrl 100 ms.</value></data>
+  <data name="PlayFromCursor" xml:space="preserve"><value>Écouter depuis le curseur</value></data>
+  <data name="StopPreview" xml:space="preserve"><value>Stop</value></data>
+  <data name="PlaceHere" xml:space="preserve"><value>Ici</value></data>
+  <data name="PlaceHereTip" xml:space="preserve"><value>Place ce repère à la tête de lecture pendant l'écoute, sinon au curseur.</value></data>
+  <data name="ZoomIn" xml:space="preserve"><value>Zoom +</value></data>
+  <data name="ZoomOut" xml:space="preserve"><value>Zoom -</value></data>
+  <data name="ZoomFit" xml:space="preserve"><value>Tout voir</value></data>
+  <data name="LogScale" xml:space="preserve"><value>Échelle en dB</value></data>
+  <data name="LogScaleTip" xml:space="preserve"><value>Rend visibles les passages très faibles : intros, silences, queues de note.</value></data>
+  <data name="AdoptAuto" xml:space="preserve"><value>Adopter les cues proposés</value></data>
+  <data name="AdoptAutoTip" xml:space="preserve"><value>Copie les cue in et cue out proposés par l'analyse dans les champs.</value></data>
+  <data name="CursorAt" xml:space="preserve"><value>Curseur {0} · Lecture {1} · Fenêtre {2}</value></data>
+  <data name="NoPosition" xml:space="preserve"><value>aucun</value></data>
+  <data name="NoPlacePosition" xml:space="preserve"><value>Posez d'abord le curseur sur la forme d'onde, ou lancez l'écoute.</value></data>
+  <data name="MarkersOutOfOrder" xml:space="preserve"><value>Ces repères ne tiennent pas encore : le cue out doit suivre le cue in, les autres repères entre les deux.</value></data>
 </root>

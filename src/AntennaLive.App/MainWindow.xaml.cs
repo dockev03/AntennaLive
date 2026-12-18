@@ -32,6 +32,7 @@ public partial class MainWindow : Window
     private readonly string?[] files = new string?[RoutingMatrix.PlayerCount];
     private readonly string?[] preparedFiles = new string?[RoutingMatrix.PlayerCount];
     private int loadingIndex = -1;
+    private readonly DeckWaveform[] deckWaveforms;
 
     public MainWindow(StudioPlayers players, StudioOutput output, RoutingSettings settings, FadePreferences fadePreferences,
         Func<LibraryWindow> createLibrary, IClock rundownClock, SettingRepository rundownSettings,
@@ -39,9 +40,10 @@ public partial class MainWindow : Window
         X32StatusViewModel x32Status, Func<X32Window> createX32Window, FaderStartService faderStart, MicOnAir micOnAir,
         ScreenLayoutService? layout = null, IBackupSource? backup = null, TimeProvider? time = null,
         StationIdentity? station = null, RundownStore? rundownStore = null, AsRunRepository? asRun = null,
-        AsRunService? asRunService = null)
+        AsRunService? asRunService = null, MediaRepository? media = null)
     {
         InitializeComponent();
+        deckWaveforms = [new(DeckA.Wave, media, lifetime.Token), new(DeckB.Wave, media, lifetime.Token)];
         InitializeAsRun(asRun, asRunService, rundownClock);
         ConfirmRundown = ShowConfirmation;
         AskRundownItem = ShowItemDialog;
