@@ -46,6 +46,29 @@
                 <TextBox x:Name="AzuraLiveAlert" Grid.Row="3" Grid.Column="1" Width="64" Padding="6,4" Margin="8,2,0,2"
                          AutomationProperties.Name="{x:Static local:AzuraCastText.LiveAlertSeconds}"/>
             </Grid>
+            <!-- Titre du direct (AZC-04, ADR-38) : envoyé seulement entre la prise et le rendu d'antenne. -->
+            <TextBlock Text="{x:Static local:AzuraCastText.MetadataTitle}" FontWeight="Bold" TextWrapping="Wrap" Margin="0,0,0,4"/>
+            <ComboBox x:Name="MetadataMode" AutomationProperties.Name="{x:Static local:AzuraCastText.MetadataTitle}" Margin="0,0,0,4">
+                <ComboBoxItem Content="{x:Static local:AzuraCastText.MetadataNone}"/>
+                <ComboBoxItem Content="{x:Static local:AzuraCastText.MetadataAzuraCast}"/>
+                <ComboBoxItem Content="{x:Static local:AzuraCastText.MetadataIcecast}"/>
+            </ComboBox>
+            <TextBlock Text="{x:Static local:AzuraCastText.MetadataHelp}" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"
+                       Margin="0,0,0,10"/>
+            <TextBlock Text="{x:Static local:AzuraCastText.IcecastAddress}" Margin="0,0,0,4"/>
+            <TextBox x:Name="IcecastAddress" AutomationProperties.Name="{x:Static local:AzuraCastText.IcecastAddress}"
+                     MaxLength="512" Padding="8,6" Margin="0,0,0,10"/>
+            <TextBlock Text="{x:Static local:AzuraCastText.IcecastMount}" Margin="0,0,0,4"/>
+            <TextBox x:Name="IcecastMount" AutomationProperties.Name="{x:Static local:AzuraCastText.IcecastMount}"
+                     MaxLength="100" Padding="8,6" Margin="0,0,0,10"/>
+            <TextBlock Text="{x:Static local:AzuraCastText.IcecastUser}" Margin="0,0,0,4"/>
+            <TextBox x:Name="IcecastUser" AutomationProperties.Name="{x:Static local:AzuraCastText.IcecastUser}"
+                     MaxLength="100" Padding="8,6" Margin="0,0,0,10"/>
+            <TextBlock Text="{x:Static local:AzuraCastText.IcecastPassword}" Margin="0,0,0,4"/>
+            <PasswordBox x:Name="IcecastPassword" AutomationProperties.Name="{x:Static local:AzuraCastText.IcecastPassword}"
+                         MaxLength="4096" Padding="8,6"/>
+            <TextBlock x:Name="SavedIcecastPassword" Text="{x:Static local:AzuraCastText.IcecastPasswordSaved}"
+                       TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,14"/>
             <CheckBox x:Name="OnAirDeskEnabled" Content="{x:Static local:IntegrationText.EnableOnAirDesk}"
                       Foreground="{StaticResource TextBrush}" Padding="6,4"/>
             <TextBlock Text="{x:Static local:IntegrationText.OnAirDeskPending}" TextWrapping="Wrap" Margin="0,4,0,14"/>

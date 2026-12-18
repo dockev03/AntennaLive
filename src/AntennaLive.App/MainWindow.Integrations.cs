@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Windows;
 using AntennaLive.Audio;
+using AntennaLive.Integrations.AzuraCast;
 
 namespace AntennaLive.App;
 
@@ -11,22 +12,31 @@ public partial class MainWindow
     private OnAirDeskSync? studioSync;
     private WebhookPreferences? webhookPreferences;
     private WebhookService? webhooks;
+    private LiveMetadataSender? liveMetadata;
 
     internal void InitializeIntegrations(IntegrationPreferences preferences, OnAirDeskSync sync,
-        WebhookPreferences webhookSettings, WebhookService webhookService, AzuraCastMonitor? azuraCast = null)
+        WebhookPreferences webhookSettings, WebhookService webhookService, AzuraCastMonitor? azuraCast = null,
+        LiveMetadataSender? metadata = null)
     {
         integrationPreferences = preferences;
         studioSync = sync;
         webhookPreferences = webhookSettings;
         webhooks = webhookService;
+        liveMetadata = metadata;
         IntegrationSettingsButton.IsEnabled = true;
         preferences.Changed += QueueRefresh;
         sync.StatusChanged += QueueRefresh;
         if (azuraCast is not null)
         {
             azuraCast.Changed += QueueRefresh;
+            // Prise et rendu d'antenne (AZC-05) : le rendu demande confirmation, la prise part tout de suite.
             bannerModel.AzuraCastPanel.ExpectedChanged = azuraCast.SetLiveExpected;
+            bannerModel.AzuraCastPanel.ConfirmRelease = () => MessageBox.Show(this, AzuraCastText.ConfirmRelease,
+                AzuraCastText.ConfirmReleaseTitle, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) ==
+                MessageBoxResult.Yes;
         }
+        if (metadata is not null)
+            metadata.Changed += QueueRefresh;
         micOnAir.PropertyChanged += MicChanged;
         Closed += (_, _) =>
         {
@@ -34,6 +44,8 @@ public partial class MainWindow
             sync.StatusChanged -= QueueRefresh;
             if (azuraCast is not null)
                 azuraCast.Changed -= QueueRefresh;
+            if (metadata is not null)
+                metadata.Changed -= QueueRefresh;
             micOnAir.PropertyChanged -= MicChanged;
         };
         RefreshIntegrations();
@@ -51,7 +63,8 @@ public partial class MainWindow
 
         void QueueRefresh() => Dispatcher.InvokeAsync(RefreshIntegrations);
         void RefreshIntegrations() =>
-            bannerModel.SetIntegrations(azuraCast?.Snapshot ?? AzuraCastSnapshot.Off, sync.Status, time.LocalTimeZone);
+            bannerModel.SetIntegrations(azuraCast?.Snapshot ?? AzuraCastSnapshot.Off, sync.Status, time.LocalTimeZone,
+                metadata?.Status ?? LiveMetadataStatus.Off);
     }
 
     private void PublishStudioState()
@@ -64,6 +77,8 @@ public partial class MainWindow
             current = rundownRows[rundownNext - 1];
         var (next, cutAt) = ForecastNext();
         studioSync.Publish(StudioStateBuilder.Build(current, next, players.DefaultFades.Crossfade, micOnAir.State, RundownHeld, cutAt));
+        // Titre du direct (AZC-04) : le service n'envoie qu'entre la prise et le rendu d'antenne, et seulement au changement.
+        liveMetadata?.Publish(current is { IsTrack: true } ? new LiveMetadata(current.Display.Title, current.Display.Artist) : null);
     }
 
     private void IntegrationSettingsClick(object sender, RoutedEventArgs e)

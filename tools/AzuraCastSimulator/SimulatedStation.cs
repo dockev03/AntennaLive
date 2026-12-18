@@ -12,9 +12,10 @@ public sealed record SimulatedResponse(int Status, string? Body, bool Hang = fal
 /// <summary>
 /// Station AzuraCast simulée : Now Playing au format de <c>GET /api/nowplaying/{station}</c> (entités <c>Api/NowPlaying</c>
 /// de la branche main d'AzuraCast relevées le 2026-12-18), auditeurs, DJ connecté et pannes. Sans réseau : le serveur
-/// HTTPS de Program.cs et les tests appellent <see cref="Respond"/>.
+/// HTTPS de Program.cs et les tests appellent <see cref="Respond"/>. Depuis 13b : grille (<see cref="RespondSchedule"/>) et
+/// réception du titre du direct par l'API AzuraCast (<see cref="RespondMetadata"/>) ou par Icecast (<see cref="RespondIcecast"/>).
 /// </summary>
-public sealed class SimulatedStation(string shortcode, string? apiKey = null)
+public sealed class SimulatedStation(string shortcode, string? apiKey = null, string? icecastPassword = null)
 {
     private static readonly (string Artist, string Title, int Seconds)[] Playlist =
     [
@@ -32,6 +33,9 @@ public sealed class SimulatedStation(string shortcode, string? apiKey = null)
     private DateTimeOffset? playedAt;
     private SimulatedFailure failure;
     private long requests;
+    private (DateTimeOffset Start, DateTimeOffset End)? liveSlot;
+    private (string Via, string Text)? lastMetadata;
+    private bool metadataFailure;
 
     public string Shortcode { get; } = shortcode;
     public long Requests => Interlocked.Read(ref requests);
@@ -57,6 +61,145 @@ public sealed class SimulatedStation(string shortcode, string? apiKey = null)
             position = (position + 1) % Playlist.Length;
             playedAt = now;
         }
+    }
+
+
+    /// <summary>Créneau de DJ de la grille (AZC-05), ou aucun.</summary>
+    public (DateTimeOffset Start, DateTimeOffset End)? LiveSlot { get { lock (gate) return liveSlot; } }
+
+    /// <summary>Dernier titre du direct reçu : « API AzuraCast » ou « Icecast /montage », et le texte.</summary>
+    public (string Via, string Text)? LastMetadata { get { lock (gate) return lastMetadata; } }
+
+    public bool MetadataFailure { get { lock (gate) return metadataFailure; } set { lock (gate) metadataFailure = value; } }
+
+    /// <summary>Créneau de DJ qui commence maintenant (à la minute) et finit à la prochaine occurrence de <paramref name="end"/>.</summary>
+    public void SetLiveSlot(TimeOnly? end, DateTimeOffset now, TimeZoneInfo zone)
+    {
+        lock (gate)
+        {
+            if (end is not { } until)
+            {
+                liveSlot = null;
+                return;
+            }
+            var local = TimeZoneInfo.ConvertTime(now, zone);
+            var start = new DateTimeOffset(local.Year, local.Month, local.Day, local.Hour, local.Minute, 0, local.Offset);
+            var day = DateOnly.FromDateTime(local.DateTime);
+            var candidate = day.ToDateTime(until);
+            if (candidate <= local.DateTime)
+                candidate = candidate.AddDays(1);
+            liveSlot = (start, new DateTimeOffset(candidate, zone.GetUtcOffset(candidate)));
+        }
+    }
+
+    /// <summary>Grille au format de <c>GET /api/station/{station}/schedule</c> : le créneau de DJ puis la playlist du H24.</summary>
+    public SimulatedResponse RespondSchedule(string station, DateTimeOffset now)
+    {
+        lock (gate)
+        {
+            if (Outage() is { } outage)
+                return outage;
+            if (!IsStation(station))
+                return new(404, """{"code":404,"message":"Station not found.","success":false}""");
+            using var buffer = new MemoryStream();
+            using (var json = new Utf8JsonWriter(buffer))
+            {
+                json.WriteStartArray();
+                if (liveSlot is { } slot)
+                {
+                    WriteEntry(json, 1, "streamer", "Studio AntennaLive", "Émission du soir", slot.Start, slot.End, now);
+                    WriteEntry(json, 2, "playlist", "default", "H24", slot.End, slot.End.AddHours(6), now);
+                }
+                json.WriteEndArray();
+            }
+            return new(200, Encoding.UTF8.GetString(buffer.ToArray()));
+        }
+    }
+
+    /// <summary>
+    /// <c>POST /api/station/{station}/nowplaying/update</c> : clé exigée (droit Diffusion chez AzuraCast), champs
+    /// <c>title</c> et <c>artist</c> en formulaire.
+    /// </summary>
+    public SimulatedResponse RespondMetadata(string station, string? presentedKey, string? title, string? artist)
+    {
+        Interlocked.Increment(ref requests);
+        lock (gate)
+        {
+            if (metadataFailure)
+                return new(500, """{"code":500,"message":"Simulated failure","success":false}""");
+            if (string.IsNullOrEmpty(presentedKey) || apiKey is not null && !string.Equals(apiKey, presentedKey, StringComparison.Ordinal))
+                return new(403, """{"code":403,"message":"Permission denied","success":false}""");
+            if (!IsStation(station))
+                return new(404, """{"code":404,"message":"Station not found.","success":false}""");
+            string text = string.IsNullOrEmpty(artist) ? title ?? "" : $"{artist} - {title}";
+            lastMetadata = ("API AzuraCast", text);
+            return new(200, """{"success":true,"message":"Metadata updated successfully"}""");
+        }
+    }
+
+    /// <summary>
+    /// <c>GET /admin/metadata?mount=…&amp;mode=updinfo&amp;song=…</c> d'Icecast : authentification Basic, utilisateur admin
+    /// ou source, mot de passe exigé s'il est configuré (sinon tout mot de passe non vide).
+    /// </summary>
+    public SimulatedResponse RespondIcecast(string? mount, string? mode, string? song, string? authorization)
+    {
+        Interlocked.Increment(ref requests);
+        lock (gate)
+        {
+            if (metadataFailure)
+                return new(500, "<iceresponse><message>Simulated failure</message><return>0</return></iceresponse>");
+            if (!Authorized(authorization))
+                return new(401, "");
+            if (mode != "updinfo" || string.IsNullOrEmpty(mount) || mount[0] != '/' || song is null)
+                return new(400, "<iceresponse><message>Missing parameter</message><return>0</return></iceresponse>");
+            lastMetadata = ("Icecast " + mount, song);
+            return new(200, "<iceresponse><message>Metadata update successful</message><return>1</return></iceresponse>");
+        }
+    }
+
+    private bool Authorized(string? authorization)
+    {
+        const string prefix = "Basic ";
+        if (authorization is null || !authorization.StartsWith(prefix, StringComparison.Ordinal))
+            return false;
+        string decoded;
+        try { decoded = Encoding.UTF8.GetString(Convert.FromBase64String(authorization[prefix.Length..])); }
+        catch (FormatException) { return false; }
+        int colon = decoded.IndexOf(':', StringComparison.Ordinal);
+        if (colon <= 0)
+            return false;
+        string user = decoded[..colon], password = decoded[(colon + 1)..];
+        return user is "admin" or "source" && password.Length > 0 &&
+            (icecastPassword is null || string.Equals(icecastPassword, password, StringComparison.Ordinal));
+    }
+
+    private SimulatedResponse? Outage() => failure switch
+    {
+        SimulatedFailure.Timeout => new(0, null, Hang: true),
+        SimulatedFailure.Unauthorized => new(401, """{"code":401,"message":"Permission denied","success":false}"""),
+        SimulatedFailure.ServerError => new(500, """{"code":500,"message":"Simulated failure","success":false}"""),
+        SimulatedFailure.InvalidJson => new(200, """[{"type":"stre"""),
+        SimulatedFailure.NotFound => new(404, """{"code":404,"message":"Station not found.","success":false}"""),
+        _ => null
+    };
+
+    private bool IsStation(string station) => string.Equals(station, Shortcode, StringComparison.Ordinal) || station == "1";
+
+    private static void WriteEntry(Utf8JsonWriter json, int id, string type, string name, string title, DateTimeOffset start,
+        DateTimeOffset end, DateTimeOffset now)
+    {
+        json.WriteStartObject();
+        json.WriteNumber("id", id);
+        json.WriteString("type", type);
+        json.WriteString("name", name);
+        json.WriteString("title", title);
+        json.WriteString("description", (type == "streamer" ? "Streamer: " : "Playlist: ") + name);
+        json.WriteNumber("start_timestamp", start.ToUnixTimeSeconds());
+        json.WriteString("start", start.ToString("yyyy-MM-ddTHH:mm:sszzz", System.Globalization.CultureInfo.InvariantCulture));
+        json.WriteNumber("end_timestamp", end.ToUnixTimeSeconds());
+        json.WriteString("end", end.ToString("yyyy-MM-ddTHH:mm:sszzz", System.Globalization.CultureInfo.InvariantCulture));
+        json.WriteBoolean("is_now", start <= now && now < end);
+        json.WriteEndObject();
     }
 
     public SimulatedResponse Respond(string station, string? presentedKey, DateTimeOffset now)
