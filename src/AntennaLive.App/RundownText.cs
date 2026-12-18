@@ -71,4 +71,12 @@ public static class RundownText
     public static string FixedInvalid => Resources.GetString(nameof(FixedInvalid))!;
     public static string FixedOutOfOrder => Resources.GetString(nameof(FixedOutOfOrder))!;
     public static string FixedFailed => Resources.GetString(nameof(FixedFailed))!;
+    public static string ImportFile => Resources.GetString(nameof(ImportFile))!;
+    public static string ExportFile => Resources.GetString(nameof(ExportFile))!;
+    public static string ExchangeFilter => Resources.GetString(nameof(ExchangeFilter))!;
+    public static string LocateMedia => Resources.GetString(nameof(LocateMedia))!;
+    public static string Exported => Resources.GetString(nameof(Exported))!;
+    public static string Imported => Resources.GetString(nameof(Imported))!;
+    public static string ImportedWithMissing => Resources.GetString(nameof(ImportedWithMissing))!;
+    public static string InvalidFile => Resources.GetString(nameof(InvalidFile))!;
 }

@@ -23,6 +23,10 @@ public sealed class MediaRepository(StudioDatabase database)
     public Task<List<MediaItem>> FindAsync(IReadOnlyCollection<long> ids, CancellationToken token) =>
         QueryAsync(" WHERE id IN (SELECT value FROM json_each(@ids))", new { ids = JsonSerializer.Serialize(ids) }, token);
 
+    public Task<List<MediaItem>> FindPathsAsync(IReadOnlyCollection<string> paths, CancellationToken token) =>
+        QueryAsync(" WHERE path_key IN (SELECT value FROM json_each(@paths))",
+            new { paths = JsonSerializer.Serialize(paths.Select(path => path.ToUpperInvariant())) }, token);
+
     private Task<List<MediaItem>> QueryAsync(string clause, object? parameters, CancellationToken token) =>
         database.RunAsync(connection => connection.Query<MediaItem, MarkerRow, MediaItem>(Select + clause,
             (item, row) => item with { Markers = row.Markers }, parameters, splitOn: "MediaId").AsList(), token);

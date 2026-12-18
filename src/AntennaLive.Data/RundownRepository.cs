@@ -12,7 +12,7 @@ public sealed record RundownInfo(long Id, string Name, DateOnly? AirDate, DateTi
 /// <param name="StartedAt">Heure réelle de départ ; nulle si la ligne n'est pas encore passée.</param>
 /// <param name="Fixed">Heure à laquelle la ligne est calée (CON-14).</param>
 public sealed record RundownItem(Guid Id, RundownItemKind Kind, long? MediaId, string Title, string? Artist,
-    TimeSpan Duration, RundownTransition Transition, DateTimeOffset? StartedAt, FixedTime? Fixed = null);
+    TimeSpan Duration, RundownTransition Transition, DateTimeOffset? StartedAt, FixedTime? Fixed = null, string? SourcePath = null);
 
 /// <summary>Conducteurs enregistrés (CON-16). Une liste de lignes est toujours écrite en entier, dans une transaction.</summary>
 public sealed class RundownRepository(StudioDatabase database, TimeProvider time)
@@ -52,11 +52,12 @@ public sealed class RundownRepository(StudioDatabase database, TimeProvider time
         public string? StartedAt { get; set; }
         public string? FixedTime { get; set; }
         public long? FixedMode { get; set; }
+        public string? SourcePath { get; set; }
 
         public RundownItem ToItem() => new(Guid.Parse(Id), (RundownItemKind)Kind, MediaId, Title, Artist,
             TimeSpan.FromTicks(DurationTicks), (RundownTransition)Transition, StartedAt is null ? null : ParseTime(StartedAt),
             FixedTime is null ? null : new(TimeOnly.ParseExact(FixedTime, TimeFormat, CultureInfo.InvariantCulture),
-                (FixedTimeMode)FixedMode!.Value));
+                (FixedTimeMode)FixedMode!.Value), SourcePath);
     }
 
     /// <summary>Les plus récents d'abord, ceux sans date à la fin.</summary>
@@ -69,6 +70,18 @@ public sealed class RundownRepository(StudioDatabase database, TimeProvider time
 
     public Task<RundownInfo> AddAsync(string name, DateOnly? airDate, CancellationToken token) =>
         database.RunAsync(connection => Find(connection, Insert(connection, name, airDate, null), null)!, token);
+
+    public Task<RundownInfo> ImportAsync(string name, DateOnly? airDate, IReadOnlyList<RundownItem> items, CancellationToken token) =>
+        database.RunAsync(connection =>
+        {
+            using var transaction = connection.BeginTransaction();
+            long id = Insert(connection, name, airDate, transaction);
+            Write(connection, id, items, transaction, token);
+            var info = Find(connection, id, transaction)!;
+            token.ThrowIfCancellationRequested();
+            transaction.Commit();
+            return info;
+        }, token);
 
     public Task<bool> UpdateAsync(long id, string name, DateOnly? airDate, CancellationToken token) =>
         database.RunAsync(connection => connection.Execute("""
@@ -122,7 +135,7 @@ public sealed class RundownRepository(StudioDatabase database, TimeProvider time
         connection.Query<ItemRow>("""
             SELECT id AS Id, kind AS Kind, media_id AS MediaId, title AS Title, artist AS Artist,
                    duration_ticks AS DurationTicks, transition AS Transition, started_at AS StartedAt,
-                   fixed_time AS FixedTime, fixed_mode AS FixedMode
+                   fixed_time AS FixedTime, fixed_mode AS FixedMode, source_path AS SourcePath
             FROM rundown_item WHERE rundown_id = @id ORDER BY position
             """, new { id }, transaction).Select(row => row.ToItem()).AsList();
 
@@ -136,9 +149,9 @@ public sealed class RundownRepository(StudioDatabase database, TimeProvider time
             // Un média supprimé entre-temps laisse la ligne sans média au lieu de refuser tout le conducteur.
             connection.Execute("""
                 INSERT INTO rundown_item(id, rundown_id, position, kind, media_id, title, artist, duration_ticks,
-                                         transition, started_at, fixed_time, fixed_mode)
+                                         transition, started_at, fixed_time, fixed_mode, source_path)
                 VALUES (@ItemId, @id, @position, @Kind, (SELECT id FROM media WHERE id = @MediaId), @Title, @Artist,
-                        @Ticks, @Transition, @StartedAt, @FixedTime, @FixedMode)
+                        @Ticks, @Transition, @StartedAt, @FixedTime, @FixedMode, @SourcePath)
                 """, new
             {
                 ItemId = item.Id.ToString("D"),
@@ -148,6 +161,7 @@ public sealed class RundownRepository(StudioDatabase database, TimeProvider time
                 item.MediaId,
                 item.Title,
                 item.Artist,
+                item.SourcePath,
                 item.Duration.Ticks,
                 Transition = (int)item.Transition,
                 StartedAt = item.StartedAt?.ToString("O", CultureInfo.InvariantCulture),
