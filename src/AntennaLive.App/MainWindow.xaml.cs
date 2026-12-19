@@ -298,6 +298,7 @@ public partial class MainWindow : Window
         bannerModel.SetAudio(output.Mode);
         RefreshSilence();
         ResetRundownPreparation();
+        PublishStudioState();
         StartRundownButton.IsEnabled = false;
         Connection.Visibility = Visibility.Visible;
     }

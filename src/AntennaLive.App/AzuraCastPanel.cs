@@ -25,6 +25,8 @@ public sealed class AzuraCastPanel : ObservableObject
     /// <summary>Bouton PRENDRE L'ANTENNE / RENDRE L'ANTENNE du bandeau.</summary>
     public IRelayCommand ToggleAirCommand { get; }
 
+    public bool OnAirDeskEnabled { get; internal set => SetProperty(ref field, value); }
+
     public bool IsActive { get; private set => SetProperty(ref field, value); }
     public string Header { get; private set => SetProperty(ref field, value); } = "";
     public string Current { get; private set => SetProperty(ref field, value); } = "";

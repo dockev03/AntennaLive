@@ -1,9 +1,18 @@
 namespace AntennaLive.Integrations.OnAirDesk;
 
 public sealed record StudioTrack(string Title, string? Artist, TimeSpan Duration, DateTimeOffset? Started,
-    TimeSpan? Intro, TimeSpan? Outro);
+    TimeSpan? Intro, TimeSpan? Outro)
+{
+    public StudioPlayback? Playback { get; init; }
+}
 
-public sealed record StudioState(StudioTrack? Current, StudioTrack? Next, bool? MicrophoneOpen);
+public readonly record struct StudioPlayback(TimeSpan Position, long Timestamp, bool Paused)
+{
+    public TimeSpan PositionAt(TimeProvider time, long timestamp) =>
+        !Paused && timestamp > Timestamp ? Position + time.GetElapsedTime(Timestamp, timestamp) : Position;
+}
+
+public sealed record StudioState(StudioTrack? Current, StudioTrack? Next, bool? MicrophoneOpen, bool Live = false);
 
 public interface IOnAirDeskTransport
 {

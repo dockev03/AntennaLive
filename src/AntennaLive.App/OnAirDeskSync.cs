@@ -17,10 +17,11 @@ internal sealed class OnAirDeskSync(IntegrationPreferences preferences, TimeProv
     /// après un redémarrage qu'une simple sonde ne verrait pas. Le contrat demande 10 à 30 s.
     /// </summary>
     internal static readonly TimeSpan Refresh = TimeSpan.FromSeconds(15);
+    private static readonly TimeSpan PositionTolerance = TimeSpan.FromMilliseconds(100);
     private StudioState latest = new(null, null, null);
     private IntegrationSettings? lastConfiguration;
     private StudioState? lastDelivered;
-    private DateTimeOffset lastSent;
+    private long lastSent;
     private int status;
 
     public OnAirDeskStatus Status => (OnAirDeskStatus)Volatile.Read(ref status);
@@ -58,8 +59,9 @@ internal sealed class OnAirDeskSync(IntegrationPreferences preferences, TimeProv
             SetStatus(OnAirDeskStatus.Connecting);
 
         var state = Volatile.Read(ref latest);
-        var now = time.GetUtcNow();
-        bool send = lastDelivered != state || now - lastSent >= Refresh;
+        long now = time.GetTimestamp();
+        bool send = lastDelivered is not { } previous || HasChanged(previous, state) ||
+            time.GetElapsedTime(lastSent, now) >= Refresh;
         using var timeout = new CancellationTokenSource(Timeout, time);
         using var attempt = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, cancellationToken);
         try
@@ -85,6 +87,23 @@ internal sealed class OnAirDeskSync(IntegrationPreferences preferences, TimeProv
                 SetStatus(OnAirDeskStatus.Offline);
             }
         }
+    }
+
+    private bool HasChanged(StudioState previous, StudioState current)
+    {
+        if (previous.Live != current.Live || previous.MicrophoneOpen != current.MicrophoneOpen || previous.Next != current.Next)
+            return true;
+        if (previous.Current is not { } before || current.Current is not { } latestTrack)
+            return previous.Current != current.Current;
+        if (before.Playback is not { } oldPosition || latestTrack.Playback is not { } newPosition)
+            return before != latestTrack;
+        if (oldPosition.Paused != newPosition.Paused ||
+            (before with { Playback = null }) != (latestTrack with { Playback = null }))
+            return true;
+
+        // An ordinary snapshot advances at the clock rate. A pause or a discontinuity needs a new PUT.
+        var shift = (newPosition.Position - oldPosition.PositionAt(time, newPosition.Timestamp)).Duration();
+        return newPosition.Paused ? shift > TimeSpan.Zero : shift >= PositionTolerance;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)

@@ -104,6 +104,45 @@ public sealed class OnAirDeskSyncTests
     }
 
     [Fact]
+    public async Task PositionProgressIsQuietButJumpsPauseResumeAndLiveTransitionsSend()
+    {
+        await using var studio = new FaderStudio();
+        await studio.Database.InitializeAsync(default);
+        var preferences = new IntegrationPreferences(studio.Settings, new SecretProtector());
+        Assert.True(await preferences.SaveAsync(false, true, "https://desk.studio", "test-token", default));
+        var simulator = new OnAirDeskSimulator();
+        var time = new ManualTime(DateTimeOffset.UnixEpoch);
+        using var service = new OnAirDeskSync(preferences, time, NullLogger<OnAirDeskSync>.Instance, simulator);
+        var track = new StudioTrack("Titre", null, TimeSpan.FromMinutes(3), time.Now, null, null);
+
+        await StepAsync(0, 0, false, false, 1);
+        await StepAsync(2, 2, false, false, 1);
+        await StepAsync(4, 12, false, false, 2);
+        await StepAsync(6, 3, false, false, 3);
+        await StepAsync(8, 5, true, false, 4);
+        await StepAsync(10, 5, true, false, 4);
+        await StepAsync(12, 4, true, false, 5);
+        await StepAsync(14, 4, false, false, 6);
+        await StepAsync(16, 6, false, true, 7);
+        await StepAsync(18, 8, false, false, 8);
+
+        async Task StepAsync(int seconds, int position, bool paused, bool live, int sends)
+        {
+            time.Now = DateTimeOffset.UnixEpoch.AddSeconds(seconds);
+            var state = new StudioState(track with
+            {
+                Playback = new(TimeSpan.FromSeconds(position), time.GetTimestamp(), paused)
+            }, null, null, live);
+            int before = simulator.Sends;
+            service.Publish(state);
+            await service.SynchronizeAsync(default);
+            Assert.Equal(sends, simulator.Sends);
+            if (sends > before)
+                Assert.Equal(state, simulator.Latest);
+        }
+    }
+
+    [Fact]
     public async Task SlowTransportIsCancelledAndMarkedOffline()
     {
         await using var studio = new FaderStudio();
@@ -192,6 +231,8 @@ public sealed class OnAirDeskSyncTests
     {
         public DateTimeOffset Now { get; set; } = now;
         public override DateTimeOffset GetUtcNow() => Now;
+        public override long GetTimestamp() => Now.UtcTicks;
+        public override long TimestampFrequency => TimeSpan.TicksPerSecond;
     }
 
     private sealed class ControlledTimeout : TimeProvider

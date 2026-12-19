@@ -22,8 +22,8 @@ public sealed class OnAirDeskHttpTransportTests
 
         Assert.True(await transport.SendAsync(Endpoint, "jeton", new StudioState(current, next, true), default));
 
-        Assert.Equal(2, handler.Requests.Count);
-        var put = handler.Requests[0];
+        Assert.Equal(2, handler.Writes.Count);
+        var put = handler.Writes[0];
         Assert.Equal(HttpMethod.Put, put.Method);
         Assert.Equal("https://192.168.1.12/api/connectors/antennalive/state", put.Uri);
         Assert.Equal("Bearer jeton", put.Authorization);
@@ -43,7 +43,7 @@ public sealed class OnAirDeskHttpTransportTests
         Assert.Equal(["title", "artist", "durationMs", "introMs", "outroMs"],
             upcoming.EnumerateObject().Select(p => p.Name));
 
-        var mic = handler.Requests[1];
+        var mic = handler.Writes[1];
         Assert.Equal(HttpMethod.Post, mic.Method);
         Assert.Equal("https://192.168.1.12/api/onair", mic.Uri);
         Assert.Equal("""{"state":"on"}""", mic.Body);
@@ -63,12 +63,12 @@ public sealed class OnAirDeskHttpTransportTests
 
         long Elapsed(int index)
         {
-            using var doc = JsonDocument.Parse(handler.Requests[index].Body);
+            using var doc = JsonDocument.Parse(handler.Writes[index].Body);
             return doc.RootElement.GetProperty("nowPlaying").GetProperty("elapsedMs").GetInt64();
         }
         Assert.Equal(5_000, Elapsed(0));
         Assert.Equal(40_000, Elapsed(2));
-        Assert.Equal("""{"state":"off"}""", handler.Requests[1].Body);
+        Assert.Equal("""{"state":"off"}""", handler.Writes[1].Body);
     }
 
     [Fact]
@@ -81,7 +81,7 @@ public sealed class OnAirDeskHttpTransportTests
 
         Assert.True(await transport.SendAsync(Endpoint, "jeton", new StudioState(cued, after, null), default));
 
-        using var body = JsonDocument.Parse(handler.Requests[0].Body);
+        using var body = JsonDocument.Parse(handler.Writes[0].Body);
         Assert.Equal(JsonValueKind.Null, body.RootElement.GetProperty("nowPlaying").ValueKind);
         var upcoming = body.RootElement.GetProperty("next");
         Assert.Equal("Prêt", upcoming.GetProperty("title").GetString());
@@ -99,13 +99,33 @@ public sealed class OnAirDeskHttpTransportTests
 
         Assert.True(await transport.SendAsync(Endpoint, "jeton", new StudioState(current, null, null), default));
 
-        using var body = JsonDocument.Parse(handler.Requests[0].Body);
+        using var body = JsonDocument.Parse(handler.Writes[0].Body);
         var now = body.RootElement.GetProperty("nowPlaying");
         Assert.Equal(500, now.GetProperty("title").GetString()!.Length);
         Assert.Equal(500, now.GetProperty("artist").GetString()!.Length);
         Assert.Equal(86_400_000, now.GetProperty("durationMs").GetInt64());
         Assert.Equal(86_400_000, now.GetProperty("elapsedMs").GetInt64());
         Assert.Equal(0, now.GetProperty("introMs").GetInt64());
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task EscapedUnicodeInBothTracksFitsTheFourKiBEnvelope(int version)
+    {
+        var handler = new Recorder { Version = version };
+        using var transport = Create(handler, new Clock(Start));
+        string name = string.Concat(Enumerable.Repeat("\U0001F3B5", 250));
+        var track = new StudioTrack(name, name, TimeSpan.FromDays(1), Start, TimeSpan.Zero, TimeSpan.Zero);
+
+        Assert.True(await transport.SendAsync(Endpoint, "jeton", new(track, track, null, true), default));
+
+        string body = Assert.Single(handler.Writes).Body;
+        Assert.InRange(System.Text.Encoding.UTF8.GetByteCount(body), 1, 4096);
+        using var document = JsonDocument.Parse(body);
+        var title = document.RootElement.GetProperty("nowPlaying").GetProperty("title").GetString()!;
+        Assert.NotEmpty(title);
+        Assert.StartsWith(title, name, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -116,22 +136,22 @@ public sealed class OnAirDeskHttpTransportTests
 
         Assert.True(await transport.SendAsync(Endpoint, "jeton", new StudioState(null, null, null), default));
 
-        Assert.Single(handler.Requests);
-        Assert.Equal(HttpMethod.Put, handler.Requests[0].Method);
-        using var body = JsonDocument.Parse(handler.Requests[0].Body);
+        Assert.Single(handler.Writes);
+        Assert.Equal(HttpMethod.Put, handler.Writes[0].Method);
+        using var body = JsonDocument.Parse(handler.Writes[0].Body);
         Assert.Equal(JsonValueKind.Null, body.RootElement.GetProperty("nowPlaying").ValueKind);
     }
 
     [Theory]
     [InlineData(HttpStatusCode.Unauthorized)]
     [InlineData(HttpStatusCode.InternalServerError)]
-    public async Task RejectedStateIsReportedAsNotDeliveredAndMicrophoneIsNotSent(HttpStatusCode status)
+    public async Task FailedNegotiationDoesNotSendStateOrMicrophone(HttpStatusCode status)
     {
         var handler = new Recorder { Status = status };
         using var transport = Create(handler, new Clock(Start));
 
         Assert.False(await transport.SendAsync(Endpoint, "jeton", new StudioState(null, null, true), default));
-        Assert.Single(handler.Requests);
+        Assert.Empty(handler.Writes);
         Assert.False(await transport.ProbeAsync(Endpoint, "jeton", default));
     }
 
@@ -149,6 +169,81 @@ public sealed class OnAirDeskHttpTransportTests
         Assert.Equal("Bearer jeton", probe.Authorization);
     }
 
+    [Fact]
+    public async Task V2SendsRenderedPositionAndPauseAndV1StillAcceptsTheSameStudioState()
+    {
+        var handler = new Recorder { Version = 2 };
+        var clock = new Clock(Start) { Timestamp = TimeSpan.FromSeconds(1).Ticks };
+        using var transport = Create(handler, clock);
+        var track = new StudioTrack("Titre", null, TimeSpan.FromSeconds(50), Start, null, null);
+        var next = track with { Title = "Suivant", Started = null };
+
+        await VerifyAsync(17_000, false, true, 16, 0);
+        await VerifyAsync(29_000, false, true, 28, 0); // saut avant
+        await VerifyAsync(9_000, false, true, 8, 0); // saut retour
+        await VerifyAsync(9_500, true, true, 9.5, 0);
+        clock.Timestamp += TimeSpan.FromSeconds(30).Ticks;
+        clock.Now += TimeSpan.FromHours(2);
+        await VerifyAsync(9_500, true, false, 9.5, 0);
+        await VerifyAsync(8_500, true, false, 8.5, 30); // nouvelle position en pause
+        await VerifyAsync(9_500, false, false, 9.5, 31); // reprise
+
+        handler.Version = 1;
+        await VerifyAsync(9_500, true, true, 9.5, 30);
+        Assert.Equal(8, handler.Requests.Count(request => request.Method == HttpMethod.Get));
+
+        async Task VerifyAsync(long elapsed, bool paused, bool live, double positionSeconds, double observedSeconds)
+        {
+            var playback = new StudioPlayback(TimeSpan.FromSeconds(positionSeconds), TimeSpan.FromSeconds(observedSeconds).Ticks, paused);
+            Assert.True(await transport.SendAsync(Endpoint, "jeton",
+                new(track with { Playback = playback }, next, null, live), default));
+            using var json = JsonDocument.Parse(handler.Writes.Last().Body);
+            var root = json.RootElement;
+            Assert.Equal(handler.Version, root.GetProperty("version").GetInt32());
+            Assert.Equal(elapsed, root.GetProperty("nowPlaying").GetProperty("elapsedMs").GetInt64());
+            Assert.False(root.GetProperty("next").TryGetProperty("paused", out _));
+            if (handler.Version == 2)
+            {
+                Assert.Equal(live, root.GetProperty("live").GetBoolean());
+                Assert.Equal(paused, root.GetProperty("nowPlaying").GetProperty("paused").GetBoolean());
+            }
+            else
+            {
+                Assert.False(root.TryGetProperty("live", out _));
+                Assert.False(root.GetProperty("nowPlaying").TryGetProperty("paused", out _));
+            }
+        }
+    }
+
+    [Fact]
+    public async Task V2SendsOffAirWithoutATrackAndMicrophoneOnSeparately()
+    {
+        var handler = new Recorder { Version = 2 };
+        using var transport = Create(handler, new Clock(Start));
+
+        Assert.True(await transport.SendAsync(Endpoint, "jeton", new(null, null, true, false), default));
+
+        Assert.Equal(2, handler.Writes.Count);
+        using var json = JsonDocument.Parse(handler.Writes[0].Body);
+        Assert.False(json.RootElement.GetProperty("live").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, json.RootElement.GetProperty("nowPlaying").ValueKind);
+        Assert.Equal("""{"state":"on"}""", handler.Writes[1].Body);
+    }
+
+    [Fact]
+    public async Task ARejectedPutIsNotRetriedWithV1WithoutAdvertisingV1()
+    {
+        var handler = new Recorder { Version = 2, PutStatus = HttpStatusCode.BadRequest };
+        using var transport = Create(handler, new Clock(Start));
+        Assert.False(await transport.SendAsync(Endpoint, "jeton", new(null, null, true), default));
+        Assert.Equal(HttpMethod.Put, Assert.Single(handler.Writes).Method);
+        handler.Version = 1;
+        handler.PutStatus = HttpStatusCode.NoContent;
+        Assert.True(await transport.SendAsync(Endpoint, "jeton", new(null, null, true), default));
+        using var json = JsonDocument.Parse(handler.Writes[1].Body);
+        Assert.Equal(1, json.RootElement.GetProperty("version").GetInt32());
+    }
+
     private static OnAirDeskHttpTransport Create(Recorder handler, TimeProvider clock) =>
         new(clock, _ => new HttpClient(handler, disposeHandler: false));
 
@@ -157,19 +252,27 @@ public sealed class OnAirDeskHttpTransportTests
     private sealed class Recorder : HttpMessageHandler
     {
         public List<Seen> Requests { get; } = [];
+        public List<Seen> Writes => Requests.Where(request => request.Method != HttpMethod.Get).ToList();
         public HttpStatusCode Status { get; init; } = HttpStatusCode.OK;
+        public HttpStatusCode PutStatus { get; set; } = HttpStatusCode.NoContent;
+        public int Version { get; set; } = 1;
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
         {
             string body = request.Content is null ? "" : await request.Content.ReadAsStringAsync(token);
             Requests.Add(new Seen(request.Method, request.RequestUri!.ToString(), request.Headers.Authorization?.ToString(), body));
-            return new HttpResponseMessage(Status);
+            if (request.Method == HttpMethod.Get && Status == HttpStatusCode.OK)
+                return new HttpResponseMessage(Status) { Content = System.Net.Http.Json.JsonContent.Create(new { ok = true, version = Version }) };
+            return new HttpResponseMessage(request.Method == HttpMethod.Put ? PutStatus : Status);
         }
     }
 
     private sealed class Clock(DateTimeOffset now) : TimeProvider
     {
         public DateTimeOffset Now { get; set; } = now;
+        public long Timestamp { get; set; }
         public override DateTimeOffset GetUtcNow() => Now;
+        public override long GetTimestamp() => Timestamp;
+        public override long TimestampFrequency => TimeSpan.TicksPerSecond;
     }
 }

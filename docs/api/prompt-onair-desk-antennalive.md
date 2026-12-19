@@ -1,6 +1,6 @@
 # Prompt pour la session OnAir-Desk (étape 08b, OAD-01)
 
-> Appliqué : OnAir-Desk 0.12.0, puis 0.12.1 pour le voyant On Air. Gardé pour l'historique, ne pas le recoller.
+> Appliqué : OnAir-Desk 0.12.0, puis 0.12.1 pour le voyant On Air. Le contrat dans ce dossier inclut la v2 livrée avec OnAir-Desk 0.13.0 (PR #34). Ce prompt historique décrit la v1.
 
 À coller dans une session ouverte sur le dépôt OnAir-Desk. Contrat : `onair-desk.openapi.yaml` (même dossier).
 

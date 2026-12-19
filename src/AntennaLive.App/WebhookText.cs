@@ -17,6 +17,7 @@ public static class WebhookText
     public static string Event => Get(nameof(Event));
     public static string EventMicOn => Get(nameof(EventMicOn));
     public static string EventMicOff => Get(nameof(EventMicOff));
+    public static string EventLiveChanged => Get(nameof(EventLiveChanged));
     public static string EventTrackStarted => Get(nameof(EventTrackStarted));
     public static string Method => Get(nameof(Method));
     public static string Url => Get(nameof(Url));

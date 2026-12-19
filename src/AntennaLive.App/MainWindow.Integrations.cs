@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Windows;
 using AntennaLive.Audio;
 using AntennaLive.Integrations.AzuraCast;
+using AntennaLive.Integrations.OnAirDesk;
 
 namespace AntennaLive.App;
 
@@ -26,24 +27,24 @@ public partial class MainWindow
         webhooks = webhookService;
         liveMetadata = metadata;
         IntegrationSettingsButton.IsEnabled = true;
+        var airPanel = bannerModel.AzuraCastPanel;
         preferences.Changed += QueueRefresh;
         sync.StatusChanged += QueueRefresh;
         if (azuraCast is not null)
-        {
             azuraCast.Changed += QueueRefresh;
-            // Prise et rendu d'antenne (AZC-05) : le rendu demande confirmation, la prise part tout de suite.
-            // La synchronisation de la médiathèque AzuraCast (AZC-03) ne tourne jamais entre la prise et le rendu.
-            bannerModel.AzuraCastPanel.ExpectedChanged = expected =>
-            {
-                if (expected)
-                    output.StopOutputTest();
-                air?.SetLive(expected);
-                azuraCast.SetLiveExpected(expected);
-            };
-            bannerModel.AzuraCastPanel.ConfirmRelease = () => MessageBox.Show(this, AzuraCastText.ConfirmRelease,
-                AzuraCastText.ConfirmReleaseTitle, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) ==
-                MessageBoxResult.Yes;
-        }
+
+        airPanel.ExpectedChanged = expected =>
+        {
+            if (expected)
+                output.StopOutputTest();
+            air?.SetLive(expected);
+            azuraCast?.SetLiveExpected(expected);
+            PublishStudioState();
+            webhooks?.LiveChanged(expected);
+        };
+        airPanel.ConfirmRelease = () => MessageBox.Show(this, AzuraCastText.ConfirmRelease,
+            AzuraCastText.ConfirmReleaseTitle, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) ==
+            MessageBoxResult.Yes;
         if (metadata is not null)
             metadata.Changed += QueueRefresh;
         micOnAir.PropertyChanged += MicChanged;
@@ -74,23 +75,34 @@ public partial class MainWindow
         }
 
         void QueueRefresh() => Dispatcher.InvokeAsync(RefreshIntegrations);
-        void RefreshIntegrations() =>
-            bannerModel.SetIntegrations(azuraCast?.Snapshot ?? AzuraCastSnapshot.Off, sync.Status, time.LocalTimeZone,
-                metadata?.Status ?? LiveMetadataStatus.Off);
+        void RefreshIntegrations()
+        {
+            airPanel.OnAirDeskEnabled = preferences.Current.OnAirDeskEnabled;
+            var snapshot = azuraCast?.Snapshot ?? AzuraCastSnapshot.Off with { LiveExpected = airPanel.LiveExpected };
+            bannerModel.SetIntegrations(snapshot, sync.Status, time.LocalTimeZone, metadata?.Status ?? LiveMetadataStatus.Off);
+        }
     }
 
     private void PublishStudioState()
     {
         RundownRow? current = null;
-        if (rundownSource is { } source && rundownNext > 0 &&
-            SnapshotFor(source).State is PlayerState.Playing or PlayerState.Ending or PlayerState.Paused)
-            current = rundownRows[rundownNext - 1];
+        StudioPlayback? playback = null;
+        if (output.Mode != OutputMode.Offline && rundownSource is { } source && rundownNext > 0)
+        {
+            var snapshot = SnapshotFor(source);
+            if (snapshot.State is PlayerState.Playing or PlayerState.Ending or PlayerState.Paused)
+            {
+                current = rundownRows[rundownNext - 1];
+                playback = new(snapshot.Position, time.GetTimestamp(), snapshot.State == PlayerState.Paused);
+            }
+        }
         // Titre en cours sur A/B : la synchronisation de la médiathèque AzuraCast attend (ADR-39).
         studioAir?.SetDecksPlaying(current is not null);
         if (studioSync is null)
             return;
         var (next, cutAt) = ForecastNext();
-        studioSync.Publish(StudioStateBuilder.Build(current, next, players.DefaultFades.Crossfade, micOnAir.State, RundownHeld, cutAt));
+        studioSync.Publish(StudioStateBuilder.Build(current, next, players.DefaultFades.Crossfade,
+            micOnAir.State, RundownHeld, cutAt, playback, bannerModel.AzuraCastPanel.LiveExpected));
         // Titre du direct (AZC-04) : le service n'envoie qu'entre la prise et le rendu d'antenne, et seulement au changement.
         liveMetadata?.Publish(current is { IsTrack: true } ? new LiveMetadata(current.Display.Title, current.Display.Artist) : null);
     }

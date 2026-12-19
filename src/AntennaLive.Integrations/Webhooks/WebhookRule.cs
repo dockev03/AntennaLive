@@ -2,15 +2,14 @@ using System.Text.RegularExpressions;
 
 namespace AntennaLive.Integrations.Webhooks;
 
-/// <summary>Événements du studio qui peuvent déclencher un webhook. LiveChanged viendra avec OAD-07 (V1).</summary>
-public enum WebhookEvent { MicOn, MicOff, TrackStarted }
+public enum WebhookEvent { MicOn, MicOff, TrackStarted, LiveChanged }
 
 public sealed record WebhookHeader(string Name, string Value);
 
 public sealed record WebhookRule(Guid Id, string Name, bool Enabled, WebhookEvent Event, string Method, Uri Url,
     string Body, IReadOnlyList<WebhookHeader> Headers);
 
-public sealed record WebhookPayload(WebhookEvent Event, DateTimeOffset Time, string Title = "", string Artist = "");
+public sealed record WebhookPayload(WebhookEvent Event, DateTimeOffset Time, string Title = "", string Artist = "", bool? Live = null);
 
 public sealed record WebhookResult(bool Delivered, int? Status, string? Error);
 
@@ -36,7 +35,9 @@ public static partial class WebhookRules
     {
         WebhookEvent.MicOn => "mic.on",
         WebhookEvent.MicOff => "mic.off",
-        _ => "track.started"
+        WebhookEvent.TrackStarted => "track.started",
+        WebhookEvent.LiveChanged => "live.changed",
+        _ => throw new ArgumentOutOfRangeException(nameof(webhookEvent))
     };
 
     public static bool IsValidHeader(WebhookHeader header) =>
