@@ -12,6 +12,8 @@ public sealed record PlaybackDisplay(string Title, string? Artist = null, string
     public Guid? RundownItemId { get; init; }
     public OnAirDeskOrigin? OnAirDesk { get; init; }
     public bool IsBackup { get; init; }
+    /// <summary>Groupe exclusif du cart wall (CW-12), 0 = aucun : lu par l'interface, jamais par le rendu.</summary>
+    public int ExclusiveGroup { get; init; }
 }
 
 public readonly record struct PlayerSnapshot(PlayerState State, long Frames, TimeSpan Duration,

@@ -16,18 +16,23 @@ public sealed class CartPageItem(CartPage page) : ObservableObject
 }
 
 /// <summary>
-/// Cart wall : une seule voix (WallA), modes de bouton (CW-04), fondu à l'arrêt (CW-05), affectation par
-/// glisser-déposer (CW-06). Le lecteur n'est touché que par les commandes publiques du <see cref="Player"/>.
+/// Cart wall : quatre voies indépendantes A à D (CW-07), groupes exclusifs (CW-12), modes de bouton (CW-04), fondu à
+/// l'arrêt (CW-05), affectation par glisser-déposer (CW-06). Le lecteur n'est touché que par les commandes publiques du <see cref="Player"/>.
 /// </summary>
 public sealed class CartWallViewModel(CartWallRepository wall, StudioPlayers players, Func<bool> canPlay,
     CartWallPreferences preferences, Func<bool>? isMixed = null, TimeProvider? time = null)
     : ObservableObject
 {
-    private const PlayerId Lane = PlayerId.WallA;
     private readonly CancellationTokenSource lifetime = new();
-    private readonly MeterBallistics ballistics = new(players[Lane].Levels, time ?? TimeProvider.System);
+    // Un appui en cours d'ouverture par voie : un appui sur B n'annule pas un départ en attente sur A.
+    private readonly PendingPress?[] presses = new PendingPress?[CartLanes.All.Count];
     private int pageVersion;
-    private CancellationTokenSource? press;
+
+    private sealed record PendingPress(CancellationTokenSource Source, int Group);
+
+    /// <summary>Pied du cart wall : une entrée par voie, de A à D (CW-07).</summary>
+    public IReadOnlyList<CartLaneViewModel> Lanes { get; } = [.. CartLanes.All.Select(lane =>
+        new CartLaneViewModel(lane, new MeterBallistics(players[CartLanes.Player(lane)].Levels, time ?? TimeProvider.System)))];
 
     public ObservableCollection<CartPageItem> Pages { get; } = [];
 
@@ -50,9 +55,6 @@ public sealed class CartWallViewModel(CartWallRepository wall, StudioPlayers pla
     public int Columns { get; private set => SetProperty(ref field, value); } = CartGridLayout.DefaultColumns;
     public int Rows { get; private set => SetProperty(ref field, value); } = CartGridLayout.DefaultRows;
     public string PageLabel { get; private set => SetProperty(ref field, value); } = "";
-    public string LaneOutput { get; private set => SetProperty(ref field, value); } = "";
-    /// <summary>Niveau de la voie (AUD-08).</summary>
-    public MeterReading Level { get; private set => SetProperty(ref field, value); }
     public string Status { get; private set => SetProperty(ref field, value); } = "";
     public bool IsOnline { get; private set => SetProperty(ref field, value); } = true;
 
@@ -66,7 +68,7 @@ public sealed class CartWallViewModel(CartWallRepository wall, StudioPlayers pla
     public void Close()
     {
         lifetime.Cancel();
-        press?.Cancel();
+        CancelPending();
     }
 
     public Task LoadAsync() => GuardAsync(async token =>
@@ -84,7 +86,9 @@ public sealed class CartWallViewModel(CartWallRepository wall, StudioPlayers pla
 
     /// <summary>
     /// Appui sur une case. Le mode décide de ce qui se passe quand la case joue déjà : one-shot ignore l'appui,
-    /// toggle et boucle arrêtent avec fondu, redémarrage repart du début. Un autre son est toujours remplacé avec fondu.
+    /// toggle et boucle arrêtent avec fondu, redémarrage repart du début. Un autre son de la même voie est remplacé
+    /// avec fondu ; les autres voies continuent (CW-07), sauf les sons du même groupe exclusif, arrêtés avec le fondu
+    /// d'arrêt une fois le nouveau son parti (CW-12).
     /// </summary>
     public async Task PressAsync(CartButtonViewModel button)
     {
@@ -96,7 +100,8 @@ public sealed class CartWallViewModel(CartWallRepository wall, StudioPlayers pla
             return;
         }
 
-        var player = players[Lane];
+        var lane = slot.Lane;
+        var player = players[CartLanes.Player(lane)];
         var fade = preferences.StopFade;
         if (CartButtonState.Resolve(true, button.Display, player.Snapshot).IsPlaying)
         {
@@ -106,7 +111,7 @@ public sealed class CartWallViewModel(CartWallRepository wall, StudioPlayers pla
                     return;
                 case CartButtonMode.Toggle:
                 case CartButtonMode.Loop:
-                    CancelPendingPress();
+                    CancelPendingPress(lane);
                     Status = player.TryFadeStop(fade) ? "" : CartWallText.Busy;
                     return;
             }
@@ -118,9 +123,9 @@ public sealed class CartWallViewModel(CartWallRepository wall, StudioPlayers pla
             return;
         }
 
-        // Un appui plus récent, ou un Stop, annule celui qui est encore en train d'ouvrir son fichier.
+        // Un appui plus récent sur la voie ou dans le groupe, ou un Stop, annule celui qui ouvre encore son fichier.
         button.PrepareDisplay();
-        var mine = StartPress();
+        var mine = StartPress(lane, slot.ExclusiveGroup);
         var watch = Stopwatch.StartNew();
         try
         {
@@ -128,17 +133,51 @@ public sealed class CartWallViewModel(CartWallRepository wall, StudioPlayers pla
                 slot.Loudness);
             LastStartLatency = watch.Elapsed;
             Debug.WriteLine($"CartWall: démarrage en {LastStartLatency.TotalMilliseconds:F0} ms");
-            Status = "";
+            Status = StopGroup(lane, slot.ExclusiveGroup, fade) ? "" : CartWallText.Busy;
         }
         catch (OperationCanceledException) { }
         catch (InvalidOperationException) when (!player.CanStartMedia(slot.MediaId)) { Status = LibraryText.OutsideValidity; }
         catch (Exception) { Status = CartWallText.FileError; }
     }
 
+    /// <summary>Arrête les quatre voies avec le fondu d'arrêt.</summary>
     public void Stop()
     {
-        CancelPendingPress();
-        Status = players[Lane].TryFadeStop(preferences.StopFade) ? "" : CartWallText.Busy;
+        bool sent = true;
+        foreach (var lane in CartLanes.All)
+            sent &= StopLaneCore(lane);
+        Status = sent ? "" : CartWallText.Busy;
+    }
+
+    /// <summary>Arrête une seule voie avec le fondu d'arrêt ; les autres continuent (CW-07).</summary>
+    public void StopLane(CartLane lane) => Status = StopLaneCore(lane) ? "" : CartWallText.Busy;
+
+    private bool StopLaneCore(CartLane lane)
+    {
+        CancelPendingPress(lane);
+        return players[CartLanes.Player(lane)].TryFadeStop(preferences.StopFade);
+    }
+
+    /// <summary>
+    /// Groupe exclusif (CW-12) : arrête avec fondu, sur les autres voies, le son qui porte le même groupe. Le groupe
+    /// est lu sur le son en cours (<see cref="PlaybackDisplay.ExclusiveGroup"/>), donc aussi pour une case d'une autre
+    /// page ou lancée avant la réouverture de la fenêtre. La voie du nouveau son est déjà traitée par le remplacement.
+    /// </summary>
+    private bool StopGroup(CartLane started, int group, TimeSpan fade)
+    {
+        if (group == CartExclusiveGroup.None)
+            return true;
+        bool sent = true;
+        foreach (var lane in CartLanes.All)
+        {
+            if (lane == started)
+                continue;
+            var player = players[CartLanes.Player(lane)];
+            var snapshot = player.Snapshot;
+            if (snapshot.State is PlayerState.Playing or PlayerState.Ending && snapshot.Display?.ExclusiveGroup == group)
+                sent &= player.TryFadeStop(fade);
+        }
+        return sent;
     }
 
     /// <summary>Glisser-déposer d'un titre de la médiathèque sur une case (CW-06).</summary>
@@ -178,25 +217,57 @@ public sealed class CartWallViewModel(CartWallRepository wall, StudioPlayers pla
         StopFadeMilliseconds = preferences.StopFadeMilliseconds;
     }, CartWallText.InvalidFade);
 
+    /// <summary>Voie de la case (CW-07). Refusé pendant sa lecture : le son resterait sur l'ancienne voie.</summary>
+    public Task SetLaneAsync(CartButtonViewModel button, CartLane lane) => GuardAsync(async token =>
+    {
+        if (SelectedPage is not { } page || button.Slot is null || RefuseIfPlaying(button))
+            return;
+        if (await wall.SetLaneAsync(page.Id, button.Row, button.Column, lane, token))
+            button.SetLane(lane);
+    }, CartWallText.SaveError);
+
+    /// <summary>Groupe exclusif de la case (CW-12, 0 = aucun). Refusé pendant sa lecture, comme la voie.</summary>
+    public Task SetExclusiveGroupAsync(CartButtonViewModel button, int group) => GuardAsync(async token =>
+    {
+        if (SelectedPage is not { } page || button.Slot is null || RefuseIfPlaying(button))
+            return;
+        if (await wall.SetExclusiveGroupAsync(page.Id, button.Row, button.Column, group, token))
+            button.SetExclusiveGroup(group);
+    }, CartWallText.SaveError);
+
     private bool RefuseIfPlaying(CartButtonViewModel button)
     {
-        if (!CartButtonState.Resolve(button.Slot is not null, button.Display, players[Lane].Snapshot).IsPlaying)
+        if (!CartButtonState.Resolve(button.Slot is not null, button.Display, LaneSnapshot(button)).IsPlaying)
             return false;
         Status = CartWallText.CellPlaying;
         return true;
     }
 
-    private CancellationTokenSource StartPress()
+    private PlayerSnapshot LaneSnapshot(CartButtonViewModel button) => players[CartLanes.Player(button.Lane)].Snapshot;
+
+    private CancellationTokenSource StartPress(CartLane lane, int group)
     {
         var next = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
-        Interlocked.Exchange(ref press, next)?.Cancel();
+        Interlocked.Exchange(ref presses[(int)lane], new PendingPress(next, group))?.Source.Cancel();
+        if (group != CartExclusiveGroup.None)
+        {
+            foreach (var other in CartLanes.All)
+            {
+                if (other != lane && Volatile.Read(ref presses[(int)other]) is { } pending && pending.Group == group)
+                    CancelPendingPress(other);
+            }
+        }
         return next;
     }
 
-    /// <summary>Abandonne l'appui encore en train d'ouvrir son fichier (bouton panique, ANI-03).</summary>
-    public void CancelPending() => CancelPendingPress();
+    /// <summary>Abandonne les appuis encore en train d'ouvrir leur fichier, sur toutes les voies (bouton panique, ANI-03).</summary>
+    public void CancelPending()
+    {
+        foreach (var lane in CartLanes.All)
+            CancelPendingPress(lane);
+    }
 
-    private void CancelPendingPress() => Interlocked.Exchange(ref press, null)?.Cancel();
+    private void CancelPendingPress(CartLane lane) => Interlocked.Exchange(ref presses[(int)lane], null)?.Source.Cancel();
 
     public Task AddPageAsync(string? name) => GuardAsync(async token =>
     {
@@ -252,14 +323,14 @@ public sealed class CartWallViewModel(CartWallRepository wall, StudioPlayers pla
     /// <summary>Appelé à 30 Hz par la fenêtre : lecture de l'instantané sans verrou, aucun effet sur le moteur audio.</summary>
     public void Refresh()
     {
-        int left = players.Routing[Lane];
-        LaneOutput = isMixed?.Invoke() == true ? CartWallText.LaneMix : string.Format(CartWallText.LaneOutput, left, left + 1);
-        Level = ballistics.Update();
+        bool mixed = isMixed?.Invoke() == true;
+        var routing = players.Routing;
+        foreach (var lane in Lanes)
+            lane.Refresh(routing, mixed, players[lane.Player].Snapshot);
         IsOnline = canPlay();
-        var snapshot = players[Lane].Snapshot;
         foreach (var button in Buttons)
         {
-            button.Apply(CartButtonState.Resolve(button.Slot is not null, button.Display, snapshot, button.IsLoop));
+            button.Apply(CartButtonState.Resolve(button.Slot is not null, button.Display, LaneSnapshot(button), button.IsLoop));
             button.IsOutsideValidity = !button.IsPlaying && !players.CanStartMedia(button.Slot?.MediaId);
         }
     }

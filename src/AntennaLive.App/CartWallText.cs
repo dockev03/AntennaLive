@@ -9,6 +9,13 @@ public static class CartWallText
     public static string Title => Resources.GetString(nameof(Title))!;
     public static string LaneOutput => Resources.GetString(nameof(LaneOutput))!;
     public static string LaneMix => Resources.GetString(nameof(LaneMix))!;
+    public static string LaneAndGroupBadge => Resources.GetString(nameof(LaneAndGroupBadge))!;
+    public static string LaneMenu => Resources.GetString(nameof(LaneMenu))!;
+    public static string LaneItem => Resources.GetString(nameof(LaneItem))!;
+    public static string GroupMenu => Resources.GetString(nameof(GroupMenu))!;
+    public static string GroupNone => Resources.GetString(nameof(GroupNone))!;
+    public static string GroupItem => Resources.GetString(nameof(GroupItem))!;
+    public static string StopLane => Resources.GetString(nameof(StopLane))!;
     public static string CartWall => Resources.GetString(nameof(CartWall))!;
     public static string PageLabel => Resources.GetString(nameof(PageLabel))!;
     public static string DefaultPageName => Resources.GetString(nameof(DefaultPageName))!;

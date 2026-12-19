@@ -8,6 +8,12 @@ public sealed record CartPage(long Id, int Position, string Name, int Columns, i
 public sealed record CartSlot(int Row, int Column, long MediaId, string Path, string Title, string? Artist,
     TimeSpan Duration, string? CategoryColor, CartButtonMode Mode = CartButtonMode.OneShot)
 {
+    /// <summary>Voie de lecture de la case (CW-07).</summary>
+    public CartLane Lane { get; init; }
+
+    /// <summary>Groupe exclusif de la case, 0 = aucun (CW-12).</summary>
+    public int ExclusiveGroup { get; init; }
+
     /// <summary>Mesures pour la normalisation à la lecture (MED-10).</summary>
     public MediaLoudness Loudness { get; init; }
 }
@@ -46,10 +52,12 @@ public sealed class CartWallRepository(StudioDatabase database)
         public double? LoudnessLufs { get; set; }
         public double? PeakDbfs { get; set; }
         public long ButtonMode { get; set; }
+        public long Lane { get; set; }
+        public long ExclusiveGroup { get; set; }
 
         public CartSlot ToSlot() => new((int)GridRow, (int)GridColumn, MediaId, Path, Title, Artist,
             TimeSpan.FromTicks(DurationTicks), CategoryColor, (CartButtonMode)ButtonMode)
-        { Loudness = new(LoudnessLufs, PeakDbfs) };
+        { Loudness = new(LoudnessLufs, PeakDbfs), Lane = (CartLane)Lane, ExclusiveGroup = (int)ExclusiveGroup };
     }
 
     public Task<List<CartPage>> ListPagesAsync(CancellationToken token) =>
@@ -104,7 +112,8 @@ public sealed class CartWallRepository(StudioDatabase database)
         database.RunAsync(connection => connection.Query<SlotRow>("""
             SELECT b.grid_row AS GridRow, b.grid_column AS GridColumn, m.id AS MediaId, m.path AS Path,
                    m.title AS Title, m.artist AS Artist, m.duration_ticks AS DurationTicks,
-                   m.loudness_lufs AS LoudnessLufs, m.peak_dbfs AS PeakDbfs, c.color AS CategoryColor, b.button_mode AS ButtonMode
+                   m.loudness_lufs AS LoudnessLufs, m.peak_dbfs AS PeakDbfs, c.color AS CategoryColor, b.button_mode AS ButtonMode,
+                   b.lane AS Lane, b.exclusive_group AS ExclusiveGroup
             FROM cart_button b
             JOIN media m ON m.id = b.media_id
             LEFT JOIN category c ON c.id = m.category_id
@@ -139,7 +148,31 @@ public sealed class CartWallRepository(StudioDatabase database)
                 """, new { mode = (int)mode, pageId, row, column }) == 1;
         }, token);
 
-    /// <summary>Vide la case : l'affectation et le mode sont supprimés. Faux si elle était déjà vide.</summary>
+    /// <summary>Change la voie d'une case déjà affectée (CW-07). Faux si la case est vide.</summary>
+    public Task<bool> SetLaneAsync(long pageId, int row, int column, CartLane lane, CancellationToken token) =>
+        database.RunAsync(connection =>
+        {
+            if (!Enum.IsDefined(lane))
+                throw new ArgumentOutOfRangeException(nameof(lane), "Unknown lane.");
+            return connection.Execute("""
+                UPDATE cart_button SET lane = @lane
+                WHERE page_id = @pageId AND grid_row = @row AND grid_column = @column
+                """, new { lane = (int)lane, pageId, row, column }) == 1;
+        }, token);
+
+    /// <summary>Change le groupe exclusif d'une case déjà affectée (CW-12, 0 = aucun). Faux si la case est vide.</summary>
+    public Task<bool> SetExclusiveGroupAsync(long pageId, int row, int column, int group, CancellationToken token) =>
+        database.RunAsync(connection =>
+        {
+            if (!CartExclusiveGroup.IsValid(group))
+                throw new ArgumentOutOfRangeException(nameof(group), "Unknown exclusive group.");
+            return connection.Execute("""
+                UPDATE cart_button SET exclusive_group = @group
+                WHERE page_id = @pageId AND grid_row = @row AND grid_column = @column
+                """, new { group, pageId, row, column }) == 1;
+        }, token);
+
+    /// <summary>Vide la case : l'affectation, le mode, la voie et le groupe sont supprimés. Faux si elle était déjà vide.</summary>
     public Task<bool> ClearAsync(long pageId, int row, int column, CancellationToken token) =>
         database.RunAsync(connection => connection.Execute("""
             DELETE FROM cart_button WHERE page_id = @pageId AND grid_row = @row AND grid_column = @column

@@ -100,6 +100,59 @@ public partial class CartWallWindow : Window
             await model.SetModeAsync(button, mode);
     }
 
+    /// <summary>Remplit à chaque ouverture les sous-menus Voie et Groupe de la case, la valeur actuelle cochée.</summary>
+    private void CellMenuOpened(object sender, RoutedEventArgs e)
+    {
+        if (sender is not ContextMenu { DataContext: CartButtonViewModel button } menu)
+            return;
+        foreach (var item in menu.Items.OfType<MenuItem>())
+        {
+            switch (item.Tag)
+            {
+                case "Lane":
+                    item.Items.Clear();
+                    foreach (var lane in CartLanes.All)
+                        item.Items.Add(SubItem(string.Format(CartWallText.LaneItem, lane), lane, button.Lane == lane, LaneClick));
+                    break;
+                case "Group":
+                    item.Items.Clear();
+                    for (int group = CartExclusiveGroup.None; group <= CartExclusiveGroup.Max; group++)
+                    {
+                        string header = group == CartExclusiveGroup.None
+                            ? CartWallText.GroupNone
+                            : string.Format(CartWallText.GroupItem, group);
+                        item.Items.Add(SubItem(header, group, button.ExclusiveGroup == group, GroupClick));
+                    }
+                    break;
+            }
+        }
+    }
+
+    private static MenuItem SubItem(string header, object tag, bool isChecked, RoutedEventHandler click)
+    {
+        var item = new MenuItem { Header = header, Tag = tag, IsChecked = isChecked };
+        item.Click += click;
+        return item;
+    }
+
+    private async void LaneClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem { DataContext: CartButtonViewModel button, Tag: CartLane lane })
+            await model.SetLaneAsync(button, lane);
+    }
+
+    private async void GroupClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem { DataContext: CartButtonViewModel button, Tag: int group })
+            await model.SetExclusiveGroupAsync(button, group);
+    }
+
+    private void StopLaneClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: CartLaneViewModel lane })
+            model.StopLane(lane.Lane);
+    }
+
     private async void ClearClick(object sender, RoutedEventArgs e)
     {
         if (sender is MenuItem { DataContext: CartButtonViewModel button })
