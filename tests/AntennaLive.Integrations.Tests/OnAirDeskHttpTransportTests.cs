@@ -324,6 +324,23 @@ public sealed class OnAirDeskHttpTransportTests
         Assert.Equal("""{"rundownId":"42","itemId":"b","startedAt":"2026-12-19T10:15:12.345Z"}""", write.Body);
     }
 
+    [Theory]
+    [InlineData(HttpStatusCode.NoContent)]
+    [InlineData(HttpStatusCode.TooManyRequests)]
+    [InlineData(HttpStatusCode.NotFound)]
+    public async Task CatalogUsesItsOwnRouteWithoutNegotiatingTheStateVersion(HttpStatusCode status)
+    {
+        var handler = new Recorder { PutStatus = status };
+        using var transport = Create(handler, new Clock(Start));
+        Assert.Equal(status, await transport.PublishCatalogAsync(Endpoint, "jeton",
+            OnAirDeskCatalog.Encode([], default), default));
+        var request = Assert.Single(handler.Requests);
+        Assert.Equal(HttpMethod.Put, request.Method);
+        Assert.EndsWith("/api/connectors/antennalive/catalog", request.Uri);
+        Assert.Equal("Bearer jeton", request.Authorization);
+        Assert.Equal("""{"version":1,"tracks":[]}""", request.Body);
+    }
+
     private static OnAirDeskHttpTransport Create(Recorder handler, TimeProvider clock) =>
         new(clock, _ => new HttpClient(handler, disposeHandler: false));
 

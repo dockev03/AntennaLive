@@ -38,6 +38,9 @@ public sealed class MediaRepository(StudioDatabase database)
     public Task<List<MediaItem>> ListAsync(CancellationToken token) =>
         QueryAsync(" ORDER BY title COLLATE NOCASE, id", null, token);
 
+    public Task<List<MediaItem>> ListByIdAsync(int limit, CancellationToken token) =>
+        QueryAsync(" ORDER BY id LIMIT @limit", new { limit }, token);
+
     /// <summary>Les médias encore présents parmi ces identifiants, sans ordre garanti.</summary>
     public Task<List<MediaItem>> FindAsync(IReadOnlyCollection<long> ids, CancellationToken token) =>
         QueryAsync(" WHERE id IN (SELECT value FROM json_each(@ids))", new { ids = JsonSerializer.Serialize(ids) }, token);

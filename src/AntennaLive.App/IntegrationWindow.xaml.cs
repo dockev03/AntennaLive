@@ -9,17 +9,24 @@ public partial class IntegrationWindow : Window
     private readonly CancellationTokenSource lifetime = new();
     private readonly WebhookPreferences webhookPreferences;
     private readonly WebhookService webhooks;
+    private readonly OnAirDeskCatalogSync? catalog;
     private WebhookWindow? webhookWindow;
 
-    internal IntegrationWindow(IntegrationPreferences preferences, WebhookPreferences webhookPreferences, WebhookService webhooks)
+    internal IntegrationWindow(IntegrationPreferences preferences, WebhookPreferences webhookPreferences,
+        WebhookService webhooks, OnAirDeskCatalogSync? catalog)
     {
         this.preferences = preferences;
         this.webhookPreferences = webhookPreferences;
         this.webhooks = webhooks;
+        this.catalog = catalog;
         InitializeComponent();
         var current = preferences.Current;
         AzuraCastEnabled.IsChecked = current.AzuraCastEnabled;
         OnAirDeskEnabled.IsChecked = current.OnAirDeskEnabled;
+        PublishCatalog.IsChecked = current.PublishOnAirDeskCatalog;
+        if (catalog is not null)
+            catalog.StatusChanged += QueueCatalogStatus;
+        RefreshCatalogStatus();
         Address.Text = current.Endpoint?.AbsoluteUri ?? "";
         var azura = current.AzuraCastOrDefault;
         AzuraAddress.Text = azura.Endpoint?.AbsoluteUri ?? "";
@@ -46,6 +53,24 @@ public partial class IntegrationWindow : Window
             ? Visibility.Collapsed : Visibility.Visible;
     }
 
+    private void QueueCatalogStatus() => Dispatcher.InvokeAsync(RefreshCatalogStatus);
+
+    private void RefreshCatalogStatus()
+    {
+        CatalogStatus.Text = preferences.Current is { OnAirDeskEnabled: true, PublishOnAirDeskCatalog: true }
+            ? CatalogStatusText(catalog?.Status) : "";
+    }
+
+    private static string CatalogStatusText(OnAirDeskCatalogStatus? status) => status switch
+    {
+        OnAirDeskCatalogStatus.Published => IntegrationText.CatalogPublished,
+        OnAirDeskCatalogStatus.Offline => IntegrationText.CatalogOffline,
+        OnAirDeskCatalogStatus.Unsupported => IntegrationText.CatalogUnsupported,
+        OnAirDeskCatalogStatus.Refused => IntegrationText.CatalogRefused,
+        OnAirDeskCatalogStatus.OutOfBounds => IntegrationText.CatalogOutOfBounds,
+        _ => IntegrationText.CatalogPending
+    };
+
     private AzuraCastInput? ReadAzuraCast() =>
         Number(AzuraPoll) is { } poll && Number(AzuraFailures) is { } failures && Number(AzuraDegraded) is { } degraded &&
         Number(AzuraLiveAlert) is { } alert
@@ -65,13 +90,15 @@ public partial class IntegrationWindow : Window
         {
             var azura = ReadAzuraCast();
             bool saved = azura is not null && await preferences.SaveAsync(AzuraCastEnabled.IsChecked == true,
-                OnAirDeskEnabled.IsChecked == true, Address.Text, Credential.Password, azura, token);
+                OnAirDeskEnabled.IsChecked == true, Address.Text, Credential.Password, azura, token,
+                publishCatalog: PublishCatalog.IsChecked == true);
             if (saved)
             {
                 Credential.Clear();
                 IcecastPassword.Clear();
                 AzuraKey.Clear();
                 RefreshCredential();
+                RefreshCatalogStatus();
             }
             Note.Text = saved ? Strings.Saved : IntegrationText.InvalidInput + " " + AzuraCastText.Bounds;
         }
@@ -94,6 +121,8 @@ public partial class IntegrationWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
+        if (catalog is not null)
+            catalog.StatusChanged -= QueueCatalogStatus;
         Credential.Clear();
         IcecastPassword.Clear();
         AzuraKey.Clear();

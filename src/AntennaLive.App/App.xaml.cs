@@ -78,7 +78,7 @@ public partial class App : Application
             window.InitializeIntegrations(integrations, host.Services.GetRequiredService<OnAirDeskSync>(),
                 webhookPreferences, host.Services.GetRequiredService<WebhookService>(),
                 host.Services.GetRequiredService<AzuraCastMonitor>(), host.Services.GetRequiredService<LiveMetadataSender>(),
-                host.Services.GetRequiredService<StudioAir>());
+                host.Services.GetRequiredService<StudioAir>(), host.Services.GetRequiredService<OnAirDeskCatalogSync>());
             window.InitializeOnAirDeskRundown(host.Services.GetRequiredService<IOnAirDeskRundownTransport>(),
                 host.Services.GetRequiredService<OnAirDeskPlaySync>());
             window.SupportArchive = host.Services.GetRequiredService<SupportArchive>();
@@ -150,12 +150,15 @@ public partial class App : Application
         builder.Services.AddSingleton<IntegrationPreferences>();
         builder.Services.AddSingleton<IOnAirDeskTransport, OnAirDeskHttpTransport>();
         builder.Services.AddSingleton<IOnAirDeskRundownTransport, OnAirDeskHttpTransport>();
+        builder.Services.AddSingleton<IOnAirDeskCatalogTransport, OnAirDeskHttpTransport>();
         builder.Services.AddSingleton<WebhookPreferences>();
         builder.Services.AddSingleton<WebhookService>();
         builder.Services.AddSingleton<OnAirDeskSync>();
         builder.Services.AddHostedService(services => services.GetRequiredService<OnAirDeskSync>());
         builder.Services.AddSingleton<OnAirDeskPlaySync>();
         builder.Services.AddHostedService(services => services.GetRequiredService<OnAirDeskPlaySync>());
+        builder.Services.AddSingleton<OnAirDeskCatalogSync>();
+        builder.Services.AddHostedService(services => services.GetRequiredService<OnAirDeskCatalogSync>());
         builder.Services.AddSingleton<IAzuraCastClient, AzuraCastHttpClient>();
         builder.Services.AddSingleton<AzuraCastMonitor>();
         builder.Services.AddHostedService(services => services.GetRequiredService<AzuraCastMonitor>());

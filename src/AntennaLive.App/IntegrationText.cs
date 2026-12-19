@@ -27,6 +27,13 @@ public static class IntegrationText
     public static string Offline => Get(nameof(Offline));
     public static string OfflineDetail => Get(nameof(OfflineDetail));
     public static string AlreadyRunning => Get(nameof(AlreadyRunning));
+    public static string PublishCatalog => Get(nameof(PublishCatalog));
+    public static string CatalogPending => Get(nameof(CatalogPending));
+    public static string CatalogPublished => Get(nameof(CatalogPublished));
+    public static string CatalogOffline => Get(nameof(CatalogOffline));
+    public static string CatalogUnsupported => Get(nameof(CatalogUnsupported));
+    public static string CatalogRefused => Get(nameof(CatalogRefused));
+    public static string CatalogOutOfBounds => Get(nameof(CatalogOutOfBounds));
 
     private static string Get(string name) => Resources.GetString(name)!;
 }
