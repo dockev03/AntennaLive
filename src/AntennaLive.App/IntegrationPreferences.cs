@@ -8,7 +8,8 @@ using AntennaLive.Integrations.OnAirDesk;
 namespace AntennaLive.App;
 
 internal sealed record IntegrationSettings(bool AzuraCastEnabled = false, bool OnAirDeskEnabled = false,
-    Uri? Endpoint = null, byte[]? ProtectedToken = null, AzuraCastSettings? AzuraCast = null)
+    Uri? Endpoint = null, byte[]? ProtectedToken = null, AzuraCastSettings? AzuraCast = null,
+    bool PublishOnAirDeskCatalog = false)
 {
     /// <summary>Réglages AzuraCast, ceux par défaut pour un fichier antérieur à 13a.</summary>
     public AzuraCastSettings AzuraCastOrDefault => AzuraCast ?? new();
@@ -111,7 +112,7 @@ internal sealed class IntegrationPreferences(SettingRepository repository, Secre
         SaveAsync(azuraCastEnabled, onAirDeskEnabled, address, password, null, token);
 
     public async Task<bool> SaveAsync(bool azuraCastEnabled, bool onAirDeskEnabled, string address,
-        string password, AzuraCastInput? azuraCast, CancellationToken token)
+        string password, AzuraCastInput? azuraCast, CancellationToken token, bool? publishCatalog = null)
     {
         Uri? endpoint = null;
         if (!string.IsNullOrWhiteSpace(address) &&
@@ -133,7 +134,8 @@ internal sealed class IntegrationPreferences(SettingRepository repository, Secre
                 return false;
         }
 
-        var updated = new IntegrationSettings(azuraCastEnabled, onAirDeskEnabled, endpoint, cipher, azura);
+        var updated = new IntegrationSettings(azuraCastEnabled, onAirDeskEnabled, endpoint, cipher, azura,
+            publishCatalog ?? old.PublishOnAirDeskCatalog);
         if (!IsValid(updated))
             return false;
 

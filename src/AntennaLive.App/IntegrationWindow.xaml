@@ -80,6 +80,10 @@
                          MaxLength="4096" Padding="8,6"/>
             <TextBlock x:Name="SavedCredential" Text="{x:Static local:IntegrationText.TokenSaved}"
                        TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0"/>
+            <CheckBox x:Name="PublishCatalog" Content="{x:Static local:IntegrationText.PublishCatalog}"
+                      IsEnabled="{Binding IsChecked, ElementName=OnAirDeskEnabled}"
+                      Foreground="{StaticResource TextBrush}" Padding="6,4" Margin="0,8,0,0"/>
+            <TextBlock x:Name="CatalogStatus" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"/>
             <TextBlock x:Name="Note" TextWrapping="Wrap" Foreground="{StaticResource WarningBrush}" Margin="0,8"/>
             <StackPanel Orientation="Horizontal">
                 <Button Content="{x:Static local:Strings.Apply}" Click="SaveClick" Style="{StaticResource Primary}"

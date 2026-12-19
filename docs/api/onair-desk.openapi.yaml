@@ -12,7 +12,10 @@ info:
       en-tête `Origin` requis. Le jeton n'est jamais écrit dans les journaux.
     - Le jeton AntennaLive est distinct des jetons RadioDJ et On Air : ceux-ci sont refusés (401).
     - Limites : corps de 4 Kio au plus (413), 120 requêtes par minute et par adresse (429) sur
-      le serveur principal ; 60 par minute sur l'écoute des connecteurs.
+      le serveur principal ; 60 par minute sur l'écoute des connecteurs. Exception : la
+      publication du catalogue (`PUT /api/connectors/antennalive/catalog`) accepte 16 Mio et
+      6 requêtes par minute et par adresse, limite propre à la route (les autres routes gardent
+      la leur).
     - Erreurs : corps JSON `{"error": "<code>"}`.
     - Versions : `GET /api/connectors/antennalive` annonce la version maximale acceptée (3). Le
       PUT d'état accepte la version 1 (inchangée), la version 2 (`live`, `paused`) et la version 3
@@ -21,6 +24,13 @@ info:
     - Le jeton AntennaLive ne donne accès à aucune route de l'écran studio ni d'administration.
     - Les routes `rundown` et `plays` (version 3) n'exigent pas qu'AntennaLive soit la source
       d'automation choisie dans les Paramètres (pas de 409 `antennalive_not_source`).
+    - **Catalogue de titres (OAD-09).** AntennaLive reste maître de sa médiathèque et publie ses
+      métadonnées par `PUT /api/connectors/antennalive/catalog` ; OnAir-Desk en garde une copie
+      SQLite que le navigateur interroge (jamais AntennaLive ni son poste). La version du
+      catalogue (`version: 1`) est indépendante de celle des états (1 à 3) : `Hello` ne
+      l'annonce pas. Un seul poste publie le catalogue par instance OnAir-Desk. La recherche
+      du navigateur (`GET /api/antennalive/songs`, session utilisateur) ne fait pas partie de ce
+      contrat : le jeton AntennaLive n'y donne aucun droit.
     - Les erreurs portent aussi un champ `message` (texte de diagnostic, non contractuel) : seul
       `error` est stable.
 servers:
@@ -315,6 +325,78 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
         '413': { description: Corps de plus de 4 Kio. }
         '429': { $ref: '#/components/responses/TooManyRequests' }
+  /api/connectors/antennalive/catalog:
+    put:
+      summary: Publication du catalogue de titres (copie de métadonnées)
+      description: |
+        Serveur HTTPS principal seulement (pas sur l'écoute des connecteurs). Le jeton est
+        contrôlé **avant** la lecture du corps ; cookies, jetons RadioDJ et On Air sont refusés
+        (401). Indépendant de la source d'automation choisie dans les Paramètres (pas de 409).
+
+        **Remplacement complet.** Un PUT accepté remplace le catalogue en une seule transaction
+        SQLite, puis OnAir-Desk enregistre la **date UTC de réception** (horloge du serveur) : la
+        réponse `204` n'est envoyée qu'après le commit. Le même lot répété ne crée aucun
+        doublon. Un lot vide (`tracks: []`) est valide : il vide le catalogue et vaut
+        publication. Tout échec (400, 401, 413, 429, erreur interne) laisse intacts le catalogue
+        et la date précédents. Un titre retiré de la médiathèque disparaît en l'omettant du lot
+        suivant. Envoyer le lot complet à chaque publication (au plus 50 000 titres, 16 Mio).
+
+        **Contenu.** Métadonnées seulement : chemins, fichiers audio et notes restent sur le
+        poste d'AntennaLive. Le producteur calcule les valeurs :
+        - `durationMs` court du cue-in au point de mix exploitable, sinon à la fin de la plage de
+          lecture ;
+        - `introMs` est mesuré depuis le cue-in (ou depuis le début à défaut), jamais au-delà de
+          `durationMs` ;
+        - `mediaId` est un identifiant opaque côté AntennaLive, unique dans le lot ; il
+          identifie un résultat du catalogue et n'est pas écrit dans les conducteurs : l'import
+          d'un conducteur côté AntennaLive suit la règle 16b (titre + artiste uniques, ou ligne
+          ABSENT).
+
+        **Journaux.** Ni le jeton ni le contenu du lot n'y figurent ; un refus 400 ne cite que
+        des chemins de champs (`tracks.12.year`), au plus dix.
+      operationId: putCatalog
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Catalog' }
+            examples:
+              lot:
+                summary: Un titre
+                value:
+                  version: 1
+                  tracks:
+                    - mediaId: '42'
+                      title: Été indien
+                      artist: Joe Dassin
+                      year: 1975
+                      durationMs: 180000
+                      introMs: 12000
+                      tags: [FR]
+              vide:
+                summary: Lot vide (vide le catalogue)
+                value: { version: 1, tracks: [] }
+      responses:
+        '204': { description: Catalogue remplacé (après commit). }
+        '400':
+          description: >
+            Corps invalide (`invalid_input`) : JSON illisible ou vide, `version` autre que 1,
+            champ inconnu, manquant ou hors bornes, `introMs` supérieur à `durationMs`, plus de
+            50 000 titres, plus de 100 étiquettes par titre, `mediaId` dupliqué dans le lot.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '413':
+          description: Corps de plus de 16 Mio (`payload_too_large`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Plus de 6 publications par minute et par adresse (`too_many_requests`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
   /api/onair:
     post:
       summary: Voyant On Air (micro ouvert / fermé)
@@ -576,6 +658,53 @@ components:
           format: date-time
           pattern: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$'
           description: Heure UTC de la première trame audio, avec les millisecondes et le suffixe `Z`.
+    CatalogTrack:
+      type: object
+      additionalProperties: false
+      required: [mediaId, title, artist, year, durationMs, introMs, tags]
+      properties:
+        mediaId:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Identifiant opaque côté AntennaLive, unique dans le lot.
+        title: { type: string, minLength: 1, maxLength: 500 }
+        artist:
+          type: string
+          maxLength: 500
+          description: Chaîne vide si l'artiste est inconnu.
+        year:
+          type: [integer, 'null']
+          minimum: 1
+          maximum: 9999
+        durationMs:
+          type: integer
+          minimum: 0
+          maximum: 86400000
+          description: Du cue-in au point de mix exploitable, sinon à la fin de la plage de lecture.
+        introMs:
+          type: [integer, 'null']
+          minimum: 0
+          maximum: 86400000
+          description: >
+            Depuis le cue-in (ou le début à défaut) ; au plus `durationMs` ; null si inconnue.
+        tags:
+          type: array
+          maxItems: 100
+          items: { type: string, minLength: 1, maxLength: 100 }
+    Catalog:
+      type: object
+      additionalProperties: false
+      required: [version, tracks]
+      properties:
+        version:
+          type: integer
+          const: 1
+          description: Version du catalogue, indépendante des versions de l'état (1 à 3).
+        tracks:
+          type: array
+          maxItems: 50000
+          items: { $ref: '#/components/schemas/CatalogTrack' }
     Hello:
       type: object
       required: [ok, version]
@@ -607,7 +736,7 @@ components:
           type: string
           description: >
             Code stable (`unauthorized`, `invalid_input`, `rundown_not_found`,
-            `rundown_item_not_found`, `event_conflict`…).
+            `rundown_item_not_found`, `event_conflict`, `payload_too_large`…).
         message:
           type: string
           description: Diagnostic lisible, non contractuel.

@@ -23,4 +23,11 @@
   <data name="Offline" xml:space="preserve"><value>HORS LIGNE</value></data>
   <data name="OfflineDetail" xml:space="preserve"><value>L’antenne continue. L’état courant sera renvoyé à la reconnexion.</value></data>
   <data name="AlreadyRunning" xml:space="preserve"><value>AntennaLive est déjà ouvert sur ce poste.</value></data>
+  <data name="PublishCatalog" xml:space="preserve"><value>Publier le catalogue de ce poste</value></data>
+  <data name="CatalogPending" xml:space="preserve"><value>Publication du catalogue en attente.</value></data>
+  <data name="CatalogPublished" xml:space="preserve"><value>Catalogue reçu par OnAir-Desk.</value></data>
+  <data name="CatalogOffline" xml:space="preserve"><value>Catalogue en attente. Un nouvel envoi sera tenté.</value></data>
+  <data name="CatalogUnsupported" xml:space="preserve"><value>La publication du catalogue demande OnAir-Desk 0.15.0 ou ultérieur.</value></data>
+  <data name="CatalogRefused" xml:space="preserve"><value>Catalogue refusé par OnAir-Desk.</value></data>
+  <data name="CatalogOutOfBounds" xml:space="preserve"><value>Catalogue hors limites. La dernière copie reçue reste disponible.</value></data>
 </root>

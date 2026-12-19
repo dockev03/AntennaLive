@@ -95,7 +95,7 @@ internal static class OnAirDeskWire
 /// Transport réel vers OnAir-Desk (OAD-01 à OAD-03) : état complet en PUT, micro par POST /api/onair. Aucune
 /// information du transport ne touche le moteur audio ; un échec renvoie false, le service réessaie.
 /// </summary>
-public sealed class OnAirDeskHttpTransport : IOnAirDeskTransport, IOnAirDeskRundownTransport, IDisposable
+public sealed class OnAirDeskHttpTransport : IOnAirDeskTransport, IOnAirDeskRundownTransport, IOnAirDeskCatalogTransport, IDisposable
 {
     private readonly TimeProvider time;
     private readonly Func<Uri, HttpClient> createClient;
@@ -116,6 +116,7 @@ public sealed class OnAirDeskHttpTransport : IOnAirDeskTransport, IOnAirDeskRund
     internal const string OnAirPath = "/api/onair";
     internal const string RundownPath = ProbePath + "/rundown";
     internal const string PlayPath = ProbePath + "/plays/";
+    internal const string CatalogPath = ProbePath + "/catalog";
 
     private readonly Lock gate = new();
     private Uri? clientEndpoint;
@@ -191,6 +192,17 @@ public sealed class OnAirDeskHttpTransport : IOnAirDeskTransport, IOnAirDeskRund
                 => OnAirDeskPlayResult.UnknownItem,
             _ => OnAirDeskPlayResult.Retry
         };
+    }
+
+    public async Task<HttpStatusCode> PublishCatalogAsync(Uri endpoint, string token, ReadOnlyMemory<byte> body,
+        CancellationToken cancellationToken)
+    {
+        using var http = createClient(endpoint);
+        using var content = new ReadOnlyMemoryContent(body);
+        content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
+        using var request = Request(HttpMethod.Put, endpoint, CatalogPath, token, content);
+        using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+        return response.StatusCode;
     }
 
     private static bool ValidId(string? id) => id is { Length: > 0 and <= 100 };

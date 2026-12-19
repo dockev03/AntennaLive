@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Net;
 using System.Text.Json.Serialization;
 using AntennaLive.Core;
 
@@ -45,7 +46,7 @@ public interface IOnAirDeskRundownTransport
     Task<OnAirDeskPlayResult> SendPlayAsync(Uri endpoint, string token, OnAirDeskPlay play, CancellationToken cancellationToken);
 }
 
-internal sealed class OnAirDeskSimulator : IOnAirDeskTransport, IOnAirDeskRundownTransport
+internal sealed class OnAirDeskSimulator : IOnAirDeskTransport, IOnAirDeskRundownTransport, IOnAirDeskCatalogTransport
 {
     private StudioState? latest;
     private int online = 1;
@@ -59,6 +60,8 @@ internal sealed class OnAirDeskSimulator : IOnAirDeskTransport, IOnAirDeskRundow
     public bool Online { get => Volatile.Read(ref online) != 0; set => Volatile.Write(ref online, value ? 1 : 0); }
     public OnAirDeskRundown? Rundown { get; set; }
     public IReadOnlyCollection<OnAirDeskPlay> Plays => plays.Values.ToArray();
+    public byte[]? Catalog { get; private set; }
+    public int CatalogSends { get; private set; }
 
     public Task<bool> SendAsync(Uri endpoint, string token, StudioState state, CancellationToken cancellationToken)
     {
@@ -88,5 +91,16 @@ internal sealed class OnAirDeskSimulator : IOnAirDeskTransport, IOnAirDeskRundow
         cancellationToken.ThrowIfCancellationRequested();
         return Task.FromResult(!Online ? OnAirDeskPlayResult.Retry : plays.GetOrAdd(play.EventId, play) == play
             ? OnAirDeskPlayResult.Accepted : OnAirDeskPlayResult.Conflict);
+    }
+
+    public Task<HttpStatusCode> PublishCatalogAsync(Uri endpoint, string token, ReadOnlyMemory<byte> body,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!Online)
+            return Task.FromResult(HttpStatusCode.ServiceUnavailable);
+        Catalog = body.ToArray();
+        CatalogSends++;
+        return Task.FromResult(HttpStatusCode.NoContent);
     }
 }

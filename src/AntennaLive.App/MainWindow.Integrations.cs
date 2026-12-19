@@ -11,6 +11,7 @@ public partial class MainWindow
     private IntegrationPreferences? integrationPreferences;
     private IntegrationWindow? integrationWindow;
     private OnAirDeskSync? studioSync;
+    private OnAirDeskCatalogSync? catalogSync;
     private WebhookPreferences? webhookPreferences;
     private WebhookService? webhooks;
     private LiveMetadataSender? liveMetadata;
@@ -18,11 +19,12 @@ public partial class MainWindow
 
     internal void InitializeIntegrations(IntegrationPreferences preferences, OnAirDeskSync sync,
         WebhookPreferences webhookSettings, WebhookService webhookService, AzuraCastMonitor? azuraCast = null,
-        LiveMetadataSender? metadata = null, StudioAir? air = null)
+        LiveMetadataSender? metadata = null, StudioAir? air = null, OnAirDeskCatalogSync? catalog = null)
     {
         studioAir = air;
         integrationPreferences = preferences;
         studioSync = sync;
+        catalogSync = catalog;
         webhookPreferences = webhookSettings;
         webhooks = webhookService;
         liveMetadata = metadata;
@@ -116,7 +118,7 @@ public partial class MainWindow
         }
         if (integrationPreferences is { } preferences && webhookPreferences is { } webhookSettings && webhooks is { } service)
         {
-            integrationWindow = new IntegrationWindow(preferences, webhookSettings, service) { Owner = this };
+            integrationWindow = new IntegrationWindow(preferences, webhookSettings, service, catalogSync) { Owner = this };
             integrationWindow.Closed += (_, _) => integrationWindow = null;
             integrationWindow.Show();
         }
