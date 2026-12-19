@@ -33,7 +33,7 @@
   <data name="NotConfiguredDetail" xml:space="preserve"><value>Renseignez l’adresse et la station d’AzuraCast dans Outils → Intégrations.</value></data>
   <data name="AirTake" xml:space="preserve"><value>PRENDRE L’ANTENNE</value></data>
   <data name="AirRelease" xml:space="preserve"><value>RENDRE L’ANTENNE</value></data>
-  <data name="AirHelp" xml:space="preserve"><value>Prise d’antenne : AntennaLive vérifie qu’AzuraCast reçoit le direct et envoie le titre en cours si c’est réglé. Rendu : le H24 reprend la main, plus rien n’est envoyé.</value></data>
+  <data name="AirHelp" xml:space="preserve"><value>Prise ou rendu d’antenne : AntennaLive signale l’état à OnAir-Desk. Pendant le direct, les vérifications et l’envoi du titre vers AzuraCast suivent les réglages.</value></data>
   <data name="ConfirmRelease" xml:space="preserve"><value>Rendre l’antenne au H24 ? Le contrôle du direct et l’envoi des titres s’arrêtent. Pensez à couper l’encodeur.</value></data>
   <data name="ConfirmReleaseTitle" xml:space="preserve"><value>Rendu d’antenne</value></data>
   <data name="ResumeAt" xml:space="preserve"><value>REPREND À {0}</value></data>

@@ -13,11 +13,12 @@
   <data name="Event" xml:space="preserve"><value>Événement</value></data>
   <data name="EventMicOn" xml:space="preserve"><value>Micro ouvert</value></data>
   <data name="EventMicOff" xml:space="preserve"><value>Micro fermé</value></data>
+  <data name="EventLiveChanged" xml:space="preserve"><value>Prise ou rendu d’antenne</value></data>
   <data name="EventTrackStarted" xml:space="preserve"><value>Titre démarré (conducteur)</value></data>
   <data name="Method" xml:space="preserve"><value>Méthode</value></data>
   <data name="Url" xml:space="preserve"><value>Adresse (http ou https, réseau interne seulement)</value></data>
   <data name="Body" xml:space="preserve"><value>Corps (modèle)</value></data>
-  <data name="BodyHelp" xml:space="preserve"><value>Variables : {{event}}, {{title}}, {{artist}}, {{time}}. Les valeurs sont échappées pour une chaîne JSON. Sans objet pour GET.</value></data>
+  <data name="BodyHelp" xml:space="preserve"><value>Variables : {{event}}, {{title}}, {{artist}}, {{time}}, {{live}} (true ou false pour la prise ou le rendu d’antenne). Les valeurs sont échappées pour une chaîne JSON. Sans objet pour GET.</value></data>
   <data name="Headers" xml:space="preserve"><value>En-têtes</value></data>
   <data name="HeaderName" xml:space="preserve"><value>Nom de l’en-tête</value></data>
   <data name="HeaderValue" xml:space="preserve"><value>Valeur (chiffrée à l’enregistrement)</value></data>

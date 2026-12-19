@@ -50,7 +50,8 @@ public partial class WebhookWindow : Window
         {
             new EventChoice(WebhookEvent.MicOn, WebhookText.EventMicOn),
             new EventChoice(WebhookEvent.MicOff, WebhookText.EventMicOff),
-            new EventChoice(WebhookEvent.TrackStarted, WebhookText.EventTrackStarted)
+            new EventChoice(WebhookEvent.TrackStarted, WebhookText.EventTrackStarted),
+            new EventChoice(WebhookEvent.LiveChanged, WebhookText.EventLiveChanged)
         };
         MethodBox.ItemsSource = WebhookRules.Methods;
         Rules.ItemsSource = drafts;

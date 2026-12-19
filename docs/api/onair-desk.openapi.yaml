@@ -14,6 +14,9 @@ info:
     - Limites : corps de 4 Kio au plus (413), 120 requêtes par minute et par adresse (429) sur
       le serveur principal ; 60 par minute sur l'écoute des connecteurs.
     - Erreurs : corps JSON `{"error": "<code>"}`.
+    - Versions : `GET /api/connectors/antennalive` annonce la version maximale acceptée (2). Le
+      PUT d'état accepte la version 1 (inchangée) et la version 2 (`live`, `paused`), discriminées
+      par le champ `version`. Le voyant `POST /api/onair` ne change pas.
 servers:
   - url: https://onair-desk.lan
     description: >
@@ -42,40 +45,81 @@ paths:
         '429': { $ref: '#/components/responses/TooManyRequests' }
   /api/connectors/antennalive/state:
     put:
-      summary: État d'antenne (titre en cours, titre à venir)
+      summary: État d'antenne (titre en cours, titre à venir, direct)
       description: |
         Serveur HTTPS principal. Envoyer l'état à chaque changement de titre, et de préférence
         périodiquement (toutes les 10 à 30 s) : chaque envoi recale l'heure de début du titre en
         cours (`heure serveur − elapsedMs`) et rafraîchit l'affichage, y compris un état
         identique renvoyé après une coupure. Idempotent. Sans envoi, l'affichage reste celui du
         dernier état reçu (pas d'erreur sur silence).
+
+        **Version 2 : `live`, `paused`.**
+        - `live` (booléen, obligatoire) : l'antenne est-elle en direct. Sert à la bascule
+          direct / hors direct quand AntennaLive est la source du direct ou du hors direct.
+        - `paused` (booléen, obligatoire dans `nowPlaying`) : titre en pause.
+        - Lecture (`paused: false`) : l'heure de début est recalée à chaque envoi, à
+          `heure serveur − elapsedMs`, même si la position recule (saut en avant ou en arrière).
+        - Pause (`paused: true`) : l'écran affiche `elapsedMs` et fige les compteurs qui en
+          dépendent (temps restant, progression, intro, heure du titre suivant). Les renvois
+          répétés, même plus tard, gardent ces compteurs fixes. Une position différente reçue en
+          pause remplace la position figée.
+        - Reprise : le premier envoi en lecture recale l'heure de début depuis la position reçue.
+        - `durationMs` reste la durée jusqu'au point de mix.
+
+        **Sélection de source (version 2, validée par le PO).** Un `live` reçu en
+        version 2 prime, vrai ou faux, sur l'indicateur de la source hors direct (AzuraCast). Il
+        expire **45 s** après le dernier PUT version 2 accepté : ensuite, ou avec un client version
+        1 (qui retire le `live` précédent), la règle AzuraCast existante reprend la main. Cette
+        sélection pilote l'affichage studio.
       operationId: putState
       requestBody:
         required: true
         content:
           application/json:
             schema: { $ref: '#/components/schemas/State' }
-            example:
-              version: 1
-              nowPlaying:
-                title: Matin clair
-                artist: Les Ondes Courtes
-                durationMs: 214000
-                elapsedMs: 42000
-                introMs: 12000
-                outroMs: null
-              next:
-                title: Route nationale
-                artist: Camille Ferrand
-                durationMs: 187000
-                introMs: null
-                outroMs: 5000
+            examples:
+              version1:
+                summary: Version 1
+                value:
+                  version: 1
+                  nowPlaying:
+                    title: Matin clair
+                    artist: Les Ondes Courtes
+                    durationMs: 214000
+                    elapsedMs: 42000
+                    introMs: 12000
+                    outroMs: null
+                  next:
+                    title: Route nationale
+                    artist: Camille Ferrand
+                    durationMs: 187000
+                    introMs: null
+                    outroMs: 5000
+              version2:
+                summary: Version 2, en pause
+                value:
+                  version: 2
+                  live: true
+                  nowPlaying:
+                    title: Matin clair
+                    artist: Les Ondes Courtes
+                    durationMs: 214000
+                    elapsedMs: 42000
+                    introMs: 12000
+                    outroMs: null
+                    paused: true
+                  next:
+                    title: Route nationale
+                    artist: Camille Ferrand
+                    durationMs: 187000
+                    introMs: null
+                    outroMs: 5000
       responses:
         '204': { description: État pris en compte. }
         '400':
           description: >
-            Corps invalide (`invalid_input`) : JSON illisible, version autre que 1, champ
-            inconnu, manquant ou hors bornes.
+            Corps invalide (`invalid_input`) : JSON illisible, version autre que 1 ou 2, champ
+            inconnu, manquant ou hors bornes, `live` ou `paused` absent ou non booléen (version 2).
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -161,6 +205,25 @@ components:
           description: Temps déjà joué au moment de l'envoi.
         introMs: { $ref: '#/components/schemas/OptionalDuration' }
         outroMs: { $ref: '#/components/schemas/OptionalDuration' }
+    NowPlayingV2:
+      description: Titre à l'antenne, version 2 (comme NowPlaying, plus `paused`).
+      type: object
+      additionalProperties: false
+      required: [title, artist, durationMs, elapsedMs, paused]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 500, description: Espaces retirés aux extrémités. }
+        artist: { type: string, maxLength: 500, description: Peut être vide. }
+        durationMs:
+          $ref: '#/components/schemas/Duration'
+          description: Durée jusqu'au départ du titre suivant (point de mix s'il est connu).
+        elapsedMs:
+          $ref: '#/components/schemas/Duration'
+          description: Position au moment de l'envoi. Figée à l'écran quand `paused` est vrai.
+        paused:
+          type: boolean
+          description: "Vrai : titre en pause, position figée (voir la description du PUT)."
+        introMs: { $ref: '#/components/schemas/OptionalDuration' }
+        outroMs: { $ref: '#/components/schemas/OptionalDuration' }
     NextTrack:
       type: object
       additionalProperties: false
@@ -171,13 +234,13 @@ components:
         durationMs: { $ref: '#/components/schemas/Duration' }
         introMs: { $ref: '#/components/schemas/OptionalDuration' }
         outroMs: { $ref: '#/components/schemas/OptionalDuration' }
-    State:
+    StateV1:
+      description: >
+        État complet, version 1 (inchangée, jamais partiel) : un titre absent s'envoie à null.
+        Champs inconnus refusés. Validé par `antennaliveStateSchema` (packages/shared/src/antennalive.ts).
       type: object
       additionalProperties: false
       required: [version, nowPlaying, next]
-      description: >
-        État complet (jamais partiel) : un titre absent s'envoie à null. Champs inconnus
-        refusés. Validé par `antennaliveStateSchema` (packages/shared/src/antennalive.ts).
       properties:
         version: { type: integer, const: 1 }
         nowPlaying:
@@ -188,12 +251,45 @@ components:
           oneOf:
             - { $ref: '#/components/schemas/NextTrack' }
             - { type: 'null' }
+    StateV2:
+      description: >
+        État complet, version 2 : `live` et `paused` obligatoires. Un titre absent s'envoie à null.
+        Champs inconnus refusés. Validé par `antennaliveStateSchema` (packages/shared/src/antennalive.ts).
+      type: object
+      additionalProperties: false
+      required: [version, live, nowPlaying, next]
+      properties:
+        version: { type: integer, const: 2 }
+        live:
+          type: boolean
+          description: "Antenne en direct (vrai ou faux) : prime sur la source hors direct pendant 45 s."
+        nowPlaying:
+          oneOf:
+            - { $ref: '#/components/schemas/NowPlayingV2' }
+            - { type: 'null' }
+        next:
+          oneOf:
+            - { $ref: '#/components/schemas/NextTrack' }
+            - { type: 'null' }
+    State:
+      description: "Corps du PUT d'état, version 1 ou 2, discriminée par `version`."
+      oneOf:
+        - { $ref: '#/components/schemas/StateV1' }
+        - { $ref: '#/components/schemas/StateV2' }
+      discriminator:
+        propertyName: version
+        mapping:
+          '1': '#/components/schemas/StateV1'
+          '2': '#/components/schemas/StateV2'
     Hello:
       type: object
       required: [ok, version]
       properties:
         ok: { type: boolean, const: true }
-        version: { type: integer, const: 1 }
+        version:
+          type: integer
+          const: 2
+          description: Version maximale acceptée par PUT (la version 1 l'est toujours).
     OnAirRequest:
       type: object
       additionalProperties: false

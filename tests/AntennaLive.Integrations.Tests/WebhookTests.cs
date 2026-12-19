@@ -38,6 +38,15 @@ public sealed class WebhookTests
     public void HeadersAreValidated(string name, string value, bool expected) =>
         Assert.Equal(expected, WebhookRules.IsValidHeader(new WebhookHeader(name, value)));
 
+    [Theory]
+    [InlineData(true, "true")]
+    [InlineData(false, "false")]
+    public void LiveTemplateCarriesTheOperatorState(bool live, string expected)
+    {
+        var payload = new WebhookPayload(WebhookEvent.LiveChanged, Moment, Live: live);
+        Assert.Equal("live.changed:" + expected, WebhookTemplate.Render("{{event}}:{{live}}", payload));
+    }
+
     [Fact]
     public void RuleIsRejectedWhenTargetIsPublicOrHeadersRepeat()
     {

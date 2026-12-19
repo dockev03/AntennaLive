@@ -79,7 +79,7 @@ Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différé
 | [x] | 15b | Dossiers surveillés, dates de validité, glisser depuis l'Explorateur | MED-11 MED-13 MED-18 |
 | [x] | 15c | Fichiers manquants, contrôle à l'import | MED-12 MED-19 |
 | [x] | 15d | Tags audio enrichis et affichage artiste / titre dans le studio | MED-29 |
-| [ ] | 16a 🔗 | Contrat d'API versionné, position de lecture exacte, signal direct / hors direct | OAD-11 OAD-06 OAD-07 |
+| [x] | 16a 🔗 | Contrat d'API versionné, position de lecture exacte, signal direct / hors direct | OAD-11 OAD-06 OAD-07 |
 | [ ] | 16b 🔗 | Import du conducteur OnAir-Desk, heures réelles de passage | OAD-08 OAD-10 |
 | [ ] | 16c 🔗 | Médiathèque AntennaLive comme bibliothèque OnAir-Desk | OAD-09 |
 | [ ] | 16d 🧠 | Retour H24 AzuraCast lancé à la montée du fader de la tranche X32 dédiée ou à l'activation du PFL. Retour isolé du programme et de l'encodeur, avec état « Connexion en cours », voyant de réception audio et alerte en cas de perte du flux pendant l'écoute | AZC-12 |
@@ -142,11 +142,11 @@ Raisons de l'ordre :
 - **16a à 16c avant 25c à 25e** : contrats et identifiants communs, puis essais de bout en bout. **13c avant 25b** : s'appuyer sur le lien entre les deux médiathèques.
 - **20b avant 27b**, puis **27b avant 27c** : partir des artefacts de publication et éprouver la mise à jour des versions signées. La recette 28 suit 20d, les validations matérielles et les étapes 21 à 27.
 
-Modifications d'OnAir-Desk (🔗), vérifiées dans ses sources le 17/12/2026 (version 0.12.1, contrat identique à `docs/api/`) : les constats ci-dessous portent sur 16a, 16b et 16c. Le corps `State` refuse tout champ inconnu et toute version autre que 1 : livrer OnAir-Desk d'abord, en acceptant encore la version 1.
+Modifications d'OnAir-Desk (🔗), vérifiées dans ses sources le 17/12/2026 (version 0.12.1, contrat identique à `docs/api/`) : les constats ci-dessous portent sur 16a, 16b et 16c. Pour 16a, OnAir-Desk 0.13.0 a été livré en premier. Son contrat strict accepte les états v1 et v2.
 
 | Étape | Déjà en place dans OnAir-Desk | À y ajouter |
 |---|---|---|
-| 16a | Avance, recul et reprise : chaque envoi recale l'heure de début. Bascule direct / H24 automatique par AzuraCast (`is_live`) | Version 2 de `State` : état en pause (contrat, `Track`, calculs de temps, écran studio), signal `live` (aujourd'hui seul celui de la source hors direct est lu) |
+| 16a | Position du rendu, pause/reprise et signal de prise/rendu publiés après négociation v1/v2 | Livré en 0.13.0 : état v2 compatible v1, compteurs figés en pause et priorité au `live` AntennaLive pendant 45 s |
 | 16b | Conducteur avec identifiant stable par élément, élément à couper, heure de fin imposée. Titre musical déjà pointé à l'heure réelle si artiste et titre sont identiques | Lecture du conducteur avec le jeton `antennalive` (aujourd'hui réservée aux comptes et à l'écran studio), identifiant de l'élément dans `State` pour pointer aussi jingles, pubs et chroniques |
 | 16c | Recherche de titres dans la base RadioDJ seulement, si RadioDJ est une source active | Recherche dans la médiathèque AntennaLive (route et sélecteur de titres), étiquettes comprises |
 
@@ -158,7 +158,7 @@ Sans modification d'OnAir-Desk : 13b (la bascule suit déjà AzuraCast), 11c et 
 - ~~**10b** : comportement si la carte du casque disparaît en direct~~ : tranché, carte de secours puis coupure de la pré-écoute (ADR-30).
 - ~~**12a** : boucle du cue in tant que l'animateur parle~~ : tranché, boucle d'intro au micro ou au bouton (ADR-35).
 - **14c** : maintien du moteur audio dans l'application WPF et superviseur séparé (ADR-5, ADR-42).
-- **16a** : priorité entre le signal direct d'AntennaLive et celui d'AzuraCast s'ils se contredisent.
+- **16a** : priorité tranchée dans l'ADR-45. AntennaLive prime tant que son signal v2 a moins de 45 s. À 45 s, AzuraCast prend le relais.
 - **16b** : heures fixes. Dans OnAir-Desk, ce sont des horaires de la station, pas des lignes du conducteur, sans notion dure / souple : les importer ou les garder propres à AntennaLive (`OAD-08` les suppose dans le conducteur).
 - **16c** : OnAir-Desk interroge AntennaLive (premier port ouvert sur le poste studio, réseau interne, jeton) ou AntennaLive lui envoie son catalogue (aucun port ouvert).
 - **17b** : profil animateur minimal, sans comptes ni droits (les comptes et droits `PER-08` arrivent en 21a).

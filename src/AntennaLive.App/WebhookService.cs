@@ -45,10 +45,13 @@ internal sealed class WebhookService : IDisposable
     public void TrackStarted(string title, string? artist) =>
         dispatcher.Dispatch(new WebhookPayload(WebhookEvent.TrackStarted, time.GetUtcNow(), title, artist ?? ""));
 
+    public void LiveChanged(bool live) =>
+        dispatcher.Dispatch(new WebhookPayload(WebhookEvent.LiveChanged, time.GetUtcNow(), Live: live));
+
     /// <summary>Envoie une règle enregistrée avec des valeurs d'exemple (bouton Tester).</summary>
     public Task<WebhookResult> TestAsync(StoredWebhook stored, CancellationToken token) =>
         dispatcher.SendAsync(preferences.Resolve(stored),
-            new WebhookPayload(stored.Event, time.GetUtcNow(), WebhookText.SampleTitle, WebhookText.SampleArtist), token);
+            new WebhookPayload(stored.Event, time.GetUtcNow(), WebhookText.SampleTitle, WebhookText.SampleArtist, stored.Event == WebhookEvent.LiveChanged ? true : null), token);
 
     public void Dispose() => dispatcher.Dispose();
 }
