@@ -124,4 +124,29 @@
   <data name="OutsideValidity" xml:space="preserve"><value>Hors période de diffusion</value></data>
   <data name="DropFileError" xml:space="preserve"><value>Déposez un fichier audio lisible par cartouche.</value></data>
   <data name="DropSummary" xml:space="preserve"><value>{0} titre(s) ajouté(s), {1} fichier(s) ignoré(s).</value></data>
+  <data name="FileMissing" xml:space="preserve"><value>Manquant</value></data>
+  <data name="FileInaccessible" xml:space="preserve"><value>Inaccessible</value></data>
+  <data name="FileStatus" xml:space="preserve"><value>État du fichier</value></data>
+  <data name="MissingOnly" xml:space="preserve"><value>Fichiers manquants</value></data>
+  <data name="CheckFiles" xml:space="preserve"><value>Vérifier les fichiers</value></data>
+  <data name="CheckingFiles" xml:space="preserve"><value>Vérification des fichiers…</value></data>
+  <data name="FilesChecked" xml:space="preserve"><value>Fichiers manquants · {0}     Inaccessibles · {1}</value></data>
+  <data name="Relink" xml:space="preserve"><value>Réassocier…</value></data>
+  <data name="CheckingReplacement" xml:space="preserve"><value>Contrôle du fichier de remplacement…</value></data>
+  <data name="RelinkSaved" xml:space="preserve"><value>Fichier réassocié.</value></data>
+  <data name="RelinkPathInUse" xml:space="preserve"><value>Ce fichier est déjà associé à un titre de la médiathèque.</value></data>
+  <data name="RelinkMarkersOutsideFile" xml:space="preserve"><value>Le fichier de remplacement est trop court pour conserver les marqueurs.</value></data>
+  <data name="RelinkChanged" xml:space="preserve"><value>Le fichier d’origine est de nouveau accessible ou le média a changé. Vérifiez la liste.</value></data>
+  <data name="ImportReport" xml:space="preserve"><value>Dernier rapport d’import</value></data>
+  <data name="NoImportReport" xml:space="preserve"><value>Aucun rapport d’import disponible.</value></data>
+  <data name="Finding" xml:space="preserve"><value>Motif</value></data>
+  <data name="Severity" xml:space="preserve"><value>Résultat</value></data>
+  <data name="Rejected" xml:space="preserve"><value>Refusé</value></data>
+  <data name="Warning" xml:space="preserve"><value>Avertissement</value></data>
+  <data name="WarningCount" xml:space="preserve"><value>Avertissements · {0}</value></data>
+  <data name="FileUnreadable" xml:space="preserve"><value>Fichier illisible, vide ou corrompu.</value></data>
+  <data name="FileTruncated" xml:space="preserve"><value>Fichier tronqué.</value></data>
+  <data name="PlaybackUnsupported" xml:space="preserve"><value>Format audio non pris en charge par le lecteur studio.</value></data>
+  <data name="LowSampleRate" xml:space="preserve"><value>Fréquence d’échantillonnage sous 32 kHz.</value></data>
+  <data name="LowBitrate" xml:space="preserve"><value>Débit moyen sous 48 kbit/s en mono ou 96 kbit/s en stéréo.</value></data>
 </root>

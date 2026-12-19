@@ -23,6 +23,7 @@ Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité : description.
 - **MED-11** (Cx 2) **Dossiers surveillés** : Ajout automatique en base des nouveaux fichiers déposés dans un dossier (ex : dossier pubs de la semaine).
   - **Livré en 15b** : dossiers configurables par catégorie, vérifiés au démarrage puis surveillés, avec reprise après indisponibilité.
 - **MED-12** (Cx 2) **Détection des fichiers manquants** : Signalement des entrées dont le fichier a été déplacé ou supprimé, avec outil de réassociation.
+  - **Livré en 15c** : état dans la liste, filtre « Fichiers manquants » et réassociation sans perdre les affectations du titre.
 - **MED-13** (Cx 2) **Dates de validité** : Date de début / fin de diffusion (pubs, annonces d'événements) : l'élément est grisé et non diffusable hors période.
   - **Livré en 15b** : jours locaux et inclusifs, bornes facultatives. En mode Auto, le conducteur saute un titre hors période. Une diffusion en cours arrive à son terme et la pré-écoute reste disponible.
 - **MED-14** (Cx 1) **Notes animateur par titre** : Anecdote, info sur l'artiste, prononciation… affichées à l'animateur quand le titre passe.
@@ -32,6 +33,7 @@ Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité : description.
 - **MED-18** (Cx 2) **Glisser depuis l'Explorateur Windows** : Un fichier glissé depuis Windows dans le conducteur ou une cartouche est importé à la volée.
   - **Livré en 15b** : dépôt de fichiers dans le conducteur, dans l'ordre reçu, ou d'un fichier sur une cartouche.
 - **MED-19** (Cx 3) **Contrôle des fichiers à l'import** : Détection des fichiers corrompus, tronqués ou de qualité trop faible, avec rapport d'import.
+  - **Livré en 15c** : contrôle au décodage, refus des fichiers illisibles et rapport détaillé. Les seuils de qualité déclenchent un avertissement.
 
 - **MED-29** (Cx 2) **Tags audio enrichis et affichage studio** : À l’import, lire aussi les numéros et totaux de piste et de disque, l’artiste de l’album, le compositeur, le BPM renseigné dans le fichier et le commentaire. La fiche de la médiathèque affiche les valeurs disponibles. Les lecteurs A/B affichent l’artiste au-dessus du titre, le cart wall sous le titre. Le conducteur et le cartoucheur reprennent les mêmes champs. Si le titre manque, utiliser le nom du fichier.
 

@@ -1,4 +1,4 @@
-﻿# Architecture
+# Architecture
 
 ## Solution
 ```
@@ -17,7 +17,7 @@ tools/
   X32Simulator (console) : rejoue identité, faders, ON, abonnements, panne (X32-05)
   AzuraCastSimulator (console HTTPS, Kestrel du SDK) : Now Playing, auditeurs, DJ connecté, pannes (AZC-02, AZC-06), grille et réception du titre du direct par l'API ou par Icecast (AZC-05, AZC-04), médiathèque et téléchargement de fichiers WAV muets (AZC-03)
 ```
-Dépendances : `App → (Audio, Library, Integrations, Data) → Core`. Jamais l'inverse.
+Dépendances : `App → (Audio, Library, Integrations, Data) → Core`. Jamais l'inverse. Pour le contrôle d'import, `Library` utilise le lecteur de fichiers d'`Audio` hors rendu.
 
 ## Flux d'exécution
 ```
@@ -100,7 +100,7 @@ Le bouton **Médiathèque** ouvre une fenêtre indépendante, même sans sortie 
 
 La liste propose huit catégories initiales. **Ajouter** crée une catégorie principale et **+ Sous-catégorie** crée un enfant de la catégorie sélectionnée. Chaque niveau a sa propre couleur. **Classer la sélection** affecte les lignes sélectionnées à la cible, y compris **Sans catégorie**. Supprimer une catégorie sans enfant conserve ses titres sans classement. Supprimer d’abord les sous-catégories pour retirer leur parent.
 
-`MediaImporter` parcourt les dossiers hors UI et ignore les répertoires de jonction et les liens de répertoire pour éviter les cycles. Il lit les MP3, WAV, FLAC, AAC brut, M4A et OGG. Les extensions non retenues sont comptées comme ignorées, les fichiers illisibles comme erreurs. Le traitement continue avec les autres fichiers. L’import ne vérifie pas la disponibilité du décodeur de lecture Windows.
+`MediaImporter` parcourt les dossiers hors UI et ignore les répertoires de jonction et les liens de répertoire pour éviter les cycles. Il lit les MP3, WAV, FLAC, AAC brut, M4A et OGG. Les extensions non retenues sont comptées comme ignorées, les fichiers illisibles comme erreurs. Le traitement continue avec les autres fichiers. Depuis 15c, l'import vérifie aussi la lecture effective avec le décodeur du studio.
 
 La migration 002 ajoute `media`. La clé unique `path_key` contient le chemin absolu en majuscules invariantes. Le réimport du même chemin conserve le classement même si la cible a changé. La durée est enregistrée en ticks de `TimeSpan` (100 ns). Les transactions de 64 titres au maximum excluent toute lecture de fichier. L’annulation conserve les lots validés. Ni le moteur ni le callback audio ne sont sollicités.
 
@@ -109,6 +109,12 @@ La migration 002 ajoute `media`. La clé unique `path_key` contient le chemin ab
 **Dossiers surveillés, validité et dépôt Windows (15b, MED-11, MED-13, MED-18).** `WatchedFolderService` lit `library.watchedFolders.v1` et parcourt les dossiers configurés en tâche de fond. Les notifications de `FileSystemWatcher` déclenchent un relevé et un relevé de secours a lieu toutes les 30 s. Un fichier est importé après deux relevés stables et une ouverture qui exclut les écritures. Les jonctions sont ignorées et l'entrée déjà connue est conservée. L'Explorateur réutilise le même import par chemin pour insérer le lot au point de dépôt dans le conducteur ou affecter un fichier à une cartouche disponible.
 
 La migration 017 ajoute `valid_from` et `valid_to`, en numéros de jours `DateOnly`. L'application traduit les dates locales inclusives en échéances monotones et publie un instantané lu par le moteur au départ. Le callback vérifie les départs préparés, y compris les heures dures, avant de toucher à la lecture sortante. Il ne consulte ni la base ni l'interface. Le conducteur Auto saute les titres hors période. La validité suit l'identifiant du média et les réimports la conservent.
+
+**Fichiers manquants et contrôle d'import (15c, MED-12, MED-19).** La médiathèque vérifie les chemins à son ouverture et sur demande, en tâche de fond. Elle distingue un fichier manquant d'un emplacement inaccessible. La réassociation vérifie le remplacement avant une écriture transactionnelle sur le même identifiant. Elle refuse un chemin déjà attribué ou une durée incompatible avec les repères. L'analyse de l'ancien fichier est invalidée. Le conducteur, le cart wall et les cartouches utilisent le nouveau chemin pour les prochains chargements. Une lecture en cours continue sur le fichier déjà ouvert.
+
+`MediaImporter` contrôle les nouveaux fichiers et les réimports avec les lecteurs studio. Le contrôle parcourt le son jusqu'à la fin et vérifie aussi les longueurs déclarées quand le format le permet. Les fichiers corrompus, tronqués, vides ou incompatibles sont refusés avant le lot SQLite. Le rapport indique les compteurs, le chemin et le motif des refus et des avertissements. Le dernier rapport reste consultable en mémoire, y compris après une annulation pour les lots déjà enregistrés. La qualité faible déclenche un avertissement, sans limiter les imports. Voir ADR-44 pour les seuils.
+
+**Recette 15c hors antenne.** Importer un lot avec un WAV valide, un autre tronqué et un titre à faible débit. Ouvrir le dernier rapport d'import et contrôler les motifs. Affecter le titre valide au conducteur, au cart wall et à une cartouche, déplacer le fichier, puis lancer **Vérifier les fichiers**. Avec le filtre **Fichiers manquants**, réassocier le titre, vérifier qu'il sort du filtre et lancer chaque affectation depuis son module.
 
 **Recette 15b hors antenne.** Choisir une catégorie et surveiller un dossier pendant une lecture. Y copier un WAV, vérifier son import, redémarrer puis vérifier que le WAV n'est présent qu'une fois. Déposer deux fichiers de l'Explorateur entre deux lignes du conducteur puis un fichier sur une cartouche. Régler la fin de validité sur la veille. Vérifier le refus en Manuel et au fader X32, puis le saut en Auto et la disponibilité de la pré-écoute.
 

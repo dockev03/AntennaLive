@@ -1,0 +1,19 @@
+<Window x:Class="AntennaLive.App.ImportReportWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:local="clr-namespace:AntennaLive.App"
+ Title="{x:Static local:LibraryText.ImportReport}" Width="850" Height="460" MinWidth="500" MinHeight="280"
+ WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Background="{StaticResource SurfaceBrush}"
+ Foreground="{StaticResource TextBrush}" FontSize="{StaticResource FontSizeBody}">
+    <DockPanel Margin="24">
+        <TextBlock x:Name="Summary" DockPanel.Dock="Top" TextWrapping="Wrap" Margin="0,0,0,12"/>
+        <DataGrid x:Name="Findings" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                  RowHeight="48" HeadersVisibility="Column" EnableRowVirtualization="True">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="{x:Static local:LibraryText.Severity}" Binding="{Binding Severity}" Width="138"/>
+                <DataGridTextColumn Header="{x:Static local:LibraryText.Path}" Binding="{Binding Path}" Width="*" MinWidth="160"/>
+                <DataGridTextColumn Header="{x:Static local:LibraryText.Finding}" Binding="{Binding Reason}" Width="*" MinWidth="180"/>
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</Window>

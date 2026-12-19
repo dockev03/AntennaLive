@@ -38,7 +38,13 @@ internal static class RundownFileWindowChecks
             var clock = new SystemClock();
             mic = new MicOnAir(studio.Console, studio.Channels, studio.Preferences, TimeProvider.System);
             Window = new MainWindow(studio.Players, studio.Output, new RoutingSettings(studio.Settings, studio.Players),
-                new FadePreferences(studio.Settings, studio.Players), () => throw new InvalidOperationException(), clock,
+                new FadePreferences(studio.Settings, studio.Players), () =>
+                {
+                    var library = new LibraryWindow(new LibraryViewModel(Media, new CategoryRepository(studio.Database),
+                        new MediaImporter(Media)), studio.Output);
+                    hide(library);
+                    return library;
+                }, clock,
                 studio.Settings, new CartWallRepository(studio.Database), new CartridgeRepository(studio.Database),
                 () => new CartridgePickerViewModel(Media, new CategoryRepository(studio.Database)), status,
                 () => new X32Window(new X32ViewModel(studio.Preferences, status, studio.Channels)), studio.Faders, mic,

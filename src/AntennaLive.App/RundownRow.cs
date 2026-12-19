@@ -12,7 +12,7 @@ public enum RundownRowState { Queued, Next, OnAir, Played }
 /// <summary>Ligne du conducteur : un titre, un titre absent de la médiathèque, ou une ligne spéciale (CON-13).</summary>
 public sealed class RundownRow : ObservableObject, IRundownEntry
 {
-    private readonly MediaRow? track;
+    private MediaRow? track;
     private readonly TimeSpan storedDuration;
     private string estimate = "";
     private bool isPlayed;
@@ -149,6 +149,17 @@ public sealed class RundownRow : ObservableObject, IRundownEntry
     public DateTimeOffset? StartedAt { get => startedAt; set => SetProperty(ref startedAt, value); }
     internal bool HasStarted => StartedAt is not null || Audio?.Started == true;
     public bool Failed { get => field || IsMissing; private set; }
+
+    internal void Relink(MediaItem replacement)
+    {
+        if (track is not { } row || row.Track.Id != replacement.Id)
+            return;
+        track = row with { Track = replacement };
+        if (!HasStarted && !IsPlayed)
+            Retry();
+        OnPropertyChanged(nameof(DurationText));
+        OnPropertyChanged(nameof(IntroText));
+    }
 
     /// <summary>Nouvelle occurrence à jouer, à son rang : l'heure fixe reste sur la ligne d'origine.</summary>
     internal RundownRow CopyForReplay() => track is not null

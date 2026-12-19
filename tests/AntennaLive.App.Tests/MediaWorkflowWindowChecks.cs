@@ -13,6 +13,44 @@ internal static class MediaWorkflowWindowChecks
 {
     public static async Task VerifyAsync(Action<Window> hide)
     {
+        await VerifyRelinkAsync(hide);
+        await VerifyImportAndValidityAsync(hide);
+    }
+
+    private static async Task VerifyRelinkAsync(Action<Window> hide)
+    {
+        await using var studio = new FaderStudio();
+        await studio.StartAsync(online: false);
+        await using var session = await Session.StartAsync(hide, studio, RundownMode.Manual);
+        await session.AddTrackAsync("En cours", 12);
+        var missing = studio.Media("Déplacé", 2);
+        var replacement = studio.WriteWave(2);
+        File.Delete(missing.Path);
+        await session.Media.SaveBatchAsync([missing], default);
+        var persisted = Assert.Single(await session.Media.FindPathsAsync([missing.Path], default));
+        session.Window.InsertRundownTrack(new(persisted, new(null, "", "")), int.MaxValue);
+        var rows = session.Rows;
+        await Session.ReadyAsync(rows[0]);
+        session.Click("StartRundownButton");
+        await FaderStudio.UntilAsync(() => rows[0].StartedAt is not null && rows[1].Failed, "titre suivant manquant");
+        var playing = rows[0].Audio;
+        session.Click("RundownLibrary");
+        var library = Assert.Single(session.Window.OwnedWindows.OfType<LibraryWindow>());
+        var model = Assert.IsType<LibraryViewModel>(library.DataContext);
+        await FaderStudio.UntilAsync(() => model.IsReady && model.Rows.Count == 2, "médiathèque chargée");
+
+        await model.RelinkAsync(Assert.Single(model.Rows, row => row.IsFileMissing), replacement);
+        Assert.Equal(replacement, rows[1].Media.Path);
+        Assert.Same(playing, rows[0].Audio);
+        Assert.Null(rows[1].StartedAt);
+        await Session.ReadyAsync(rows[1]);
+        Assert.False(rows[1].Failed);
+        session.Click("StartRundownButton");
+        await FaderStudio.UntilAsync(() => rows[1].StartedAt is not null, "titre réassocié lancé");
+    }
+
+    private static async Task VerifyImportAndValidityAsync(Action<Window> hide)
+    {
         await using var studio = new FaderStudio();
         await studio.StartAsync(online: false);
         await using var session = await Session.StartAsync(hide, studio, RundownMode.Manual);

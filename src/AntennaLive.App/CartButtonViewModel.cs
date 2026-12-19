@@ -59,6 +59,12 @@ public sealed class CartButtonViewModel(int number, int row, int column) : Obser
         RaiseModeChanged();
     }
 
+    internal void Relink(MediaItem track)
+    {
+        if (Slot is { } slot && slot.MediaId == track.Id)
+            Slot = slot with { Path = track.Path, Duration = track.Duration, Loudness = track.Loudness };
+    }
+
     internal void ShowTags(string title, string? artist)
     {
         Title = title;

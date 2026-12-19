@@ -19,6 +19,7 @@ public sealed class CartridgeSlotViewModel(int number) : ObservableObject
 
     /// <summary>Le chargement a réussi : le lecteur porte ce fichier (même s'il n'est pas encore rendu).</summary>
     internal bool Loaded { get; set; }
+    internal CartridgeSlot? PendingRelink { get; set; }
     internal bool Failed { get; set; }
     internal bool Loading { get; set; }
     internal bool Rewinding { get; set; }
@@ -80,6 +81,7 @@ public sealed class CartridgeSlotViewModel(int number) : ObservableObject
     public void Assign(CartridgeSlot? slot)
     {
         Slot = slot;
+        PendingRelink = null;
         Display = slot is null ? null : new PlaybackDisplay(slot.Title, slot.Artist, slot.CategoryColor) { MediaId = slot.MediaId };
         Loaded = Failed = Loading = Rewinding = false;
         ShowTags(slot?.Title ?? "", slot?.Artist);
