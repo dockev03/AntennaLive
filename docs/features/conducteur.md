@@ -28,8 +28,6 @@ Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité : description.
 - **CON-19** (Cx 1) **Élément « à couper si ça déborde »** : Repère des éléments sacrifiables quand l'émission prend du retard (comme dans OnAir-Desk).
 - **CON-20** (Cx 2) **Avance / retard** : Écart avec le conducteur prévu, affiché en permanence (+1:20 en orange).
 
-## V2
-
 - **CON-21** (Cx 4) **Modèles d'émission (horloges)** : Structure type d'une heure (jingle, 3 titres, pub, chronique…) pour générer un conducteur vierge rapidement.
 - **CON-22** (Cx 5) **Génération automatique de playlist** : Remplissage d'un modèle selon des règles (catégorie, séparation artiste, rotation).
 - **CON-23** (Cx 4) **Ajustement au temps (fit to time)** : Proposition de titres à retirer / ajouter pour tomber pile sur la prochaine heure fixe.

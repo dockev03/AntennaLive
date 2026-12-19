@@ -37,8 +37,6 @@ Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité : description.
 
 - **MED-29** (Cx 2) **Tags audio enrichis et affichage studio** : À l’import, lire aussi les numéros et totaux de piste et de disque, l’artiste de l’album, le compositeur, le BPM renseigné dans le fichier et le commentaire. La fiche de la médiathèque affiche les valeurs disponibles. Les lecteurs A/B affichent l’artiste au-dessus du titre, le cart wall sous le titre. Le conducteur et le cartoucheur reprennent les mêmes champs. Si le titre manque, utiliser le nom du fichier.
 
-## V2
-
 - **MED-20** (Cx 3) **Détection BPM** : Calcul automatique du tempo (affiché comme sur la vidéo), utile pour les enchaînements.
 - **MED-21** (Cx 2) **Pochettes** : Récupération / affichage de la pochette de l'album dans le lecteur en cours.
 - **MED-22** (Cx 2) **Métadonnées droits** : ISRC, label, compositeur, pour faciliter les déclarations SACEM / SCPP / SPPF.

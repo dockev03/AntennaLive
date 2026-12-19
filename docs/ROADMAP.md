@@ -1,28 +1,26 @@
 # Roadmap
 
-MVP = faire un direct complet au studio (60 fonctionnalités, charge ≈121). V1 = confort/fiabilité (64, ≈138). V2 = extras (50, ≈128). Complexité : 1 = quelques heures, 3 = quelques soirées, 5 = plusieurs semaines.
+Le MVP permet de faire un direct complet au studio (60 fonctionnalités, 121 points de complexité). La V1 couvre le confort, la fiabilité et les 50 fonctionnalités avancées initialement prévues en V2 (114 fonctionnalités au total, 266 points). Complexité : 1 = quelques heures, 3 = quelques soirées, 5 = plusieurs semaines.
 
-## Estimation (14/12/2026)
-Base : complexité convertie en heures (1 = 3 h, 2 = 6 h, 3 = 10 h, 4 = 20 h, 5 = 40 h) + 40 % (intégration, débogage audio, tests X32 réelle, finitions UI). Fourchette ±30 %, à recaler après les étapes 01a à 01c.
+## Estimation de l'ensemble du périmètre
 
-| Version | Fonctionnalités | Charge brute | Développeur seul | Avec Claude Code (temps humain) | Sessions |
+Base : complexité convertie en heures (1 = 3 h, 2 = 6 h, 3 = 10 h, 4 = 20 h, 5 = 40 h), puis +40 % pour le scénario en solo (intégration, débogage audio, tests X32 réelle, finitions UI). Fourchette indicative de ±30 %. Le temps humain assisté reprend le ratio de l'estimation initiale, autour de la moitié de la charge brute.
+
+| Version | Fonctionnalités | Charge brute | Développeur seul | Temps humain avec assistance | Sessions planifiées |
 |---|---|---|---|---|---|
-| MVP | 60 | ~390 h | ~545 h | ~185 h | 24 |
-| V1 | 64 | ~450 h | ~635 h | ~225 h | ~25 |
-| V2 | 50 | ~465 h | ~650 h | ~230 h | ~20 |
-| Total | 174 | ~1 300 h | ~1 830 h | ~640 h | ~68 |
+| MVP | 60 | ~390 h | ~545 h | ~185 h | 25 |
+| V1 | 114 | ~930 h | ~1 300 h | ~465 h | 69 |
+| Total | 174 | ~1 320 h | ~1 845 h | ~650 h | 94 |
 
-Durée calendaire avec Claude Code :
+Durée indicative à partir du démarrage de chaque lot, au rythme indiqué :
 
-| Rythme | MVP | V1 | V2 | Total |
-|---|---|---|---|---|
-| ~6 h/semaine | ~7 mois | ~9 mois | ~9 mois | ~2 ans |
-| ~10 h/semaine | ~4-5 mois | ~5-6 mois | ~5-6 mois | ~15 mois |
-| ~20 h/semaine | ~2-3 mois | ~3 mois | ~3 mois | ~8 mois |
+| Rythme | MVP | V1 | Total si les lots se suivent |
+|---|---|---|---|
+| ~6 h/semaine | ~7 mois | ~18 mois | ~25 mois |
+| ~10 h/semaine | ~4-5 mois | ~11 mois | ~15 mois |
+| ~20 h/semaine | ~2-3 mois | ~5-6 mois | ~8 mois |
 
-Cible à ~10 h/semaine : MVP utilisable en direct vers avril-mai 2027, V1 fin 2027, V2 courant 2028.
-
-Risques : moteur audio (01a à 01c, prévoir +50 %), tests au studio non compressibles, travail parallèle sur OnAir-Desk (étapes 🔗, +10-15 %, non compté), fidélité de l'UI WPF à la maquette, quota hebdomadaire si plusieurs étapes 🧠 la même semaine.
+Risques : tests studio et disponibilité des consoles et contrôleurs, travail parallèle sur OnAir-Desk (étapes 🔗, +10-15 % non comptés), charge audio des traitements et de la capture, formats de relevés et prérequis de signature. Les heures couvrent les lots complets. La date de sortie dépend du travail restant, du rythme réel et de la recette sur matériel.
 
 ## MVP : sous-étapes dans l'ordre
 Une sous-étape = une session = une PR (≤ 3 fonctionnalités). Cocher `[x]` une fois fusionnée. 🧠 = demande le modèle le plus capable (audio temps réel, threads, protocoles).
@@ -97,22 +95,62 @@ Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différé
 | [ ] | 20a | Assistant de premier lancement | PER-06 |
 | [ ] | 20b | Installeur Windows, publication à chaque tag de version | INS-06 INS-10 |
 | [ ] | 20c | Guide animateur, guide d'installation et d'administration | INS-09 |
-| [ ] | 20d ⏳ | Recette V1 : émission complète avec heures fixes, bascule H24, blanc provoqué, relance après plantage, installation sur un poste vierge. Vérifier la montée et la baisse du fader de retour H24, le PFL et l'absence de retour dans l'encodeur. Avec un flux lent à démarrer, lever le fader et vérifier que « Connexion en cours » s'affiche sans alerte, puis que le voyant de réception s'allume dès que l'audio est décodé. Pendant le direct, couper le flux de retour H24 en cours d'écoute et vérifier que le voyant de réception audio s'éteint, que l'alerte s'affiche et que le direct continue sans interruption | AZC-12 (recette) |
+| [ ] | 20d ⏳ | Recette studio intermédiaire : émission complète avec heures fixes, bascule H24, blanc provoqué, relance après plantage, installation sur un poste vierge. Vérifier la montée et la baisse du fader de retour H24, le PFL et l'absence de retour dans l'encodeur. Avec un flux lent à démarrer, lever le fader et vérifier que « Connexion en cours » s'affiche sans alerte, puis que le voyant de réception s'allume dès que l'audio est décodé. Pendant le direct, couper le flux de retour H24 en cours d'écoute et vérifier que le voyant de réception audio s'éteint, que l'alerte s'affiche et que le direct continue sans interruption | AZC-12 (recette) |
+| [ ] | 21a | Comptes et droits Admin / Animateur, avec reprise du profil utilisé pour les pages en 17b | PER-08 |
+| [ ] | 21b | Mode simplifié, thème haut contraste, interface FR / EN | PER-10 PER-11 PER-09 |
+| [ ] | 21c | Métadonnées de droits, pochettes, détection BPM en arrière-plan | MED-22 MED-21 MED-20 |
+| [ ] | 21d | Détection des doublons et regroupement des versions d'un même titre | MED-23 MED-27 |
+| [ ] | 21e | Recherche tolérante aux fautes, filtres sauvegardés | MED-26 MED-25 |
+| [ ] | 21f | Import / export CSV, import M3U / PLS | MED-24 MED-28 |
+| [ ] | 22a | Annuler / rétablir les modifications, impression / PDF du conducteur | CON-24 CON-27 |
+| [ ] | 22b | Modèles d'émission et horloges | CON-21 |
+| [ ] | 22c 🧠 | Génération automatique selon les règles de rotation et de séparation | CON-22 |
+| [ ] | 22d 🧠 | Remplacement rapide et ajustement à la prochaine heure fixe | CON-25 CON-23 |
+| [ ] | 22e | Répétition hors antenne, sans impact sur le journal de diffusion | CON-26 |
+| [ ] | 23a 🧠 | Limiteurs de sortie, mesure de latence | AUD-13 AUD-15 |
+| [ ] | 23b 🧠 | Traitement par catégorie, atténuation par déclenchement de jingle | AUD-14 CW-13 |
+| [ ] | 23c | Import / export de pages du cart wall | CW-14 |
+| [ ] | 23d 🧠 | Enregistreur rapide avec rechargement dans une cartouche | CAR-10 |
+| [ ] | 24a 🧠 ⏳ | Voyant ON AIR physique, rappel de scène et vumètres X32. Valider sur console et relais compatibles | X32-08 X32-09 X32-12 |
+| [ ] | 24b 🧠 | Profils XR18 / XR12 / M32, avec recette sur les modèles pris en charge | X32-10 |
+| [ ] | 24c 🧠 | Fader start MIDI et GPIO, avec recette sur contrôleurs et boîtier USB | X32-11 X32-13 |
+| [ ] | 24d | Main courante horodatée, rattachée au journal de l'émission | ANI-11 |
+| [ ] | 24e 🧠 | Télécommande web sur le réseau local, avec accès limité aux commandes prévues | ANI-10 |
+| [ ] | 25a | Historique du direct côté AzuraCast et affichage de la grille H24 | AZC-08 AZC-11 |
+| [ ] | 25b | Envoi des nouveaux médias vers AzuraCast et vérification de leur resynchronisation | AZC-10 |
+| [ ] | 25c 🔗 | Simulateur AntennaLive pour les essais de bout en bout avec OnAir-Desk | OAD-15 |
+| [ ] | 25d 🔗 | Messages, ordres rapides et accusé « Vu », accès aux liners | OAD-12 OAD-13 |
+| [ ] | 25e 🔗 | Étiquettes et notes partagées, avec règles de synchronisation | OAD-14 |
+| [ ] | 26a | Top des titres et artistes, part de titres francophones | STA-01 STA-02 |
+| [ ] | 26b ⏳ | Cumul du temps de parole par émission, vérifié avec la X32 | STA-03 |
+| [ ] | 26c | Relevés SACEM / SCPP / SPPF après confirmation des formats attendus | STA-04 |
+| [ ] | 26d | Rapport PDF d'émission : titres, heures réelles, incidents et temps de parole | STA-05 |
+| [ ] | 27a | Supervision locale de l'audio, de la X32 et d'AzuraCast | INS-14 |
+| [ ] | 27b | Signature des exécutables et version portable | INS-16 INS-17 |
+| [ ] | 27c | Vérification de version et mise à jour en préservant la base et la configuration | INS-13 |
+| [ ] | 28 ⏳ | Recette finale V1 : rejouer 20d, préparer et répéter un conducteur, vérifier profils, télécommande et échange régie, mesurer l'audio, valider les périphériques pris en charge et les relevés, puis essayer installation signée, mise à niveau et version portable. Actualiser les guides avant publication. Vérifier les modes dégradés en cours de direct | |
 
-35 étapes de développement et une recette, contre ~25 sessions estimées : à recaler après le lot 11.
+Les étapes 21 à 27 couvrent les fonctionnalités reprises de la V2. La recette 20d vérifie le premier périmètre en studio. La recette 28 valide la V1 complète avant publication.
 
 Raisons de l'ordre :
 - **10a d'abord** : sans X-USB, seul le lecteur A était audible (ADR-10). Le mixage interne (ADR-29) permet d'essayer à l'oreille les étapes suivantes avant l'arrivée de la X32.
 - **11a avant 11b à 11d** : le conducteur n'était pas enregistré en base, et le verrouillage, les heures fixes et l'avance / retard s'appuient sur ces données.
 - **11d avant 16b** (heures réelles), **12a avant 17b** (gain à la lecture), **13b avant 16a** (signal direct), **15a avant 16c** (recherche par étiquette).
+- **17b avant 21a**, puis **21a avant 24e** : pages par animateur, droits définitifs et accès à la télécommande.
+- **21e et 22b avant 22c** : filtres de médiathèque et horloges disponibles pour la génération automatique. **11b et 22a avant 22d** : heures fixes et annulation des ajustements. **19b avant 23d** : réutiliser la capture audio.
+- **11d avant 24d, 25a et 26a** (journal de diffusion), **21c avant 26c** (métadonnées de droits), **24d et 26b avant 26d** (incidents et temps de parole).
+- **16a à 16c avant 25c à 25e** : contrats et identifiants communs, puis essais de bout en bout. **13c avant 25b** : s'appuyer sur le lien entre les deux médiathèques.
+- **20b avant 27b**, puis **27b avant 27c** : partir des artefacts de publication et éprouver la mise à jour des versions signées. La recette 28 suit 20d, les validations matérielles et les étapes 21 à 27.
 
-Modifications d'OnAir-Desk (🔗), vérifiées dans ses sources le 17/12/2026 (version 0.12.1, contrat identique à `docs/api/`) : seules 16a, 16b et 16c en demandent. Le corps `State` refuse tout champ inconnu et toute version autre que 1 : livrer OnAir-Desk d'abord, en acceptant encore la version 1.
+Modifications d'OnAir-Desk (🔗), vérifiées dans ses sources le 17/12/2026 (version 0.12.1, contrat identique à `docs/api/`) : les constats ci-dessous portent sur 16a, 16b et 16c. Le corps `State` refuse tout champ inconnu et toute version autre que 1 : livrer OnAir-Desk d'abord, en acceptant encore la version 1.
 
 | Étape | Déjà en place dans OnAir-Desk | À y ajouter |
 |---|---|---|
 | 16a | Avance, recul et reprise : chaque envoi recale l'heure de début. Bascule direct / H24 automatique par AzuraCast (`is_live`) | Version 2 de `State` : état en pause (contrat, `Track`, calculs de temps, écran studio), signal `live` (aujourd'hui seul celui de la source hors direct est lu) |
 | 16b | Conducteur avec identifiant stable par élément, élément à couper, heure de fin imposée. Titre musical déjà pointé à l'heure réelle si artiste et titre sont identiques | Lecture du conducteur avec le jeton `antennalive` (aujourd'hui réservée aux comptes et à l'écran studio), identifiant de l'élément dans `State` pour pointer aussi jingles, pubs et chroniques |
 | 16c | Recherche de titres dans la base RadioDJ seulement, si RadioDJ est une source active | Recherche dans la médiathèque AntennaLive (route et sélecteur de titres), étiquettes comprises |
+
+Les étapes 25c à 25e demandent aussi un travail coordonné avec OnAir-Desk. Vérifier les interfaces existantes au démarrage de chaque étape, documenter les échanges dans `docs/api/` et préparer le prompt pour le dépôt OnAir-Desk. Fixer la source des étiquettes et des notes partagées en 25e.
 
 Sans modification d'OnAir-Desk : 13b (la bascule suit déjà AzuraCast), 11c et 18b (avance / retard, séquence et backtiming y existent déjà : reprendre les mêmes règles et seuils pour que les deux écrans concordent).
 
@@ -123,10 +161,13 @@ Sans modification d'OnAir-Desk : 13b (la bascule suit déjà AzuraCast), 11c et 
 - **16a** : priorité entre le signal direct d'AntennaLive et celui d'AzuraCast s'ils se contredisent.
 - **16b** : heures fixes. Dans OnAir-Desk, ce sont des horaires de la station, pas des lignes du conducteur, sans notion dure / souple : les importer ou les garder propres à AntennaLive (`OAD-08` les suppose dans le conducteur).
 - **16c** : OnAir-Desk interroge AntennaLive (premier port ouvert sur le poste studio, réseau interne, jeton) ou AntennaLive lui envoie son catalogue (aucun port ouvert).
-- **17b** : profil animateur minimal, sans comptes ni droits (`PER-08`, V2).
+- **17b** : profil animateur minimal, sans comptes ni droits (les comptes et droits `PER-08` arrivent en 21a).
 - **17d** : Stream Deck par raccourcis clavier ou par paquet dédié (accord requis).
 - **18b** : séquence = élément en cours comparé à sa durée prévue, comme dans OnAir-Desk (à confirmer).
 - **20b** : Inno Setup ou MSIX ; licence (`INS-12`) avant toute diffusion hors de la station.
 
-## V2
-Voir `docs/features/*.md`, section V2. Hors périmètre actuel : `ANI-09`, `AZC-07`, `PER-12`, `INS-15` (Plus tard), `AZC-09` (Non), `INS-12` licence (À discuter).
+## Hors périmètre et décisions ouvertes
+
+- **Plus tard** : messages auditeurs (`ANI-09`), encodeur intégré (`AZC-07`), multi-studios (`PER-12`), base réseau (`INS-15`).
+- **Non** : requêtes auditeurs AzuraCast (`AZC-09`).
+- **À discuter** : choix de licence (`INS-12`) avant toute diffusion hors de la station.

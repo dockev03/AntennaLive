@@ -7,7 +7,7 @@ Logiciel studio pour l'animation radio en direct (Windows 11) : deux lecteurs A/
 ## Documentation
 | Doc | Contenu |
 |---|---|
-| [ROADMAP](docs/ROADMAP.md) | Lots MVP → V1 → V2 et ordre de dev |
+| [ROADMAP](docs/ROADMAP.md) | Lots MVP → V1 et ordre de dev |
 | [ARCHITECTURE](docs/ARCHITECTURE.md) | Solution .NET, moteur audio, modèle de données |
 | [UI](docs/UI.md) | Disposition des 3 zones d'écran (d'après la maquette) |
 | [INTEGRATIONS](docs/INTEGRATIONS.md) | X32 (OSC), AzuraCast (API), OnAir-Desk |

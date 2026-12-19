@@ -17,10 +17,11 @@ Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité : description.
   - **Déclenchement** : la montée du fader de la tranche dédiée au-dessus du seuil déclenche la connexion au flux. Le retour devient audible après la mise en tampon. Redescendre sous le seuil coupe le retour studio et arrête la lecture si le PFL est inactif. Le PFL peut lancer ou maintenir l'écoute au casque indépendamment de la position du fader.
   - **État au démarrage** : afficher « Connexion en cours » pendant l'ouverture du flux et la mise en tampon initiale. À la réception de l'audio décodé, allumer le voyant de réception. Si la connexion initiale échoue, afficher un échec de connexion. L'alerte de perte du flux s'applique après le début de la réception audio.
 
-## V2
-
-- **AZC-07** (Cx 4) **[Plus tard]** **Encodeur intégré (live DJ)** : Le logiciel se connecte lui-même comme « Streamer/DJ » AzuraCast (MP3/AAC), sans BUTT à côté.
 - **AZC-08** (Cx 3) **Remontée de l'historique du direct** : Les titres joués en direct apparaissent dans l'historique et les statistiques AzuraCast.
-- **AZC-09** (Cx 2) **[Non]** **Requêtes auditeurs** : Affichage des demandes de titres faites sur le site AzuraCast.
 - **AZC-10** (Cx 3) **Envoi des nouveaux médias vers AzuraCast** : Un média importé dans AntennaLive peut être envoyé dans la médiathèque AzuraCast (H24).
 - **AZC-11** (Cx 2) **Grille H24 visible** : Affichage des playlists programmées dans AzuraCast autour de l'émission.
+
+## Hors périmètre et décisions ouvertes
+
+- **AZC-07** (Cx 4) **[Plus tard]** **Encodeur intégré (live DJ)** : Le logiciel se connecte lui-même comme « Streamer/DJ » AzuraCast (MP3/AAC), sans BUTT à côté.
+- **AZC-09** (Cx 2) **[Non]** **Requêtes auditeurs** : Affichage des demandes de titres faites sur le site AzuraCast.

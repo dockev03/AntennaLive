@@ -17,6 +17,4 @@ Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité : description.
 - **CAR-08** (Cx 1) **Chargement automatique du suivant** : En fin de lecture, la cartouche charge l'élément suivant de sa file ou s'éjecte.
 - **CAR-09** (Cx 1) **Mode boucle par cartouche** : Répéter un élément (bed d'interview, ambiance) jusqu'à l'arrêt.
 
-## V2
-
 - **CAR-10** (Cx 4) **Enregistreur rapide** : Enregistrer une entrée (appel, intervention) en un clic et la recharger aussitôt dans une cartouche pour rediffusion.

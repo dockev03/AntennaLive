@@ -45,7 +45,7 @@ Conflit : règles ci-dessous > ADR > ARCHITECTURE > ce fichier. Signaler, ne pas
 - Branches `feature/etape-NNx-sujet`, `fix/sujet`, `docs/sujet` ; jamais réutilisées après fusion.
 - Conventional Commits en français. **Aucune mention d'IA** (ni `Co-Authored-By`, ni session).
 - IA ouvre la PR vers `main` et la fusionne (squash) quand toutes les vérifications sont vertes. Jamais de test désactivé ni de fusion forcée.
-- Tag `v0.N.0` à la fin de chaque lot MVP fusionné (`v1.0.0` après la recette 09).
+- Tag `v0.N.0` à la fin de chaque lot MVP fusionné. Tag `v1.0.0` après la recette finale V1 (28).
 
 ## Commandes
 ```bash

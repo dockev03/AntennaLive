@@ -20,7 +20,5 @@ Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité : description.
 - **CW-11** (Cx 1) **Gain et couleur par bouton** : Volume et couleur réglables case par case.
 - **CW-12** (Cx 2) **Groupes exclusifs** : Un seul élément d'un groupe à la fois (ex : lancer un bed arrête l'autre bed).
 
-## V2
-
 - **CW-13** (Cx 3) **Atténuation automatique** : Un jingle lancé baisse temporairement le bed ou le titre en cours.
 - **CW-14** (Cx 2) **Import / export de pages** : Partager une page de jingles entre animateurs ou entre radios.
