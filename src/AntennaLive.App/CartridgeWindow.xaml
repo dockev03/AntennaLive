@@ -257,6 +257,7 @@
                                     <RowDefinition Height="*"/>
                                     <RowDefinition Height="Auto"/>
                                     <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
                                 </Grid.RowDefinitions>
                                 <Border Background="{Binding Color}"/>
                                 <DockPanel Grid.Row="1" Margin="10,6,10,2" MinHeight="116">
@@ -321,6 +322,19 @@
                                     <Button Style="{StaticResource Action}" Content="{x:Static local:CartridgeText.Eject}"
                                             IsEnabled="{Binding HasSound}" Click="EjectClick"/>
                                     <Button Style="{StaticResource Action}" Content="{x:Static local:CartridgeText.Load}" Click="LoadClick"/>
+                                </UniformGrid>
+                                <!-- CAR-07 à CAR-09 : boucle, enchaînement automatique, file d'attente. -->
+                                <UniformGrid Grid.Row="4" Rows="1" Margin="6,0,6,6">
+                                    <ToggleButton Style="{StaticResource Toggle}" Content="{x:Static local:CartridgeText.Loop}" IsChecked="{Binding Loop}"
+                                                  MinHeight="{x:Static local:TouchTargets.Minimum}" Margin="3" ToolTip="{x:Static local:CartridgeText.LoopHelp}"
+                                                  AutomationProperties.Name="{x:Static local:CartridgeText.Loop}"
+                                                  AutomationProperties.HelpText="{x:Static local:CartridgeText.LoopHelp}"/>
+                                    <ToggleButton Style="{StaticResource Toggle}" Content="{x:Static local:CartridgeText.AutoNext}" IsChecked="{Binding AutoNext}"
+                                                  MinHeight="{x:Static local:TouchTargets.Minimum}" Margin="3" ToolTip="{x:Static local:CartridgeText.AutoNextHelp}"
+                                                  AutomationProperties.Name="{x:Static local:CartridgeText.AutoNext}"
+                                                  AutomationProperties.HelpText="{x:Static local:CartridgeText.AutoNextHelp}"/>
+                                    <Button Style="{StaticResource Action}" Content="{Binding QueueText}" IsEnabled="{Binding HasSound}" Click="QueueClick"
+                                            MinHeight="{x:Static local:TouchTargets.Minimum}"/>
                                 </UniformGrid>
                             </Grid>
                         </Border>

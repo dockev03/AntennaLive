@@ -13,8 +13,8 @@ Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité : description.
 
 ## V1
 
-- **CAR-07** (Cx 2) **File d'attente par cartouche** : Plusieurs éléments empilés sur une même cartouche, joués l'un après l'autre.
-- **CAR-08** (Cx 1) **Chargement automatique du suivant** : En fin de lecture, la cartouche charge l'élément suivant de sa file ou s'éjecte.
-- **CAR-09** (Cx 1) **Mode boucle par cartouche** : Répéter un élément (bed d'interview, ambiance) jusqu'à l'arrêt.
+- **CAR-07** (Cx 2) **File d'attente par cartouche** : Plusieurs éléments empilés'sur une même cartouche, joués'l'un après'l'autre. *Livré en 17c (ADR-51) : 10 éléments au plus derrière le titre courant ; déposer sur une cartouche chargée, même en lecture, ajoute à la file ; bouton File (N) pour voir, ajouter, monter, descendre, retirer.*
+- **CAR-08** (Cx 1) **Chargement automatique du suivant** : En fin de lecture, la cartouche charge l'élément suivant de sa file ou s'éjecte. *Livré en 17c (ADR-51) : le suivant se charge et attend ; avec Enchaîner (par cartouche) il part seul. Le dernier élément d'une file éjecte la cartouche ; un titre sans file reste PRÊT. Éjecter à la main passe au suivant.*
+- **CAR-09** (Cx 1) **Mode boucle par cartouche** : Répéter un élément (bed d'interview, ambiance) jusqu'à l'arrêt. *Livré en 17c (ADR-51) : bouton Boucle par cartouche, titre relancé à chaque fin (quelques dizaines de ms de silence), la file n'est pas consommée.*
 
 - **CAR-10** (Cx 4) **Enregistreur rapide** : Enregistrer une entrée (appel, intervention) en un clic et la recharger aussitôt dans une cartouche pour rediffusion.

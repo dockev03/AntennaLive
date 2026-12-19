@@ -23,7 +23,66 @@ public sealed class CartridgeSlotViewModel(int number) : ObservableObject
     internal bool Failed { get; set; }
     internal bool Loading { get; set; }
     internal bool Rewinding { get; set; }
-    internal bool NeedsLoad => Slot is not null && !Loaded && !Failed && !Loading;
+    internal bool NeedsLoad => Slot is not null && !Loaded && !Failed && !Loading && !Advancing;
+
+    /// <summary>Le titre fini est en train d'être remplacé par le suivant de la file (CAR-08).</summary>
+    internal bool Advancing { get; set; }
+
+    /// <summary>L'avancement dans la file a échoué : la cartouche revient à PRÊT sans réessayer en boucle.</summary>
+    internal bool AdvanceFailed { get; set; }
+
+    /// <summary>Lecture à lancer dès que le lecteur est prêt : boucle (CAR-09) ou enchaînement automatique (CAR-08).</summary>
+    internal bool PlayWhenReady { get; set; }
+
+    /// <summary>Le titre courant fait partie d'une file : à sa fin sans suivant, la cartouche s'éjecte.</summary>
+    internal bool Chained { get; set; }
+
+    /// <summary>Éléments en attente derrière le titre courant (CAR-07).</summary>
+    public int QueueLength
+    {
+        get;
+        internal set
+        {
+            if (SetProperty(ref field, value))
+                OnPropertyChanged(nameof(QueueText));
+        }
+    }
+
+    public string QueueText => QueueLength == 0 ? CartridgeText.QueueEmpty : string.Format(CartridgeText.QueueCount, QueueLength);
+
+    private bool silent;
+
+    /// <summary>Repartir au début du titre à chaque fin, jusqu'à l'arrêt (CAR-09).</summary>
+    public bool Loop
+    {
+        get;
+        set
+        {
+            if (SetProperty(ref field, value) && !silent)
+                OptionsChanged?.Invoke(this);
+        }
+    }
+
+    /// <summary>Lancer seul le suivant de la file à la fin du titre (CAR-08).</summary>
+    public bool AutoNext
+    {
+        get;
+        set
+        {
+            if (SetProperty(ref field, value) && !silent)
+                OptionsChanged?.Invoke(this);
+        }
+    }
+
+    internal event Action<CartridgeSlotViewModel>? OptionsChanged;
+
+    internal void ShowOptions(CartridgeOptions options)
+    {
+        silent = true;
+        Loop = options.Loop;
+        AutoNext = options.AutoNext;
+        silent = false;
+    }
 
     public string Title { get; private set => SetProperty(ref field, value); } = "";
     public string Artist { get; private set => SetProperty(ref field, value); } = "";
@@ -83,7 +142,14 @@ public sealed class CartridgeSlotViewModel(int number) : ObservableObject
         Slot = slot;
         PendingRelink = null;
         Display = slot is null ? null : new PlaybackDisplay(slot.Title, slot.Artist, slot.CategoryColor) { MediaId = slot.MediaId };
-        Loaded = Failed = Loading = Rewinding = false;
+        Loaded = Failed = Loading = Rewinding = Advancing = AdvanceFailed = PlayWhenReady = false;
+        if (slot is null)
+        {
+            Chained = false;
+            QueueLength = 0;
+        }
+        else
+            QueueLength = slot.QueueLength;
         ShowTags(slot?.Title ?? "", slot?.Artist);
         Color = slot?.CategoryColor ?? DefaultColor;
         IsEmpty = slot is null;

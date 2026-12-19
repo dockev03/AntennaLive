@@ -71,6 +71,12 @@ public partial class CartridgeWindow : Window
             await model.DropAsync(slot, mediaId);
     }
 
+    private void QueueClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: CartridgeSlotViewModel slot })
+            new CartridgeQueueDialog(model, slot, createPicker) { Owner = this }.ShowDialog();
+    }
+
     private void CardDragOver(object sender, DragEventArgs e)
     {
         bool accepts = e.AllowedEffects.HasFlag(DragDropEffects.Copy) &&
