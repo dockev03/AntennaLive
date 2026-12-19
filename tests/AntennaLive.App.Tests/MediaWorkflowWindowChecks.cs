@@ -104,9 +104,11 @@ internal static class MediaWorkflowWindowChecks
             studio.Console.Fader(13, .8f);
             await studio.WhenAsync(PlayerId.Cartridge1, PlayerState.Playing);
             string other = studio.WriteWave(1);
-            Assert.False(await cartridges.DropFileAsync(slot, [other], drop));
-            Assert.Empty(await session.Media.FindPathsAsync([other], default));
+            // CAR-07 : déposer sur une cartouche en lecture ne remplace rien, le fichier importé rejoint la file.
+            Assert.True(await cartridges.DropFileAsync(slot, [other], drop));
+            Assert.NotEmpty(await session.Media.FindPathsAsync([other], default));
             Assert.Equal(rows[0].Media.Id, slot.Slot?.MediaId);
+            Assert.Equal(1, slot.QueueLength);
         }
         finally { cartridges.Close(); }
     }

@@ -19,6 +19,7 @@ public sealed class CartridgeViewModel(CartridgeRepository cartridges, StudioPla
     private readonly CancellationTokenSource lifetime = new();
     private readonly List<CartridgeSlot> assignments = [];
     private readonly HashSet<int> assigning = [];
+    private readonly Dictionary<int, CartridgeOptions> options = [];
 
     public ObservableCollection<CartridgeSlotViewModel> Slots { get; } = [];
 
@@ -62,10 +63,28 @@ public sealed class CartridgeViewModel(CartridgeRepository cartridges, StudioPla
         Alerts = preferences.Alerts;
         assignments.Clear();
         assignments.AddRange(await cartridges.ListAsync(token));
+        options.Clear();
+        foreach (var (number, saved) in await cartridges.ListOptionsAsync(token))
+            options[number] = saved;
         Slots.Clear();
         SetCount(preferences.Count);
         Refresh();
     }, CartridgeText.LoadError);
+
+    private void SaveOptions(CartridgeSlotViewModel slot)
+    {
+        var value = new CartridgeOptions(slot.Loop, slot.AutoNext);
+        options[slot.Number] = value;
+        // Enregistrements mis en série : deux changements rapprochés ne doivent pas s'écrire dans le désordre.
+        pendingSave = pendingSave.ContinueWith(_ =>
+            GuardAsync(token => cartridges.SetOptionsAsync(slot.Number, value, token), CartridgeText.SaveError, keepStatus: true),
+            TaskScheduler.Default).Unwrap();
+    }
+
+    private Task pendingSave = Task.CompletedTask;
+
+    /// <summary>Attend la fin des enregistrements de réglages en cours.</summary>
+    internal Task FlushOptionsAsync() => pendingSave;
 
     /// <summary>Ajoute ou retire des cartouches affichées sans toucher à celles qui restent.</summary>
     private void SetCount(int count)
@@ -76,6 +95,8 @@ public sealed class CartridgeViewModel(CartridgeRepository cartridges, StudioPla
         {
             var slot = new CartridgeSlotViewModel(Slots.Count + 1) { Alerts = Alerts };
             slot.Assign(assignments.FirstOrDefault(a => a.Slot == slot.Number));
+            slot.ShowOptions(options.GetValueOrDefault(slot.Number));
+            slot.OptionsChanged += SaveOptions;
             Slots.Add(slot);
         }
         Count = count;
@@ -94,7 +115,7 @@ public sealed class CartridgeViewModel(CartridgeRepository cartridges, StudioPla
             Status = CartridgeText.Offline;
             return;
         }
-        if (slot.State.Phase == CartridgePhase.Unavailable)
+        if (slot.Advancing || slot.State.Phase == CartridgePhase.Unavailable)
         {
             Status = slot.Failed ? string.Format(CartridgeText.FileError, slot.Number) : CartridgeText.Busy;
             return;
@@ -120,21 +141,111 @@ public sealed class CartridgeViewModel(CartridgeRepository cartridges, StudioPla
     public Task DropAsync(CartridgeSlotViewModel slot, long mediaId) =>
         DropAsync(slot, _ => Task.FromResult<long?>(mediaId));
 
+    /// <summary>Cartouche vide : le titre y est chargé. Cartouche déjà chargée, même en lecture : il rejoint sa file (CAR-07).</summary>
     private Task DropAsync(CartridgeSlotViewModel slot, Func<CancellationToken, Task<long?>> resolve) => GuardAsync(async token =>
     {
-        if (!CanAssign(slot) || !assigning.Add(slot.Number))
+        bool queue = slot.Slot is not null;
+        if (queue ? !CanQueue(slot) : !CanAssign(slot))
+            return;
+        if (!assigning.Add(slot.Number))
         {
-            if (assigning.Contains(slot.Number))
-                Status = CartridgeText.Busy;
+            Status = CartridgeText.Busy;
             return;
         }
         try
         {
-            if (await resolve(token) is long id && CanAssign(slot))
+            if (await resolve(token) is not long id)
+                return;
+            if (queue && slot.Slot is not null && CanQueue(slot))
+                await EnqueueAsync(slot, id, token);
+            else if (!queue && CanAssign(slot))
                 await AssignAsync(slot, id, token);
         }
         finally { assigning.Remove(slot.Number); }
     }, CartridgeText.SaveError);
+
+    private bool CanQueue(CartridgeSlotViewModel slot)
+    {
+        if (slot.Loading || slot.Advancing || !Slots.Contains(slot))
+        {
+            Status = CartridgeText.Busy;
+            return false;
+        }
+        return true;
+    }
+
+    private async Task EnqueueAsync(CartridgeSlotViewModel slot, long mediaId, CancellationToken token)
+    {
+        if (!await cartridges.EnqueueAsync(slot.Number, mediaId, token))
+        {
+            Status = string.Format(CartridgeText.QueueFull, slot.Number, CartridgeRepository.MaxQueue);
+            return;
+        }
+        await RefreshQueueLengthAsync(slot, token);
+        var added = (await cartridges.ListQueueAsync(slot.Number, token)).LastOrDefault();
+        Status = string.Format(CartridgeText.Queued, added?.Title ?? "", slot.Number);
+    }
+
+    /// <summary>Met à jour la longueur de la file affichée, sans toucher au lecteur ni au titre courant.</summary>
+    private async Task RefreshQueueLengthAsync(CartridgeSlotViewModel slot, CancellationToken token)
+    {
+        var stored = (await cartridges.ListAsync(token)).FirstOrDefault(a => a.Slot == slot.Number);
+        assignments.RemoveAll(a => a.Slot == slot.Number);
+        if (stored is not null)
+            assignments.Add(stored);
+        slot.QueueLength = stored?.QueueLength ?? 0;
+    }
+
+    public Task<List<CartridgeQueueEntry>> QueueOfAsync(CartridgeSlotViewModel slot) =>
+        cartridges.ListQueueAsync(slot.Number, lifetime.Token);
+
+    /// <summary>Ajoute un titre en fin de file depuis la boîte de la file.</summary>
+    public Task QueueAddAsync(CartridgeSlotViewModel slot, long mediaId) => GuardAsync(async token =>
+    {
+        if (slot.Slot is null || !CanQueue(slot))
+            return;
+        await EnqueueAsync(slot, mediaId, token);
+    }, CartridgeText.SaveError);
+
+    public Task QueueRemoveAsync(CartridgeSlotViewModel slot, long entryId) => GuardAsync(async token =>
+    {
+        await cartridges.RemoveFromQueueAsync(slot.Number, entryId, token);
+        await RefreshQueueLengthAsync(slot, token);
+    }, CartridgeText.SaveError);
+
+    public Task QueueMoveAsync(CartridgeSlotViewModel slot, long entryId, int delta) =>
+        GuardAsync(token => cartridges.MoveInQueueAsync(slot.Number, entryId, delta, token), CartridgeText.SaveError);
+
+    /// <summary>
+    /// Fin du titre (CAR-08) : le suivant de la file prend la place et se charge, il part seul avec « Enchaîner » ;
+    /// sans suivant, une cartouche issue d'une file s'éjecte. Les erreurs ramènent la cartouche à PRÊT.
+    /// </summary>
+    private async Task AdvanceAsync(CartridgeSlotViewModel slot, bool play, CancellationToken token)
+    {
+        try
+        {
+            var next = await cartridges.AdvanceAsync(slot.Number, token);
+            await PlayerOf(slot).UnloadAsync();
+            assignments.RemoveAll(a => a.Slot == slot.Number);
+            if (next is not null)
+                assignments.Add(next);
+            slot.Assign(next);
+            if (next is null)
+            {
+                Status = string.Format(CartridgeText.QueueDone, slot.Number);
+                return;
+            }
+            slot.Chained = true;
+            slot.PlayWhenReady = play;
+            Status = string.Format(CartridgeText.QueueNext, slot.Number, next.Title);
+        }
+        catch
+        {
+            slot.AdvanceFailed = true;
+            slot.Advancing = false;
+            throw;
+        }
+    }
 
     internal async Task<bool> DropFileAsync(CartridgeSlotViewModel slot, string[] paths, ExplorerMediaDrop drop)
     {
@@ -197,6 +308,14 @@ public sealed class CartridgeViewModel(CartridgeRepository cartridges, StudioPla
         if (slot.State.IsOnAir)
         {
             Status = string.Format(CartridgeText.PlayingNoEject, slot.Number);
+            return;
+        }
+        if (slot.QueueLength > 0)
+        {
+            // Éjecter le titre courant fait passer au suivant de la file ; il attend, même avec « Enchaîner ».
+            slot.Advancing = true;
+            await AdvanceAsync(slot, false, token);
+            Refresh();
             return;
         }
         await cartridges.ClearAsync(slot.Number, token);
@@ -305,8 +424,33 @@ public sealed class CartridgeViewModel(CartridgeRepository cartridges, StudioPla
                 snapshot.State == PlayerState.Played;
             if (!finished)
                 slot.Rewinding = false;
-            else if (!slot.Rewinding && player.TryStop())
-                slot.Rewinding = true;
+            else if (!slot.Rewinding && !slot.Advancing)
+            {
+                if (slot.Loop)
+                {
+                    // CAR-09 : retour au début puis relance dès que le lecteur est rembobiné (quelques dizaines de ms de silence).
+                    if (player.TryStop())
+                    {
+                        slot.Rewinding = true;
+                        slot.PlayWhenReady = true;
+                    }
+                }
+                else if ((slot.QueueLength > 0 || slot.Chained) && !slot.AdvanceFailed)
+                {
+                    slot.Advancing = true;
+                    _ = GuardAsync(token => AdvanceAsync(slot, slot.AutoNext && online, token), CartridgeText.SaveError, keepStatus: true);
+                }
+                else if (player.TryStop())
+                    slot.Rewinding = true;
+            }
+
+            if (slot.PlayWhenReady && slot.Loaded && ReferenceEquals(snapshot.Display, slot.Display) &&
+                snapshot is { State: PlayerState.Loaded, Frames: 0 })
+            {
+                slot.PlayWhenReady = false;
+                if (online && slot.Slot is { } data && player.CanStartMedia(data.MediaId) && !player.TryPlay())
+                    slot.PlayWhenReady = true; // commande refusée : on réessaie au prochain passage
+            }
 
             if (online && slot.NeedsLoad)
                 _ = GuardAsync(token => LoadIntoPlayerAsync(slot, token), CartridgeText.LoadError, keepStatus: true);

@@ -139,8 +139,12 @@ public sealed class CartridgeViewModelTests : IDisposable
         model.PlayPause(slot);
         await RenderUntilAsync(model, () => slot.State.IsOnAir);
         await model.DropAsync(slot, other);
-        Assert.Equal(string.Format(CartridgeText.Locked, 1), model.Status);
+        Assert.Equal(string.Format(CartridgeText.Queued, "B", 1), model.Status);
         Assert.Equal("A", slot.Title);
+        Assert.Equal(1, slot.QueueLength);
+        var queued = Assert.Single(await model.QueueOfAsync(slot));
+        await model.QueueRemoveAsync(slot, queued.Id);
+        Assert.Equal(0, slot.QueueLength);
 
         await model.EjectAsync(slot);
         Assert.Equal(string.Format(CartridgeText.PlayingNoEject, 1), model.Status);
@@ -150,6 +154,8 @@ public sealed class CartridgeViewModelTests : IDisposable
         Assert.Equal(CartridgePhase.Paused, slot.State.Phase);
         await model.DropAsync(slot, other);
         Assert.Equal("A", slot.Title);
+        queued = Assert.Single(await model.QueueOfAsync(slot));
+        await model.QueueRemoveAsync(slot, queued.Id);
 
         await model.EjectAsync(slot);
         Assert.True(slot.IsEmpty);
@@ -257,6 +263,172 @@ public sealed class CartridgeViewModelTests : IDisposable
         await model.ApplyCountAsync(4);
         Assert.Equal(CartridgeText.CountBlocked, model.Status);
         Assert.Equal(6, model.Slots.Count);
+    }
+
+    // ---- CAR-07, CAR-08, CAR-09 : file d'attente, chargement du suivant, boucle ----
+
+    private async Task<string[]> QueueTitlesAsync(CartridgeViewModel model, CartridgeSlotViewModel slot) =>
+        (await model.QueueOfAsync(slot)).Select(entry => entry.Title).ToArray();
+
+    [Fact]
+    public async Task DroppingOnALoadedCartridgeQueuesInOrderAndSurvivesARestart()
+    {
+        var model = await WithOneLoadedAsync();
+        var slot = model.Slots[0];
+        await model.DropAsync(slot, await AddMediaAsync("B"));
+        await model.DropAsync(slot, await AddMediaAsync("C"));
+
+        Assert.Equal("A", slot.Title);
+        Assert.Equal(2, slot.QueueLength);
+        Assert.Equal(string.Format(CartridgeText.QueueCount, 2), slot.QueueText);
+        Assert.Equal(["B", "C"], await QueueTitlesAsync(model, slot));
+
+        var reopened = await OpenAsync();
+        Assert.Equal(2, reopened.Slots[0].QueueLength);
+        Assert.Equal(["B", "C"], await QueueTitlesAsync(reopened, reopened.Slots[0]));
+        await RenderUntilAsync(reopened, () => reopened.Slots[0].Loaded);
+    }
+
+    [Fact]
+    public async Task TheQueueCanBeReorderedAndIsLimitedToTenItems()
+    {
+        var model = await WithOneLoadedAsync();
+        var slot = model.Slots[0];
+        long b = await AddMediaAsync("B");
+        await model.DropAsync(slot, b);
+        await model.DropAsync(slot, await AddMediaAsync("C"));
+        var entries = await model.QueueOfAsync(slot);
+
+        await model.QueueMoveAsync(slot, entries[1].Id, -1);
+        Assert.Equal(["C", "B"], await QueueTitlesAsync(model, slot));
+        await model.QueueMoveAsync(slot, entries[1].Id, -1); // déjà en tête : sans effet
+        Assert.Equal(["C", "B"], await QueueTitlesAsync(model, slot));
+
+        for (int i = 2; i < CartridgeRepository.MaxQueue; i++)
+            await model.DropAsync(slot, b);
+        Assert.Equal(CartridgeRepository.MaxQueue, slot.QueueLength);
+        await model.DropAsync(slot, b);
+        Assert.Equal(string.Format(CartridgeText.QueueFull, 1, CartridgeRepository.MaxQueue), model.Status);
+        Assert.Equal(CartridgeRepository.MaxQueue, slot.QueueLength);
+    }
+
+    [Fact]
+    public async Task ANextItemIsLoadedAtTheEndAndWaitsWithoutAutoNext()
+    {
+        var model = await WithOneLoadedAsync(.2);
+        var slot = model.Slots[0];
+        await model.DropAsync(slot, await AddMediaAsync("B", .2));
+
+        model.PlayPause(slot);
+        await RenderUntilAsync(model, () => slot.Title == "B" && slot.Loaded && slot.State.Phase == CartridgePhase.Ready);
+
+        Assert.Equal(0, slot.QueueLength);
+        Assert.Equal(PlayerState.Loaded, players[PlayerId.Cartridge1].Snapshot.State);
+        Assert.False(slot.State.IsOnAir);
+    }
+
+    [Fact]
+    public async Task AutoNextPlaysTheFollowingItemThenTheLastOneEjectsTheCartridge()
+    {
+        var model = await WithOneLoadedAsync(.2);
+        var slot = model.Slots[0];
+        await model.DropAsync(slot, await AddMediaAsync("B", .2));
+        slot.AutoNext = true;
+
+        model.PlayPause(slot);
+        await RenderUntilAsync(model, () => slot.Title == "B" && slot.State.IsOnAir);
+        await RenderUntilAsync(model, () => slot.IsEmpty);
+
+        Assert.Equal(PlayerState.Empty, players[PlayerId.Cartridge1].Snapshot.State);
+        Assert.Equal(string.Format(CartridgeText.QueueDone, 1), model.Status);
+        Assert.True((await OpenAsync()).Slots[0].IsEmpty);
+        Assert.True(slot.AutoNext); // le réglage reste à la cartouche vide
+    }
+
+    [Fact]
+    public async Task ACartridgeWithoutQueueStaysReadyAtTheEnd()
+    {
+        var model = await WithOneLoadedAsync(.2);
+        var slot = model.Slots[0];
+        slot.AutoNext = true;
+
+        model.PlayPause(slot);
+        await RenderUntilAsync(model, () => slot.State.IsOnAir);
+        await RenderUntilAsync(model, () => slot.State.Phase == CartridgePhase.Ready &&
+            players[PlayerId.Cartridge1].Snapshot is { State: PlayerState.Loaded, Frames: 0 });
+        Assert.Equal("A", slot.Title);
+    }
+
+    [Fact]
+    public async Task EjectingWithAQueueMovesToTheNextItemWithoutPlayingIt()
+    {
+        var model = await WithOneLoadedAsync();
+        var slot = model.Slots[0];
+        slot.AutoNext = true;
+        await model.DropAsync(slot, await AddMediaAsync("B"));
+
+        await model.EjectAsync(slot);
+        Assert.Equal("B", slot.Title);
+        Assert.Equal(0, slot.QueueLength);
+        await RenderUntilAsync(model, () => slot.Loaded && slot.State.Phase == CartridgePhase.Ready);
+        Assert.False(slot.State.IsOnAir);
+    }
+
+    [Fact]
+    public async Task LoopRestartsTheSameItemAndNeverConsumesTheQueue()
+    {
+        var model = await WithOneLoadedAsync(.2);
+        var slot = model.Slots[0];
+        await model.DropAsync(slot, await AddMediaAsync("B", .2));
+        slot.Loop = true;
+
+        model.PlayPause(slot);
+        await RenderUntilAsync(model, () => slot.State.IsOnAir);
+        // Deux fins de titre de suite : toujours A, la file intacte.
+        for (int pass = 0; pass < 2; pass++)
+        {
+            await RenderUntilAsync(model, () => !slot.State.IsOnAir || slot.Rewinding);
+            await RenderUntilAsync(model, () => slot.State.IsOnAir);
+        }
+
+        Assert.Equal("A", slot.Title);
+        Assert.Equal(1, slot.QueueLength);
+
+        slot.Loop = false;
+        await RenderUntilAsync(model, () => slot.Title == "B");
+    }
+
+    [Fact]
+    public async Task LoopAndAutoNextAreStoredPerCartridgeAndSurviveARestart()
+    {
+        var model = await OpenAsync();
+        model.Slots[2].Loop = true;
+        model.Slots[2].AutoNext = true;
+        await model.FlushOptionsAsync(); // l'enregistrement part en tâche de fond
+
+        var reopened = await OpenAsync();
+        Assert.True(reopened.Slots[2].Loop);
+        Assert.True(reopened.Slots[2].AutoNext);
+        Assert.False(reopened.Slots[0].Loop);
+        Assert.False(reopened.Slots[0].AutoNext);
+    }
+
+    [Fact]
+    public async Task ADeletedLibraryItemLeavesTheQueue()
+    {
+        var model = await WithOneLoadedAsync();
+        var slot = model.Slots[0];
+        long b = await AddMediaAsync("B");
+        await model.DropAsync(slot, b);
+        Assert.Equal(1, slot.QueueLength);
+
+        using (var connection = new Microsoft.Data.Sqlite.SqliteConnection(new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder
+        { DataSource = Path.Combine(directory.FullName, "studio.db"), ForeignKeys = true, Pooling = false }.ToString()))
+        {
+            connection.Open();
+            Dapper.SqlMapper.Execute(connection, "DELETE FROM media WHERE id = @b", new { b });
+        }
+        Assert.Empty(await model.QueueOfAsync(slot));
     }
 
     public void Dispose()

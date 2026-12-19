@@ -51,4 +51,21 @@ public static class CartridgeText
     public static string AlertsLoadError => Resources.GetString(nameof(AlertsLoadError))!;
     public static string RescueName => Resources.GetString(nameof(RescueName))!;
     public static string EndsIn => Resources.GetString(nameof(EndsIn))!;
+    public static string Loop => Resources.GetString(nameof(Loop))!;
+    public static string AutoNext => Resources.GetString(nameof(AutoNext))!;
+    public static string LoopHelp => Resources.GetString(nameof(LoopHelp))!;
+    public static string AutoNextHelp => Resources.GetString(nameof(AutoNextHelp))!;
+    public static string QueueEmpty => Resources.GetString(nameof(QueueEmpty))!;
+    public static string QueueCount => Resources.GetString(nameof(QueueCount))!;
+    public static string Queued => Resources.GetString(nameof(Queued))!;
+    public static string QueueFull => Resources.GetString(nameof(QueueFull))!;
+    public static string QueueTitle => Resources.GetString(nameof(QueueTitle))!;
+    public static string QueueMoveUp => Resources.GetString(nameof(QueueMoveUp))!;
+    public static string QueueMoveDown => Resources.GetString(nameof(QueueMoveDown))!;
+    public static string QueueRemove => Resources.GetString(nameof(QueueRemove))!;
+    public static string QueueAdd => Resources.GetString(nameof(QueueAdd))!;
+    public static string QueueClose => Resources.GetString(nameof(QueueClose))!;
+    public static string QueueNowPlaying => Resources.GetString(nameof(QueueNowPlaying))!;
+    public static string QueueNext => Resources.GetString(nameof(QueueNext))!;
+    public static string QueueDone => Resources.GetString(nameof(QueueDone))!;
 }

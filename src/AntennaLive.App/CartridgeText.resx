@@ -15,6 +15,23 @@
   <data name="EmptyHint" xml:space="preserve"><value>Déposez un titre ou cherchez-le</value></data>
   <data name="Play" xml:space="preserve"><value>Lecture</value></data>
   <data name="Pause" xml:space="preserve"><value>Pause</value></data>
+  <data name="Loop" xml:space="preserve"><value>Boucle</value></data>
+  <data name="AutoNext" xml:space="preserve"><value>Enchaîner</value></data>
+  <data name="LoopHelp" xml:space="preserve"><value>Répète le titre jusqu'à l'arrêt : mettez la cartouche en pause ou décochez Boucle.</value></data>
+  <data name="AutoNextHelp" xml:space="preserve"><value>À la fin du titre, lance seul le suivant de la file. Sans cette option, le suivant est chargé et attend.</value></data>
+  <data name="QueueEmpty" xml:space="preserve"><value>File (0)</value></data>
+  <data name="QueueCount" xml:space="preserve"><value>File ({0})</value></data>
+  <data name="Queued" xml:space="preserve"><value>« {0} » ajouté à la file de la cartouche {1}.</value></data>
+  <data name="QueueFull" xml:space="preserve"><value>File de la cartouche {0} pleine ({1} éléments au plus).</value></data>
+  <data name="QueueTitle" xml:space="preserve"><value>File d'attente · cartouche {0}</value></data>
+  <data name="QueueMoveUp" xml:space="preserve"><value>Monter</value></data>
+  <data name="QueueMoveDown" xml:space="preserve"><value>Descendre</value></data>
+  <data name="QueueRemove" xml:space="preserve"><value>Retirer</value></data>
+  <data name="QueueAdd" xml:space="preserve"><value>Ajouter…</value></data>
+  <data name="QueueClose" xml:space="preserve"><value>Fermer</value></data>
+  <data name="QueueNowPlaying" xml:space="preserve"><value>Courant : {0}</value></data>
+  <data name="QueueNext" xml:space="preserve"><value>Cartouche {0} : suivant chargé, « {1} ».</value></data>
+  <data name="QueueDone" xml:space="preserve"><value>Cartouche {0} : file terminée, éjectée.</value></data>
   <data name="Eject" xml:space="preserve"><value>Éject.</value></data>
   <data name="Load" xml:space="preserve"><value>Charger…</value></data>
   <data name="Offline" xml:space="preserve"><value>Sortie audio inactive : les cartouches sont indisponibles.</value></data>

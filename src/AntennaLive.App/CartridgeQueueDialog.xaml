@@ -1,0 +1,32 @@
+<Window x:Class="AntennaLive.App.CartridgeQueueDialog"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:local="clr-namespace:AntennaLive.App"
+ Width="560" Height="480" MinWidth="420" MinHeight="320" WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+ Background="{StaticResource BackgroundBrush}" Foreground="{StaticResource TextBrush}" FontSize="{StaticResource FontSizeRow}">
+    <DockPanel Margin="16">
+        <TextBlock x:Name="CurrentText" DockPanel.Dock="Top" Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis" Margin="0,0,0,8"/>
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0" LastChildFill="False">
+            <Button DockPanel.Dock="Right" Content="{x:Static local:CartridgeText.QueueClose}" IsCancel="True" IsDefault="True" MinWidth="110"/>
+            <Button Content="{x:Static local:CartridgeText.QueueAdd}" Click="AddClick" MinWidth="100" MinHeight="{x:Static local:TouchTargets.Minimum}"/>
+            <Button Content="{x:Static local:CartridgeText.QueueMoveUp}" Click="UpClick" MinHeight="{x:Static local:TouchTargets.Minimum}"/>
+            <Button Content="{x:Static local:CartridgeText.QueueMoveDown}" Click="DownClick" MinHeight="{x:Static local:TouchTargets.Minimum}"/>
+            <Button Content="{x:Static local:CartridgeText.QueueRemove}" Click="RemoveClick" MinHeight="{x:Static local:TouchTargets.Minimum}"/>
+        </DockPanel>
+        <TextBlock x:Name="NoteText" DockPanel.Dock="Bottom" Foreground="{StaticResource WarningBrush}" TextWrapping="Wrap"/>
+        <ListBox x:Name="QueueList" Background="{StaticResource SurfaceBrush}" BorderThickness="0" Foreground="{StaticResource TextBrush}"
+                 AutomationProperties.Name="{x:Static local:CartridgeText.QueueEmpty}">
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <DockPanel Margin="4,6">
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding Duration, StringFormat='m\\:ss'}" FontFamily="{StaticResource DigitsFont}"
+                                   Foreground="{StaticResource MutedBrush}" Margin="12,0,0,0"/>
+                        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Artist}" FontSize="{StaticResource FontSizeSmall}"
+                                   Foreground="{StaticResource MutedBrush}"/>
+                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                    </DockPanel>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+    </DockPanel>
+</Window>
