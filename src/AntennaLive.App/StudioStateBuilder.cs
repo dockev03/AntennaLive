@@ -14,7 +14,7 @@ internal static class StudioStateBuilder
     public static StudioState Build(RundownRow? current, RundownRow? next, TimeSpan crossfade, MicState mic, bool held = false,
         DateTimeOffset? cutAt = null, StudioPlayback? playback = null, bool live = false) =>
         new(current is null ? null : Map(current,
-                Cut(current, held ? current.Duration : MixDuration(current, next, crossfade), cutAt), current.StartedAt) with { Playback = playback },
+                Cut(current, held ? current.Duration : MixDuration(current, next, crossfade), cutAt), current.StartedAt, playback),
             next is null ? null : Map(next, next.Duration, null),
             mic switch { MicState.Open => true, MicState.Closed => false, _ => null }, live);
 
@@ -28,6 +28,6 @@ internal static class StudioStateBuilder
             : RundownTiming.NextOffset(current.Transition, current.Duration, current.Segue,
                 next.Audio?.Crossfade ?? crossfade, next.Duration);
 
-    private static StudioTrack Map(RundownRow row, TimeSpan duration, DateTimeOffset? started) =>
-        new(row.Display.Title, row.Display.Artist, duration, started, row.Intro, row.Outro);
+    private static StudioTrack Map(RundownRow row, TimeSpan duration, DateTimeOffset? started, StudioPlayback? playback = null) =>
+        new(row.Display.Title, row.Display.Artist, duration, started, row.Intro, row.Outro) { Playback = playback };
 }
