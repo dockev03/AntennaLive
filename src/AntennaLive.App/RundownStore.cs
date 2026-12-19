@@ -13,7 +13,7 @@ internal sealed record RundownDocument(RundownInfo Info, IReadOnlyList<RundownRo
 /// Les lignes portent des pinceaux WPF : appeler depuis le thread de l'interface.
 /// </summary>
 public sealed class RundownStore(RundownRepository rundowns, MediaRepository media, CategoryRepository categories,
-    SettingRepository settings, IClock clock)
+    SettingRepository settings, IClock clock, MediaImporter importer)
 {
     internal const string LastKey = "rundown.last.v1";
 
@@ -93,7 +93,7 @@ public sealed class RundownStore(RundownRepository rundowns, MediaRepository med
         var tracks = await media.FindPathsAsync([path], token);
         if (tracks.Count > 0)
             return tracks[0].Id;
-        var result = await new MediaImporter(media).ImportAsync([path], null, null, token);
+        var result = await importer.ImportAsync([path], null, null, token);
         return result.Saved == 1 ? (await media.FindPathsAsync([path], token)).SingleOrDefault()?.Id : null;
     }
 
