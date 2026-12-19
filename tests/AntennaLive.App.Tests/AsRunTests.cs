@@ -2,6 +2,7 @@ using System.Text;
 using AntennaLive.Audio;
 using AntennaLive.Core;
 using AntennaLive.Data;
+using AntennaLive.Integrations.OnAirDesk;
 using Dapper;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -101,6 +102,55 @@ public sealed class AsRunTests : IDisposable
         Assert.Equal("Secours", entry.Title);
         Assert.Null(entry.RundownId);
         Assert.Equal(new AsRunSummary(1, Start.UtcTicks), await repository.SummarizeAsync(12, default));
+    }
+
+    [Fact]
+    public async Task PersistedFirstFrameSurvivesDisconnectRestartAndLostAcknowledgment()
+    {
+        string path = Path.Combine(folder.FullName, "studio.db");
+        var database = new StudioDatabase(path);
+        await database.InitializeAsync(default);
+        var journal = new AsRunRepository(database);
+        var preferences = new IntegrationPreferences(new SettingRepository(database), new SecretProtector());
+        var endpoint = new Uri("https://desk.studio");
+        string origin = endpoint.GetLeftPart(UriPartial.Authority);
+        Assert.True(await preferences.SaveAsync(false, true, origin, "test-token", default));
+        var desk = new OnAirDeskSimulator { Online = false };
+        using var sync = new OnAirDeskPlaySync(journal, preferences, desk, TimeProvider.System, NullLogger<OnAirDeskPlaySync>.Instance);
+
+        await using var studio = new StudioPlayers(clock: new FixedClock());
+        using var service = new AsRunService(studio, journal, NullLogger<AsRunService>.Instance);
+        await service.StartAsync(default);
+        string wave = Path.Combine(AppContext.BaseDirectory, "Fixtures", "silence.wav");
+        var media = new MediaItem(1, wave, "Jingle", null, null, null, null, TimeSpan.FromSeconds(1).Ticks, null);
+        var display = new PlaybackDisplay("Jingle")
+        {
+            MediaId = media.Id,
+            RundownItemId = Guid.NewGuid(),
+            OnAirDesk = new(origin, "show", "jingle")
+        };
+        var audio = await studio.PrepareRundownAsync(PlayerId.DeckA, media, display, default, 2);
+        studio.Read(new byte[studio.WaveFormat.BlockAlign]);
+        Assert.Null(await journal.NextOnAirDeskPlayAsync(origin, default));
+        studio.StartRundownNow(new(null, audio, RundownTransition.Auto, ExplicitStart: true));
+        studio.Read(new byte[studio.WaveFormat.BlockAlign]);
+        await service.StopAsync(default);
+        await sync.SynchronizeAsync(default);
+        Assert.Empty(desk.Plays);
+
+        var restarted = new AsRunRepository(new StudioDatabase(path));
+        var retained = Assert.IsType<PendingOnAirDeskPlay>(await restarted.NextOnAirDeskPlayAsync(origin, default));
+        Assert.Equal(Start.UtcTicks, retained.StartedUtcTicks);
+        Assert.Null(await restarted.NextOnAirDeskPlayAsync("https://elsewhere.lan", default));
+        desk.Online = true;
+        var play = new OnAirDeskPlay(Guid.Parse(retained.EventId), "show", "jingle", Start.ToUniversalTime());
+        // The server received the event, but the client did not receive the reply.
+        Assert.Equal(OnAirDeskPlayResult.Accepted, await desk.SendPlayAsync(endpoint, "test-token", play, default));
+        using var resumed = new OnAirDeskPlaySync(restarted, preferences, desk, TimeProvider.System, NullLogger<OnAirDeskPlaySync>.Instance);
+        await resumed.SynchronizeAsync(default);
+        Assert.Equal(play, Assert.Single(desk.Plays));
+        Assert.Null(await restarted.NextOnAirDeskPlayAsync(origin, default));
+        Assert.Single(await restarted.ReadAsync(Start, Start.AddSeconds(1), default));
     }
 
     private sealed class FixedClock : IClock

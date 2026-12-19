@@ -27,23 +27,25 @@ public sealed class RundownRow : ObservableObject, IRundownEntry
 
     public RundownRow(MediaRow track) : this(Guid.NewGuid(), track) { }
 
-    private RundownRow(Guid id, MediaRow track)
+    private RundownRow(Guid id, MediaRow track, OnAirDeskOrigin? origin = null)
     {
         Id = id;
         this.track = track;
         Display = new(track.Track.Title, track.Track.Artist, track.Category.Value?.Color)
         {
             MediaId = track.Track.Id,
-            RundownItemId = Id
+            RundownItemId = Id,
+            OnAirDesk = origin
         };
         CategoryBrush = ThemeApplier.FromHex(track.Category.Value?.Color, ThemeApplier.Accent());
     }
 
-    private RundownRow(Guid id, RundownItemKind kind, string title, string? artist, TimeSpan duration)
+    private RundownRow(Guid id, RundownItemKind kind, string title, string? artist, TimeSpan duration,
+        OnAirDeskOrigin? origin = null)
     {
         Id = id;
         Kind = kind;
-        Display = new(title, artist);
+        Display = new(title, artist) { OnAirDesk = origin };
         storedDuration = duration;
         CategoryBrush = Brushes.Transparent; // Le XAML donne sa couleur au liseré d'une ligne spéciale.
     }
@@ -58,8 +60,8 @@ public sealed class RundownRow : ObservableObject, IRundownEntry
     internal static RundownRow Restore(RundownItem item, MediaRow? media)
     {
         var row = item.Kind == RundownItemKind.Track && media is not null
-            ? new RundownRow(item.Id, media)
-            : new RundownRow(item.Id, item.Kind, item.Title, item.Artist, item.Duration);
+            ? new RundownRow(item.Id, media, item.OnAirDesk)
+            : new RundownRow(item.Id, item.Kind, item.Title, item.Artist, item.Duration, item.OnAirDesk);
         row.transition = item.Transition;
         row.startedAt = item.StartedAt;
         row.fixedTime = item.Fixed;
@@ -70,7 +72,7 @@ public sealed class RundownRow : ObservableObject, IRundownEntry
     }
 
     internal RundownItem ToItem() => new(Id, Kind, track?.Track.Id, Display.Title, Display.Artist, Duration, Transition,
-        StartedAt, Fixed, sourcePath, Priority);
+        StartedAt, Fixed, sourcePath, Priority, Display.OnAirDesk);
 
     /// <summary>Identifiant enregistré, stable tant que la ligne existe.</summary>
     public Guid Id { get; }
@@ -163,12 +165,14 @@ public sealed class RundownRow : ObservableObject, IRundownEntry
 
     /// <summary>Nouvelle occurrence à jouer, à son rang : l'heure fixe reste sur la ligne d'origine.</summary>
     internal RundownRow CopyForReplay() => track is not null
-        ? new(track) { Transition = Transition }
-        : new(Guid.NewGuid(), Kind, Display.Title, Display.Artist, storedDuration) { Transition = Transition, sourcePath = sourcePath };
+        ? new(Guid.NewGuid(), track, Display.OnAirDesk) { Transition = Transition }
+        : new(Guid.NewGuid(), Kind, Display.Title, Display.Artist, storedDuration, Display.OnAirDesk)
+        { Transition = Transition, sourcePath = sourcePath };
 
     /// <summary>Nouvelle version d'une ligne spéciale modifiée, au même identifiant.</summary>
     internal RundownRow WithText(string text, TimeSpan duration) => new(Id, Kind, text, null,
-        Kind == RundownItemKind.Microphone ? duration : TimeSpan.Zero);
+        Kind == RundownItemKind.Microphone ? duration : TimeSpan.Zero, Display.OnAirDesk)
+    { priority = priority };
 
     private (TimeSpan Start, TimeSpan End) Range => RundownTiming.PlaybackRange(Media.Duration, Media.PlayMarkers);
     public TimeSpan Duration => Audio?.Duration ?? (track is null ? storedDuration : Range.End - Range.Start);

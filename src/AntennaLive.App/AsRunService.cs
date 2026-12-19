@@ -38,7 +38,10 @@ public sealed class AsRunService(StudioPlayers players, AsRunRepository reposito
                 var display = start.Display;
                 pending.Add(new(Guid.NewGuid().ToString("D"), start.At.UtcTicks,
                     display.IsBackup ? "Backup" : start.Player.ToString(), display.MediaId, start.RundownId,
-                    display.RundownItemId?.ToString("D"), display.Title, display.Artist));
+                    display.RundownItemId?.ToString("D"), display.Title, display.Artist)
+                {
+                    OnAirDesk = start.RundownId is not null ? display.OnAirDesk : null
+                });
             }
 
             if (pending.Count == 0)

@@ -317,6 +317,8 @@
                         <TextBlock x:Name="RundownRemaining" Margin="0,0,16,0" FontSize="{StaticResource FontSizeSection}"
                                    FontWeight="SemiBold"/>
                         <TextBlock x:Name="RundownFinish" FontSize="{StaticResource FontSizeSection}" Foreground="{StaticResource MutedBrush}"/>
+                        <TextBlock x:Name="RundownEndGoal" Margin="16,0,0,0" FontSize="{StaticResource FontSizeSection}"
+                                   Foreground="{StaticResource MutedBrush}"/>
                     </WrapPanel>
                     <TextBlock x:Name="RundownSaveStatus" Foreground="{StaticResource WarningBrush}" TextWrapping="Wrap" Margin="4,0">
                         <TextBlock.Style>
@@ -342,9 +344,26 @@
                         <Button x:Name="RundownAddMicrophone" Content="{x:Static local:RundownText.AddMicrophone}" Click="RundownAddMicrophoneClick"/>
                         <Button x:Name="RundownAddNote" Content="{x:Static local:RundownText.AddNote}" Click="RundownAddNoteClick"/>
                         <Button x:Name="RundownAddComment" Content="{x:Static local:RundownText.AddComment}" Click="RundownAddCommentClick"/>
+                        <Button x:Name="ImportOnAirDesk" IsEnabled="False" Content="{x:Static local:RundownText.OnAirDeskImport}"
+                                Click="ImportOnAirDeskClick"/>
                         <CheckBox x:Name="RundownShowComments" Content="{x:Static local:RundownText.ShowComments}" IsChecked="True"
                                   Click="RundownShowCommentsClick" Margin="12,0,0,0" Foreground="{StaticResource TextBrush}"/>
                     </WrapPanel>
+                    <StackPanel>
+                        <StackPanel.Resources>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Margin" Value="4,0"/>
+                                <Setter Property="TextWrapping" Value="Wrap"/>
+                                <Style.Triggers>
+                                    <Trigger Property="Text" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Resources>
+                        <TextBlock x:Name="OnAirDeskImportStatus" Foreground="{StaticResource MutedBrush}"/>
+                        <TextBlock x:Name="OnAirDeskPlayStatus" Foreground="{StaticResource WarningBrush}"/>
+                    </StackPanel>
                     <WrapPanel Margin="0,0,0,10">
                         <Button x:Name="RundownFirst" Content="{x:Static local:Strings.RundownPutFirst}"
                                 IsEnabled="False" Click="RundownFirstClick"/>
@@ -358,6 +377,8 @@
                                 IsEnabled="False" Click="RundownFixedClick"/>
                         <Button x:Name="RundownEdit" Content="{x:Static local:RundownText.Edit}"
                                 IsEnabled="False" Click="RundownEditClick"/>
+                        <Button x:Name="LinkRundownMedia" Content="{x:Static local:RundownText.OnAirDeskLink}"
+                                Visibility="Collapsed" Click="LinkRundownMediaClick"/>
                         <Button x:Name="RundownPfl" Content="{x:Static local:Strings.RundownPfl}"
                                 IsEnabled="False" Click="RundownPflClick"
                                 ToolTipService.ShowOnDisabled="True"/>

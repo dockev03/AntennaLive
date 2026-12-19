@@ -29,5 +29,9 @@ internal static class StudioStateBuilder
                 next.Audio?.Crossfade ?? crossfade, next.Duration);
 
     private static StudioTrack Map(RundownRow row, TimeSpan duration, DateTimeOffset? started, StudioPlayback? playback = null) =>
-        new(row.Display.Title, row.Display.Artist, duration, started, row.Intro, row.Outro) { Playback = playback };
+        new(row.Display.Title, row.Display.Artist, duration, started, row.Intro, row.Outro)
+        {
+            Playback = playback,
+            OnAirDesk = started is null ? null : row.Display.OnAirDesk
+        };
 }

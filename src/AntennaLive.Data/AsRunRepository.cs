@@ -1,4 +1,5 @@
 using Dapper;
+using AntennaLive.Core;
 
 namespace AntennaLive.Data;
 
@@ -10,7 +11,10 @@ public sealed record AsRunEntry(string EventId, long StartedUtcTicks, string Sou
 
     public DateTimeOffset StartedUtc => new(StartedUtcTicks, TimeSpan.Zero);
     public DateTimeOffset StartedLocal => StartedUtc.ToLocalTime();
+    public OnAirDeskOrigin? OnAirDesk { get; init; }
 }
+
+public sealed record PendingOnAirDeskPlay(string EventId, long StartedUtcTicks, string RundownId, string ItemId);
 
 public sealed record AsRunSummary(long Count, long? LastUtcTicks)
 {
@@ -32,10 +36,37 @@ public sealed class AsRunRepository(StudioDatabase database)
                 ON CONFLICT(event_id) DO NOTHING;
                 """;
             foreach (var entry in entries)
-                connection.Execute(new CommandDefinition(sql, entry, transaction, cancellationToken: token));
+            {
+                int inserted = connection.Execute(new CommandDefinition(sql, entry, transaction, cancellationToken: token));
+                if (inserted == 1 && entry.OnAirDesk is { } origin)
+                    connection.Execute(new CommandDefinition("""
+                        INSERT INTO onair_desk_play(event_id, endpoint, rundown_id, item_id)
+                        VALUES (@EventId, @Endpoint, @RundownId, @ItemId)
+                        """, new { entry.EventId, origin.Endpoint, origin.RundownId, origin.ItemId }, transaction,
+                        cancellationToken: token));
+            }
             token.ThrowIfCancellationRequested();
             transaction.Commit();
             return true;
+        }, token);
+
+    public Task<PendingOnAirDeskPlay?> NextOnAirDeskPlayAsync(string endpoint, CancellationToken token) =>
+        database.RunAsync(connection => connection.QueryFirstOrDefault<PendingOnAirDeskPlay>(new CommandDefinition("""
+            SELECT play.event_id AS EventId, log.started_utc_ticks AS StartedUtcTicks,
+                   play.rundown_id AS RundownId, play.item_id AS ItemId
+            FROM onair_desk_play play JOIN as_run log ON log.event_id = play.event_id
+            WHERE play.endpoint = @endpoint AND play.rejection IS NULL
+            ORDER BY log.rowid LIMIT 1
+            """, new { endpoint }, cancellationToken: token)), token);
+
+    public Task CompleteOnAirDeskPlayAsync(string eventId, int? rejection, CancellationToken token) =>
+        database.RunAsync(connection =>
+        {
+            connection.DefaultTimeout = 1;
+            return connection.Execute(new CommandDefinition(rejection is null
+                ? "DELETE FROM onair_desk_play WHERE event_id = @eventId"
+                : "UPDATE onair_desk_play SET rejection = @rejection WHERE event_id = @eventId",
+                new { eventId, rejection }, cancellationToken: token));
         }, token);
 
     public Task<AsRunEntry[]> ReadAsync(DateTimeOffset from, DateTimeOffset until, CancellationToken token) =>

@@ -9,6 +9,11 @@ namespace AntennaLive.App.Tests;
 public sealed class PersistenceTests : IDisposable
 {
     internal const string DropMediaValidity = """
+        DROP TABLE onair_desk_play;
+        ALTER TABLE rundown DROP COLUMN target_end_at;
+        ALTER TABLE rundown_item DROP COLUMN onair_desk_endpoint;
+        ALTER TABLE rundown_item DROP COLUMN onair_desk_rundown_id;
+        ALTER TABLE rundown_item DROP COLUMN onair_desk_item_id;
         ALTER TABLE media DROP COLUMN valid_to;
         ALTER TABLE media DROP COLUMN valid_from;
         """;
@@ -53,7 +58,7 @@ public sealed class PersistenceTests : IDisposable
         await restarted.InitializeAsync(default);
         Assert.Equal("[2]", await new SettingRepository(restarted).GetAsync(key, default));
         using var connection = Open();
-        Assert.Equal(17, connection.ExecuteScalar<int>("PRAGMA user_version"));
+        Assert.Equal(18, connection.ExecuteScalar<int>("PRAGMA user_version"));
     }
 
     [Fact]

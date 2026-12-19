@@ -4,7 +4,9 @@ using System.Windows.Controls.Primitives;
 using AntennaLive.Audio;
 using AntennaLive.Core;
 using AntennaLive.Data;
+using AntennaLive.Integrations.OnAirDesk;
 using AntennaLive.Library;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace AntennaLive.App.Tests;
@@ -23,6 +25,64 @@ internal static class RundownFileWindowChecks
         await VerifyAutoPassesSpecialLinesAsync(hide);
         await VerifyOpeningDuringATrackAsync(hide);
         await VerifyListWindowAsync(hide);
+        await VerifyOnAirDeskImportAsync(hide);
+    }
+
+    private static async Task VerifyOnAirDeskImportAsync(Action<Window> hide)
+    {
+        await using var studio = new FaderStudio();
+        await studio.StartAsync(online: false);
+        await using var session = await Session.StartAsync(hide, studio, RundownMode.Manual);
+        await session.Media.SaveBatchAsync([
+            studio.Media("Jingle", 2), studio.Media("Ambigu", 2), studio.Media("Ambigu", 2)
+        ], default);
+        var goal = new DateTimeOffset(2026, 12, 19, 10, 0, 0, TimeSpan.Zero);
+        var desk = new OnAirDeskSimulator
+        {
+            Rundown = new("show", "Matinale", new(2026, 12, 19), goal, [
+                new("one", "audio", "jingle", null, 2000, true),
+                new("two", "audio", "Jingle", null, 2000, false),
+                new("talk", "microphone", "Chronique au micro", null, 17000, false),
+                new("ad", "audio", "Ambigu", null, 1200, false)
+            ])
+        };
+        var protector = new SecretProtector();
+        var preferences = new IntegrationPreferences(studio.Settings, protector);
+        await preferences.SaveAsync(false, true, "https://desk.studio", "test-token", default);
+        var webhookSettings = new WebhookPreferences(studio.Settings, protector);
+        using var webhooks = new WebhookService(webhookSettings, TimeProvider.System, NullLogger<WebhookService>.Instance);
+        using var state = new OnAirDeskSync(preferences, TimeProvider.System, NullLogger<OnAirDeskSync>.Instance, desk);
+        var journal = new AsRunRepository(studio.Database);
+        using var plays = new OnAirDeskPlaySync(journal, preferences, desk, TimeProvider.System, NullLogger<OnAirDeskPlaySync>.Instance);
+        session.Window.InitializeIntegrations(preferences, state, webhookSettings, webhooks);
+        session.Window.InitializeOnAirDeskRundown(desk, plays);
+
+        desk.Online = false;
+        session.Click("ImportOnAirDesk");
+        await FaderStudio.UntilAsync(() => session.Find<Button>("ImportOnAirDesk").IsEnabled, "échec de l’import");
+        Assert.Empty(session.Rows);
+        Assert.Single(await session.Rundowns.ListAsync(default));
+        desk.Online = true;
+        session.Click("ImportOnAirDesk");
+        await FaderStudio.UntilAsync(() => session.Find<Button>("ImportOnAirDesk").IsEnabled, "import terminé");
+
+        var rows = session.Rows;
+        Assert.Equal(["one", "two", "talk", "ad"], rows.Select(row => row.Display.OnAirDesk?.ItemId));
+        Assert.All(rows, row => Assert.Null(row.Fixed));
+        Assert.Equal(RundownPriority.CutCandidate, rows[0].Priority);
+        Assert.Equal(rows[0].Media.Id, rows[1].Media.Id);
+        Assert.NotEqual(rows[0].Id, rows[1].Id);
+        Assert.Equal(RundownItemKind.Microphone, rows[2].Kind);
+        Assert.Equal(TimeSpan.FromSeconds(17), rows[2].Duration);
+        Assert.True(rows[3].IsMissing);
+        Assert.False(studio.IsPlaying(PlayerId.DeckA));
+        Assert.False(studio.IsPlaying(PlayerId.DeckB));
+
+        var imported = (await session.Rundowns.ListAsync(default)).Single(info => info.Name == "Matinale");
+        Assert.Equal(goal, imported.TargetEndAt);
+        Assert.StartsWith("Objectif de fin", session.Find<TextBlock>("RundownEndGoal").Text);
+        var stored = await session.Rundowns.ListItemsAsync(imported.Id, default);
+        Assert.Equal(rows.Select(row => row.Display.OnAirDesk), stored.Select(item => item.OnAirDesk));
     }
 
     internal sealed class Session : IAsyncDisposable

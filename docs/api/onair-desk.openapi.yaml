@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: OnAir-Desk — API des connecteurs entrants (AntennaLive)
-  version: '1'
+  version: '3'
   description: |
     Routes appelées par AntennaLive, qui **pousse** son état à OnAir-Desk (il n'est jamais
     interrogé). Contrat rédigé côté OnAir-Desk : AntennaLive doit s'y conformer.
@@ -14,9 +14,15 @@ info:
     - Limites : corps de 4 Kio au plus (413), 120 requêtes par minute et par adresse (429) sur
       le serveur principal ; 60 par minute sur l'écoute des connecteurs.
     - Erreurs : corps JSON `{"error": "<code>"}`.
-    - Versions : `GET /api/connectors/antennalive` annonce la version maximale acceptée (2). Le
-      PUT d'état accepte la version 1 (inchangée) et la version 2 (`live`, `paused`), discriminées
-      par le champ `version`. Le voyant `POST /api/onair` ne change pas.
+    - Versions : `GET /api/connectors/antennalive` annonce la version maximale acceptée (3). Le
+      PUT d'état accepte la version 1 (inchangée), la version 2 (`live`, `paused`) et la version 3
+      (version 2 plus la référence `rundownItem` de la ligne en cours), discriminées par le
+      champ `version`. Le voyant `POST /api/onair` ne change pas.
+    - Le jeton AntennaLive ne donne accès à aucune route de l'écran studio ni d'administration.
+    - Les routes `rundown` et `plays` (version 3) n'exigent pas qu'AntennaLive soit la source
+      d'automation choisie dans les Paramètres (pas de 409 `antennalive_not_source`).
+    - Les erreurs portent aussi un champ `message` (texte de diagnostic, non contractuel) : seul
+      `error` est stable.
 servers:
   - url: https://onair-desk.lan
     description: >
@@ -42,6 +48,150 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Hello' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /api/connectors/antennalive/rundown:
+    get:
+      summary: Conducteur utilisé par l'écran studio
+      description: |
+        Serveur HTTPS principal. Renvoie le conducteur que l'écran studio suit (celui qu'un
+        animateur ou le réalisateur a envoyé à l'écran), pour qu'AntennaLive l'importe. Lecture
+        seule : ni cookie ni droit studio, le jeton AntennaLive suffit.
+
+        **Identifiants.** `id` (conducteur) et `items[].id` sont des chaînes **opaques** : ne pas
+        les interpréter, les comparer ni les construire. Un identifiant de ligne est unique dans
+        son conducteur et **survit** au renommage, à la modification et au déplacement de la ligne.
+        Deux occurrences du même média (même titre et même artiste) ont des identifiants
+        distincts. Un identifiant supprimé n'est **jamais réattribué** : une ligne retirée puis
+        recréée reçoit un nouvel identifiant, l'ancien devient définitivement inconnu (404
+        `rundown_item_not_found` sur un passage). Un conducteur dupliqué reprend les mêmes
+        identifiants de ligne sous un autre `id` de conducteur : désigner une ligne par le couple
+        (`rundownId`, `itemId`), jamais par `itemId` seul.
+
+        **Champs.** `airDate` : date AAAA-MM-JJ de l'émission, ou null. `targetEndAt` : fin imposée
+        de l'émission (instant RFC 3339, exprimé en UTC avec le décalage explicite `Z`), ou null si
+        le conducteur n'en a pas. `items` est ordonné ; chaque ligne a exactement les champs
+        `id`, `kind`, `title`, `artist`, `durationMs`, `cut`. Aucun chemin machine, aucune URL de
+        média, aucun texte de script ni note.
+
+        **Correspondance avec les types natifs.** Les types de ligne d'OnAir-Desk sont
+        paramétrables par station (Administration → Paramètres) ; le `kind` est déduit de la ligne :
+
+        | Ligne OnAir-Desk | `kind` |
+        |---|---|
+        | artiste renseigné, ou type `jingle`, `pub`, `titre` | `audio` |
+        | type `chronique` sans script attaché (chronique enregistrée) | `audio` |
+        | type `chronique` avec un script attaché (lue en direct) | `microphone` |
+        | tout autre type avec un script attaché | `microphone` |
+        | tout autre type sans script | `note` |
+
+        `stop` et `comment` n'existent pas dans les types natifs : ils ne sont pas émis pour
+        l'instant (AntennaLive doit les accepter). `title` porte le texte de la ligne ; `durationMs`
+        est la durée prévue de la ligne (durée saisie, sinon durée calculée du script attaché) ;
+        `cut` reprend « élément à couper si l'émission déborde ». **Cette correspondance et le
+        mapping des horaires de station font l'objet d'une décision produit séparée** : elle peut
+        évoluer sans changer le format.
+      operationId: getRundown
+      responses:
+        '200':
+          description: Conducteur suivi par l'écran studio.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Rundown' }
+              examples:
+                matinale:
+                  summary: Conducteur de la matinale
+                  value:
+                    id: '42'
+                    name: Matinale
+                    airDate: '2026-12-19'
+                    targetEndAt: '2026-12-19T09:00:00.000Z'
+                    items:
+                      - { id: 'k3v9x0', kind: audio, title: Jingle matin, artist: null, durationMs: 12000, cut: false }
+                      - { id: 'm81q2z', kind: audio, title: Été Indien, artist: Joe Dassin, durationMs: 180000, cut: false }
+                      - { id: 'p07d5c', kind: microphone, title: Chronique jardin, artist: null, durationMs: 120000, cut: true }
+                      - { id: 'm81q2z.1', kind: audio, title: Été Indien, artist: Joe Dassin, durationMs: 180000, cut: false }
+                      - { id: 'r55n8w', kind: note, title: Consigne régie, artist: null, durationMs: 0, cut: false }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: >
+            Aucun conducteur n'est sélectionné sur l'écran studio, ou il a été mis à la corbeille
+            (`rundown_not_found`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /api/connectors/antennalive/plays/{eventId}:
+    put:
+      summary: Passage réel d'une ligne du conducteur
+      description: |
+        Serveur HTTPS principal. AntennaLive remonte l'heure réelle de chaque passage audio, par
+        identifiant de ligne (voir `GET .../rundown`). OnAir-Desk en déduit l'avance ou le retard
+        et le bilan de l'émission **par identifiant de ligne**, sans comparer les titres.
+
+        - `eventId` : UUID du passage, généré par AntennaLive (casse indifférente), une fois par
+          passage ; le renvoyer à l'identique après une coupure est sans risque.
+        - `startedAt` : heure **UTC de la première trame audio**, au format
+          `AAAA-MM-JJThh:mm:ss.sssZ` (millisecondes obligatoires, suffixe `Z` obligatoire).
+        - **Idempotence.** Même UUID et même corps : 204, rien n'est modifié. Même UUID et corps
+          différent : 409 `event_conflict`, rien n'est modifié. Le contrôle de l'UUID et
+          l'enregistrement sont atomiques et durables : ils survivent à un redémarrage.
+        - **Passages distincts.** Chaque UUID est un passage distinct et tous sont conservés. Une
+          ligne passée plusieurs fois a pour heure réelle le **premier passage chronologique** :
+          un passage plus ancien reçu en retard la remplace, un passage plus récent ne la change pas.
+        - **Arrivée tardive.** L'événement est accepté tant que la ligne existe encore dans son
+          conducteur, même si l'écran studio a ouvert un autre conducteur entre-temps ou si
+          l'émission est terminée : il met à jour le déroulé d'antenne le plus récent de ce
+          conducteur (bilan compris). Une ligne supprimée du conducteur, ou un conducteur mis à la
+          corbeille, donne 404 `rundown_item_not_found`.
+        - Si le conducteur n'a pas encore de déroulé d'antenne (émission pas commencée côté écran),
+          l'événement est enregistré sans effet sur le bilan.
+        - L'heure du passage remplace l'estimation de l'écran (ligne affichée) et le pointage par
+          artiste / titre de la même ligne. Avant l'heure de début de l'émission, l'heure retenue
+          est l'heure de début.
+        - La route n'exige pas qu'AntennaLive soit la source d'automation choisie.
+      operationId: putPlay
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          description: UUID du passage, généré par AntennaLive.
+          schema: { type: string, format: uuid }
+          example: 3f1c2b4e-8a6d-4f0e-9b1a-2d7c5e9a1b01
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Play' }
+            examples:
+              passage:
+                summary: Première trame audio du titre « Été Indien »
+                value:
+                  rundownId: '42'
+                  itemId: m81q2z
+                  startedAt: '2026-12-19T10:15:12.345Z'
+      responses:
+        '204': { description: Passage enregistré, ou renvoi identique d'un passage déjà enregistré. }
+        '400':
+          description: >
+            Corps invalide (`invalid_input`) : JSON illisible, champ inconnu ou manquant,
+            `startedAt` sans millisecondes ni `Z`, `eventId` qui n'est pas un UUID.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: >
+            Conducteur ou ligne inexistant, supprimé depuis, ou identifiant jamais émis
+            (`rundown_item_not_found`). Ne pas renvoyer l'événement : il ne sera jamais accepté.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: Même UUID avec un contenu différent (`event_conflict`) ; rien n'est modifié.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '413': { description: Corps de plus de 4 Kio. }
         '429': { $ref: '#/components/responses/TooManyRequests' }
   /api/connectors/antennalive/state:
     put:
@@ -71,6 +221,15 @@ paths:
         expire **45 s** après le dernier PUT version 2 accepté : ensuite, ou avec un client version
         1 (qui retire le `live` précédent), la règle AzuraCast existante reprend la main. Cette
         sélection pilote l'affichage studio.
+
+        **Version 3 : `rundownItem`.** La version 3 reprend la version 2 (mêmes champs, mêmes
+        règles de recalage, de pause et de priorité du `live` pendant 45 s) avec `version: 3`. Un
+        `nowPlaying` non nul accepte en plus un champ **facultatif** `rundownItem`
+        (`{"rundownId": "…", "itemId": "…"}`, identifiants lus dans `GET .../rundown`) qui désigne
+        la ligne du conducteur en cours. `next` garde le schéma de la version 2 (aucune
+        référence). Les heures réelles ne s'écrivent **pas** par cet état : en version 3 elles
+        passent par `PUT .../plays/{eventId}`, et le pointage automatique par artiste / titre est
+        désactivé pour ce client (il reste actif pour les clients version 1 et 2).
       operationId: putState
       requestBody:
         required: true
@@ -114,12 +273,35 @@ paths:
                     durationMs: 187000
                     introMs: null
                     outroMs: 5000
+              version3:
+                summary: Version 3, en lecture, avec la ligne du conducteur en cours
+                value:
+                  version: 3
+                  live: false
+                  nowPlaying:
+                    title: Été Indien
+                    artist: Joe Dassin
+                    durationMs: 180000
+                    elapsedMs: 42000
+                    introMs: 12000
+                    outroMs: null
+                    paused: false
+                    rundownItem:
+                      rundownId: '42'
+                      itemId: m81q2z
+                  next:
+                    title: Route nationale
+                    artist: Camille Ferrand
+                    durationMs: 187000
+                    introMs: null
+                    outroMs: 5000
       responses:
         '204': { description: État pris en compte. }
         '400':
           description: >
-            Corps invalide (`invalid_input`) : JSON illisible, version autre que 1 ou 2, champ
-            inconnu, manquant ou hors bornes, `live` ou `paused` absent ou non booléen (version 2).
+            Corps invalide (`invalid_input`) : JSON illisible, version autre que 1, 2 ou 3, champ
+            inconnu, manquant ou hors bornes, `live` ou `paused` absent ou non booléen (versions 2
+            et 3), `rundownItem` incomplet, nul ou dans `next` (version 3).
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -271,16 +453,129 @@ components:
           oneOf:
             - { $ref: '#/components/schemas/NextTrack' }
             - { type: 'null' }
+    OpaqueId:
+      type: string
+      minLength: 1
+      maxLength: 100
+      description: Identifiant opaque émis par OnAir-Desk (`GET .../rundown`) ; ne pas l'interpréter.
+    RundownItemRef:
+      type: object
+      additionalProperties: false
+      required: [rundownId, itemId]
+      properties:
+        rundownId: { $ref: '#/components/schemas/OpaqueId' }
+        itemId: { $ref: '#/components/schemas/OpaqueId' }
+    NowPlayingV3:
+      description: Titre à l'antenne, version 3 (comme NowPlayingV2, plus `rundownItem` facultatif).
+      type: object
+      additionalProperties: false
+      required: [title, artist, durationMs, elapsedMs, paused]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 500, description: Espaces retirés aux extrémités. }
+        artist: { type: string, maxLength: 500, description: Peut être vide. }
+        durationMs:
+          $ref: '#/components/schemas/Duration'
+          description: Durée jusqu'au départ du titre suivant (point de mix s'il est connu).
+        elapsedMs:
+          $ref: '#/components/schemas/Duration'
+          description: Position au moment de l'envoi. Figée à l'écran quand `paused` est vrai.
+        paused:
+          type: boolean
+          description: "Vrai : titre en pause, position figée (voir la description du PUT)."
+        introMs: { $ref: '#/components/schemas/OptionalDuration' }
+        outroMs: { $ref: '#/components/schemas/OptionalDuration' }
+        rundownItem:
+          description: >
+            Ligne du conducteur en cours. Facultatif : absent, jamais null. Sert à identifier la
+            ligne ; n'écrit aucune heure réelle.
+          $ref: '#/components/schemas/RundownItemRef'
+    StateV3:
+      description: >
+        État complet, version 3 : version 2 avec `version: 3` et `nowPlaying.rundownItem`
+        facultatif ; `next` garde le schéma de la version 2 (`NextTrack`). Champs inconnus
+        refusés. Validé par `antennaliveStateSchema` (packages/shared/src/antennalive.ts).
+      type: object
+      additionalProperties: false
+      required: [version, live, nowPlaying, next]
+      properties:
+        version: { type: integer, const: 3 }
+        live:
+          type: boolean
+          description: "Antenne en direct (vrai ou faux) : prime sur la source hors direct pendant 45 s."
+        nowPlaying:
+          oneOf:
+            - { $ref: '#/components/schemas/NowPlayingV3' }
+            - { type: 'null' }
+        next:
+          oneOf:
+            - { $ref: '#/components/schemas/NextTrack' }
+            - { type: 'null' }
     State:
-      description: "Corps du PUT d'état, version 1 ou 2, discriminée par `version`."
+      description: "Corps du PUT d'état, version 1, 2 ou 3, discriminée par `version`."
       oneOf:
         - { $ref: '#/components/schemas/StateV1' }
         - { $ref: '#/components/schemas/StateV2' }
+        - { $ref: '#/components/schemas/StateV3' }
       discriminator:
         propertyName: version
         mapping:
           '1': '#/components/schemas/StateV1'
           '2': '#/components/schemas/StateV2'
+          '3': '#/components/schemas/StateV3'
+    RundownItem:
+      description: Ligne du conducteur. Exactement ces champs, aucun autre.
+      type: object
+      additionalProperties: false
+      required: [id, kind, title, artist, durationMs, cut]
+      properties:
+        id: { $ref: '#/components/schemas/OpaqueId' }
+        kind:
+          type: string
+          enum: [audio, stop, microphone, note, comment]
+          description: >
+            Voir la correspondance avec les types natifs (`GET .../rundown`). Jingles, pubs et
+            chroniques enregistrées sont `audio`.
+        title:
+          type: string
+          description: Titre ; pour un `kind` autre qu'`audio`, le texte de la ligne.
+        artist:
+          type: [string, 'null']
+          description: Artiste, ou null.
+        durationMs: { $ref: '#/components/schemas/Duration' }
+        cut:
+          type: boolean
+          description: Ligne à couper si l'émission déborde.
+    Rundown:
+      type: object
+      additionalProperties: false
+      required: [id, name, airDate, targetEndAt, items]
+      properties:
+        id: { $ref: '#/components/schemas/OpaqueId' }
+        name: { type: string }
+        airDate:
+          type: [string, 'null']
+          pattern: '^\d{4}-\d{2}-\d{2}$'
+          description: Date de l'émission (AAAA-MM-JJ), ou null.
+        targetEndAt:
+          type: [string, 'null']
+          format: date-time
+          description: Fin imposée (RFC 3339, décalage explicite, ici `Z`), ou null.
+        items:
+          type: array
+          description: Lignes dans l'ordre du conducteur.
+          items: { $ref: '#/components/schemas/RundownItem' }
+    Play:
+      type: object
+      additionalProperties: false
+      required: [rundownId, itemId, startedAt]
+      properties:
+        rundownId: { $ref: '#/components/schemas/OpaqueId' }
+        itemId: { $ref: '#/components/schemas/OpaqueId' }
+        startedAt:
+          type: string
+          format: date-time
+          pattern: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$'
+          description: Heure UTC de la première trame audio, avec les millisecondes et le suffixe `Z`.
     Hello:
       type: object
       required: [ok, version]
@@ -288,8 +583,8 @@ components:
         ok: { type: boolean, const: true }
         version:
           type: integer
-          const: 2
-          description: Version maximale acceptée par PUT (la version 1 l'est toujours).
+          const: 3
+          description: Version maximale acceptée par PUT (les versions 1 et 2 le sont toujours).
     OnAirRequest:
       type: object
       additionalProperties: false
@@ -308,4 +603,11 @@ components:
       type: object
       required: [error]
       properties:
-        error: { type: string }
+        error:
+          type: string
+          description: >
+            Code stable (`unauthorized`, `invalid_input`, `rundown_not_found`,
+            `rundown_item_not_found`, `event_conflict`…).
+        message:
+          type: string
+          description: Diagnostic lisible, non contractuel.
