@@ -1,0 +1,35 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Footer" xml:space="preserve"><value>RETOUR H24</value></data>
+  <data name="Pfl" xml:space="preserve"><value>PFL H24</value></data>
+  <data name="PflHelp" xml:space="preserve"><value>Écoute le flux public du H24 au casque de pré-écoute. Le PFL d'un titre coupe le retour.</value></data>
+  <data name="PflUnavailable" xml:space="preserve"><value>Pré-écoute indisponible : ni X-USB, ni casque du mixage interne.</value></data>
+  <data name="Off" xml:space="preserve"><value>À l'arrêt</value></data>
+  <data name="Connecting" xml:space="preserve"><value>Connexion en cours</value></data>
+  <data name="Receiving" xml:space="preserve"><value>Réception audio</value></data>
+  <data name="Lost" xml:space="preserve"><value>Flux perdu, nouvel essai</value></data>
+  <data name="Failed" xml:space="preserve"><value>Échec de connexion, nouvel essai</value></data>
+  <data name="AlertLost" xml:space="preserve"><value>RETOUR H24 PERDU</value></data>
+  <data name="AlertFailed" xml:space="preserve"><value>RETOUR H24 INJOIGNABLE</value></data>
+  <data name="FaderRaised" xml:space="preserve"><value>Tranche {0} levée</value></data>
+  <data name="FaderLow" xml:space="preserve"><value>Tranche {0} baissée</value></data>
+  <data name="FaderUnknown" xml:space="preserve"><value>Tranche {0} : X32 non lue</value></data>
+  <data name="NoChannel" xml:space="preserve"><value>Pas de tranche : PFL seul</value></data>
+  <data name="Open" xml:space="preserve"><value>Retour H24…</value></data>
+  <data name="Title" xml:space="preserve"><value>Retour antenne H24</value></data>
+  <data name="Stream" xml:space="preserve"><value>Adresse du flux public (http ou https, vide : retour coupé)</value></data>
+  <data name="Channel" xml:space="preserve"><value>Tranche X32 d'écoute studio (vide : PFL seul)</value></data>
+  <data name="Pair" xml:space="preserve"><value>Paire X-USB vers cette tranche</value></data>
+  <data name="Help" xml:space="preserve"><value>Sur la X32, envoyez cette paire USB sur la tranche choisie. N'affectez cette tranche ni au Main L/R ni aux bus de l'encodeur. AntennaLive ne peut pas le vérifier : le contrôle se fait à la recette studio. En mixage interne, sans X-USB, le retour ne passe qu'au casque PFL.</value></data>
+  <data name="Save" xml:space="preserve"><value>Enregistrer</value></data>
+  <data name="Close" xml:space="preserve"><value>Fermer</value></data>
+  <data name="Saved" xml:space="preserve"><value>Réglage enregistré.</value></data>
+  <data name="SaveError" xml:space="preserve"><value>Enregistrement impossible. Le réglage précédent reste en vigueur.</value></data>
+  <data name="Invalid" xml:space="preserve"><value>Saisissez une adresse http ou https complète sans identifiants, et une tranche de 1 à 32 ou rien.</value></data>
+  <data name="PlayerChannel" xml:space="preserve"><value>Cette tranche pilote déjà un lecteur : son fader lancerait aussi le lecteur.</value></data>
+  <data name="MicrophoneChannel" xml:space="preserve"><value>Cette tranche est déclarée comme micro.</value></data>
+  <data name="PlayerPair" xml:space="preserve"><value>Cette paire USB sert déjà à un lecteur ou à la pré-écoute.</value></data>
+  <data name="PairItem" xml:space="preserve"><value>{0}/{1}</value></data>
+  <data name="LoadError" xml:space="preserve"><value>Réglage du retour H24 illisible : retour coupé.</value></data>
+</root>

@@ -254,7 +254,7 @@ internal sealed class DecodedTrack : IAsyncDisposable
         };
     }
 
-    private static ISampleProvider ConvertToStereo(WaveStream reader)
+    internal static ISampleProvider ConvertToStereo(WaveStream reader)
     {
         ISampleProvider source = reader.ToSampleProvider();
         if (source.WaveFormat.Channels is not (1 or 2))

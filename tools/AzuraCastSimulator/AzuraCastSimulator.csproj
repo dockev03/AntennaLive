@@ -6,5 +6,7 @@
   <ItemGroup>
     <!-- Kestrel, fourni par le SDK .NET (licence MIT) : aucun paquet NuGet. Outil de test seulement, jamais livré avec l'appli. -->
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <!-- Encodage MP3 du flux simulé (AZC-12) par le NAudio déjà utilisé par l'appli : aucun paquet de plus. -->
+    <ProjectReference Include="../../src/AntennaLive.Audio/AntennaLive.Audio.csproj" />
   </ItemGroup>
 </Project>

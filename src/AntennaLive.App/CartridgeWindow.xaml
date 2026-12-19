@@ -163,6 +163,61 @@
                     </TextBlock>
                 </WrapPanel>
             </Border>
+            <!-- Retour antenne H24 (AZC-12) : voyant de réception sur l'audio décodé, indépendant du Now Playing. -->
+            <Border x:Name="H24Footer" Background="{StaticResource SurfaceBrush}" CornerRadius="6" Padding="10,6" Margin="0,0,0,8">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsConfigured}" Value="True">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <WrapPanel>
+                    <TextBlock Text="{x:Static local:H24ReturnText.Footer}" FontWeight="Bold" Foreground="{StaticResource MutedBrush}"
+                               Margin="0,0,12,0" VerticalAlignment="Center"/>
+                    <Ellipse x:Name="H24Light" Width="12" Height="12" Margin="0,0,6,0" VerticalAlignment="Center">
+                        <Ellipse.Style>
+                            <Style TargetType="Ellipse">
+                                <Setter Property="Fill" Value="{StaticResource DimBrush}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Level}" Value="Ok">
+                                        <Setter Property="Fill" Value="{StaticResource OkBrush}"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Level}" Value="Warning">
+                                        <Setter Property="Fill" Value="{StaticResource WarningBrush}"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Level}" Value="Error">
+                                        <Setter Property="Fill" Value="{StaticResource ErrorBrush}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Ellipse.Style>
+                    </Ellipse>
+                    <TextBlock x:Name="H24Status" Text="{Binding StatusText}" Margin="0,0,18,0" VerticalAlignment="Center">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Level}" Value="Error">
+                                        <Setter Property="Foreground" Value="{StaticResource ErrorTextBrush}"/>
+                                        <Setter Property="FontWeight" Value="Bold"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <TextBlock x:Name="H24Fader" Text="{Binding Fader}" Foreground="{StaticResource MutedBrush}" Margin="0,0,18,0"
+                               VerticalAlignment="Center"/>
+                    <ToggleButton x:Name="H24Pfl" Style="{StaticResource Toggle}" Content="{x:Static local:H24ReturnText.Pfl}"
+                                  IsChecked="{Binding IsPflOn}" IsEnabled="{Binding CanPfl}" Padding="12,2"
+                                  MinHeight="{x:Static local:TouchTargets.Minimum}" ToolTip="{Binding PflHelp}"
+                                  ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="{x:Static local:H24ReturnText.Pfl}"
+                                  AutomationProperties.HelpText="{Binding PflHelp}"/>
+                </WrapPanel>
+            </Border>
             <Border Style="{StaticResource OfflineBanner}">
                 <TextBlock Text="{x:Static local:CartridgeText.Offline}" Foreground="{StaticResource ErrorTextBrush}" TextWrapping="Wrap"/>
             </Border>

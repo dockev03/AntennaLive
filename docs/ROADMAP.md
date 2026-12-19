@@ -82,7 +82,7 @@ Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différé
 | [x] | 16a 🔗 | Contrat d'API versionné, position de lecture exacte, signal direct / hors direct | OAD-11 OAD-06 OAD-07 |
 | [x] | 16b 🔗 | Import du conducteur OnAir-Desk, heures réelles de passage | OAD-08 OAD-10 |
 | [x] | 16c 🔗 | Médiathèque AntennaLive comme bibliothèque OnAir-Desk | OAD-09 |
-| [ ] | 16d 🧠 | Retour H24 AzuraCast lancé à la montée du fader de la tranche X32 dédiée ou à l'activation du PFL. Retour isolé du programme et de l'encodeur, avec état « Connexion en cours », voyant de réception audio et alerte en cas de perte du flux pendant l'écoute | AZC-12 |
+| [x] | 16d 🧠 | Retour H24 AzuraCast lancé à la montée du fader de la tranche X32 dédiée ou à l'activation du PFL. Retour isolé du programme et de l'encodeur, avec état « Connexion en cours », voyant de réception audio et alerte en cas de perte du flux pendant l'écoute | AZC-12 |
 | [ ] | 17a 🧠 | Voies A à D, groupes exclusifs | CW-07 CW-12 |
 | [ ] | 17b | Pages par animateur, verrouillage, gain et couleur par bouton | CW-09 CW-10 CW-11 |
 | [ ] | 17c | File d'attente par cartouche, chargement du suivant, boucle | CAR-07 CAR-08 CAR-09 |

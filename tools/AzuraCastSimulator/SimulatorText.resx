@@ -3,10 +3,11 @@
   <resheader name="version"><value>2.0</value></resheader>
   <data name="Listening" xml:space="preserve"><value>Simulateur AzuraCast à l'écoute sur https://{0}, station « {1} ». Dans AntennaLive : adresse https://localhost:{2}, station {1}.</value></data>
   <data name="Exposed" xml:space="preserve"><value>ATTENTION : le simulateur est joignable depuis le réseau. À ne pas utiliser pendant une diffusion.</value></data>
-  <data name="Usage" xml:space="preserve"><value>Usage : AzuraCastSimulator [--reseau] [--port 8443] [--station radio]
+  <data name="Usage" xml:space="preserve"><value>Usage : AzuraCastSimulator [--reseau] [--port 8443] [--station radio] [--flux-port 8000] [--flux-fichier boucle.mp3]
   Sans option, seul ce poste peut s'y connecter (127.0.0.1). --reseau ouvre l'accès au réseau local.
   Clé API exigée : définir la variable d'environnement AZURACAST_SIM_KEY avant le lancement (jamais en argument).
-  Mot de passe Icecast exigé : variable d'environnement ICECAST_SIM_PASSWORD (utilisateur admin ou source).</value></data>
+  Mot de passe Icecast exigé : variable d'environnement ICECAST_SIM_PASSWORD (utilisateur admin ou source).
+  Flux public du retour H24 en HTTP sur --flux-port : une boucle du fichier MP3 donné, sinon un la à 440 Hz.</value></data>
   <data name="CertificateError" xml:space="preserve"><value>Aucun certificat HTTPS de développement. Lancez une fois : dotnet dev-certs https --trust</value></data>
   <data name="BindError" xml:space="preserve"><value>Port TCP {0} indisponible : un autre simulateur est peut-être ouvert.</value></data>
   <data name="KeyRequired" xml:space="preserve"><value>Clé API exigée (AZURACAST_SIM_KEY).</value></data>
@@ -21,6 +22,9 @@
   médias 500      médiathèque de 500 titres (fichiers WAV muets, cues sur un titre sur deux)
   médias retirer 2 retire les 2 derniers titres de la médiathèque
   panne médias     la liste et le téléchargement des fichiers échouent (500)
+  flux             état du flux public du retour H24
+  flux retard 8    8 s d'attente avant le premier octet de chaque écoute (flux retard 0 : aucune)
+  flux coupe       ferme les écoutes du flux et refuse les suivantes (flux ok : rétabli)
   reprise          fin de la panne
   état             résumé
   quitter          ferme le simulateur</value></data>
@@ -34,5 +38,11 @@
   <data name="Metadata" xml:space="preserve"><value>Dernier titre du direct reçu ({0}) : {1}</value></data>
   <data name="NoMetadata" xml:space="preserve"><value>Aucun titre du direct reçu.</value></data>
   <data name="IcecastPasswordRequired" xml:space="preserve"><value>Mot de passe Icecast exigé (ICECAST_SIM_PASSWORD).</value></data>
+  <data name="StreamCut" xml:space="preserve"><value>Flux H24 coupé : écoutes fermées, nouvelles écoutes refusées (503).</value></data>
+  <data name="StreamState" xml:space="preserve"><value>Flux H24 : {0} · écoutes en cours : {1} · attente avant le premier octet : {2} s</value></data>
+  <data name="StreamOn" xml:space="preserve"><value>disponible</value></data>
+  <data name="StreamOff" xml:space="preserve"><value>coupé</value></data>
+  <data name="StreamMissing" xml:space="preserve"><value>Flux H24 indisponible : ni encodeur MP3 sur ce poste, ni fichier lisible.</value></data>
+  <data name="StreamListening" xml:space="preserve"><value>Flux public du retour H24 : http://{0}/listen/{1}/radio.mp3</value></data>
   <data name="H24" xml:space="preserve"><value>H24</value></data>
 </root>

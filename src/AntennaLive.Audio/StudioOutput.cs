@@ -32,7 +32,7 @@ public sealed class StudioOutput : IAsyncDisposable
         this.players = players;
         this.openDriver = openDriver;
         this.devices = devices;
-        headphones = new HeadphoneOutput(players[PlayerId.Preview], devices);
+        headphones = new HeadphoneOutput(players[PlayerId.Preview], players.HeadphoneSource, devices);
     }
 
     public OutputMode Mode => driver?.IsOnline == true ? OutputMode.XUsb
@@ -48,6 +48,17 @@ public sealed class StudioOutput : IAsyncDisposable
         OutputMode.Mix => id != PlayerId.Preview || headphones.IsOnline,
         _ => false
     };
+
+    /// <summary>Retour H24 sur la pré-écoute (AZC-12) : paire PFL de la X-USB, ou casque disponible en mixage interne.</summary>
+    public bool CanPflH24 => Mode switch
+    {
+        OutputMode.XUsb => true,
+        OutputMode.Mix => headphones.IsOnline,
+        _ => false
+    };
+
+    /// <summary>Retour H24 sur la paire d'une tranche X32 (AZC-12) : seulement par la X-USB.</summary>
+    public bool HasConsolePairs => Mode == OutputMode.XUsb;
 
     /// <summary>Casque du mixage interne (ADR-30) ; <see cref="HeadphoneState.Off"/> dans les autres modes.</summary>
     public HeadphoneState Headphones => Mode == OutputMode.Mix ? headphones.State : HeadphoneState.Off;

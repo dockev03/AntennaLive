@@ -90,6 +90,9 @@ public sealed class StudioBannerModel : ObservableObject
     /// <summary>Now Playing H24 et contrôle de prise d'antenne (AZC-02, AZC-06), affichés dans le bandeau et au pied du 24".</summary>
     public AzuraCastPanel AzuraCastPanel { get; } = new();
 
+    /// <summary>Retour H24 (AZC-12) : badge du bandeau et pied du 24".</summary>
+    public H24ReturnPanel H24ReturnPanel { get; } = new();
+
     internal void SetIntegrations(AzuraCastSnapshot azuraCast, OnAirDeskStatus status, TimeZoneInfo? zone = null,
         LiveMetadataStatus metadata = LiveMetadataStatus.Off)
     {

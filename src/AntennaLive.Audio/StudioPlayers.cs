@@ -39,6 +39,12 @@ public sealed class StudioPlayers : IWaveProvider, IAsyncDisposable
     public PlaybackStarts Starts { get; } = new();
     internal IWaveProvider MixProgram { get; }
 
+    /// <summary>Retour H24 (AZC-12) : sur sa paire X-USB et sur la pré-écoute, jamais dans le programme.</summary>
+    public H24Return H24Return { get; } = new();
+
+    /// <summary>Source du casque en mixage interne : pré-écoute, puis retour H24.</summary>
+    internal IWaveProvider HeadphoneSource { get; }
+
     /// <summary>Niveau du programme en mixage interne, mesuré avant l'écrêtage : plus de 1 = saturation (AUD-10).</summary>
     public LevelMeter ProgramLevels { get; } = new();
 
@@ -50,6 +56,7 @@ public sealed class StudioPlayers : IWaveProvider, IAsyncDisposable
         players = Enumerable.Range(0, RoutingMatrix.PlayerCount).Select(_ => new Player(validity)).ToArray();
         rundown = new RundownPlayback(players, validity);
         MixProgram = new StereoMix(this);
+        HeadphoneSource = new H24Return.HeadphoneSource(players[(int)PlayerId.Preview], H24Return);
     }
 
     public void SetMediaValidity(IEnumerable<KeyValuePair<long, MediaValidity>> periods) => validity.Replace(periods);
@@ -174,6 +181,8 @@ public sealed class StudioPlayers : IWaveProvider, IAsyncDisposable
                     output[offset + 1] += stereo[sample + 1];
                 }
             }
+            if (routes is not null)
+                H24Return.RenderConsole(output, stride, frames, routes, H24Return.IsIdle(players[(int)PlayerId.Preview].RenderState));
             if (test is not null)
             {
                 if (busy || (ReferenceEquals(outputTest, test) && test.Write(output, frames)))
