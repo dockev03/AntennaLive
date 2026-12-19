@@ -87,7 +87,7 @@ public partial class MainWindow
     {
         RundownRow? current = null;
         StudioPlayback? playback = null;
-        if (rundownSource is { } source && rundownNext > 0)
+        if (output.Mode != OutputMode.Offline && rundownSource is { } source && rundownNext > 0)
         {
             var snapshot = SnapshotFor(source);
             if (snapshot.State is PlayerState.Playing or PlayerState.Ending or PlayerState.Paused)
