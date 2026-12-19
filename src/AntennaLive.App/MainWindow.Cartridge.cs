@@ -47,6 +47,7 @@ public partial class MainWindow
         if (cartridgeWindow is null)
         {
             cartridgeWindow = new CartridgeWindow(model, createCartridgePicker, bannerModel, explorerDrop) { Owner = this };
+            shortcuts.Attach(cartridgeWindow);
             cartridgeWindow.ExplorerImported += () => library?.RefreshCatalog();
             layout?.Register(StudioModule.Cartridges, cartridgeWindow);
             cartridgeWindow.Closed += (_, _) => cartridgeWindow = null;

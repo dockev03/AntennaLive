@@ -20,7 +20,7 @@ Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité : description.
 
 - **PER-05** (Cx 3) **Disposition des écrans configurable** : Choisir quel module va sur quel écran, ratio de découpage du 34".
 - **PER-06** (Cx 3) **Assistant de premier lancement** : Nom et logo de la radio, carte son, X32, dossiers médias, AzuraCast, OnAir-Desk.
-- **PER-07** (Cx 2) **Raccourcis clavier configurables** : Chaque action importante a un raccourci modifiable.
+- **PER-07** (Cx 2) **Raccourcis clavier configurables** : Chaque action importante a un raccourci modifiable. *Livré en 17d (ADR-52) : écran Outils → Raccourcis clavier, une touche par action, conflits et touches réservées refusés, panique en appui long.*
 
 - **PER-08** (Cx 3) **Profils animateurs et droits** : Comptes Admin / Animateur : l'animateur ne peut pas modifier la configuration ni supprimer des médias.
 - **PER-09** (Cx 2) **Interface bilingue FR / EN** : Textes de l'interface traduisibles (utile pour diffusion à d'autres radios).

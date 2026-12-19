@@ -17,6 +17,7 @@ public partial class MainWindow
                 new CartWallPreferences(rundownSettings), () => output.Mode == OutputMode.Mix, time);
             cartWallModel = model;
             cartWall = new CartWallWindow(model, bannerModel) { Owner = this };
+            shortcuts.Attach(cartWall);
             layout?.Register(StudioModule.CartWall, cartWall);
             cartWall.Closed += (_, _) =>
             {

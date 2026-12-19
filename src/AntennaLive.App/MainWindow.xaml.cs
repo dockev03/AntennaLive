@@ -75,6 +75,7 @@ public partial class MainWindow : Window
         this.time = time ?? TimeProvider.System;
         InitializeMeters();
         InitializePanic(backup, this.time, station, x32Status);
+        InitializeShortcuts();
         InitializeRundownFile(rundownStore);
         ShowRundownAlerts();
         RefreshRundownEstimates();
@@ -177,6 +178,7 @@ public partial class MainWindow : Window
         await LoadLayoutAsync(token);
         await LoadRundownAlertsAsync(token);
         await LoadPanicFadeAsync(token);
+        await LoadShortcutsAsync(token);
         await LoadDevicesAsync(token);
         await LoadSilenceAsync(token);
         bool validFades = await fadePreferences.LoadAsync(token);

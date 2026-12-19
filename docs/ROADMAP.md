@@ -86,7 +86,7 @@ Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différé
 | [x] | 17a 🧠 | Voies A à D, groupes exclusifs | CW-07 CW-12 |
 | [x] | 17b | Pages par animateur, verrouillage, gain et couleur par bouton | CW-09 CW-10 CW-11 |
 | [x] | 17c | File d'attente par cartouche, chargement du suivant, boucle | CAR-07 CAR-08 CAR-09 |
-| [ ] | 17d | Raccourcis clavier configurables, déclenchement clavier / Stream Deck | PER-07 CW-08 |
+| [x] | 17d | Raccourcis clavier configurables, déclenchement clavier / Stream Deck | PER-07 CW-08 |
 | [ ] | 18a | Colonne régie du 24" : chrono / minuteur, bloc-notes, notes par titre | ANI-04 ANI-05 MED-14 |
 | [ ] | 18b | Minuteur de séquence, backtiming de fin d'émission | ANI-07 ANI-08 |
 | [ ] | 18c | Disposition des écrans réglable, thème clair et taille de police (reliquat de 07d) | PER-05 PER-04 |
@@ -162,7 +162,7 @@ Sans modification d'OnAir-Desk : 13b (la bascule suit déjà AzuraCast), 11c et 
 - **16b** : décision dans l'ADR-46. Les horaires de station restent dans OnAir-Desk. L'heure de fin du conducteur est importée comme objectif de déroulé.
 - **16c** : décision dans l'ADR-47. AntennaLive publie le catalogue en HTTPS sortant. OnAir-Desk interroge sa copie locale.
 - **17b** : profil animateur minimal, sans comptes ni droits (les comptes et droits `PER-08` arrivent en 21a).
-- **17d** : Stream Deck par raccourcis clavier ou par paquet dédié (accord requis).
+- **17d** : décision dans l'ADR-52. Le Stream Deck est un clavier (aucun paquet), pas de touche globale, panique en appui long.
 - **18b** : séquence = élément en cours comparé à sa durée prévue, comme dans OnAir-Desk (à confirmer).
 - **20b** : Inno Setup ou MSIX ; licence (`INS-12`) avant toute diffusion hors de la station.
 
