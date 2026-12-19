@@ -1,0 +1,28 @@
+<Window x:Class="AntennaLive.App.ShortcutsWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:local="clr-namespace:AntennaLive.App"
+ Title="{x:Static local:ShortcutText.Title}" Width="760" Height="680" MinWidth="560" MinHeight="420"
+ WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+ Background="{StaticResource BackgroundBrush}" Foreground="{StaticResource TextBrush}"
+ FontSize="{StaticResource FontSizeBody}">
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <TextBlock Text="{x:Static local:ShortcutText.Intro}" TextWrapping="Wrap"
+                   Foreground="{StaticResource MutedBrush}" Margin="0,0,0,12"/>
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
+            <StackPanel x:Name="Groups" Margin="0,0,8,0"/>
+        </ScrollViewer>
+        <StackPanel Grid.Row="2" Margin="0,12,0,0">
+            <TextBlock x:Name="Note" TextWrapping="Wrap" Foreground="{StaticResource WarningBrush}" Margin="0,0,0,8"/>
+            <StackPanel Orientation="Horizontal">
+                <Button Content="{x:Static local:ShortcutText.Reset}" Click="ResetClick" Margin="0,0,8,0"/>
+                <Button Content="{x:Static local:ShortcutText.Close}" Click="CloseClick" IsCancel="False"/>
+            </StackPanel>
+        </StackPanel>
+    </Grid>
+</Window>

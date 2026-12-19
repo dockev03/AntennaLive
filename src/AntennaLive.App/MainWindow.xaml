@@ -393,6 +393,8 @@
                             <Button x:Name="IntegrationSettingsButton" Content="{x:Static local:IntegrationText.Title}"
                                     Click="IntegrationSettingsClick" HorizontalAlignment="Left" Margin="0,0,0,10"
                                     IsEnabled="False"/>
+                            <Button x:Name="ShortcutsButton" Content="{x:Static local:ShortcutText.Title}"
+                                    Click="ShortcutsClick" HorizontalAlignment="Left" Margin="0,0,0,10"/>
                             <Button x:Name="DiagnosticsButton" Content="{x:Static local:DiagnosticsText.Title}"
                                     Click="DiagnosticsClick" HorizontalAlignment="Left" Margin="0,0,0,10" IsEnabled="False"/>
                             <CheckBox x:Name="StartWithWindows" Content="{x:Static local:MaintenanceText.StartWithWindows}"

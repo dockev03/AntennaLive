@@ -1,0 +1,32 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Title" xml:space="preserve"><value>Raccourcis clavier</value></data>
+  <data name="Intro" xml:space="preserve"><value>Chaque action peut recevoir une touche. Un Stream Deck envoie des touches : réglez-le sur « Raccourci clavier » (par exemple F13 à F24, libres sur le clavier). La touche agit quand une fenêtre d'antenne (conducteur, cart wall, cartoucheur) a le focus.</value></data>
+  <data name="Change" xml:space="preserve"><value>Modifier</value></data>
+  <data name="Clear" xml:space="preserve"><value>Retirer</value></data>
+  <data name="Reset" xml:space="preserve"><value>Rétablir les touches par défaut</value></data>
+  <data name="Close" xml:space="preserve"><value>Fermer</value></data>
+  <data name="None" xml:space="preserve"><value>Aucune touche</value></data>
+  <data name="Waiting" xml:space="preserve"><value>Appuyez sur la touche (Échap annule)…</value></data>
+  <data name="Reserved" xml:space="preserve"><value>Cette touche est réservée (plein écran, annulation, fermeture) : choisissez-en une autre.</value></data>
+  <data name="Conflict" xml:space="preserve"><value>Cette touche sert déjà à « {0} ». Retirez-la d'abord.</value></data>
+  <data name="Saved" xml:space="preserve"><value>Raccourcis enregistrés.</value></data>
+  <data name="SaveError" xml:space="preserve"><value>Les raccourcis n'ont pas pu être enregistrés.</value></data>
+  <data name="LoadError" xml:space="preserve"><value>Raccourcis enregistrés illisibles en partie : les touches par défaut sont utilisées pour ces actions.</value></data>
+  <data name="PanicHint" xml:space="preserve"><value>Appui long : tenir la touche 1,5 s, comme le bouton de panique.</value></data>
+  <data name="ButtonHint" xml:space="preserve"><value>Le numéro est celui de la case sur la page affichée du cart wall, de gauche à droite puis de haut en bas.</value></data>
+  <data name="GroupRundown" xml:space="preserve"><value>Conducteur</value></data>
+  <data name="GroupPanic" xml:space="preserve"><value>Panique</value></data>
+  <data name="GroupCartWall" xml:space="preserve"><value>Cart wall : arrêts</value></data>
+  <data name="GroupCartWallButtons" xml:space="preserve"><value>Cart wall : cases de la page affichée</value></data>
+  <data name="GroupCartridges" xml:space="preserve"><value>Cartoucheur</value></data>
+  <data name="RundownStart" xml:space="preserve"><value>Conducteur : lancer le titre suivant (ou reprendre)</value></data>
+  <data name="RundownStop" xml:space="preserve"><value>Conducteur : arrêter le titre en cours</value></data>
+  <data name="Panic" xml:space="preserve"><value>Panique (appui long)</value></data>
+  <data name="CartWallStopAll" xml:space="preserve"><value>Cart wall : stop tout</value></data>
+  <data name="CartWallLaneStop" xml:space="preserve"><value>Cart wall : stop voie {0}</value></data>
+  <data name="CartWallButton" xml:space="preserve"><value>Case {0}</value></data>
+  <data name="CartridgePlay" xml:space="preserve"><value>Cartouche {0} : lecture / pause</value></data>
+  <data name="CartridgeEject" xml:space="preserve"><value>Cartouche {0} : éjecter</value></data>
+</root>
