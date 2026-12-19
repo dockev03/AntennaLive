@@ -20,8 +20,6 @@ Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité : description.
 - **AUD-11** (Cx 1) **Test des sorties** : Signal de test par voie pour vérifier le câblage et le routage X32.
 - **AUD-12** (Cx 2) **Réglages Windows pour l'audio** : Vérification du mode d'alimentation, de la mise en veille USB et de la priorité du processus audio.
 
-## V2
-
 - **AUD-13** (Cx 3) **Limiteur de sécurité** : Limiteur sur chaque sortie pour éviter les saturations.
 - **AUD-14** (Cx 4) **Traitement par catégorie** : Égaliseur / compression légers appliqués selon la catégorie (voix, musique, pub).
 - **AUD-15** (Cx 2) **Mesure de latence** : Latence de sortie mesurée et affichée dans la configuration.

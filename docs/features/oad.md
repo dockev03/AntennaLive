@@ -25,8 +25,6 @@ Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité : description.
   - OnAir-Desk pointe déjà un titre musical de même artiste et même titre. Il manque les autres éléments (étape 16b).
 - **OAD-11** (Cx 2) **Contrat d'API documenté** : Format d'échange versionné et décrit (OpenAPI / schémas partagés) pour faire évoluer les deux logiciels séparément.
 
-## V2
-
 - **OAD-12** (Cx 3) **Messages et ordres de la régie dans AntennaLive** : Les messages et ordres rapides envoyés depuis la page Régie d'OnAir-Desk s'affichent aussi sur le 24", avec retour « Vu ».
 - **OAD-13** (Cx 2) **Liners OnAir-Desk** : Cartes de liners (nom, slogan, standard) affichables à la demande dans AntennaLive.
 - **OAD-14** (Cx 2) **Étiquettes et notes partagées** : Étiquettes (ex. FR) et notes de titre communes aux deux logiciels.

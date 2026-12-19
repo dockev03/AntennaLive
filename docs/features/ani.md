@@ -18,8 +18,9 @@ Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité : description.
 - **ANI-07** (Cx 2) **Minuteur de séquence** : Temps restant de la séquence en cours par rapport à sa durée prévue, rouge en cas de dépassement.
 - **ANI-08** (Cx 2) **Backtiming fin d'émission** : Temps restant jusqu'à l'heure de fin imposée et ce qu'il reste à caser ou couper.
 
-## V2
-
-- **ANI-09** (Cx 4) **[Plus tard]** **Messages auditeurs** : Réception de messages (formulaire du site, etc.) affichés à l'animateur.
 - **ANI-10** (Cx 4) **Télécommande web / tablette** : Déclencher jingles et voir le conducteur depuis une tablette du réseau local (invité, co-animateur).
 - **ANI-11** (Cx 2) **Main courante horodatée** : Notes d'incidents en direct, jointes au log de l'émission.
+
+## Hors périmètre et décisions ouvertes
+
+- **ANI-09** (Cx 4) **[Plus tard]** **Messages auditeurs** : Réception de messages (formulaire du site, etc.) affichés à l'animateur.

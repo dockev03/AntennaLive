@@ -18,12 +18,13 @@ Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité : description.
 - **INS-09** (Cx 2) **Documentation utilisateur** : Guide animateur (1 page) + guide d'installation / administration.
 - **INS-10** (Cx 2) **CI GitHub Actions et versions** : Compilation, tests et publication de l'installeur à chaque tag de version.
 - **INS-11** (Cx 1) **Export des journaux pour le support** : Un bouton crée une archive des logs et de la configuration (sans secrets).
-- **INS-12** (Cx 1) **[À discuter]** **Choix de licence** : Open source (GPL / MIT), gratuit pour les associatives, ou commercial : à décider avant diffusion.
-
-## V2
 
 - **INS-13** (Cx 3) **Mises à jour** : Vérification de nouvelle version et mise à jour sans perdre base ni configuration.
 - **INS-14** (Cx 2) **Supervision (endpoint santé)** : Point d'accès HTTP local exposant l'état (audio, X32, AzuraCast) pour Uptime Kuma, Grafana…
-- **INS-15** (Cx 4) **[Plus tard]** **Option base MariaDB / PostgreSQL** : Uniquement pour le multi-postes : base partagée sur le réseau.
 - **INS-16** (Cx 2) **Signature de l'exécutable** : Certificat de signature de code pour éviter les alertes Windows SmartScreen chez les autres radios.
 - **INS-17** (Cx 2) **Version portable** : Lancement depuis un dossier ou une clé USB, sans installation.
+
+## Hors périmètre et décisions ouvertes
+
+- **INS-12** (Cx 1) **[À discuter]** **Choix de licence** : Open source (GPL / MIT), gratuit pour les associatives, ou commercial : à décider avant diffusion.
+- **INS-15** (Cx 4) **[Plus tard]** **Option base MariaDB / PostgreSQL** : Uniquement pour le multi-postes : base partagée sur le réseau.

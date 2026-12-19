@@ -2,7 +2,7 @@
 
 Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité : description.
 
-## V2
+## V1
 
 - **STA-01** (Cx 2) **Top des titres diffusés** : Classement des titres et artistes les plus joués sur une période.
 - **STA-02** (Cx 2) **Part de chansons francophones** : Pourcentage de titres étiquetés FR sur une émission ou une période.

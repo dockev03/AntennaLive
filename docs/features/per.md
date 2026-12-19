@@ -22,10 +22,11 @@ Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité : description.
 - **PER-06** (Cx 3) **Assistant de premier lancement** : Nom et logo de la radio, carte son, X32, dossiers médias, AzuraCast, OnAir-Desk.
 - **PER-07** (Cx 2) **Raccourcis clavier configurables** : Chaque action importante a un raccourci modifiable.
 
-## V2
-
 - **PER-08** (Cx 3) **Profils animateurs et droits** : Comptes Admin / Animateur : l'animateur ne peut pas modifier la configuration ni supprimer des médias.
 - **PER-09** (Cx 2) **Interface bilingue FR / EN** : Textes de l'interface traduisibles (utile pour diffusion à d'autres radios).
 - **PER-10** (Cx 3) **Mode simplifié** : Masque les fonctions avancées pour les animateurs débutants.
 - **PER-11** (Cx 1) **Thème haut contraste** : Couleurs adaptées aux daltoniens et aux studios très lumineux.
+
+## Hors périmètre et décisions ouvertes
+
 - **PER-12** (Cx 4) **[Plus tard]** **Multi-studios** : Plusieurs postes ou studios partageant la même médiathèque.
