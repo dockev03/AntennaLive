@@ -84,7 +84,7 @@ Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différé
 | [x] | 16c 🔗 | Médiathèque AntennaLive comme bibliothèque OnAir-Desk | OAD-09 |
 | [x] | 16d 🧠 | Retour H24 AzuraCast lancé à la montée du fader de la tranche X32 dédiée ou à l'activation du PFL. Retour isolé du programme et de l'encodeur, avec état « Connexion en cours », voyant de réception audio et alerte en cas de perte du flux pendant l'écoute | AZC-12 |
 | [x] | 17a 🧠 | Voies A à D, groupes exclusifs | CW-07 CW-12 |
-| [ ] | 17b | Pages par animateur, verrouillage, gain et couleur par bouton | CW-09 CW-10 CW-11 |
+| [x] | 17b | Pages par animateur, verrouillage, gain et couleur par bouton | CW-09 CW-10 CW-11 |
 | [ ] | 17c | File d'attente par cartouche, chargement du suivant, boucle | CAR-07 CAR-08 CAR-09 |
 | [ ] | 17d | Raccourcis clavier configurables, déclenchement clavier / Stream Deck | PER-07 CW-08 |
 | [ ] | 18a | Colonne régie du 24" : chrono / minuteur, bloc-notes, notes par titre | ANI-04 ANI-05 MED-14 |

@@ -55,4 +55,23 @@ public static class CartWallText
     public static string EditCells => Resources.GetString(nameof(EditCells))!;
     public static string EditCellsHint => Resources.GetString(nameof(EditCellsHint))!;
     public static string InvalidFade => Resources.GetString(nameof(InvalidFade))!;
+    public static string ProfileLabel => Resources.GetString(nameof(ProfileLabel))!;
+    public static string ProfileName => Resources.GetString(nameof(ProfileName))!;
+    public static string AddProfile => Resources.GetString(nameof(AddProfile))!;
+    public static string RenameProfile => Resources.GetString(nameof(RenameProfile))!;
+    public static string DeleteProfile => Resources.GetString(nameof(DeleteProfile))!;
+    public static string ConfirmDeleteProfile => Resources.GetString(nameof(ConfirmDeleteProfile))!;
+    public static string InvalidProfileName => Resources.GetString(nameof(InvalidProfileName))!;
+    public static string LastProfile => Resources.GetString(nameof(LastProfile))!;
+    public static string LockPages => Resources.GetString(nameof(LockPages))!;
+    public static string LockedOn => Resources.GetString(nameof(LockedOn))!;
+    public static string Locked => Resources.GetString(nameof(Locked))!;
+    public static string GainMenu => Resources.GetString(nameof(GainMenu))!;
+    public static string GainItem => Resources.GetString(nameof(GainItem))!;
+    public static string GainBadge => Resources.GetString(nameof(GainBadge))!;
+    public static string ColorMenu => Resources.GetString(nameof(ColorMenu))!;
+    public static string ColorCategory => Resources.GetString(nameof(ColorCategory))!;
+
+    /// <summary>Libellé d'une couleur de la palette (<see cref="AntennaLive.Core.CartColor.Name"/>).</summary>
+    public static string ColorName(string name) => Resources.GetString("Color" + name)!;
 }

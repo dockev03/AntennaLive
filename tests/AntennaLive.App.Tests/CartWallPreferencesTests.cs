@@ -59,5 +59,33 @@ public sealed class CartWallPreferencesTests : IDisposable
         Assert.Equal(CartWallPreferences.DefaultStopFadeMilliseconds, preferences.StopFadeMilliseconds);
     }
 
+    [Fact]
+    public async Task TheOpenProfileIsStoredAndReadBack()
+    {
+        var (settings, preferences) = await OpenAsync();
+        Assert.True(await preferences.LoadAsync(default));
+        Assert.Equal(0, preferences.ProfileId);
+
+        await preferences.SaveProfileAsync(7, default);
+        var other = new CartWallPreferences(settings);
+        Assert.True(await other.LoadAsync(default));
+        Assert.Equal(7, other.ProfileId);
+        await Assert.ThrowsAnyAsync<ArgumentException>(() => preferences.SaveProfileAsync(-1, default));
+    }
+
+    [Theory]
+    [InlineData("\"abc\"")]
+    [InlineData("-3")]
+    public async Task CorruptStoredProfileFallsBackToTheFirstProfileWithoutTouchingTheFade(string json)
+    {
+        var (settings, preferences) = await OpenAsync();
+        await preferences.SaveAsync(900, default);
+        await settings.SetAsync(CartWallPreferences.ProfileKey, json, default);
+        var other = new CartWallPreferences(settings);
+        Assert.False(await other.LoadAsync(default));
+        Assert.Equal(0, other.ProfileId);
+        Assert.Equal(900, other.StopFadeMilliseconds);
+    }
+
     public void Dispose() => directory.Delete(true);
 }

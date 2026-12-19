@@ -15,9 +15,9 @@ Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité : description.
 
 - **CW-07** (Cx 3) **Voies multiples (A à D)** : Plusieurs voies de lecture indépendantes, chacune routée sur sa sortie / tranche (comme Voie A-D dans la vidéo). *Livré en 17a (ADR-49) : voie fixée par case, A par défaut, pied à quatre voies avec un Stop chacune.*
 - **CW-08** (Cx 3) **Raccourcis clavier / Stream Deck** : Déclenchement par touches clavier, pavé programmable ou Elgato Stream Deck.
-- **CW-09** (Cx 2) **Sauvegarde des pages par animateur** : Chaque animateur retrouve ses jingles et ses pages à l'ouverture de son profil.
-- **CW-10** (Cx 1) **Verrouillage des pages** : Empêche de déplacer ou vider une case par erreur pendant le direct.
-- **CW-11** (Cx 1) **Gain et couleur par bouton** : Volume et couleur réglables case par case.
+- **CW-09** (Cx 2) **Sauvegarde des pages par animateur** : Chaque animateur retrouve ses jingles et ses pages à l'ouverture de son profil. *Livré en 17b (ADR-50) : profil minimal sans compte ni droit, le profil ouvert est mémorisé.*
+- **CW-10** (Cx 1) **Verrouillage des pages** : Empêche de déplacer ou vider une case par erreur pendant le direct. *Livré en 17b (ADR-50) : cadenas manuel, non mémorisé ; les sons se lancent normalement.*
+- **CW-11** (Cx 1) **Gain et couleur par bouton** : Volume et couleur réglables case par case. *Livré en 17b (ADR-50) : gain de -24 à +6 dB appliqué après la normalisation, huit couleurs.*
 - **CW-12** (Cx 2) **Groupes exclusifs** : Un seul élément d'un groupe à la fois (ex : lancer un bed arrête l'autre bed). *Livré en 17a (ADR-49) : groupes 1 à 8 par case, arrêt avec le fondu d'arrêt sur les autres voies, toutes pages confondues.*
 
 - **CW-13** (Cx 3) **Atténuation automatique** : Un jingle lancé baisse temporairement le bed ou le titre en cours.

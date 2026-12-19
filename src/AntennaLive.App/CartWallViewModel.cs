@@ -15,9 +15,16 @@ public sealed class CartPageItem(CartPage page) : ObservableObject
     public int Rows { get; set => SetProperty(ref field, value); } = page.Rows;
 }
 
+public sealed class CartPresenterItem(CartPresenter presenter) : ObservableObject
+{
+    public long Id { get; } = presenter.Id;
+    public string Name { get; set => SetProperty(ref field, value); } = presenter.Name;
+}
+
 /// <summary>
 /// Cart wall : quatre voies indépendantes A à D (CW-07), groupes exclusifs (CW-12), modes de bouton (CW-04), fondu à
-/// l'arrêt (CW-05), affectation par glisser-déposer (CW-06). Le lecteur n'est touché que par les commandes publiques du <see cref="Player"/>.
+/// l'arrêt (CW-05), affectation par glisser-déposer (CW-06), profils animateur (CW-09), verrouillage des pages (CW-10),
+/// gain et couleur par case (CW-11). Le lecteur n'est touché que par les commandes publiques du <see cref="Player"/>.
 /// </summary>
 public sealed class CartWallViewModel(CartWallRepository wall, StudioPlayers players, Func<bool> canPlay,
     CartWallPreferences preferences, Func<bool>? isMixed = null, TimeProvider? time = null)
@@ -27,12 +34,35 @@ public sealed class CartWallViewModel(CartWallRepository wall, StudioPlayers pla
     // Un appui en cours d'ouverture par voie : un appui sur B n'annule pas un départ en attente sur A.
     private readonly PendingPress?[] presses = new PendingPress?[CartLanes.All.Count];
     private int pageVersion;
+    private int presenterVersion;
+    private bool loading;
 
     private sealed record PendingPress(CancellationTokenSource Source, int Group);
 
     /// <summary>Pied du cart wall : une entrée par voie, de A à D (CW-07).</summary>
     public IReadOnlyList<CartLaneViewModel> Lanes { get; } = [.. CartLanes.All.Select(lane =>
         new CartLaneViewModel(lane, new MeterBallistics(players[CartLanes.Player(lane)].Levels, time ?? TimeProvider.System)))];
+
+    /// <summary>Profils animateur (CW-09) : chacun a ses pages. Aucun droit, les comptes arrivent en 21a.</summary>
+    public ObservableCollection<CartPresenterItem> Presenters { get; } = [];
+
+    public CartPresenterItem? SelectedPresenter
+    {
+        get;
+        set
+        {
+            if (SetProperty(ref field, value) && !loading && value is not null)
+                PresenterTask = ShowPresenterAsync(value);
+        }
+    }
+
+    internal Task PresenterTask { get; private set; } = Task.CompletedTask;
+
+    /// <summary>
+    /// Verrou des pages (CW-10) : tant qu'il est posé, ni les cases, ni les pages, ni les profils ne se modifient.
+    /// Lancer une case, changer de page ou de profil reste possible. Posé à la main, jamais mémorisé.
+    /// </summary>
+    public bool IsLocked { get; private set => SetProperty(ref field, value); }
 
     public ObservableCollection<CartPageItem> Pages { get; } = [];
 
@@ -75,14 +105,67 @@ public sealed class CartWallViewModel(CartWallRepository wall, StudioPlayers pla
     {
         await preferences.LoadAsync(token);
         StopFadeMilliseconds = preferences.StopFadeMilliseconds;
-        var pages = await wall.ListPagesAsync(token);
+        var presenters = await wall.ListPresentersAsync(token);
+        loading = true;
+        try
+        {
+            Presenters.Clear();
+            foreach (var presenter in presenters)
+                Presenters.Add(new CartPresenterItem(presenter));
+            SelectedPresenter = Presenters.FirstOrDefault(p => p.Id == preferences.ProfileId) ?? Presenters.FirstOrDefault();
+        }
+        finally
+        {
+            loading = false;
+        }
+        await LoadPagesAsync(token);
+    }, CartWallText.LoadError);
+
+    /// <summary>Charge les pages du profil ouvert et affiche la première.</summary>
+    private async Task LoadPagesAsync(CancellationToken token)
+    {
+        int mine = ++presenterVersion;
+        if (SelectedPresenter is not { } presenter)
+            return;
+        var pages = await wall.ListPagesAsync(presenter.Id, token);
+        if (mine != presenterVersion)
+            return;
         SelectedPage = null;
         Pages.Clear();
         foreach (var page in pages)
             Pages.Add(new CartPageItem(page));
         SelectedPage = Pages.FirstOrDefault();
         await PageTask;
+    }
+
+    private Task ShowPresenterAsync(CartPresenterItem presenter) => GuardAsync(async token =>
+    {
+        await preferences.SaveProfileAsync(presenter.Id, token);
+        await LoadPagesAsync(token);
     }, CartWallText.LoadError);
+
+    /// <summary>Pose ou lève le verrou des pages (CW-10).</summary>
+    public void SetLocked(bool locked)
+    {
+        IsLocked = locked;
+        Status = locked ? CartWallText.LockedOn : "";
+        ApplyLock();
+    }
+
+    private void ApplyLock()
+    {
+        foreach (var button in Buttons)
+            button.IsLocked = IsLocked;
+    }
+
+    /// <summary>Vrai, avec un message dans la barre d'état, si les pages sont verrouillées : l'édition est alors refusée.</summary>
+    private bool RefuseIfLocked()
+    {
+        if (!IsLocked)
+            return false;
+        Status = CartWallText.Locked;
+        return true;
+    }
 
     /// <summary>
     /// Appui sur une case. Le mode décide de ce qui se passe quand la case joue déjà : one-shot ignore l'appui,
@@ -130,7 +213,7 @@ public sealed class CartWallViewModel(CartWallRepository wall, StudioPlayers pla
         try
         {
             await player.PlayReplacingAsync(slot.Path, fade, button.Display, slot.Mode == CartButtonMode.Loop, mine.Token,
-                slot.Loudness);
+                slot.Loudness, gainDb: slot.GainDb);
             LastStartLatency = watch.Elapsed;
             Debug.WriteLine($"CartWall: démarrage en {LastStartLatency.TotalMilliseconds:F0} ms");
             Status = StopGroup(lane, slot.ExclusiveGroup, fade) ? "" : CartWallText.Busy;
@@ -183,7 +266,7 @@ public sealed class CartWallViewModel(CartWallRepository wall, StudioPlayers pla
     /// <summary>Glisser-déposer d'un titre de la médiathèque sur une case (CW-06).</summary>
     public Task DropAsync(CartButtonViewModel button, long mediaId) => GuardAsync(async token =>
     {
-        if (SelectedPage is not { } page || RefuseIfPlaying(button))
+        if (SelectedPage is not { } page || RefuseIfLocked() || RefuseIfPlaying(button))
             return;
         await wall.AssignAsync(page.Id, button.Row, button.Column, mediaId, token);
         var slots = await wall.ListButtonsAsync(page.Id, token);
@@ -194,7 +277,7 @@ public sealed class CartWallViewModel(CartWallRepository wall, StudioPlayers pla
 
     public Task ClearAsync(CartButtonViewModel button) => GuardAsync(async token =>
     {
-        if (SelectedPage is not { } page || button.Slot is null || RefuseIfPlaying(button))
+        if (SelectedPage is not { } page || button.Slot is null || RefuseIfLocked() || RefuseIfPlaying(button))
             return;
         if (await wall.ClearAsync(page.Id, button.Row, button.Column, token))
         {
@@ -205,7 +288,7 @@ public sealed class CartWallViewModel(CartWallRepository wall, StudioPlayers pla
 
     public Task SetModeAsync(CartButtonViewModel button, CartButtonMode mode) => GuardAsync(async token =>
     {
-        if (SelectedPage is not { } page || button.Slot is null)
+        if (SelectedPage is not { } page || button.Slot is null || RefuseIfLocked())
             return;
         if (await wall.SetModeAsync(page.Id, button.Row, button.Column, mode, token))
             button.SetMode(mode);
@@ -220,7 +303,7 @@ public sealed class CartWallViewModel(CartWallRepository wall, StudioPlayers pla
     /// <summary>Voie de la case (CW-07). Refusé pendant sa lecture : le son resterait sur l'ancienne voie.</summary>
     public Task SetLaneAsync(CartButtonViewModel button, CartLane lane) => GuardAsync(async token =>
     {
-        if (SelectedPage is not { } page || button.Slot is null || RefuseIfPlaying(button))
+        if (SelectedPage is not { } page || button.Slot is null || RefuseIfLocked() || RefuseIfPlaying(button))
             return;
         if (await wall.SetLaneAsync(page.Id, button.Row, button.Column, lane, token))
             button.SetLane(lane);
@@ -229,10 +312,32 @@ public sealed class CartWallViewModel(CartWallRepository wall, StudioPlayers pla
     /// <summary>Groupe exclusif de la case (CW-12, 0 = aucun). Refusé pendant sa lecture, comme la voie.</summary>
     public Task SetExclusiveGroupAsync(CartButtonViewModel button, int group) => GuardAsync(async token =>
     {
-        if (SelectedPage is not { } page || button.Slot is null || RefuseIfPlaying(button))
+        if (SelectedPage is not { } page || button.Slot is null || RefuseIfLocked() || RefuseIfPlaying(button))
             return;
         if (await wall.SetExclusiveGroupAsync(page.Id, button.Row, button.Column, group, token))
             button.SetExclusiveGroup(group);
+    }, CartWallText.SaveError);
+
+    /// <summary>
+    /// Gain de la case en dB (CW-11), appliqué à la lecture après la normalisation. Refusé pendant la lecture de la
+    /// case : le gain est fixé à l'ouverture du fichier, il ne suivrait pas le son en cours.
+    /// </summary>
+    public Task SetGainAsync(CartButtonViewModel button, double gainDb) => GuardAsync(async token =>
+    {
+        if (SelectedPage is not { } page || button.Slot is null || RefuseIfLocked() || RefuseIfPlaying(button))
+            return;
+        if (await wall.SetGainAsync(page.Id, button.Row, button.Column, gainDb, token))
+            button.SetGain(gainDb);
+    }, CartWallText.SaveError);
+
+    /// <summary>Couleur de la case (CW-11) : une couleur de la palette, ou <c>null</c> pour celle de la catégorie.</summary>
+    public Task SetColorAsync(CartButtonViewModel button, string? color) => GuardAsync(async token =>
+    {
+        if (SelectedPage is not { } page || button.Slot is null || RefuseIfLocked())
+            return;
+        string? stored = CartPalette.Normalize(color);
+        if (await wall.SetColorAsync(page.Id, button.Row, button.Column, stored, token))
+            button.SetColor(stored);
     }, CartWallText.SaveError);
 
     private bool RefuseIfPlaying(CartButtonViewModel button)
@@ -269,11 +374,53 @@ public sealed class CartWallViewModel(CartWallRepository wall, StudioPlayers pla
 
     private void CancelPendingPress(CartLane lane) => Interlocked.Exchange(ref presses[(int)lane], null)?.Source.Cancel();
 
+    /// <summary>Ajoute un profil avec une première page, et l'ouvre (CW-09).</summary>
+    public Task AddPresenterAsync(string? name) => GuardAsync(async token =>
+    {
+        if (RefuseIfLocked())
+            return;
+        var created = await wall.AddPresenterAsync(name ?? "", string.Format(CartWallText.DefaultPageName, 1), token);
+        var item = new CartPresenterItem(created);
+        Presenters.Add(item);
+        SelectedPresenter = item; // ouvre le profil et mémorise le choix
+        await PresenterTask;
+    }, CartWallText.InvalidProfileName);
+
+    public Task RenamePresenterAsync(string? name) => GuardAsync(async token =>
+    {
+        if (SelectedPresenter is not { } presenter || RefuseIfLocked())
+            return;
+        string trimmed = (name ?? "").Trim();
+        if (!await wall.RenamePresenterAsync(presenter.Id, trimmed, token))
+            throw new InvalidOperationException("Unknown presenter.");
+        presenter.Name = trimmed;
+    }, CartWallText.InvalidProfileName);
+
+    /// <summary>Supprime le profil ouvert et toutes ses pages. Le dernier profil reste.</summary>
+    public Task DeletePresenterAsync() => GuardAsync(async token =>
+    {
+        if (SelectedPresenter is not { } presenter || RefuseIfLocked())
+            return;
+        if (Presenters.Count <= 1)
+        {
+            Status = CartWallText.LastProfile;
+            return;
+        }
+        if (!await wall.DeletePresenterAsync(presenter.Id, token))
+            throw new InvalidOperationException("Unknown presenter.");
+        int index = Presenters.IndexOf(presenter);
+        Presenters.Remove(presenter);
+        SelectedPresenter = Presenters[Math.Min(index, Presenters.Count - 1)];
+        await PresenterTask;
+    }, CartWallText.SaveError);
+
     public Task AddPageAsync(string? name) => GuardAsync(async token =>
     {
+        if (SelectedPresenter is not { } presenter || RefuseIfLocked())
+            return;
         if (string.IsNullOrWhiteSpace(name))
             name = string.Format(CartWallText.DefaultPageName, Pages.Count + 1);
-        var item = new CartPageItem(await wall.AddPageAsync(name, token));
+        var item = new CartPageItem(await wall.AddPageAsync(presenter.Id, name, token));
         Pages.Add(item);
         SelectedPage = item;
         UpdatePageLabel();
@@ -282,7 +429,7 @@ public sealed class CartWallViewModel(CartWallRepository wall, StudioPlayers pla
 
     public Task RenamePageAsync(string? name) => GuardAsync(async token =>
     {
-        if (SelectedPage is not { } page)
+        if (SelectedPage is not { } page || RefuseIfLocked())
             return;
         string trimmed = (name ?? "").Trim();
         if (!await wall.RenamePageAsync(page.Id, trimmed, token))
@@ -292,7 +439,7 @@ public sealed class CartWallViewModel(CartWallRepository wall, StudioPlayers pla
 
     public Task DeletePageAsync() => GuardAsync(async token =>
     {
-        if (SelectedPage is not { } page)
+        if (SelectedPage is not { } page || RefuseIfLocked())
             return;
         if (Pages.Count <= 1)
         {
@@ -310,7 +457,7 @@ public sealed class CartWallViewModel(CartWallRepository wall, StudioPlayers pla
 
     public Task ResizeAsync(int columns, int rows) => GuardAsync(async token =>
     {
-        if (SelectedPage is not { } page)
+        if (SelectedPage is not { } page || RefuseIfLocked())
             return;
         if (!await wall.ResizePageAsync(page.Id, columns, rows, token))
             throw new InvalidOperationException("Unknown page.");
@@ -364,6 +511,7 @@ public sealed class CartWallViewModel(CartWallRepository wall, StudioPlayers pla
             Columns = layout.Columns;
             Rows = layout.Rows;
             Buttons = buttons;
+            ApplyLock();
             Refresh();
         }
         catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }

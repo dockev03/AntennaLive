@@ -127,6 +127,27 @@ public sealed class CartPlaybackTests : IAsyncDisposable
         Assert.Equal(PlayerState.Played, player.Snapshot.State);
     }
 
+    [Theory]
+    [InlineData(6, .5f * 1.9952623f)]
+    [InlineData(-6, .5f * .5011872f)]
+    [InlineData(0, .5f)]
+    public async Task TheButtonGainScalesTheSamplesAtPlayback(double gainDb, float expected)
+    {
+        await player.PlayReplacingAsync(Constant(.5f), TimeSpan.Zero, null, false, default, gainDb: gainDb);
+        Assert.Equal(expected, Render(10)[0], 4);
+    }
+
+    [Fact]
+    public async Task TheButtonGainComesOnTopOfTheLoudnessNormalisation()
+    {
+        // -24 LUFS vers la cible -18 : +6 dB de normalisation (crête -12 dBFS, pas de plafond atteint). -6 dB de case : retour à 1.
+        await player.PlayReplacingAsync(Constant(.5f), TimeSpan.Zero, null, false, default, new(-24, -12), gainDb: -6);
+        Assert.Equal(.5f, Render(10)[0], 3);
+
+        await player.PlayReplacingAsync(Constant(.5f), TimeSpan.Zero, null, false, default, new(-24, -12), gainDb: 0);
+        Assert.Equal(.5f * 1.9952623f, Render(10)[0], 3);
+    }
+
     [Fact]
     public async Task NewCommandsDoNotAllocateInTheRenderCallback()
     {

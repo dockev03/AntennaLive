@@ -71,7 +71,7 @@ public partial class CartWallWindow : Window
 
     private void PadDragOver(object sender, DragEventArgs e)
     {
-        bool accepts = e.Data.GetDataPresent(typeof(MediaRow)) && e.AllowedEffects.HasFlag(DragDropEffects.Copy);
+        bool accepts = !model.IsLocked && e.Data.GetDataPresent(typeof(MediaRow)) && e.AllowedEffects.HasFlag(DragDropEffects.Copy);
         e.Effects = accepts ? DragDropEffects.Copy : DragDropEffects.None;
         if (sender is FrameworkElement { DataContext: CartButtonViewModel button })
             button.IsDropTarget = accepts;
@@ -124,8 +124,63 @@ public partial class CartWallWindow : Window
                         item.Items.Add(SubItem(header, group, button.ExclusiveGroup == group, GroupClick));
                     }
                     break;
+                case "Gain":
+                    item.Items.Clear();
+                    // Un gain déjà réglé hors des valeurs proposées reste visible, coché, en tête de liste.
+                    var gains = CartButtonGain.Presets.Contains(button.GainDb)
+                        ? CartButtonGain.Presets
+                        : [.. CartButtonGain.Presets.Append(button.GainDb).Order()];
+                    foreach (double gain in gains)
+                        item.Items.Add(SubItem(string.Format(CartWallText.GainItem, gain), gain, button.GainDb == gain, GainClick));
+                    break;
+                case "Color":
+                    item.Items.Clear();
+                    item.Items.Add(SubItem(CartWallText.ColorCategory, "", button.ChosenColor is null, ColorClick));
+                    foreach (var color in CartPalette.All)
+                    {
+                        var entry = SubItem(CartWallText.ColorName(color.Name), color.Hex,
+                            string.Equals(button.ChosenColor, color.Hex, StringComparison.OrdinalIgnoreCase), ColorClick);
+                        entry.Icon = new System.Windows.Shapes.Rectangle
+                        {
+                            Width = 16,
+                            Height = 16,
+                            RadiusX = 3,
+                            RadiusY = 3,
+                            Fill = (SolidColorBrush)new BrushConverter().ConvertFromString(color.Hex)!
+                        };
+                        item.Items.Add(entry);
+                    }
+                    break;
             }
         }
+    }
+
+    private async void GainClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem { DataContext: CartButtonViewModel button, Tag: double gain })
+            await model.SetGainAsync(button, gain);
+    }
+
+    private async void ColorClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem { DataContext: CartButtonViewModel button, Tag: string color })
+            await model.SetColorAsync(button, color.Length == 0 ? null : color);
+    }
+
+    private void LockChanged(object sender, RoutedEventArgs e) => model.SetLocked(LockPages.IsChecked == true);
+
+    private async void AddProfileClick(object sender, RoutedEventArgs e) => await model.AddPresenterAsync(ProfileNameBox.Text);
+
+    private async void RenameProfileClick(object sender, RoutedEventArgs e) => await model.RenamePresenterAsync(ProfileNameBox.Text);
+
+    private async void DeleteProfileClick(object sender, RoutedEventArgs e)
+    {
+        if (model.SelectedPresenter is not { } presenter)
+            return;
+        var answer = MessageBox.Show(this, string.Format(CartWallText.ConfirmDeleteProfile, presenter.Name), CartWallText.Title,
+            MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+        if (answer == MessageBoxResult.Yes)
+            await model.DeletePresenterAsync();
     }
 
     private static MenuItem SubItem(string header, object tag, bool isChecked, RoutedEventHandler click)
