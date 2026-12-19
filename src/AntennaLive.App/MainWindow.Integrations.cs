@@ -118,7 +118,8 @@ public partial class MainWindow
         }
         if (integrationPreferences is { } preferences && webhookPreferences is { } webhookSettings && webhooks is { } service)
         {
-            integrationWindow = new IntegrationWindow(preferences, webhookSettings, service, catalogSync) { Owner = this };
+            Action<Window>? openH24Return = h24Preferences is null ? null : OpenH24Return;
+            integrationWindow = new IntegrationWindow(preferences, webhookSettings, service, catalogSync, openH24Return) { Owner = this };
             integrationWindow.Closed += (_, _) => integrationWindow = null;
             integrationWindow.Show();
         }

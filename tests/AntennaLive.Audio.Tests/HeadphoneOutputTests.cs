@@ -31,7 +31,7 @@ public sealed class HeadphoneOutputTests : IAsyncDisposable
         Assert.Equal(HeadphoneState.Main, output.Headphones);
         Assert.True(output.IsAudible(PlayerId.Preview));
         Assert.Same(players.MixProgram, program.Source);
-        Assert.Same(players[PlayerId.Preview], phones.Source);
+        Assert.Same(players.HeadphoneSource, phones.Source);
         Assert.Null(backup.Source);
 
         await PlayProgramAsync();
@@ -231,6 +231,25 @@ public sealed class HeadphoneOutputTests : IAsyncDisposable
     }
 
     private static AudioDevice Device(string id) => FakeAudioDevices.Describe(id);
+
+    [Fact]
+    public async Task H24ReturnReachesTheHeadphonesOnlyWithPflAndWithoutTitlePreview()
+    {
+        await StartAsync("phones", "backup");
+        Assert.True(output.CanPflH24);
+        Assert.False(output.HasConsolePairs); // Mixage interne : pas de paire pour la tranche d'écoute studio.
+        await PlayProgramAsync();
+        using var stream = await FakeStreamDecoder.PrimedAsync();
+
+        players.H24Return.Route = new H24Route(stream, 29, Pfl: false);
+        Assert.Equal(0, phones.Pull());
+        players.H24Return.Route = new H24Route(stream, 29, Pfl: true);
+        Assert.Equal(FakeStreamDecoder.Level, phones.Pull());
+        Assert.Equal(ProgramLevel, program.Pull()); // Jamais dans le programme.
+
+        await PreviewAsync();
+        Assert.Equal(PreviewLevel, phones.Pull()); // Le PFL d'un titre coupe le retour.
+    }
 
     private async Task StartAsync(string main, string? second)
     {

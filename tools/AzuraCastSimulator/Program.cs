@@ -11,6 +11,8 @@ Console.OutputEncoding = Encoding.UTF8;
 bool exposed = false;
 int port = 8443;
 string shortcode = "radio";
+int streamPort = 8000;
+string? streamFile = null;
 for (int i = 0; i < args.Length; i++)
 {
     switch (args[i])
@@ -22,6 +24,14 @@ for (int i = 0; i < args.Length; i++)
             int.TryParse(args[i + 1], NumberStyles.None, CultureInfo.InvariantCulture, out int value) && value is > 0 and < 65536:
             port = value;
             i++;
+            break;
+        case "--flux-port" when i + 1 < args.Length &&
+            int.TryParse(args[i + 1], NumberStyles.None, CultureInfo.InvariantCulture, out int fluxPort) && fluxPort is > 0 and < 65536:
+            streamPort = fluxPort;
+            i++;
+            break;
+        case "--flux-fichier" when i + 1 < args.Length:
+            streamFile = args[++i];
             break;
         case "--station" when i + 1 < args.Length && args[i + 1].All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-'):
             shortcode = args[++i];
@@ -36,11 +46,17 @@ for (int i = 0; i < args.Length; i++)
 string? key = Environment.GetEnvironmentVariable("AZURACAST_SIM_KEY") is { Length: > 0 } configured ? configured : null;
 string? icecastPassword = Environment.GetEnvironmentVariable("ICECAST_SIM_PASSWORD") is { Length: > 0 } password ? password : null;
 var station = new SimulatedStation(shortcode, key, icecastPassword);
+station.Stream = new SimulatedStream(StreamTone.Load(streamFile), StreamTone.BitRate / 8);
 var endpoint = new IPEndPoint(exposed ? IPAddress.Any : IPAddress.Loopback, port);
 
 var builder = WebApplication.CreateSlimBuilder();
 builder.Logging.ClearProviders();
-builder.WebHost.ConfigureKestrel(kestrel => kestrel.Listen(endpoint, listen => listen.UseHttps()));
+var streamEndpoint = new IPEndPoint(endpoint.Address, streamPort);
+builder.WebHost.ConfigureKestrel(kestrel =>
+{
+    kestrel.Listen(endpoint, listen => listen.UseHttps());
+    kestrel.Listen(streamEndpoint); // Flux public du H24 en HTTP, comme beaucoup de serveurs Icecast.
+});
 WebApplication app;
 try
 {
@@ -98,6 +114,27 @@ app.MapGet("/admin/metadata", async context =>
     await WriteAsync(context, response, "text/xml; charset=utf-8");
 });
 
+app.MapGet("/listen/{id}/radio.mp3", async context =>
+{
+    string id = context.Request.RouteValues["id"] as string ?? "";
+    if (id != shortcode || !station.Stream.TryOpen(out int session, out var wait))
+    {
+        context.Response.StatusCode = id == shortcode ? StatusCodes.Status503ServiceUnavailable : StatusCodes.Status404NotFound;
+        return;
+    }
+    context.Response.ContentType = "audio/mpeg";
+    context.Response.Headers["icy-name"] = shortcode;
+    try
+    {
+        await station.Stream.ServeAsync(context.Response.Body, session, wait, TimeProvider.System, context.RequestAborted);
+    }
+    catch (Exception error) when (error is OperationCanceledException or IOException)
+    {
+        // L'auditeur est parti.
+    }
+    context.Abort(); // Coupure : la connexion se ferme sans fin de réponse propre, comme une panne d'Icecast.
+});
+
 app.MapGet("/api/station/{id}/files", async context =>
 {
     string id = context.Request.RouteValues["id"] as string ?? "";
@@ -140,6 +177,7 @@ catch (IOException)
 await using (app)
 {
     Console.WriteLine(string.Format(SimulatorText.Listening, endpoint, shortcode, port));
+    Console.WriteLine(station.Stream.IsAvailable ? string.Format(SimulatorText.StreamListening, streamEndpoint, shortcode) : SimulatorText.StreamMissing);
     if (exposed)
         Console.WriteLine(SimulatorText.Exposed);
     if (key is not null)

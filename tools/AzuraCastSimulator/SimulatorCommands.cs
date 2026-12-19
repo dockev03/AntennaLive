@@ -53,6 +53,18 @@ public static class SimulatorCommands
                 return SimulatorText.Restored;
             case ["etat" or "état"]:
                 return Describe(station);
+            case ["flux"]:
+                return DescribeStream(station.Stream);
+            case ["flux", "coupe" or "coupé" or "couper"]:
+                station.Stream.Cut();
+                return SimulatorText.StreamCut;
+            case ["flux", "ok" or "reprise"]:
+                station.Stream.Restore();
+                return DescribeStream(station.Stream);
+            case ["flux", "retard", var text] when int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out int seconds) &&
+                seconds <= 120:
+                station.Stream.SetDelay(TimeSpan.FromSeconds(seconds));
+                return DescribeStream(station.Stream);
             case ["quitter"]:
                 return null;
             default:
@@ -75,6 +87,11 @@ public static class SimulatorCommands
             ? string.Format(SimulatorText.Slot, TimeZoneInfo.ConvertTime(slot.Start, zone ?? TimeZoneInfo.Local).ToString("HH:mm", CultureInfo.InvariantCulture),
                 TimeZoneInfo.ConvertTime(slot.End, zone ?? TimeZoneInfo.Local).ToString("HH:mm", CultureInfo.InvariantCulture))
             : SimulatorText.NoSlot;
+
+    private static string DescribeStream(SimulatedStream stream) =>
+        !stream.IsAvailable ? SimulatorText.StreamMissing
+            : string.Format(CultureInfo.CurrentCulture, SimulatorText.StreamState, stream.IsCut ? SimulatorText.StreamOff : SimulatorText.StreamOn,
+                stream.Listeners, (int)stream.Delay.TotalSeconds);
 
     private static string Describe(SimulatedStation station) =>
         string.Format(CultureInfo.CurrentCulture, SimulatorText.State, station.CurrentTitle, station.Listeners,

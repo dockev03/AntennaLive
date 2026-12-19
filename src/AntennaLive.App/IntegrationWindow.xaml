@@ -89,6 +89,7 @@
                 <Button Content="{x:Static local:Strings.Apply}" Click="SaveClick" Style="{StaticResource Primary}"
                         Margin="0,0,8,0"/>
                 <Button Content="{x:Static local:WebhookText.Open}" Click="WebhooksClick"/>
+                <Button x:Name="H24ReturnButton" Content="{x:Static local:H24ReturnText.Open}" Click="H24ReturnClick" Margin="8,0,0,0"/>
             </StackPanel>
         </StackPanel>
     </ScrollViewer>

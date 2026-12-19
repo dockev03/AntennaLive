@@ -139,6 +139,21 @@
                             </TextBlock>
                         </Border>
                     </StackPanel>
+                    <!-- Retour H24 (AZC-12) : visible seulement quand le flux est perdu pendant l'écoute ; aucun effet sur le direct. -->
+                    <Border x:Name="H24ReturnBadge" DataContext="{Binding H24ReturnPanel}" CornerRadius="10" Padding="8,1" Margin="8,0,0,0"
+                            VerticalAlignment="Center" Background="{StaticResource ErrorBrush}" AutomationProperties.Name="{Binding Alert}">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding AlertLevel}" Value="Off">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <TextBlock Text="{Binding Alert}" FontSize="{StaticResource FontSizeSmall}" FontWeight="Bold"
+                                   Foreground="{StaticResource OnStrongBrush}"/>
+                    </Border>
                 </StackPanel>
                 <ItemsControl Grid.Column="2" ItemsSource="{Binding Lights}" HorizontalAlignment="Right" VerticalAlignment="Center"
                               Focusable="False" AutomationProperties.Name="{x:Static local:BannerText.Lights}">

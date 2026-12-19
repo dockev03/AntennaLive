@@ -61,6 +61,8 @@ public partial class App : Application
             await host.Services.GetRequiredService<AzuraCastLibraryPreferences>().LoadAsync(CancellationToken.None);
             var webhookPreferences = host.Services.GetRequiredService<WebhookPreferences>();
             await webhookPreferences.LoadAsync(CancellationToken.None);
+            if (!await host.Services.GetRequiredService<H24ReturnPreferences>().LoadAsync(CancellationToken.None))
+                Log.Warning("Réglage du retour H24 illisible : retour coupé");
             // Avant l'analyse de fond, qui lit le seuil de silence (MED-09), et avant le premier fichier ouvert (MED-10).
             if (!await host.Services.GetRequiredService<LoudnessPreferences>().LoadAsync(CancellationToken.None))
                 Log.Warning("Réglages de loudness illisibles : valeurs par défaut appliquées");
@@ -81,6 +83,8 @@ public partial class App : Application
                 host.Services.GetRequiredService<StudioAir>(), host.Services.GetRequiredService<OnAirDeskCatalogSync>());
             window.InitializeOnAirDeskRundown(host.Services.GetRequiredService<IOnAirDeskRundownTransport>(),
                 host.Services.GetRequiredService<OnAirDeskPlaySync>());
+            window.InitializeH24Return(host.Services.GetRequiredService<H24ReturnService>(),
+                host.Services.GetRequiredService<H24ReturnPreferences>(), host.Services.GetRequiredService<X32Preferences>());
             window.SupportArchive = host.Services.GetRequiredService<SupportArchive>();
             window.InitializeMaintenance(host.Services.GetRequiredService<StudioBackup>());
             await window.LoadSettingsAsync(CancellationToken.None);
@@ -184,6 +188,10 @@ public partial class App : Application
         builder.Services.AddTransient<X32Window>();
         builder.Services.AddSingleton<Func<X32Window>>(services => services.GetRequiredService<X32Window>);
         builder.Services.AddHostedService<X32Service>();
+        builder.Services.AddSingleton<H24ReturnPreferences>();
+        builder.Services.AddSingleton<StreamDecoderFactory>(MediaFoundationStreamDecoder.Open);
+        builder.Services.AddSingleton<H24ReturnService>();
+        builder.Services.AddHostedService(services => services.GetRequiredService<H24ReturnService>());
         builder.Services.AddSingleton<IBackupSource, BackupPlaylistSource>();
         builder.Services.AddSingleton<IMonitorProvider, Win32MonitorProvider>();
         builder.Services.AddSingleton<LayoutPreferences>();

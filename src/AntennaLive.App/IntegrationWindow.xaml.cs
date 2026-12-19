@@ -11,16 +11,20 @@ public partial class IntegrationWindow : Window
     private readonly WebhookService webhooks;
     private readonly OnAirDeskCatalogSync? catalog;
     private WebhookWindow? webhookWindow;
+    private readonly Action<Window>? openH24Return;
 
     internal IntegrationWindow(IntegrationPreferences preferences, WebhookPreferences webhookPreferences,
-        WebhookService webhooks, OnAirDeskCatalogSync? catalog)
+        WebhookService webhooks, OnAirDeskCatalogSync? catalog, Action<Window>? openH24Return = null)
     {
+        this.openH24Return = openH24Return;
         this.preferences = preferences;
         this.webhookPreferences = webhookPreferences;
         this.webhooks = webhooks;
         this.catalog = catalog;
         InitializeComponent();
         var current = preferences.Current;
+        if (openH24Return is null)
+            H24ReturnButton.Visibility = Visibility.Collapsed;
         AzuraCastEnabled.IsChecked = current.AzuraCastEnabled;
         OnAirDeskEnabled.IsChecked = current.OnAirDeskEnabled;
         PublishCatalog.IsChecked = current.PublishOnAirDeskCatalog;
@@ -106,6 +110,9 @@ public partial class IntegrationWindow : Window
         catch (Exception) { Note.Text = Strings.SaveError; }
         finally { Editor.IsEnabled = true; }
     }
+
+    /// <summary>Retour H24 (AZC-12) : réglage ouvert par la fenêtre principale, qui connaît la console et le routage.</summary>
+    private void H24ReturnClick(object sender, RoutedEventArgs e) => openH24Return?.Invoke(this);
 
     private void WebhooksClick(object sender, RoutedEventArgs e)
     {

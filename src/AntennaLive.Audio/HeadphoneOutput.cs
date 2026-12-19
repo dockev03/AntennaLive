@@ -1,4 +1,5 @@
 using System.Runtime.Versioning;
+using NAudio.Wave;
 
 namespace AntennaLive.Audio;
 
@@ -17,6 +18,7 @@ internal sealed class HeadphoneOutput : IDisposable
 {
     private static readonly TimeSpan WatchPeriod = TimeSpan.FromSeconds(1);
     private readonly Player preview;
+    private readonly IWaveProvider source;
     private readonly IAudioDevices devices;
     private readonly Lock gate = new();
     private readonly Timer watch;
@@ -26,9 +28,10 @@ internal sealed class HeadphoneOutput : IDisposable
     private string? openId;
     private volatile HeadphoneState state;
 
-    public HeadphoneOutput(Player preview, IAudioDevices devices)
+    public HeadphoneOutput(Player preview, IWaveProvider source, IAudioDevices devices)
     {
         this.preview = preview;
+        this.source = source;
         this.devices = devices;
         watch = new Timer(_ => Check());
     }
@@ -141,7 +144,7 @@ internal sealed class HeadphoneOutput : IDisposable
         if (device is null || !CanUse(device.Id))
             return false;
 
-        var candidate = new WasapiOutput(preview, () => devices.Open(device.Id));
+        var candidate = new WasapiOutput(source, () => devices.Open(device.Id));
         candidate.Lost += OnLost;
         try
         {
