@@ -111,6 +111,13 @@
     <DockPanel Margin="16">
         <local:StudioBanner x:Name="Banner" DockPanel.Dock="Top" Margin="0,0,0,8"/>
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <ToggleButton x:Name="LockPages" DockPanel.Dock="Left" Content="{x:Static local:CartWallText.LockPages}"
+                          Style="{StaticResource Toggle}" Checked="LockChanged" Unchecked="LockChanged"
+                          MinHeight="48" MinWidth="104" Margin="0,0,10,0"/>
+            <ComboBox x:Name="ProfileBox" DockPanel.Dock="Left" ItemsSource="{Binding Presenters}"
+                      SelectedItem="{Binding SelectedPresenter, Mode=TwoWay}" DisplayMemberPath="Name"
+                      MinWidth="150" MinHeight="48" Margin="0,0,12,0" VerticalContentAlignment="Center"
+                      AutomationProperties.Name="{x:Static local:CartWallText.ProfileLabel}"/>
             <TextBlock DockPanel.Dock="Right" Text="{Binding PageLabel}" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"
                        Margin="12,0,0,0"/>
             <ListBox x:Name="PageTabs" ItemsSource="{Binding Pages}" SelectedItem="{Binding SelectedPage, Mode=TwoWay}"
@@ -188,6 +195,13 @@
                     <TextBox x:Name="GridRows" Width="42" Padding="6,4" Text="{Binding SelectedPage.Rows, Mode=OneWay}"
                              AutomationProperties.Name="{x:Static local:CartWallText.Rows}"/>
                     <Button Content="{x:Static local:CartWallText.ApplyGrid}" Click="ApplyGridClick"/>
+                    <TextBlock Text="{x:Static local:CartWallText.ProfileName}" VerticalAlignment="Center" Margin="16,0,6,0"/>
+                    <TextBox x:Name="ProfileNameBox" Width="150" Padding="6,4" Margin="0,0,6,0"
+                             Text="{Binding SelectedPresenter.Name, Mode=OneWay}"
+                             AutomationProperties.Name="{x:Static local:CartWallText.ProfileName}"/>
+                    <Button Content="{x:Static local:CartWallText.AddProfile}" Click="AddProfileClick"/>
+                    <Button Content="{x:Static local:CartWallText.RenameProfile}" Click="RenameProfileClick"/>
+                    <Button Content="{x:Static local:CartWallText.DeleteProfile}" Click="DeleteProfileClick"/>
                     <TextBlock Text="{x:Static local:CartWallText.StopFade}" VerticalAlignment="Center" Margin="16,0,6,0"/>
                     <TextBox x:Name="StopFadeBox" Width="56" Padding="6,4" Text="{Binding StopFadeMilliseconds, Mode=OneWay}"
                              AutomationProperties.Name="{x:Static local:CartWallText.StopFade}"/>
@@ -210,18 +224,20 @@
                             <ContextMenu Opened="CellMenuOpened">
                                 <MenuItem Header="{x:Static local:CartWallText.ModeMenu}" IsEnabled="False"/>
                                 <MenuItem Header="{x:Static local:CartWallText.ModeOneShot}" Tag="{x:Static core:CartButtonMode.OneShot}"
-                                          IsChecked="{Binding IsOneShotMode, Mode=OneWay}" IsEnabled="{Binding HasSound}" Click="ModeClick"/>
+                                          IsChecked="{Binding IsOneShotMode, Mode=OneWay}" IsEnabled="{Binding CanEdit}" Click="ModeClick"/>
                                 <MenuItem Header="{x:Static local:CartWallText.ModeLoop}" Tag="{x:Static core:CartButtonMode.Loop}"
-                                          IsChecked="{Binding IsLoop, Mode=OneWay}" IsEnabled="{Binding HasSound}" Click="ModeClick"/>
+                                          IsChecked="{Binding IsLoop, Mode=OneWay}" IsEnabled="{Binding CanEdit}" Click="ModeClick"/>
                                 <MenuItem Header="{x:Static local:CartWallText.ModeToggle}" Tag="{x:Static core:CartButtonMode.Toggle}"
-                                          IsChecked="{Binding IsToggleMode, Mode=OneWay}" IsEnabled="{Binding HasSound}" Click="ModeClick"/>
+                                          IsChecked="{Binding IsToggleMode, Mode=OneWay}" IsEnabled="{Binding CanEdit}" Click="ModeClick"/>
                                 <MenuItem Header="{x:Static local:CartWallText.ModeRestart}" Tag="{x:Static core:CartButtonMode.Restart}"
-                                          IsChecked="{Binding IsRestartMode, Mode=OneWay}" IsEnabled="{Binding HasSound}" Click="ModeClick"/>
+                                          IsChecked="{Binding IsRestartMode, Mode=OneWay}" IsEnabled="{Binding CanEdit}" Click="ModeClick"/>
                                 <Separator/>
-                                <MenuItem Header="{x:Static local:CartWallText.LaneMenu}" Tag="Lane" IsEnabled="{Binding HasSound}"/>
-                                <MenuItem Header="{x:Static local:CartWallText.GroupMenu}" Tag="Group" IsEnabled="{Binding HasSound}"/>
+                                <MenuItem Header="{x:Static local:CartWallText.LaneMenu}" Tag="Lane" IsEnabled="{Binding CanEdit}"/>
+                                <MenuItem Header="{x:Static local:CartWallText.GroupMenu}" Tag="Group" IsEnabled="{Binding CanEdit}"/>
+                                <MenuItem Header="{x:Static local:CartWallText.GainMenu}" Tag="Gain" IsEnabled="{Binding CanEdit}"/>
+                                <MenuItem Header="{x:Static local:CartWallText.ColorMenu}" Tag="Color" IsEnabled="{Binding CanEdit}"/>
                                 <Separator/>
-                                <MenuItem Header="{x:Static local:CartWallText.ClearCell}" IsEnabled="{Binding HasSound}" Click="ClearClick"/>
+                                <MenuItem Header="{x:Static local:CartWallText.ClearCell}" IsEnabled="{Binding CanEdit}" Click="ClearClick"/>
                             </ContextMenu>
                         </Button.ContextMenu>
                     </Button>

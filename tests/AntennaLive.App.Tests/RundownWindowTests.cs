@@ -278,7 +278,7 @@ public sealed class RundownWindowTests
             var pads = Descendants<Button>(wall).Where(button => button.DataContext is CartButtonViewModel).ToArray();
             Assert.Equal(24, pads.Length);
             Assert.All(pads, pad => Assert.True(pad.AllowDrop));
-            Assert.Equal(10, pads[0].ContextMenu!.Items.Count);
+            Assert.Equal(12, pads[0].ContextMenu!.Items.Count);
 
             // CW-07 : une zone par voie dans le pied, chacune avec son propre Stop.
             var lanes = Assert.IsType<ItemsControl>(wall.FindName("LanePanel"));
@@ -308,6 +308,14 @@ public sealed class RundownWindowTests
                 Assert.Equal(4, laneMenu.Items.Count);
                 Assert.Equal(CartExclusiveGroup.Max + 1, groupMenu.Items.Count);
                 Assert.Equal([true, false, false, false], laneMenu.Items.OfType<MenuItem>().Select(item => item.IsChecked).ToArray());
+
+                // CW-11 : gain et couleur, la valeur actuelle cochée (0 dB, couleur de la catégorie).
+                var gainMenu = menu.Items.OfType<MenuItem>().Single(item => Equals(item.Tag, "Gain"));
+                var colorMenu = menu.Items.OfType<MenuItem>().Single(item => Equals(item.Tag, "Color"));
+                Assert.Equal(CartButtonGain.Presets.Count, gainMenu.Items.Count);
+                Assert.Equal([0d], gainMenu.Items.OfType<MenuItem>().Where(item => item.IsChecked).Select(item => (double)item.Tag).ToArray());
+                Assert.Equal(CartPalette.All.Count + 1, colorMenu.Items.Count);
+                Assert.Equal([""], colorMenu.Items.OfType<MenuItem>().Where(item => item.IsChecked).Select(item => (string)item.Tag).ToArray());
             }
             finally
             {
@@ -318,6 +326,30 @@ public sealed class RundownWindowTests
             wall.UpdateLayout();
             Assert.Equal(string.Format(CartWallText.LaneAndGroupBadge, "C", 2),
                 Assert.IsType<TextBlock>(Descendants<TextBlock>(pads[2]).Single(text => text.Name == "LaneBadge")).Text);
+
+            // CW-09, CW-10 : sélecteur de profil, et cadenas qui grise les réglages de la case sans empêcher de la lancer.
+            var profiles = Assert.IsType<ComboBox>(wall.FindName("ProfileBox"));
+            Assert.Equal(["Studio"], profiles.Items.OfType<CartPresenterItem>().Select(item => item.Name).ToArray());
+            var padMenu = pads[2].ContextMenu!;
+            padMenu.PlacementTarget = pads[2];
+            padMenu.IsOpen = true;
+            try
+            {
+                Assert.Contains(padMenu.Items.OfType<MenuItem>(), item => Equals(item.Tag, "Gain") && item.IsEnabled);
+                var padLock = Assert.IsType<System.Windows.Controls.Primitives.ToggleButton>(wall.FindName("LockPages"));
+                padLock.IsChecked = true;
+                wall.UpdateLayout();
+                Assert.True(model.IsLocked);
+                Assert.Contains(padMenu.Items.OfType<MenuItem>(), item => Equals(item.Tag, "Gain") && !item.IsEnabled);
+                Assert.Contains(padMenu.Items.OfType<MenuItem>(), item => Equals(item.Tag, "Color") && !item.IsEnabled);
+                Assert.DoesNotContain(padMenu.Items.OfType<MenuItem>(), item => Equals(item.Tag, CartButtonMode.Loop) && item.IsEnabled);
+                padLock.IsChecked = false;
+                Assert.False(model.IsLocked);
+            }
+            finally
+            {
+                padMenu.IsOpen = false;
+            }
         }
         finally
         {

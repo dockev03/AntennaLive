@@ -19,6 +19,46 @@ public sealed class CartWallLogicTests
         Assert.Equal(24, grid.Number(3, 5));
     }
 
+    [Theory]
+    [InlineData(0, 1f)]
+    [InlineData(6, 1.9952623f)]
+    [InlineData(-6, 0.5011872f)]
+    [InlineData(-24, 0.0630957f)]
+    public void CellGainConvertsDecibelsToALinearFactor(double gainDb, float expected) =>
+        Assert.Equal(expected, CartButtonGain.Linear(gainDb), 5);
+
+    [Theory]
+    [InlineData(-24, true)]
+    [InlineData(0, true)]
+    [InlineData(6, true)]
+    [InlineData(6.01, false)]
+    [InlineData(-24.01, false)]
+    [InlineData(double.NaN, false)]
+    [InlineData(double.PositiveInfinity, false)]
+    public void CellGainStaysBetweenMinusTwentyFourAndPlusSixDecibels(double gainDb, bool valid) =>
+        Assert.Equal(valid, CartButtonGain.IsValid(gainDb));
+
+    [Fact]
+    public void EveryGainPresetIsValidAndZeroIsOffered() =>
+        Assert.True(CartButtonGain.Presets.All(CartButtonGain.IsValid) && CartButtonGain.Presets.Contains(0));
+
+    [Fact]
+    public void ThePaletteAcceptsItsOwnColorsInAnyCaseAndNullButNothingElse()
+    {
+        Assert.All(CartPalette.All, color => Assert.True(CartPalette.IsValid(color.Hex.ToLowerInvariant())));
+        Assert.Equal(CartPalette.All.Count, CartPalette.All.Select(color => color.Hex).Distinct().Count());
+        Assert.True(CartPalette.IsValid(null));
+        Assert.False(CartPalette.IsValid("#000000"));
+        Assert.False(CartPalette.IsValid(""));
+        Assert.Null(CartPalette.Normalize(null));
+        Assert.Equal("#4C9AFF", CartPalette.Normalize("#4c9aff"));
+        Assert.Throws<ArgumentOutOfRangeException>(() => CartPalette.Normalize("red"));
+    }
+
+    [Fact]
+    public void EveryPaletteColorHasALabel() =>
+        Assert.All(CartPalette.All, color => Assert.False(string.IsNullOrWhiteSpace(CartWallText.ColorName(color.Name))));
+
     [Fact]
     public void GridContainsOnlyItsOwnCells()
     {

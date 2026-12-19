@@ -24,7 +24,18 @@ public sealed class CartButtonViewModel(int number, int row, int column) : Obser
     public string Color { get; private set => SetProperty(ref field, value); } = DefaultColor;
     public string TimeText { get; private set => SetProperty(ref field, value); } = "";
     public string StateText { get; private set => SetProperty(ref field, value); } = CartWallText.EmptyHint;
-    public bool IsEmpty { get; private set { if (SetProperty(ref field, value)) OnPropertyChanged(nameof(HasSound)); } } = true;
+    public bool IsEmpty
+    {
+        get;
+        private set
+        {
+            if (SetProperty(ref field, value))
+            {
+                OnPropertyChanged(nameof(HasSound));
+                OnPropertyChanged(nameof(CanEdit));
+            }
+        }
+    } = true;
     public bool HasSound => !IsEmpty;
     public bool IsPlaying { get; private set => SetProperty(ref field, value); }
     public bool IsEnding { get; private set => SetProperty(ref field, value); }
@@ -41,18 +52,37 @@ public sealed class CartButtonViewModel(int number, int row, int column) : Obser
 
     public CartLane Lane => Slot?.Lane ?? CartLane.A;
     public int ExclusiveGroup => Slot?.ExclusiveGroup ?? CartExclusiveGroup.None;
+    public double GainDb => Slot?.GainDb ?? CartButtonGain.Default;
 
-    /// <summary>Voie et groupe affichés sur la case : « B » ou « B · G2 », vide pour une case vide.</summary>
-    public string Badge => Slot is null ? "" : ExclusiveGroup == CartExclusiveGroup.None
-        ? Lane.ToString()
-        : string.Format(CartWallText.LaneAndGroupBadge, Lane, ExclusiveGroup);
+    /// <summary>Couleur choisie pour la case (CW-11), <c>null</c> = couleur de la catégorie.</summary>
+    public string? ChosenColor => Slot?.Color;
+
+    /// <summary>Verrou des pages (CW-10), posé par le vue-modèle du cart wall : les réglages de la case sont alors grisés.</summary>
+    public bool IsLocked { get; internal set { if (SetProperty(ref field, value)) OnPropertyChanged(nameof(CanEdit)); } }
+
+    /// <summary>Vrai si la case est affectée et que les pages ne sont pas verrouillées.</summary>
+    public bool CanEdit => HasSound && !IsLocked;
+
+    /// <summary>Voie, groupe et gain affichés sur la case : « B », « B · G2 », « B · G2 · +3 dB », vide pour une case vide.</summary>
+    public string Badge
+    {
+        get
+        {
+            if (Slot is null)
+                return "";
+            string text = ExclusiveGroup == CartExclusiveGroup.None
+                ? Lane.ToString()
+                : string.Format(CartWallText.LaneAndGroupBadge, Lane, ExclusiveGroup);
+            return GainDb == 0 ? text : string.Format(CartWallText.GainBadge, text, GainDb);
+        }
+    }
 
     public void Assign(CartSlot? slot)
     {
         Slot = slot;
         Display = slot is null ? null : NewDisplay(slot, slot.Title, slot.Artist);
         ShowTags(slot?.Title ?? "", slot?.Artist);
-        Color = slot?.CategoryColor ?? DefaultColor;
+        Color = slot?.Color ?? slot?.CategoryColor ?? DefaultColor;
         IsEmpty = slot is null;
         RaiseLaneChanged();
         RaiseModeChanged();
@@ -88,6 +118,25 @@ public sealed class CartButtonViewModel(int number, int row, int column) : Obser
         Slot = slot with { ExclusiveGroup = group };
         Display = NewDisplay(Slot, Title, Artist == "" ? null : Artist);
         RaiseLaneChanged();
+    }
+
+    /// <summary>Change le gain de la case (CW-11). Le vue-modèle le refuse pendant la lecture : le gain est fixé à l'ouverture.</summary>
+    public void SetGain(double gainDb)
+    {
+        if (Slot is null)
+            return;
+        Slot = Slot with { GainDb = gainDb };
+        RaiseLaneChanged();
+    }
+
+    /// <summary>Change la couleur de la case (CW-11) ; <c>null</c> reprend celle de la catégorie.</summary>
+    public void SetColor(string? color)
+    {
+        if (Slot is not { } slot)
+            return;
+        Slot = slot with { Color = color };
+        Color = color ?? slot.CategoryColor ?? DefaultColor;
+        OnPropertyChanged(nameof(ChosenColor));
     }
 
     internal void Relink(MediaItem track)
@@ -128,6 +177,8 @@ public sealed class CartButtonViewModel(int number, int row, int column) : Obser
     {
         OnPropertyChanged(nameof(Lane));
         OnPropertyChanged(nameof(ExclusiveGroup));
+        OnPropertyChanged(nameof(GainDb));
+        OnPropertyChanged(nameof(ChosenColor));
         OnPropertyChanged(nameof(Badge));
     }
 

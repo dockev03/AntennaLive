@@ -517,6 +517,243 @@ public sealed class CartWallViewModelTests : IDisposable
         Assert.Equal(string.Format(CartWallText.LaneOutput, "B", 7, 8), model.Lanes[1].Output);
     }
 
+    [Fact]
+    public async Task OpeningShowsTheStudioProfileAndEachProfileKeepsItsOwnPages()
+    {
+        var model = await OpenAsync();
+        Assert.Equal("Studio", Assert.Single(model.Presenters).Name);
+        Assert.Same(model.Presenters[0], model.SelectedPresenter);
+
+        await model.AddPresenterAsync("Marie");
+        Assert.Equal("Marie", model.SelectedPresenter!.Name);
+        Assert.Equal(new[] { string.Format(CartWallText.DefaultPageName, 1) }, model.Pages.Select(p => p.Name).ToArray());
+        await model.AddPageAsync("Beds");
+        Assert.Equal(2, model.Pages.Count);
+
+        model.SelectedPresenter = model.Presenters[0];
+        await model.PresenterTask;
+        Assert.Equal(new[] { "Jingles" }, model.Pages.Select(p => p.Name).ToArray());
+        Assert.Equal(string.Format(CartWallText.PageLabel, 1, 1), model.PageLabel);
+        Assert.Equal(24, model.Buttons.Count);
+    }
+
+    [Fact]
+    public async Task EachProfileHasItsOwnCellsAndTheOpenProfileIsRememberedAfterARestart()
+    {
+        var model = await OpenAsync();
+        await model.DropAsync(model.Buttons[0], await AddMediaAsync("Studio"));
+        await model.AddPresenterAsync("Marie");
+        Assert.True(model.Buttons[0].IsEmpty);
+        await model.DropAsync(model.Buttons[0], await AddMediaAsync("Marie"));
+        model.Close();
+
+        var restarted = await OpenAsync();
+        Assert.Equal("Marie", restarted.SelectedPresenter!.Name);
+        Assert.Equal("Marie", restarted.Buttons[0].Title);
+
+        restarted.SelectedPresenter = restarted.Presenters[0];
+        await restarted.PresenterTask;
+        Assert.Equal("Studio", restarted.Buttons[0].Title);
+        restarted.Close();
+
+        var third = await OpenAsync();
+        Assert.Equal("Studio", third.SelectedPresenter!.Name);
+    }
+
+    [Fact]
+    public async Task ProfilesCanBeRenamedAndDeletedAndInvalidNamesChangeNothing()
+    {
+        var model = await OpenAsync();
+        await model.AddPresenterAsync("Marie");
+        await model.AddPresenterAsync("marie");
+        Assert.Equal(CartWallText.InvalidProfileName, model.Status);
+        Assert.Equal(2, model.Presenters.Count);
+        await model.AddPresenterAsync("   ");
+        Assert.Equal(CartWallText.InvalidProfileName, model.Status);
+
+        await model.RenamePresenterAsync(" Marie D. ");
+        Assert.Equal("Marie D.", model.SelectedPresenter!.Name);
+        await model.RenamePresenterAsync("Studio");
+        Assert.Equal(CartWallText.InvalidProfileName, model.Status);
+        Assert.Equal("Marie D.", model.SelectedPresenter!.Name);
+
+        await model.DeletePresenterAsync();
+        Assert.Equal("Studio", model.SelectedPresenter!.Name);
+        Assert.Equal("Jingles", model.SelectedPage!.Name);
+        await model.DeletePresenterAsync();
+        Assert.Equal(CartWallText.LastProfile, model.Status);
+        Assert.Single(model.Presenters);
+    }
+
+    [Fact]
+    public async Task ADeletedRememberedProfileFallsBackToTheFirstOne()
+    {
+        var model = await OpenAsync();
+        await model.AddPresenterAsync("Marie");
+        await new CartWallRepository(database!).DeletePresenterAsync(model.SelectedPresenter!.Id, default);
+        model.Close();
+
+        var restarted = await OpenAsync();
+        Assert.Equal("Studio", restarted.SelectedPresenter!.Name);
+        Assert.Equal("Jingles", restarted.SelectedPage!.Name);
+    }
+
+    [Fact]
+    public async Task TheLockRefusesEveryEditButNotStartsNorPageOrProfileChanges()
+    {
+        var model = await WithSoundsAsync(CartButtonMode.OneShot);
+        var other = await AddMediaAsync("C");
+        await model.AddPageAsync("Beds");
+        model.SelectedPage = model.Pages[0];
+        await model.PageTask;
+
+        model.SetLocked(true);
+        Assert.True(model.IsLocked);
+        Assert.Equal(CartWallText.LockedOn, model.Status);
+        Assert.All(model.Buttons, button => Assert.True(button.IsLocked));
+        Assert.False(model.Buttons[0].CanEdit);
+        Assert.True(model.Buttons[0].HasSound);
+
+        string name = model.SelectedPage!.Name;
+        foreach (var attempt in new Func<Task>[]
+        {
+            () => model.DropAsync(model.Buttons[2], other),
+            () => model.ClearAsync(model.Buttons[0]),
+            () => model.SetModeAsync(model.Buttons[0], CartButtonMode.Loop),
+            () => model.SetLaneAsync(model.Buttons[0], CartLane.C),
+            () => model.SetExclusiveGroupAsync(model.Buttons[0], 2),
+            () => model.SetGainAsync(model.Buttons[0], 3),
+            () => model.SetColorAsync(model.Buttons[0], "#E5484D"),
+            () => model.AddPageAsync("Nouvelle"),
+            () => model.RenamePageAsync("Autre"),
+            () => model.DeletePageAsync(),
+            () => model.ResizeAsync(3, 3),
+            () => model.AddPresenterAsync("Marie"),
+            () => model.RenamePresenterAsync("Autre"),
+            () => model.DeletePresenterAsync()
+        })
+        {
+            model.SetLocked(true);
+            await attempt();
+            Assert.Equal(CartWallText.Locked, model.Status);
+        }
+
+        Assert.Equal(name, model.SelectedPage!.Name);
+        Assert.Equal(2, model.Pages.Count);
+        Assert.Single(model.Presenters);
+        Assert.Equal(24, model.Buttons.Count);
+        Assert.True(model.Buttons[2].IsEmpty);
+        Assert.Equal(CartButtonMode.OneShot, model.Buttons[0].Mode);
+        Assert.Equal((CartLane.A, 0, 0d, (string?)null), (model.Buttons[0].Lane, model.Buttons[0].ExclusiveGroup,
+            model.Buttons[0].GainDb, model.Buttons[0].ChosenColor));
+
+        await model.PressAsync(model.Buttons[0]); // lancer reste possible
+        Render(100);
+        Assert.Equal(PlayerState.Playing, Lane.Snapshot.State);
+        model.SelectedPage = model.Pages[1]; // changer de page aussi
+        await model.PageTask;
+        Assert.All(model.Buttons, button => Assert.True(button.IsLocked)); // le verrou suit la page affichée
+    }
+
+    [Fact]
+    public async Task UnlockingAllowsEditsAgainAndTheLockIsNotRemembered()
+    {
+        var model = await WithSoundsAsync(CartButtonMode.OneShot);
+        model.SetLocked(true);
+        await model.SetModeAsync(model.Buttons[0], CartButtonMode.Loop);
+        Assert.Equal(CartButtonMode.OneShot, model.Buttons[0].Mode);
+
+        model.SetLocked(false);
+        Assert.Equal("", model.Status);
+        Assert.True(model.Buttons[0].CanEdit);
+        await model.SetModeAsync(model.Buttons[0], CartButtonMode.Loop);
+        Assert.Equal(CartButtonMode.Loop, model.Buttons[0].Mode);
+
+        model.SetLocked(true);
+        model.Close();
+        Assert.False((await OpenAsync()).IsLocked);
+    }
+
+    [Fact]
+    public async Task TheLockDoesNotSlowTheStartOfACell()
+    {
+        var model = await WithSoundsAsync(CartButtonMode.OneShot);
+        model.SetLocked(true);
+        await model.PressAsync(model.Buttons[0]);
+        Render(100);
+        Assert.Equal(PlayerState.Playing, Lane.Snapshot.State);
+        Assert.Equal(.25f, Render(10)[0], 3);
+        Assert.True(model.LastStartLatency < TimeSpan.FromSeconds(1));
+    }
+
+    [Fact]
+    public async Task TheCellGainIsStoredShownAndAppliedAtPlayback()
+    {
+        var model = await WithSoundsAsync(CartButtonMode.OneShot);
+        await model.SetGainAsync(model.Buttons[0], 6);
+        Assert.Equal(6, model.Buttons[0].GainDb);
+        Assert.Equal(string.Format(CartWallText.GainBadge, "A", 6d), model.Buttons[0].Badge);
+        Assert.Equal("A", model.Buttons[1].Badge);
+
+        await model.PressAsync(model.Buttons[0]);
+        Assert.Equal(.25f * 1.9952623f, Render(100)[0], 3);
+        await model.SetGainAsync(model.Buttons[0], -6);
+        Assert.Equal(CartWallText.CellPlaying, model.Status); // fixé à l'ouverture : refusé pendant la lecture
+        Assert.Equal(6, model.Buttons[0].GainDb);
+        model.Stop();
+
+        var restarted = await OpenAsync();
+        Assert.Equal(6, restarted.Buttons[0].GainDb);
+        Assert.Equal(0, restarted.Buttons[1].GainDb);
+    }
+
+    [Fact]
+    public async Task AnOutOfRangeGainIsRefusedAndChangesNothing()
+    {
+        var model = await WithSoundsAsync(CartButtonMode.OneShot);
+        await model.SetGainAsync(model.Buttons[0], 7);
+        Assert.Equal(CartWallText.SaveError, model.Status);
+        await model.SetGainAsync(model.Buttons[0], -25);
+        Assert.Equal(0, model.Buttons[0].GainDb);
+        await model.SetGainAsync(model.Buttons[3], 3); // case vide
+        Assert.Equal(0, model.Buttons[3].GainDb);
+    }
+
+    [Fact]
+    public async Task TheCellColorOverridesTheCategoryColorAndNullGoesBackToIt()
+    {
+        var model = await WithSoundsAsync(CartButtonMode.OneShot);
+        string category = model.Buttons[0].Color;
+        Assert.Equal(CartButtonViewModel.DefaultColor, category); // titre sans catégorie : couleur par défaut
+
+        await model.SetColorAsync(model.Buttons[0], "#3dd68c");
+        Assert.Equal("#3DD68C", model.Buttons[0].Color);
+        Assert.Equal("#3DD68C", model.Buttons[0].ChosenColor);
+        Assert.Equal(CartButtonViewModel.DefaultColor, model.Buttons[1].Color);
+
+        var restarted = await OpenAsync();
+        Assert.Equal("#3DD68C", restarted.Buttons[0].Color);
+
+        await restarted.SetColorAsync(restarted.Buttons[0], null);
+        Assert.Equal(CartButtonViewModel.DefaultColor, restarted.Buttons[0].Color);
+        Assert.Null(restarted.Buttons[0].ChosenColor);
+
+        await restarted.SetColorAsync(restarted.Buttons[0], "#123456");
+        Assert.Equal(CartWallText.SaveError, restarted.Status);
+        Assert.Null(restarted.Buttons[0].ChosenColor);
+    }
+
+    [Fact]
+    public async Task TheColorCanChangeWhileTheCellPlays()
+    {
+        var model = await WithSoundsAsync(CartButtonMode.OneShot);
+        await model.PressAsync(model.Buttons[0]);
+        Render(100);
+        await model.SetColorAsync(model.Buttons[0], "#F5A524");
+        Assert.Equal("#F5A524", model.Buttons[0].Color);
+        Assert.Equal("", model.Status);
+    }
+
     public void Dispose()
     {
         players.DisposeAsync().AsTask().GetAwaiter().GetResult();

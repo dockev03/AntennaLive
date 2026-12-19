@@ -230,16 +230,17 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
     /// <summary>
     /// Cart wall start: opens the file off the render thread, then plays it at full gain at once while any
     /// current sound fades out over <paramref name="fadeOut"/> (zero = hard cut). Also starts an idle lane.
+    /// <paramref name="gainDb"/> is the button's own gain (CW-11), applied on top of the loudness normalisation.
     /// </summary>
     public async Task PlayReplacingAsync(string path, TimeSpan fadeOut, PlaybackDisplay? display, bool loop,
-        CancellationToken token, MediaLoudness loudness = default, Func<bool>? canPlay = null)
+        CancellationToken token, MediaLoudness loudness = default, Func<bool>? canPlay = null, double gainDb = 0)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(fadeOut, TimeSpan.Zero);
         if (!CanStartMedia(display?.MediaId))
             throw new InvalidOperationException("The media is outside its broadcast dates.");
         var fades = new FadeSettings(TimeSpan.Zero, TimeSpan.Zero, TimeSpan.Zero, DefaultFades.Curve);
         var next = await DecodedTrack.OpenAsync(path, fades, token, default, null, display, loop,
-            Loudness.Gain(loudness)).ConfigureAwait(false);
+            Loudness.Gain(loudness) * CartButtonGain.Linear(gainDb)).ConfigureAwait(false);
         try
         {
             lock (control)
