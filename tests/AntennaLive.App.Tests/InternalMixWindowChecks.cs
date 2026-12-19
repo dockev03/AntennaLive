@@ -68,7 +68,8 @@ internal static class InternalMixWindowChecks
 
             var wall = window.ShowCartWall();
             var wallModel = Assert.IsType<CartWallViewModel>(wall.DataContext);
-            await FaderStudio.UntilAsync(() => wallModel.LaneOutput == CartWallText.LaneMix && wallModel.IsOnline, "cart wall ouvert");
+            await FaderStudio.UntilAsync(() => wallModel.IsOnline &&
+                wallModel.Lanes.All(lane => lane.Output == string.Format(CartWallText.LaneMix, lane.Letter)), "cart wall ouvert");
             var cartridges = window.ShowCartridges();
             var cartridgeModel = Assert.IsType<CartridgeViewModel>(cartridges.DataContext);
             await FaderStudio.UntilAsync(() => cartridgeModel.Slots.Count > 0 &&
@@ -83,7 +84,7 @@ internal static class InternalMixWindowChecks
                 Assert.True(studio.Players[id].TryPlay());
             }
             await FaderStudio.UntilAsync(() => saturation.IsVisible, "SAT");
-            await FaderStudio.UntilAsync(() => wallModel.Level.Left > .5 && cartridgeModel.Slots[0].Level.Left > .5,
+            await FaderStudio.UntilAsync(() => wallModel.Lanes[0].Level.Left > .5 && cartridgeModel.Slots[0].Level.Left > .5,
                 "vumètres du cart wall et de la cartouche");
 
             if (!degraded)

@@ -278,7 +278,13 @@ public sealed class RundownWindowTests
             var pads = Descendants<Button>(wall).Where(button => button.DataContext is CartButtonViewModel).ToArray();
             Assert.Equal(24, pads.Length);
             Assert.All(pads, pad => Assert.True(pad.AllowDrop));
-            Assert.Equal(7, pads[0].ContextMenu!.Items.Count);
+            Assert.Equal(10, pads[0].ContextMenu!.Items.Count);
+
+            // CW-07 : une zone par voie dans le pied, chacune avec son propre Stop.
+            var lanes = Assert.IsType<ItemsControl>(wall.FindName("LanePanel"));
+            Assert.Equal(4, lanes.Items.Count);
+            Assert.Equal(["Stop A", "Stop B", "Stop C", "Stop D"],
+                Descendants<Button>(lanes).Select(button => (string)button.Content).ToArray());
 
             var screen = pads[2].PointToScreen(new Point(10, 10));
             Assert.True(wall.TryDropTouch(new MediaRow(item, new CategoryChoice(null, "", "")), screen));
@@ -290,6 +296,28 @@ public sealed class RundownWindowTests
             await model.SetModeAsync(model.Buttons[2], CartButtonMode.Loop);
             wall.UpdateLayout();
             Assert.True(Descendants<TextBlock>(pads[2]).Single(text => text.Text == CartWallText.Loop).IsVisible);
+
+            // CW-07, CW-12 : le menu de la case propose les quatre voies et les groupes, la valeur actuelle cochée.
+            var menu = pads[2].ContextMenu!;
+            menu.PlacementTarget = pads[2];
+            menu.IsOpen = true;
+            try
+            {
+                var laneMenu = menu.Items.OfType<MenuItem>().Single(item => Equals(item.Tag, "Lane"));
+                var groupMenu = menu.Items.OfType<MenuItem>().Single(item => Equals(item.Tag, "Group"));
+                Assert.Equal(4, laneMenu.Items.Count);
+                Assert.Equal(CartExclusiveGroup.Max + 1, groupMenu.Items.Count);
+                Assert.Equal([true, false, false, false], laneMenu.Items.OfType<MenuItem>().Select(item => item.IsChecked).ToArray());
+            }
+            finally
+            {
+                menu.IsOpen = false;
+            }
+            await model.SetLaneAsync(model.Buttons[2], CartLane.C);
+            await model.SetExclusiveGroupAsync(model.Buttons[2], 2);
+            wall.UpdateLayout();
+            Assert.Equal(string.Format(CartWallText.LaneAndGroupBadge, "C", 2),
+                Assert.IsType<TextBlock>(Descendants<TextBlock>(pads[2]).Single(text => text.Name == "LaneBadge")).Text);
         }
         finally
         {

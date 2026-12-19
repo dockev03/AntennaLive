@@ -41,7 +41,7 @@ Logo · nom station · « Studio 1 · Émission X » · sélecteur de mode **Man
 ## 34" droite : Cart wall
 - Onglets de pages : Jingles, Beds, Effets, Émission <nom>, Pubs, Habillage ; « Page 1/3 · Profil : <animateur> ».
 - Grille 6 colonnes × 4 rangées, bouton = type + n°, libellé, durée, état (PRÊT/JOUE), badge BOUCLE ; case vide « glisser un son ».
-- Pied : voies **A–D** avec leur sortie (`USB 11-12`…`17-18`) (CW-07).
+- Pied : voies **A–D** avec leur sortie (`USB 5/6` à `11/12` par défaut, selon le routage) (CW-07).
 - **Étape 04a** : le cart wall s'ouvre depuis le bouton **Cart wall** de la fenêtre principale (fenêtre séparée, déplaçable sur le 34" droit à l'étape 07a). Onglets de pages, grille réglable de 1 à 8 colonnes et rangées (6 × 4 par défaut) dans le panneau **Pages et grille**, où l'on ajoute, renomme et supprime les pages. Un appui sur une case pleine la lance sur la voie A selon son mode (étape 04b ci-dessous) et remplace le son en cours avec un fondu. **Stop** arrête la voie avec le même fondu. Une case affiche son numéro, son titre, la durée puis le temps restant, la couleur de sa catégorie, PRÊT ou JOUE, et une barre de progression. Elle devient rouge à la lecture et d'un rouge plus vif en fin de lecture. La lecture exige la sortie X-USB active.
 - **Étape 04b** : chaque case a un **mode**, enregistré avec la case et conservé quand on change son son. Le menu contextuel de la case (clic droit, appui long au tactile) propose les quatre modes et **Vider la case**. Une case en boucle porte en permanence le badge **BOUCLE** ; sa barre et son temps restant portent sur le tour en cours.
 
@@ -54,6 +54,7 @@ Logo · nom station · « Studio 1 · Émission X » · sélecteur de mode **Man
 
 - **Fondu à l'arrêt** : **Stop**, le second appui (toggle, boucle) et le remplacement par un autre son font un fondu au lieu d'une coupe sèche. Durée réglable dans **Pages et grille** (**Fondu à l'arrêt (ms)**, 300 ms par défaut, de 0 à 5000 ms, 0 = coupe sèche), enregistrée dans les réglages locaux. Le nouveau son démarre à pleine puissance pendant que l'ancien descend.
 - **Affectation par glisser-déposer** : faire glisser un titre de la médiathèque sur une case l'affecte (souris et tactile). La case survolée est surlignée. Une case en cours de lecture ne peut être ni remplacée ni vidée : un message l'indique dans la barre d'état. Le mode affectation et le bouton **Affecter au cart wall** de 04a n'existent plus.
+- **Étape 17a** : chaque case joue sur sa **voie** (A par défaut) et peut appartenir à un **groupe exclusif** (1 à 8), choisis dans le menu de la case (**Voie de lecture**, **Groupe exclusif**) quand elle est arrêtée. La case affiche sa voie et son groupe (« B · G2 »). Les quatre voies jouent ensemble ; un son ne remplace que celui de sa voie. Lancer une case d'un groupe arrête en fondu le son du même groupe sur les autres voies, quelle que soit sa page. Le pied montre une zone par voie (sortie, vumètre, **Stop A** à **Stop D**, bordure rouge pendant la lecture) ; **Stop tout** arrête les quatre.
 
 ## 24" : Cartoucheur + régie
 - En-tête : `CARTOUCHEUR · 6 cartouches · fader start X32 actif`, ON AIR, horloge.

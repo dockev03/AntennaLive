@@ -39,13 +39,22 @@ public sealed class CartButtonViewModel(int number, int row, int column) : Obser
     public bool IsToggleMode => Mode == CartButtonMode.Toggle;
     public bool IsRestartMode => Mode == CartButtonMode.Restart;
 
+    public CartLane Lane => Slot?.Lane ?? CartLane.A;
+    public int ExclusiveGroup => Slot?.ExclusiveGroup ?? CartExclusiveGroup.None;
+
+    /// <summary>Voie et groupe affichés sur la case : « B » ou « B · G2 », vide pour une case vide.</summary>
+    public string Badge => Slot is null ? "" : ExclusiveGroup == CartExclusiveGroup.None
+        ? Lane.ToString()
+        : string.Format(CartWallText.LaneAndGroupBadge, Lane, ExclusiveGroup);
+
     public void Assign(CartSlot? slot)
     {
         Slot = slot;
-        Display = slot is null ? null : new PlaybackDisplay(slot.Title, slot.Artist, slot.CategoryColor) { MediaId = slot.MediaId };
+        Display = slot is null ? null : NewDisplay(slot, slot.Title, slot.Artist);
         ShowTags(slot?.Title ?? "", slot?.Artist);
         Color = slot?.CategoryColor ?? DefaultColor;
         IsEmpty = slot is null;
+        RaiseLaneChanged();
         RaiseModeChanged();
         Apply(CartButtonState.Resolve(slot is not null, Display, default, IsLoop));
     }
@@ -57,6 +66,28 @@ public sealed class CartButtonViewModel(int number, int row, int column) : Obser
             return;
         Slot = Slot with { Mode = mode };
         RaiseModeChanged();
+    }
+
+    /// <summary>Change la voie (CW-07). Le vue-modèle refuse ce changement pendant la lecture de la case.</summary>
+    public void SetLane(CartLane lane)
+    {
+        if (Slot is null)
+            return;
+        Slot = Slot with { Lane = lane };
+        RaiseLaneChanged();
+    }
+
+    /// <summary>
+    /// Change le groupe exclusif (CW-12). Le groupe voyage avec le son (<see cref="PlaybackDisplay.ExclusiveGroup"/>) :
+    /// une nouvelle instance est créée, ce que le vue-modèle n'autorise que case arrêtée.
+    /// </summary>
+    public void SetExclusiveGroup(int group)
+    {
+        if (Slot is not { } slot)
+            return;
+        Slot = slot with { ExclusiveGroup = group };
+        Display = NewDisplay(Slot, Title, Artist == "" ? null : Artist);
+        RaiseLaneChanged();
     }
 
     internal void Relink(MediaItem track)
@@ -74,7 +105,7 @@ public sealed class CartButtonViewModel(int number, int row, int column) : Obser
     internal void PrepareDisplay()
     {
         if (Slot is { } slot && (Display?.Title != Title || (Display?.Artist ?? "") != Artist))
-            Display = new PlaybackDisplay(Title, Artist == "" ? null : Artist, slot.CategoryColor) { MediaId = slot.MediaId };
+            Display = NewDisplay(slot, Title, Artist == "" ? null : Artist);
     }
 
     public void Apply(CartButtonState state)
@@ -88,6 +119,16 @@ public sealed class CartButtonViewModel(int number, int row, int column) : Obser
             CartButtonPhase.Ready when Slot is { } slot => (Format(slot.Duration), CartWallText.Ready),
             _ => ("", CartWallText.EmptyHint)
         };
+    }
+
+    private static PlaybackDisplay NewDisplay(CartSlot slot, string title, string? artist) =>
+        new(title, artist, slot.CategoryColor) { MediaId = slot.MediaId, ExclusiveGroup = slot.ExclusiveGroup };
+
+    private void RaiseLaneChanged()
+    {
+        OnPropertyChanged(nameof(Lane));
+        OnPropertyChanged(nameof(ExclusiveGroup));
+        OnPropertyChanged(nameof(Badge));
     }
 
     private void RaiseModeChanged()

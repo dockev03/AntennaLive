@@ -30,7 +30,9 @@
                                                    Background="{StaticResource OkBrush}" Padding="4,0" Margin="0,0,6,0" DockPanel.Dock="Right"
                                                    VerticalAlignment="Center" Visibility="{Binding IsLoop, Converter={StaticResource Show}}"/>
                                         <TextBlock Text="{Binding Number}" FontWeight="SemiBold" FontSize="{StaticResource FontSizeSmall}"
-                                                   Foreground="{StaticResource MutedBrush}"/>
+                                                   Foreground="{StaticResource MutedBrush}" DockPanel.Dock="Left"/>
+                                        <TextBlock x:Name="LaneBadge" Text="{Binding Badge}" FontWeight="SemiBold" FontSize="{StaticResource FontSizeSmall}"
+                                                   Foreground="{StaticResource MutedBrush}" Margin="8,0,0,0" TextTrimming="CharacterEllipsis"/>
                                     </DockPanel>
                                     <TextBlock DockPanel.Dock="Bottom" Text="{Binding TimeText}" FontFamily="{StaticResource DigitsFont}"
                                                FontSize="{StaticResource FontSizeDigits}" FontWeight="Bold" HorizontalAlignment="Right"/>
@@ -129,15 +131,35 @@
             </ListBox>
         </DockPanel>
         <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+            <ItemsControl x:Name="LanePanel" ItemsSource="{Binding Lanes}" Focusable="False" Margin="0,0,0,4">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid Columns="4" Rows="1"/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border x:Name="LaneBox" Background="{StaticResource SurfaceRaisedBrush}" BorderBrush="{StaticResource LineBrush}"
+                                BorderThickness="1" CornerRadius="5" Padding="8,5" Margin="0,0,6,0">
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Content="{Binding StopText}" Click="StopLaneClick" MinHeight="48" MinWidth="76"
+                                        Margin="6,0,0,0" FontWeight="SemiBold"/>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Output}" Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis"/>
+                                    <local:LevelMeterView Reading="{Binding Level}" Margin="0,4,0,0"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding IsPlaying}" Value="True">
+                                <Setter TargetName="LaneBox" Property="BorderBrush" Value="{StaticResource OnAirBorderBrush}"/>
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
             <DockPanel>
-                <Border DockPanel.Dock="Right" Background="{StaticResource SurfaceRaisedBrush}" CornerRadius="5"
-                        Padding="10,5" Margin="8,4,0,4" VerticalAlignment="Center">
-                    <StackPanel>
-                        <TextBlock Text="{Binding LaneOutput}" Foreground="{StaticResource MutedBrush}"/>
-                        <local:LevelMeterView Reading="{Binding Level}" MinWidth="160" Margin="0,4,0,0"/>
-                    </StackPanel>
-                </Border>
-                <Button Content="{x:Static local:CartWallText.Stop}" Click="StopClick" DockPanel.Dock="Left"
+                <Button x:Name="StopAll" Content="{x:Static local:CartWallText.Stop}" Click="StopClick" DockPanel.Dock="Left"
                         MinHeight="56" MinWidth="120" FontWeight="Bold"/>
                 <ToggleButton x:Name="EditCells" DockPanel.Dock="Left" Content="{x:Static local:CartWallText.EditCells}"
                               Style="{StaticResource Toggle}" Checked="EditCellsChanged" Unchecked="EditCellsChanged"
@@ -185,7 +207,7 @@
                     <Button Style="{StaticResource Pad}" Click="PadClick" MinHeight="64" AllowDrop="True"
                             DragEnter="PadDragOver" DragOver="PadDragOver" DragLeave="PadDragLeave" Drop="PadDrop">
                         <Button.ContextMenu>
-                            <ContextMenu>
+                            <ContextMenu Opened="CellMenuOpened">
                                 <MenuItem Header="{x:Static local:CartWallText.ModeMenu}" IsEnabled="False"/>
                                 <MenuItem Header="{x:Static local:CartWallText.ModeOneShot}" Tag="{x:Static core:CartButtonMode.OneShot}"
                                           IsChecked="{Binding IsOneShotMode, Mode=OneWay}" IsEnabled="{Binding HasSound}" Click="ModeClick"/>
@@ -195,6 +217,9 @@
                                           IsChecked="{Binding IsToggleMode, Mode=OneWay}" IsEnabled="{Binding HasSound}" Click="ModeClick"/>
                                 <MenuItem Header="{x:Static local:CartWallText.ModeRestart}" Tag="{x:Static core:CartButtonMode.Restart}"
                                           IsChecked="{Binding IsRestartMode, Mode=OneWay}" IsEnabled="{Binding HasSound}" Click="ModeClick"/>
+                                <Separator/>
+                                <MenuItem Header="{x:Static local:CartWallText.LaneMenu}" Tag="Lane" IsEnabled="{Binding HasSound}"/>
+                                <MenuItem Header="{x:Static local:CartWallText.GroupMenu}" Tag="Group" IsEnabled="{Binding HasSound}"/>
                                 <Separator/>
                                 <MenuItem Header="{x:Static local:CartWallText.ClearCell}" IsEnabled="{Binding HasSound}" Click="ClearClick"/>
                             </ContextMenu>

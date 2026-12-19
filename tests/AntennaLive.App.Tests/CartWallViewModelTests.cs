@@ -326,6 +326,197 @@ public sealed class CartWallViewModelTests : IDisposable
         Assert.Equal(PlayerState.Empty, Lane.Snapshot.State);
     }
 
+    // CW-07, CW-12 : les quatre voies avancent ensemble, comme dans le rendu réel.
+    private void RenderLanes(int frames)
+    {
+        var output = new float[2 * frames];
+        foreach (var lane in CartLanes.All)
+            players[CartLanes.Player(lane)].Read(MemoryMarshal.AsBytes(output.AsSpan()));
+    }
+
+    private PlayerState State(CartLane lane) => players[CartLanes.Player(lane)].Snapshot.State;
+
+    private async Task<CartWallViewModel> WithLanesAsync(params (CartLane Lane, int Group)[] cells)
+    {
+        var model = await OpenAsync();
+        for (int i = 0; i < cells.Length; i++)
+        {
+            await model.DropAsync(model.Buttons[i], await AddMediaAsync("S" + i));
+            await model.SetLaneAsync(model.Buttons[i], cells[i].Lane);
+            await model.SetExclusiveGroupAsync(model.Buttons[i], cells[i].Group);
+        }
+        return model;
+    }
+
+    [Fact]
+    public async Task EachCellPlaysOnItsOwnLaneAndTheLanesPlayTogether()
+    {
+        var model = await WithLanesAsync((CartLane.A, 0), (CartLane.B, 0), (CartLane.D, 0));
+        Assert.Equal("B", model.Buttons[1].Badge);
+
+        await model.PressAsync(model.Buttons[0]);
+        await model.PressAsync(model.Buttons[1]);
+        await model.PressAsync(model.Buttons[2]);
+        RenderLanes(DefaultFade + 100);
+
+        Assert.Equal(PlayerState.Playing, State(CartLane.A));
+        Assert.Equal(PlayerState.Playing, State(CartLane.B));
+        Assert.Equal(PlayerState.Empty, State(CartLane.C));
+        Assert.Equal(PlayerState.Playing, State(CartLane.D));
+        Assert.Same(model.Buttons[1].Display, players[PlayerId.WallB].Snapshot.Display);
+        model.Refresh();
+        Assert.All(model.Buttons.Take(3), button => Assert.True(button.IsPlaying));
+        Assert.Equal([true, true, false, true], model.Lanes.Select(lane => lane.IsPlaying).ToArray());
+    }
+
+    [Fact]
+    public async Task APressOnAnotherLaneDoesNotCancelAStartStillOpeningItsFile()
+    {
+        var model = await WithLanesAsync((CartLane.A, 0), (CartLane.B, 0));
+        var first = model.PressAsync(model.Buttons[0]);
+        var second = model.PressAsync(model.Buttons[1]);
+        await Task.WhenAll(first, second);
+        RenderLanes(100);
+
+        Assert.Equal(PlayerState.Playing, State(CartLane.A));
+        Assert.Equal(PlayerState.Playing, State(CartLane.B));
+    }
+
+    [Fact]
+    public async Task StartingACellStopsTheSameGroupOnTheOtherLanesWithTheStopFade()
+    {
+        var model = await WithLanesAsync((CartLane.A, 1), (CartLane.B, 1), (CartLane.C, 2), (CartLane.D, 0));
+        await model.PressAsync(model.Buttons[0]);
+        await model.PressAsync(model.Buttons[2]);
+        await model.PressAsync(model.Buttons[3]);
+        RenderLanes(100);
+
+        await model.PressAsync(model.Buttons[1]);
+        RenderLanes(DefaultFade / 2);
+        Assert.Equal(PlayerState.Playing, State(CartLane.A)); // fondu en cours, pas de coupe sèche
+        RenderLanes(DefaultFade);
+
+        Assert.Equal(PlayerState.Played, State(CartLane.A));
+        Assert.Equal(PlayerState.Playing, State(CartLane.B));
+        Assert.Equal(PlayerState.Playing, State(CartLane.C)); // autre groupe
+        Assert.Equal(PlayerState.Playing, State(CartLane.D)); // sans groupe
+    }
+
+    [Fact]
+    public async Task CellsWithoutAGroupNeverStopEachOther()
+    {
+        var model = await WithLanesAsync((CartLane.A, 0), (CartLane.B, 0));
+        await model.PressAsync(model.Buttons[0]);
+        RenderLanes(100);
+        await model.PressAsync(model.Buttons[1]);
+        RenderLanes(DefaultFade + 100);
+        Assert.Equal(PlayerState.Playing, State(CartLane.A));
+        Assert.Equal(PlayerState.Playing, State(CartLane.B));
+    }
+
+    [Fact]
+    public async Task TheGroupAlsoStopsASoundStartedFromAnotherPageOrBeforeReopening()
+    {
+        var model = await WithLanesAsync((CartLane.A, 3));
+        await model.AddPageAsync("Beds");
+        await model.DropAsync(model.Buttons[0], await AddMediaAsync("Bed"));
+        await model.SetLaneAsync(model.Buttons[0], CartLane.C);
+        await model.SetExclusiveGroupAsync(model.Buttons[0], 3);
+        await model.PressAsync(model.Buttons[0]);
+        RenderLanes(100);
+        model.Close();
+
+        var reopened = await OpenAsync();
+        Assert.Equal("Jingles", reopened.SelectedPage!.Name);
+        await reopened.PressAsync(reopened.Buttons[0]);
+        RenderLanes(DefaultFade + 100);
+
+        Assert.Equal(PlayerState.Played, State(CartLane.C));
+        Assert.Equal(PlayerState.Playing, State(CartLane.A));
+    }
+
+    [Fact]
+    public async Task ANewerPressInTheGroupLeavesOnlyItsOwnSoundPlaying()
+    {
+        var model = await WithLanesAsync((CartLane.A, 1), (CartLane.B, 1));
+        // Que le premier départ soit encore en ouverture (annulé) ou déjà parti (arrêté par le groupe), il ne reste
+        // à la fin que le son le plus récent.
+        var first = model.PressAsync(model.Buttons[0]);
+        var second = model.PressAsync(model.Buttons[1]);
+        await Task.WhenAll(first, second);
+        RenderLanes(DefaultFade + 100);
+
+        Assert.NotEqual(PlayerState.Playing, State(CartLane.A));
+        Assert.Equal(PlayerState.Playing, State(CartLane.B));
+    }
+
+    [Fact]
+    public async Task OneShotStillIgnoresAPressOnItsOwnLane()
+    {
+        var model = await WithLanesAsync((CartLane.C, 2));
+        await model.PressAsync(model.Buttons[0]);
+        RenderLanes(100);
+        await model.PressAsync(model.Buttons[0]);
+        RenderLanes(100);
+        Assert.Equal(200, players[PlayerId.WallC].Snapshot.Frames);
+    }
+
+    [Fact]
+    public async Task StoppingALaneLeavesTheOthersAndStopAllStopsTheFour()
+    {
+        var model = await WithLanesAsync((CartLane.A, 0), (CartLane.B, 0), (CartLane.C, 0), (CartLane.D, 0));
+        foreach (var button in model.Buttons.Take(4))
+            await model.PressAsync(button);
+        RenderLanes(100);
+
+        model.StopLane(CartLane.B);
+        RenderLanes(DefaultFade + 100);
+        Assert.Equal(PlayerState.Played, State(CartLane.B));
+        Assert.Equal(PlayerState.Playing, State(CartLane.A));
+
+        model.Stop();
+        Assert.Equal("", model.Status);
+        // L'anneau de décodage ne contient que 0,5 s : on laisse les décodeurs le regarnir entre deux blocs.
+        for (int attempt = 0; attempt < 1000 && CartLanes.All.Any(lane => State(lane) == PlayerState.Playing); attempt++)
+        {
+            RenderLanes(480);
+            await Task.Delay(2);
+        }
+        Assert.All(CartLanes.All, lane => Assert.NotEqual(PlayerState.Playing, State(lane)));
+    }
+
+    [Fact]
+    public async Task LaneAndGroupCannotChangeWhileTheCellPlays()
+    {
+        var model = await WithLanesAsync((CartLane.B, 1));
+        await model.PressAsync(model.Buttons[0]);
+        RenderLanes(100);
+
+        await model.SetLaneAsync(model.Buttons[0], CartLane.D);
+        Assert.Equal(CartWallText.CellPlaying, model.Status);
+        await model.SetExclusiveGroupAsync(model.Buttons[0], 4);
+        Assert.Equal(CartWallText.CellPlaying, model.Status);
+        Assert.Equal((CartLane.B, 1), (model.Buttons[0].Lane, model.Buttons[0].ExclusiveGroup));
+
+        var restarted = await OpenAsync();
+        Assert.Equal((CartLane.B, 1), (restarted.Buttons[0].Lane, restarted.Buttons[0].ExclusiveGroup));
+        Assert.Equal(string.Format(CartWallText.LaneAndGroupBadge, "B", 1), restarted.Buttons[0].Badge);
+    }
+
+    [Fact]
+    public async Task TheFooterShowsEachLaneWithItsOutput()
+    {
+        var model = await OpenAsync();
+        model.Refresh();
+        Assert.Equal(["A", "B", "C", "D"], model.Lanes.Select(lane => lane.Letter).ToArray());
+        Assert.Equal(CartLanes.All.Select(lane =>
+        {
+            int left = players.Routing[CartLanes.Player(lane)];
+            return string.Format(CartWallText.LaneOutput, lane, left, left + 1);
+        }).ToArray(), model.Lanes.Select(lane => lane.Output).ToArray());
+        Assert.Equal(string.Format(CartWallText.LaneOutput, "B", 7, 8), model.Lanes[1].Output);
+    }
+
     public void Dispose()
     {
         players.DisposeAsync().AsTask().GetAwaiter().GetResult();

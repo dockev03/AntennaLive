@@ -201,5 +201,70 @@ public sealed class CartWallRepositoryTests : IDisposable
         Assert.Equal(CartButtonMode.OneShot, Assert.Single(await wall.ListButtonsAsync(page.Id, default)).Mode);
     }
 
+    [Fact]
+    public async Task CellsStartOnLaneAWithoutAGroupAndKeepLaneAndGroupWhenTheSoundChanges()
+    {
+        var (_, wall, media) = await OpenAsync();
+        var page = Assert.Single(await wall.ListPagesAsync(default));
+        long first = await AddMediaAsync(media, "a.wav", "Premier");
+        long second = await AddMediaAsync(media, "b.wav", "Second");
+        await wall.AssignAsync(page.Id, 0, 0, first, default);
+        await wall.AssignAsync(page.Id, 0, 1, first, default);
+        Assert.All(await wall.ListButtonsAsync(page.Id, default),
+            slot => Assert.Equal((CartLane.A, CartExclusiveGroup.None), (slot.Lane, slot.ExclusiveGroup)));
+
+        Assert.True(await wall.SetLaneAsync(page.Id, 0, 1, CartLane.D, default));
+        Assert.True(await wall.SetExclusiveGroupAsync(page.Id, 0, 1, CartExclusiveGroup.Max, default));
+        await wall.AssignAsync(page.Id, 0, 1, second, default);
+        var slots = await wall.ListButtonsAsync(page.Id, default);
+        Assert.Equal((CartLane.A, 0), (slots[0].Lane, slots[0].ExclusiveGroup));
+        Assert.Equal(("Second", CartLane.D, 8), (slots[1].Title, slots[1].Lane, slots[1].ExclusiveGroup));
+    }
+
+    [Fact]
+    public async Task LaneAndGroupRejectUnknownValuesAndEmptyCellsAndAreClearedWithTheCell()
+    {
+        var (_, wall, media) = await OpenAsync();
+        var page = Assert.Single(await wall.ListPagesAsync(default));
+        Assert.False(await wall.SetLaneAsync(page.Id, 0, 0, CartLane.B, default));
+        Assert.False(await wall.SetExclusiveGroupAsync(page.Id, 0, 0, 1, default));
+        long id = await AddMediaAsync(media, "a.wav", "Premier");
+        await wall.AssignAsync(page.Id, 0, 0, id, default);
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => wall.SetLaneAsync(page.Id, 0, 0, (CartLane)4, default));
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => wall.SetExclusiveGroupAsync(page.Id, 0, 0, 9, default));
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => wall.SetExclusiveGroupAsync(page.Id, 0, 0, -1, default));
+
+        await wall.SetLaneAsync(page.Id, 0, 0, CartLane.C, default);
+        await wall.SetExclusiveGroupAsync(page.Id, 0, 0, 2, default);
+        await wall.ClearAsync(page.Id, 0, 0, default);
+        await wall.AssignAsync(page.Id, 0, 0, id, default);
+        var slot = Assert.Single(await wall.ListButtonsAsync(page.Id, default));
+        Assert.Equal((CartLane.A, 0), (slot.Lane, slot.ExclusiveGroup));
+    }
+
+    [Fact]
+    public async Task UpgradingFromVersionEighteenKeepsTheCellsOnLaneAWithoutAGroup()
+    {
+        using (var connection = new SqliteConnection($"Data Source={DatabasePath};Pooling=False"))
+        {
+            var assembly = typeof(StudioDatabase).Assembly;
+            foreach (var script in assembly.GetManifestResourceNames()
+                .Where(name => name.StartsWith("AntennaLive.Data.Migrations.", StringComparison.Ordinal))
+                .Order(StringComparer.Ordinal).Take(18))
+            {
+                using var reader = new StreamReader(assembly.GetManifestResourceStream(script)!);
+                connection.Execute(reader.ReadToEnd());
+            }
+            connection.Execute("""
+                PRAGMA user_version=18;
+                INSERT INTO media(path, path_key, title, duration_ticks) VALUES ('a.wav', 'A.WAV', 'Gardé', 10);
+                INSERT INTO cart_button(page_id, grid_row, grid_column, media_id, button_mode) VALUES (1, 2, 3, 1, 1);
+                """);
+        }
+        var (_, wall, _) = await OpenAsync();
+        var slot = Assert.Single(await wall.ListButtonsAsync(1, default));
+        Assert.Equal(("Gardé", CartButtonMode.Loop, CartLane.A, 0), (slot.Title, slot.Mode, slot.Lane, slot.ExclusiveGroup));
+    }
+
     public void Dispose() => directory.Delete(true);
 }
