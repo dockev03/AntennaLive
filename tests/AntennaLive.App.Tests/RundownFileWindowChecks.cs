@@ -33,17 +33,24 @@ internal static class RundownFileWindowChecks
         {
             Studio = studio;
             Media = new MediaRepository(studio.Database);
+            var importer = new MediaImporter(Media);
             Rundowns = new RundownRepository(studio.Database, TimeProvider.System);
             var status = new X32StatusViewModel(studio.Console);
             var clock = new SystemClock();
             mic = new MicOnAir(studio.Console, studio.Channels, studio.Preferences, TimeProvider.System);
             Window = new MainWindow(studio.Players, studio.Output, new RoutingSettings(studio.Settings, studio.Players),
-                new FadePreferences(studio.Settings, studio.Players), () => throw new InvalidOperationException(), clock,
+                new FadePreferences(studio.Settings, studio.Players), () =>
+                {
+                    var library = new LibraryWindow(new LibraryViewModel(Media, new CategoryRepository(studio.Database),
+                        importer), studio.Output);
+                    hide(library);
+                    return library;
+                }, clock,
                 studio.Settings, new CartWallRepository(studio.Database), new CartridgeRepository(studio.Database),
                 () => new CartridgePickerViewModel(Media, new CategoryRepository(studio.Database)), status,
                 () => new X32Window(new X32ViewModel(studio.Preferences, status, studio.Channels)), studio.Faders, mic,
-                rundownStore: new RundownStore(Rundowns, Media, new CategoryRepository(studio.Database), studio.Settings, clock),
-                explorerDrop: new ExplorerMediaDrop(Media, new MediaImporter(Media)), categories: new CategoryRepository(studio.Database))
+                rundownStore: new RundownStore(Rundowns, Media, new CategoryRepository(studio.Database), studio.Settings, clock, importer),
+                explorerDrop: new ExplorerMediaDrop(Media, importer), categories: new CategoryRepository(studio.Database))
             {
                 ConfirmRundown = _ => throw new InvalidOperationException("Confirmation inattendue."),
                 AskRundownItem = (_, _) => throw new InvalidOperationException("Saisie inattendue.")

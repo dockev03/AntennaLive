@@ -2,9 +2,11 @@ using AntennaLive.Core;
 
 namespace AntennaLive.Library;
 
+internal sealed record SourceAudioMetadata(MediaItem Item, int Bitrate, int SampleRate, long Start, long End);
+
 internal static class AudioMetadata
 {
-    public static MediaItem Read(string path, long? categoryId, CancellationToken token)
+    public static SourceAudioMetadata Read(string path, long? categoryId, CancellationToken token)
     {
         using var file = TagLib.File.Create(path);
         if (!file.Properties.MediaTypes.HasFlag(TagLib.MediaTypes.Audio))
@@ -15,7 +17,7 @@ internal static class AudioMetadata
             throw new InvalidDataException();
 
         var tag = file.Tag;
-        return new MediaItem(0, path, Clean(tag.Title) ?? Path.GetFileNameWithoutExtension(path),
+        var item = new MediaItem(0, path, Clean(tag.Title) ?? Path.GetFileNameWithoutExtension(path),
             Clean(tag.JoinedPerformers), Clean(tag.Album), tag.Year == 0 ? null : tag.Year,
             Clean(tag.JoinedGenres), duration.Ticks, categoryId)
         {
@@ -28,6 +30,15 @@ internal static class AudioMetadata
             Bpm = tag.BeatsPerMinute == 0 ? null : tag.BeatsPerMinute,
             Comment = Clean(tag.Comment)
         };
+        bool adts = file is TagLib.Aac.File;
+        int bitrate = adts
+            ? (int)Math.Round((file.InvariantEndPosition - file.InvariantStartPosition) * 8 / duration.TotalMilliseconds)
+            : file.Properties.AudioBitrate;
+        bool lossy = file is TagLib.Mpeg.AudioFile or TagLib.Aac.File or TagLib.Ogg.File ||
+            file.Properties.Codecs.OfType<TagLib.Mpeg4.IsoAudioSampleEntry>()
+                .Any(codec => codec.BoxType.ToString() == "mp4a");
+        return new(item, lossy ? bitrate : 0, file.Properties.AudioSampleRate,
+            file.InvariantStartPosition, file.InvariantEndPosition);
     }
 
     private static string? Clean(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
@@ -47,6 +58,8 @@ internal static class AudioMetadata
             int length = ((header[3] & 3) << 11) | (header[4] << 3) | (header[5] >> 5);
             if (header[0] != 0xff || (header[1] & 0xf6) != 0xf0 || length <= header.Length)
                 throw new InvalidDataException();
+            if (length - header.Length > file.InvariantEndPosition - stream.Position)
+                throw new EndOfStreamException();
             stream.ReadExactly(payload[..(length - header.Length)]);
             samples += 1024 * (1 + (header[6] & 3));
         }

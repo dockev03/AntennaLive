@@ -108,6 +108,7 @@ public partial class MainWindow : Window
             layout?.Register(StudioModule.Library, library);
             library.Preview = preview;
             library.RefreshStudioTags = RefreshStudioTagsAsync;
+            library.MediaRelinked = OnMediaRelinkedAsync;
             library.AddToRundownRequested += AddToRundown;
             library.TrackTouchDropped += DropLibraryTouch;
             library.Closed += (_, _) => library = null;
@@ -120,6 +121,25 @@ public partial class MainWindow : Window
                 library.WindowState = WindowState.Normal;
             library.Activate();
         }
+    }
+
+    private Task OnMediaRelinkedAsync(MediaItem track, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        foreach (var button in cartWallModel?.Buttons ?? [])
+            button.Relink(track);
+        cartridgeModel?.Relink(track);
+
+        int first = rundownRows.ToList().FindIndex(row => row.IsPlayable && row.Media.Id == track.Id &&
+            !row.HasStarted && !row.IsPlayed);
+        if (first >= 0)
+            BeginRundownEdit(first);
+
+        foreach (var row in rundownRows)
+            row.Relink(track);
+        if (first >= 0)
+            FinishRundownEdit(null);
+        return Task.CompletedTask;
     }
 
     private async Task RefreshStudioTagsAsync(CancellationToken token)

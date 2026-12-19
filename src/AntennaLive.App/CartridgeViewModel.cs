@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using AntennaLive.Audio;
+using AntennaLive.Core;
 using AntennaLive.Data;
 using AntennaLive.Library;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -235,6 +236,21 @@ public sealed class CartridgeViewModel(CartridgeRepository cartridges, StudioPla
         Status = CartridgeText.AlertsSaved;
     }, CartridgeText.InvalidAlerts);
 
+    internal void Relink(MediaItem track)
+    {
+        for (int i = 0; i < assignments.Count; i++)
+        {
+            var assignment = assignments[i];
+            if (assignment.MediaId != track.Id)
+                continue;
+            var updated = assignment with { Path = track.Path, Duration = track.Duration, Loudness = track.Loudness };
+            assignments[i] = updated;
+            if (Slots.FirstOrDefault(slot => slot.Number == assignment.Slot) is { } slot)
+                slot.PendingRelink = updated;
+        }
+        Refresh();
+    }
+
     private async Task LoadIntoPlayerAsync(CartridgeSlotViewModel slot, CancellationToken token)
     {
         if (slot.Slot is not { } data)
@@ -271,6 +287,9 @@ public sealed class CartridgeViewModel(CartridgeRepository cartridges, StudioPla
         {
             var player = PlayerOf(slot);
             var snapshot = player.Snapshot;
+            if (slot.PendingRelink is { } replacement && !slot.Loading &&
+                snapshot.State is not (PlayerState.Playing or PlayerState.Ending or PlayerState.Paused))
+                slot.Assign(replacement);
             int left = outputs[slot.Player];
             slot.Output = mixed ? CartridgeText.OutputMix : string.Format(CartridgeText.Output, left, left + 1);
             slot.UpdateLevel(player.Levels, time ?? TimeProvider.System);

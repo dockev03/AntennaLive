@@ -21,6 +21,7 @@ public partial class LibraryWindow : Window
     private Point dragOrigin;
     private MediaRow? dragRow;
     internal Func<CancellationToken, Task>? RefreshStudioTags { set => model.RefreshStudioTags = value; }
+    internal Func<AntennaLive.Core.MediaItem, CancellationToken, Task>? MediaRelinked { set => model.MediaRelinked = value; }
     internal event Action<IReadOnlyList<MediaRow>>? AddToRundownRequested;
     internal event Action<MediaRow, Point>? TrackTouchDropped;
 
@@ -86,6 +87,38 @@ public partial class LibraryWindow : Window
     }
 
     internal void RefreshCatalog() => catalogRefreshRequested = true;
+
+    private async void CheckFilesClick(object sender, RoutedEventArgs e)
+    {
+        var selected = (Tracks.SelectedItem as MediaRow)?.Track.Id;
+        await model.CheckFilesAsync();
+        Tracks.SelectedItem = model.Rows.FirstOrDefault(row => row.Track.Id == selected);
+    }
+
+    private async void RelinkClick(object sender, RoutedEventArgs e)
+    {
+        if (Tracks.SelectedItem is not MediaRow { IsFileMissing: true } row || Tracks.SelectedItems.Count != 1)
+            return;
+
+        var picker = new OpenFileDialog
+        {
+            Title = LibraryText.Relink,
+            Filter = LibraryText.Filter,
+            CheckFileExists = true
+        };
+        if (picker.ShowDialog(this) != true)
+            return;
+        await model.RelinkAsync(row, picker.FileName);
+        Tracks.SelectedItem = model.Rows.FirstOrDefault(item => item.Track.Id == row.Track.Id);
+    }
+
+    private void ImportReportClick(object sender, RoutedEventArgs e)
+    {
+        if (model.LatestImport is { } report)
+            new ImportReportWindow(report) { Owner = this }.Show();
+        else
+            model.Status = LibraryText.NoImportReport;
+    }
 
     private void WatchFoldersClick(object sender, RoutedEventArgs e)
     {

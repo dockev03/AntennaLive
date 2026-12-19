@@ -130,6 +130,14 @@
                 <Button Content="{x:Static local:LibraryText.EditTags}" Click="EditTagsClick"
                         IsEnabled="{Binding IsReady}"/>
             </WrapPanel>
+            <WrapPanel Margin="0,6,0,0" IsEnabled="{Binding IsReady}">
+                <CheckBox Content="{x:Static local:LibraryText.MissingOnly}" IsChecked="{Binding MissingOnly}"
+                          VerticalContentAlignment="Center" MinHeight="{x:Static local:TouchTargets.Minimum}" Margin="0,0,8,0"/>
+                <Button Content="{x:Static local:LibraryText.CheckFiles}" Click="CheckFilesClick"/>
+                <Button Content="{x:Static local:LibraryText.Relink}" Click="RelinkClick"
+                        IsEnabled="{Binding SelectedItem.IsFileMissing, ElementName=Tracks, FallbackValue=False}"/>
+                <Button Content="{x:Static local:LibraryText.ImportReport}" Click="ImportReportClick"/>
+            </WrapPanel>
             <WrapPanel Margin="0,6,0,0">
                 <WrapPanel x:Name="PreviewButtons">
                     <Button Content="{x:Static local:LibraryText.PreviewStart}" Click="PreviewStartClick"/>
@@ -181,6 +189,7 @@
                 <DataGridTextColumn Header="{x:Static local:LibraryText.Year}" Binding="{Binding Track.Year}" Width="74" MinWidth="74"/>
                 <DataGridTextColumn Header="{x:Static local:LibraryText.Genre}" Binding="{Binding Track.Genre}" Width="110" MinWidth="100"/>
                 <DataGridTextColumn Header="{x:Static local:LibraryText.Tags}" Binding="{Binding TagDisplay}" Width="150"/>
+                <DataGridTextColumn Header="{x:Static local:LibraryText.FileStatus}" Binding="{Binding FileStatus}" Width="150"/>
                 <DataGridTextColumn Header="{x:Static local:LibraryText.Path}" Binding="{Binding Track.Path}" Width="260" MinWidth="180"/>
             </DataGrid.Columns>
         </DataGrid>

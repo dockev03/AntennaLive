@@ -1,5 +1,6 @@
 using AntennaLive.Core;
 using AntennaLive.Data;
+using AntennaLive.Library;
 using Xunit;
 
 namespace AntennaLive.App.Tests;
@@ -12,14 +13,17 @@ public sealed class RundownListViewModelTests : IDisposable
     private StudioDatabase database = null!;
     private RundownRepository rundowns = null!;
     private RundownStore store = null!;
+    private MediaImporter importer = null!;
 
     private async Task<RundownListViewModel> CreateAsync()
     {
         database = new StudioDatabase(Path.Combine(directory.FullName, "studio.db"));
         await database.InitializeAsync(default);
         rundowns = new RundownRepository(database, TimeProvider.System);
-        store = new RundownStore(rundowns, new MediaRepository(database), new CategoryRepository(database),
-            new SettingRepository(database), new FixedClock());
+        var media = new MediaRepository(database);
+        importer = new MediaImporter(media);
+        store = new RundownStore(rundowns, media, new CategoryRepository(database),
+            new SettingRepository(database), new FixedClock(), importer);
         return new RundownListViewModel(store, host);
     }
 
@@ -213,6 +217,7 @@ public sealed class RundownListViewModelTests : IDisposable
         await new RundownFile(RundownFile.CurrentVersion, "Émission", null, [row]).WriteAsync(path, default);
         var (info, missing) = await store.ImportAsync(path, _ => local, default);
         Assert.Equal(0, missing);
+        Assert.Equal(1, importer.LatestReport?.Saved);
         var media = Assert.Single(await new MediaRepository(database).FindPathsAsync([local], default));
         Assert.Equal(media.Id, Assert.Single(await rundowns.ListItemsAsync(info.Id, default)).MediaId);
     }

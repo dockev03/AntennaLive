@@ -4,6 +4,15 @@ using Dapper;
 
 namespace AntennaLive.Data;
 
+public enum MediaRelinkResult
+{
+    Saved,
+    Changed,
+    PathInUse,
+    MarkersOutsideFile,
+    InvalidFile
+}
+
 public sealed record PendingAnalysis(long Id, string Path, long Revision);
 
 public sealed class MediaRepository(StudioDatabase database)
@@ -194,6 +203,37 @@ public sealed class MediaRepository(StudioDatabase database)
     public Task<byte[]?> WaveformAsync(long id, CancellationToken token) =>
         database.RunAsync(connection => connection.QuerySingleOrDefault<byte[]?>(
             "SELECT waveform FROM media WHERE id = @id", new { id }), token);
+
+    public Task<MediaRelinkResult> RelinkAsync(long id, string previousPath, string path,
+        TimeSpan duration, CancellationToken token) => database.RunAsync(connection =>
+    {
+        using var transaction = connection.BeginTransaction();
+        var existing = connection.QuerySingleOrDefault<MarkerRow>("""
+            SELECT id AS MediaId, cue_in_ticks AS CueIn, intro_end_ticks AS IntroEnd, segue_ticks AS Segue,
+                   outro_start_ticks AS OutroStart, fade_out_ticks AS FadeOut, cue_out_ticks AS CueOut
+            FROM media WHERE id = @id AND path = @previousPath
+            """, new { id, previousPath }, transaction);
+        if (existing is null)
+            return MediaRelinkResult.Changed;
+        if (!existing.Markers.Fits(duration))
+            return MediaRelinkResult.MarkersOutsideFile;
+
+        var key = path.ToUpperInvariant();
+        if (connection.ExecuteScalar<long?>("SELECT id FROM media WHERE path_key = @key", new { key }, transaction)
+            is not null)
+            return MediaRelinkResult.PathInUse;
+
+        connection.Execute("""
+            UPDATE media SET path = @path, path_key = @key, duration_ticks = @durationTicks,
+                revision = revision + 1, analysis_failed = 0, loudness_lufs = NULL, peak_dbfs = NULL,
+                analyzed_duration_ticks = NULL, leading_silence_ticks = NULL, trailing_silence_ticks = NULL,
+                waveform = NULL
+            WHERE id = @id
+            """, new { id, path, key, durationTicks = duration.Ticks }, transaction);
+        token.ThrowIfCancellationRequested();
+        transaction.Commit();
+        return MediaRelinkResult.Saved;
+    }, token);
 
     public Task SaveBatchAsync(IReadOnlyList<MediaItem> items, CancellationToken token) =>
         WriteBatchAsync(items, false, token);

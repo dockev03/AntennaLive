@@ -1,3 +1,4 @@
+using AntennaLive.Library;
 using System.Resources;
 
 namespace AntennaLive.App;
@@ -129,4 +130,49 @@ public static class LibraryText
     public static string NoPosition => Resources.GetString(nameof(NoPosition))!;
     public static string NoPlacePosition => Resources.GetString(nameof(NoPlacePosition))!;
     public static string MarkersOutOfOrder => Resources.GetString(nameof(MarkersOutOfOrder))!;
+    public static string FileMissing => Resources.GetString(nameof(FileMissing))!;
+    public static string FileInaccessible => Resources.GetString(nameof(FileInaccessible))!;
+    public static string FileStatus => Resources.GetString(nameof(FileStatus))!;
+    public static string MissingOnly => Resources.GetString(nameof(MissingOnly))!;
+    public static string CheckFiles => Resources.GetString(nameof(CheckFiles))!;
+    public static string CheckingFiles => Resources.GetString(nameof(CheckingFiles))!;
+    public static string FilesChecked => Resources.GetString(nameof(FilesChecked))!;
+    public static string Relink => Resources.GetString(nameof(Relink))!;
+    public static string CheckingReplacement => Resources.GetString(nameof(CheckingReplacement))!;
+    public static string RelinkSaved => Resources.GetString(nameof(RelinkSaved))!;
+    public static string RelinkPathInUse => Resources.GetString(nameof(RelinkPathInUse))!;
+    public static string RelinkMarkersOutsideFile => Resources.GetString(nameof(RelinkMarkersOutsideFile))!;
+    public static string RelinkChanged => Resources.GetString(nameof(RelinkChanged))!;
+    public static string ImportReport => Resources.GetString(nameof(ImportReport))!;
+    public static string NoImportReport => Resources.GetString(nameof(NoImportReport))!;
+    public static string Finding => Resources.GetString(nameof(Finding))!;
+    public static string Severity => Resources.GetString(nameof(Severity))!;
+    public static string Rejected => Resources.GetString(nameof(Rejected))!;
+    public static string Warning => Resources.GetString(nameof(Warning))!;
+    public static string WarningCount => Resources.GetString(nameof(WarningCount))!;
+    public static string FileUnreadable => Resources.GetString(nameof(FileUnreadable))!;
+    public static string FileTruncated => Resources.GetString(nameof(FileTruncated))!;
+    public static string PlaybackUnsupported => Resources.GetString(nameof(PlaybackUnsupported))!;
+    public static string LowSampleRate => Resources.GetString(nameof(LowSampleRate))!;
+    public static string LowBitrate => Resources.GetString(nameof(LowBitrate))!;
+
+    internal static string FormatImport(ImportResult report)
+    {
+        var summary = string.Format(Summary, report.Saved, report.Skipped, report.Failed);
+        int warnings = report.Issues.Count(issue => issue.IsWarning);
+        if (warnings > 0)
+            summary += "     " + string.Format(WarningCount, warnings);
+        return report.IsCancelled ? Cancelled + " " + summary : summary;
+    }
+
+    internal static string ImportReason(ImportFinding finding) => finding switch
+    {
+        ImportFinding.Missing => FileMissing,
+        ImportFinding.Inaccessible => FileInaccessible,
+        ImportFinding.Truncated => FileTruncated,
+        ImportFinding.UnsupportedPlayback => PlaybackUnsupported,
+        ImportFinding.LowSampleRate => LowSampleRate,
+        ImportFinding.LowBitrate => LowBitrate,
+        _ => FileUnreadable
+    };
 }

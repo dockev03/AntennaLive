@@ -19,6 +19,14 @@ public sealed record DecadeChoice(string Label, long? Year);
 public sealed record MediaRow(MediaItem Track, CategoryChoice Category)
 {
     public bool IsOutsideValidity { get; init; }
+    public MediaFileState FileState { get; init; }
+    public bool IsFileMissing => FileState == MediaFileState.Missing;
+    public string FileStatus => FileState switch
+    {
+        MediaFileState.Missing => LibraryText.FileMissing,
+        MediaFileState.Inaccessible => LibraryText.FileInaccessible,
+        _ => ""
+    };
 
     public string TagDisplay => string.Join(", ", Track.Tags);
 
@@ -89,6 +97,16 @@ public sealed partial class LibraryViewModel(MediaRepository media, CategoryRepo
         }
     }
 
+    public bool MissingOnly
+    {
+        get;
+        set
+        {
+            if (SetProperty(ref field, value))
+                SearchTask = FilterAsync();
+        }
+    }
+
     public bool HasCategory => Target?.Value is not null;
     public bool CanAddChild => Target?.Value is { ParentId: null };
 
@@ -137,6 +155,40 @@ public sealed partial class LibraryViewModel(MediaRepository media, CategoryRepo
 
     public Task LoadAsync() => RunAsync(token => ReloadAsync(null, token));
 
+    internal Task CheckFilesAsync() => RunAsync(async token =>
+    {
+        Status = LibraryText.CheckingFiles;
+        await ReloadAsync(Target?.Value?.Id, token);
+        Status = string.Format(LibraryText.FilesChecked, allRows.Count(row => row.IsFileMissing),
+            allRows.Count(row => row.FileState == MediaFileState.Inaccessible));
+    });
+
+    internal Func<MediaItem, CancellationToken, Task>? MediaRelinked { get; set; }
+    internal ImportResult? LatestImport => importer.LatestReport;
+
+    internal Task RelinkAsync(MediaRow row, string path) => RunAsync(async token =>
+    {
+        Status = LibraryText.CheckingReplacement;
+        var report = await new MediaRelinker(media).RelinkAsync(row.Track, path, token);
+        Status = report.Result switch
+        {
+            MediaRelinkResult.Saved => LibraryText.RelinkSaved,
+            MediaRelinkResult.PathInUse => LibraryText.RelinkPathInUse,
+            MediaRelinkResult.MarkersOutsideFile => LibraryText.RelinkMarkersOutsideFile,
+            MediaRelinkResult.InvalidFile => LibraryText.ImportReason(report.Issues[0].Finding),
+            _ => LibraryText.RelinkChanged
+        };
+        if (report.Result == MediaRelinkResult.Saved)
+        {
+            if (report.Issues.Count > 0)
+                Status += " " + string.Join(" ", report.Issues.Select(issue => LibraryText.ImportReason(issue.Finding)));
+            if (MediaRelinked is { } notify &&
+                (await media.FindAsync([row.Track.Id], CancellationToken.None)).SingleOrDefault() is { } updated)
+                await notify(updated, CancellationToken.None);
+        }
+        await ReloadAsync(Target?.Value?.Id, token);
+    });
+
     private async Task ReloadAsync(long? selectedId, CancellationToken token)
     {
         var all = await categories.ListAsync(token);
@@ -153,11 +205,15 @@ public sealed partial class LibraryViewModel(MediaRepository media, CategoryRepo
 
         var byId = choices.Skip(1).ToDictionary(c => c.Value!.Id);
         var tracks = await media.ListAsync(token);
+        var fileStates = await MediaFileAvailability.CheckAsync(tracks, token);
         var (rows, tags, decades) = await Task.Run(() =>
         {
             var rows = tracks.Select(t => new MediaRow(t,
                 t.CategoryId is long id ? byId.GetValueOrDefault(id, unclassified) : unclassified)
-            { IsOutsideValidity = players?.CanStartMedia(t.Id) == false }).ToArray();
+            {
+                IsOutsideValidity = players?.CanStartMedia(t.Id) == false,
+                FileState = fileStates.GetValueOrDefault(t.Id)
+            }).ToArray();
             var tags = tracks.SelectMany(track => track.Tags).Distinct().Order(StringComparer.CurrentCultureIgnoreCase)
                 .Select(name => new TagChoice(name, name)).Prepend(AllTags).ToArray();
             var decades = tracks.Select(track => track.Decade).OfType<long>().Distinct().Order()
@@ -192,12 +248,13 @@ public sealed partial class LibraryViewModel(MediaRepository media, CategoryRepo
         var words = MediaSearch.Words(Search);
         var tag = TagFilter?.Name;
         var decade = DecadeFilter?.Year;
+        bool missingOnly = MissingOnly;
         try
         {
-            var results = words.Length == 0 && tag is null && decade is null ? source : await Task.Run(() => source.Where(row =>
+            var results = words.Length == 0 && tag is null && decade is null && !missingOnly ? source : await Task.Run(() => source.Where(row =>
             {
                 request.Token.ThrowIfCancellationRequested();
-                return (tag is null || row.Track.Tags.Contains(tag, StringComparer.Ordinal)) &&
+                return (!missingOnly || row.IsFileMissing) && (tag is null || row.Track.Tags.Contains(tag, StringComparer.Ordinal)) &&
                     (decade is null || row.Track.Decade == decade) &&
                     MediaSearch.Matches(row.Track.Title, row.Track.Artist, row.Category.FullName,
                         row.Track.Year, words, row.Track.Tags);
@@ -224,11 +281,11 @@ public sealed partial class LibraryViewModel(MediaRepository media, CategoryRepo
         var progress = new Progress<ImportResult>(result =>
         {
             if (!linked.IsCancellationRequested && ImportCommand.IsRunning)
-                Status = Format(result);
+                Status = LibraryText.FormatImport(result);
         });
         try
         {
-            Status = Format(await importer.ImportAsync(paths, categoryId, progress, linked.Token));
+            Status = LibraryText.FormatImport(await importer.ImportAsync(paths, categoryId, progress, linked.Token));
         }
         catch (OperationCanceledException) when (!token.IsCancellationRequested)
         {
@@ -238,9 +295,6 @@ public sealed partial class LibraryViewModel(MediaRepository media, CategoryRepo
         if (RefreshStudioTags is { } refresh)
             await refresh(token);
     });
-
-    private static string Format(ImportResult result) =>
-        string.Format(LibraryText.Summary, result.Saved, result.Skipped, result.Failed);
 
     public Task AssignAsync(long[] ids) => RunAsync(async token =>
     {

@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <ProjectReference Include="../AntennaLive.Audio/AntennaLive.Audio.csproj" />
     <ProjectReference Include="../AntennaLive.Core/AntennaLive.Core.csproj" />
     <PackageReference Include="TagLibSharp" Version="2.3.0" />
     <ProjectReference Include="../AntennaLive.Data/AntennaLive.Data.csproj" />
