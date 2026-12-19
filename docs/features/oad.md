@@ -19,11 +19,11 @@ Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité : description.
   - **Livré en 16a** : recalage depuis la position du lecteur à l'envoi. Le serveur v2 fige les compteurs pendant la pause.
 - **OAD-07** (Cx 2) **Signal direct / hors direct** : AntennaLive indique « live » à OnAir-Desk pour la bascule automatique entre le direct et le H24 AzuraCast.
   - **Livré en 16a** : la prise et le rendu publient ce signal. OnAir-Desk 0.13.0 le privilégie pendant 45 s.
-- **OAD-08** (Cx 4) **Import du conducteur OnAir-Desk** : Le conducteur préparé dans OnAir-Desk (titres musicaux, éléments, heures fixes, éléments à couper) se charge dans le conducteur AntennaLive en un clic : zéro double saisie.
-  - Dans OnAir-Desk 0.12.1, les heures fixes sont des horaires de la station, pas des lignes du conducteur : à trancher en 16b.
+- **OAD-08** (Cx 4) **Import du conducteur OnAir-Desk** : Le conducteur préparé dans OnAir-Desk (titres musicaux, éléments, heure de fin et éléments à couper) se charge dans AntennaLive en un clic.
+  - **Livré en 16b** : copie locale du conducteur envoyé à l'écran studio. Les horaires de station restent dans OnAir-Desk. L'heure de fin apparaît dans AntennaLive comme objectif de déroulé. Un média sans correspondance unique reste marqué ABSENT et peut être relié à un fichier local.
 - **OAD-09** (Cx 4) **Médiathèque AntennaLive comme bibliothèque OnAir-Desk** : OnAir-Desk cherche les titres (artiste, année, intro, étiquettes) dans la médiathèque AntennaLive au lieu de lire la base MariaDB de RadioDJ.
 - **OAD-10** (Cx 2) **Heures réelles de passage** : Chaque élément réellement joué est horodaté et remonté à OnAir-Desk pour l'avance / retard et le bilan d'émission.
-  - OnAir-Desk pointe déjà un titre musical de même artiste et même titre. Il manque les autres éléments (étape 16b).
+  - **Livré en 16b** : pointage des lignes audio importées, y compris jingles, pubs et chroniques enregistrées, à la première trame programme. L'envoi utilise les identifiants du conducteur et de la ligne. Les événements en attente survivent à la coupure de la liaison et au redémarrage.
 - **OAD-11** (Cx 2) **Contrat d'API documenté** : Format d'échange versionné et décrit (OpenAPI / schémas partagés) pour faire évoluer les deux logiciels séparément.
   - **Livré en 16a** : contrat canonique recopié depuis OnAir-Desk 0.13.0 et négociation v1/v2 par la sonde.
 

@@ -1,9 +1,14 @@
+using System.Collections.Concurrent;
+using System.Text.Json.Serialization;
+using AntennaLive.Core;
+
 namespace AntennaLive.Integrations.OnAirDesk;
 
 public sealed record StudioTrack(string Title, string? Artist, TimeSpan Duration, DateTimeOffset? Started,
     TimeSpan? Intro, TimeSpan? Outro)
 {
     public StudioPlayback? Playback { get; init; }
+    public OnAirDeskOrigin? OnAirDesk { get; init; }
 }
 
 public readonly record struct StudioPlayback(TimeSpan Position, long Timestamp, bool Paused)
@@ -20,17 +25,40 @@ public interface IOnAirDeskTransport
     Task<bool> ProbeAsync(Uri endpoint, string token, CancellationToken cancellationToken);
 }
 
-internal sealed class OnAirDeskSimulator : IOnAirDeskTransport
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record OnAirDeskRundown(
+    [property: JsonRequired] string Id, [property: JsonRequired] string Name, [property: JsonRequired] DateOnly? AirDate,
+    [property: JsonRequired] DateTimeOffset? TargetEndAt, [property: JsonRequired] IReadOnlyList<OnAirDeskRundownItem> Items);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record OnAirDeskRundownItem(
+    [property: JsonRequired] string Id, [property: JsonRequired] string Kind, [property: JsonRequired] string Title,
+    [property: JsonRequired] string? Artist, [property: JsonRequired] long DurationMs, [property: JsonRequired] bool Cut);
+
+public sealed record OnAirDeskPlay(Guid EventId, string RundownId, string ItemId, DateTimeOffset StartedAt);
+
+public enum OnAirDeskPlayResult { Accepted, UnknownItem, Conflict, Invalid, Retry }
+
+public interface IOnAirDeskRundownTransport
+{
+    Task<OnAirDeskRundown?> ReadRundownAsync(Uri endpoint, string token, CancellationToken cancellationToken);
+    Task<OnAirDeskPlayResult> SendPlayAsync(Uri endpoint, string token, OnAirDeskPlay play, CancellationToken cancellationToken);
+}
+
+internal sealed class OnAirDeskSimulator : IOnAirDeskTransport, IOnAirDeskRundownTransport
 {
     private StudioState? latest;
     private int online = 1;
     private int sends;
     private int probes;
+    private readonly ConcurrentDictionary<Guid, OnAirDeskPlay> plays = new();
 
     public StudioState? Latest => Volatile.Read(ref latest);
     public int Sends => Volatile.Read(ref sends);
     public int Probes => Volatile.Read(ref probes);
     public bool Online { get => Volatile.Read(ref online) != 0; set => Volatile.Write(ref online, value ? 1 : 0); }
+    public OnAirDeskRundown? Rundown { get; set; }
+    public IReadOnlyCollection<OnAirDeskPlay> Plays => plays.Values.ToArray();
 
     public Task<bool> SendAsync(Uri endpoint, string token, StudioState state, CancellationToken cancellationToken)
     {
@@ -47,5 +75,18 @@ internal sealed class OnAirDeskSimulator : IOnAirDeskTransport
         cancellationToken.ThrowIfCancellationRequested();
         Interlocked.Increment(ref probes);
         return Task.FromResult(Online);
+    }
+
+    public Task<OnAirDeskRundown?> ReadRundownAsync(Uri endpoint, string token, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Online ? Task.FromResult(Rundown) : throw new HttpRequestException();
+    }
+
+    public Task<OnAirDeskPlayResult> SendPlayAsync(Uri endpoint, string token, OnAirDeskPlay play, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult(!Online ? OnAirDeskPlayResult.Retry : plays.GetOrAdd(play.EventId, play) == play
+            ? OnAirDeskPlayResult.Accepted : OnAirDeskPlayResult.Conflict);
     }
 }

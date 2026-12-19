@@ -21,7 +21,8 @@ internal sealed record RundownFileRow(
         new(Id, Kind, mediaId, Title, Artist, Duration, Transition, null, Fixed, MediaPath, Priority);
 }
 
-internal sealed record RundownFile(int Version, string Name, DateOnly? AirDate, IReadOnlyList<RundownFileRow> Rows)
+internal sealed record RundownFile(int Version, string Name, DateOnly? AirDate, IReadOnlyList<RundownFileRow> Rows,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateTimeOffset? TargetEndAt = null)
 {
     internal const int CurrentVersion = 1;
     private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web) { WriteIndented = true };

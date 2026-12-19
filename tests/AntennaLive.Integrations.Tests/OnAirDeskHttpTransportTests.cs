@@ -244,6 +244,86 @@ public sealed class OnAirDeskHttpTransportTests
         Assert.Equal(1, json.RootElement.GetProperty("version").GetInt32());
     }
 
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(2, false)]
+    [InlineData(3, false)]
+    [InlineData(3, true)]
+    public async Task V3IncludesOnlyTheCurrentLineFromThisServer(int version, bool sameOrigin)
+    {
+        var handler = new Recorder { Version = version };
+        using var transport = Create(handler, new Clock(Start));
+        string opaque = new('é', 100);
+        var track = new StudioTrack(new string('é', 500), new string('é', 500), TimeSpan.FromSeconds(30), Start, null, null)
+        {
+            OnAirDesk = new(sameOrigin ? Endpoint.GetLeftPart(UriPartial.Authority) : "https://other.lan", opaque, opaque),
+            Playback = new(TimeSpan.FromSeconds(7), 0, true)
+        };
+        Assert.True(await transport.SendAsync(Endpoint, "jeton", new(track, track, null, true), default));
+        string body = Assert.Single(handler.Writes).Body;
+        Assert.True(System.Text.Encoding.UTF8.GetByteCount(body) <= 4096);
+        using var json = JsonDocument.Parse(body);
+        var current = json.RootElement.GetProperty("nowPlaying");
+        Assert.Equal(version, json.RootElement.GetProperty("version").GetInt32());
+        Assert.Equal(version == 3 && sameOrigin, current.TryGetProperty("rundownItem", out var item));
+        if (version == 3 && sameOrigin)
+        {
+            Assert.Equal(opaque, item.GetProperty("rundownId").GetString());
+            Assert.Equal(opaque, item.GetProperty("itemId").GetString());
+            Assert.True(current.GetProperty("paused").GetBoolean());
+            Assert.True(json.RootElement.GetProperty("live").GetBoolean());
+        }
+        Assert.False(json.RootElement.GetProperty("next").TryGetProperty("rundownItem", out _));
+    }
+
+    [Fact]
+    public async Task ReadsTheStudioRundownAndValidatesDistinctIds()
+    {
+        const string body = """
+            {"id":"42","name":"Matinale","airDate":"2026-12-19","targetEndAt":"2026-12-19T10:00:00.000Z","items":[
+              {"id":"a","kind":"audio","title":"Jingle","artist":null,"durationMs":1234,"cut":true},
+              {"id":"b","kind":"audio","title":"Jingle","artist":null,"durationMs":1234,"cut":false}
+            ]}
+            """;
+        var handler = new Recorder { ResponseBody = body };
+        using var transport = Create(handler, new Clock(Start));
+        var rundown = Assert.IsType<OnAirDeskRundown>(await transport.ReadRundownAsync(Endpoint, "jeton", default));
+        Assert.Equal("42", rundown.Id);
+        Assert.Equal(new DateOnly(2026, 12, 19), rundown.AirDate);
+        Assert.Equal(DateTimeOffset.Parse("2026-12-19T10:00:00Z"), rundown.TargetEndAt);
+        Assert.Equal(["a", "b"], rundown.Items.Select(item => item.Id));
+        Assert.True(rundown.Items[0].Cut);
+        var read = Assert.Single(handler.Requests);
+        Assert.Equal(new Uri(Endpoint, OnAirDeskHttpTransport.RundownPath).AbsoluteUri, read.Uri);
+        Assert.Equal("Bearer jeton", read.Authorization);
+
+        handler.ResponseBody = body.Replace("\"b\"", "\"a\"", StringComparison.Ordinal);
+        await Assert.ThrowsAsync<JsonException>(() => transport.ReadRundownAsync(Endpoint, "jeton", default));
+        handler.Status = HttpStatusCode.NotFound;
+        handler.ResponseBody = """{"error":"rundown_not_found"}""";
+        Assert.Null(await transport.ReadRundownAsync(Endpoint, "jeton", default));
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.NoContent, null, OnAirDeskPlayResult.Accepted)]
+    [InlineData(HttpStatusCode.Conflict, "event_conflict", OnAirDeskPlayResult.Conflict)]
+    [InlineData(HttpStatusCode.NotFound, "rundown_item_not_found", OnAirDeskPlayResult.UnknownItem)]
+    [InlineData(HttpStatusCode.NotFound, null, OnAirDeskPlayResult.Retry)]
+    [InlineData(HttpStatusCode.TooManyRequests, "too_many_requests", OnAirDeskPlayResult.Retry)]
+    public async Task PlaySendsTheOriginalTimeAndDistinguishesPermanentFailures(HttpStatusCode status, string? code,
+        OnAirDeskPlayResult expected)
+    {
+        var handler = new Recorder { PutStatus = status, ResponseBody = code is null ? null : $$"""{"error":"{{code}}"}""" };
+        using var transport = Create(handler, new Clock(Start.AddHours(1)));
+        var play = new OnAirDeskPlay(Guid.NewGuid(), "42", "b",
+            new DateTimeOffset(2026, 12, 19, 11, 15, 12, 345, TimeSpan.FromHours(1)).AddTicks(7200));
+        Assert.Equal(expected, await transport.SendPlayAsync(Endpoint, "jeton", play, default));
+        var write = Assert.Single(handler.Writes);
+        Assert.EndsWith("/plays/" + play.EventId.ToString("D"), write.Uri);
+        Assert.Equal("Bearer jeton", write.Authorization);
+        Assert.Equal("""{"rundownId":"42","itemId":"b","startedAt":"2026-12-19T10:15:12.345Z"}""", write.Body);
+    }
+
     private static OnAirDeskHttpTransport Create(Recorder handler, TimeProvider clock) =>
         new(clock, _ => new HttpClient(handler, disposeHandler: false));
 
@@ -253,14 +333,18 @@ public sealed class OnAirDeskHttpTransportTests
     {
         public List<Seen> Requests { get; } = [];
         public List<Seen> Writes => Requests.Where(request => request.Method != HttpMethod.Get).ToList();
-        public HttpStatusCode Status { get; init; } = HttpStatusCode.OK;
+        public HttpStatusCode Status { get; set; } = HttpStatusCode.OK;
         public HttpStatusCode PutStatus { get; set; } = HttpStatusCode.NoContent;
         public int Version { get; set; } = 1;
+        public string? ResponseBody { get; set; }
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
         {
             string body = request.Content is null ? "" : await request.Content.ReadAsStringAsync(token);
             Requests.Add(new Seen(request.Method, request.RequestUri!.ToString(), request.Headers.Authorization?.ToString(), body));
+            if (ResponseBody is { } response)
+                return new HttpResponseMessage(request.Method == HttpMethod.Put ? PutStatus : Status)
+                { Content = new StringContent(response) };
             if (request.Method == HttpMethod.Get && Status == HttpStatusCode.OK)
                 return new HttpResponseMessage(Status) { Content = System.Net.Http.Json.JsonContent.Create(new { ok = true, version = Version }) };
             return new HttpResponseMessage(request.Method == HttpMethod.Put ? PutStatus : Status);

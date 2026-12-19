@@ -79,6 +79,8 @@ public partial class App : Application
                 webhookPreferences, host.Services.GetRequiredService<WebhookService>(),
                 host.Services.GetRequiredService<AzuraCastMonitor>(), host.Services.GetRequiredService<LiveMetadataSender>(),
                 host.Services.GetRequiredService<StudioAir>());
+            window.InitializeOnAirDeskRundown(host.Services.GetRequiredService<IOnAirDeskRundownTransport>(),
+                host.Services.GetRequiredService<OnAirDeskPlaySync>());
             window.SupportArchive = host.Services.GetRequiredService<SupportArchive>();
             window.InitializeMaintenance(host.Services.GetRequiredService<StudioBackup>());
             await window.LoadSettingsAsync(CancellationToken.None);
@@ -147,10 +149,13 @@ public partial class App : Application
         builder.Services.AddSingleton<X32Preferences>();
         builder.Services.AddSingleton<IntegrationPreferences>();
         builder.Services.AddSingleton<IOnAirDeskTransport, OnAirDeskHttpTransport>();
+        builder.Services.AddSingleton<IOnAirDeskRundownTransport, OnAirDeskHttpTransport>();
         builder.Services.AddSingleton<WebhookPreferences>();
         builder.Services.AddSingleton<WebhookService>();
         builder.Services.AddSingleton<OnAirDeskSync>();
         builder.Services.AddHostedService(services => services.GetRequiredService<OnAirDeskSync>());
+        builder.Services.AddSingleton<OnAirDeskPlaySync>();
+        builder.Services.AddHostedService(services => services.GetRequiredService<OnAirDeskPlaySync>());
         builder.Services.AddSingleton<IAzuraCastClient, AzuraCastHttpClient>();
         builder.Services.AddSingleton<AzuraCastMonitor>();
         builder.Services.AddHostedService(services => services.GetRequiredService<AzuraCastMonitor>());

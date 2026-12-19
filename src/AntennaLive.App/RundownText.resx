@@ -80,4 +80,16 @@
   <data name="Unlock" xml:space="preserve"><value>Déverrouiller</value></data>
   <data name="MarkCut" xml:space="preserve"><value>Marquer à couper</value></data>
   <data name="UnmarkCut" xml:space="preserve"><value>Retirer le repère</value></data>
+  <data name="OnAirDeskImport" xml:space="preserve"><value>Charger conducteur OnAir-Desk</value></data>
+  <data name="OnAirDeskImporting" xml:space="preserve"><value>Chargement du conducteur OnAir-Desk…</value></data>
+  <data name="OnAirDeskOpened" xml:space="preserve"><value>Conducteur OnAir-Desk chargé.</value></data>
+  <data name="OnAirDeskSavedWithMissing" xml:space="preserve"><value>Conducteur importé. Médias absents : {0}. Ouvrez-le depuis Conducteurs…</value></data>
+  <data name="OnAirDeskNoRundown" xml:space="preserve"><value>Aucun conducteur envoyé à l’écran studio OnAir-Desk.</value></data>
+  <data name="OnAirDeskImportFailed" xml:space="preserve"><value>Import OnAir-Desk impossible. Vérifiez la liaison et la version du serveur.</value></data>
+  <data name="OnAirDeskEndGoal" xml:space="preserve"><value>Objectif de fin : {0:dd/MM HH:mm:ss}</value></data>
+  <data name="OnAirDeskName" xml:space="preserve"><value>Conducteur OnAir-Desk</value></data>
+  <data name="OnAirDeskPlayRejected" xml:space="preserve"><value>OnAir-Desk a refusé au moins une heure de passage. Consultez le journal du studio.</value></data>
+  <data name="OnAirDeskPlayPending" xml:space="preserve"><value>Heures de passage en attente d’envoi vers OnAir-Desk.</value></data>
+  <data name="OnAirDeskLink" xml:space="preserve"><value>Relier le média…</value></data>
+  <data name="OnAirDeskLinkFailed" xml:space="preserve"><value>Impossible de relier ce fichier audio à la ligne.</value></data>
 </root>

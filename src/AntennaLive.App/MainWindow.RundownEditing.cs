@@ -273,6 +273,9 @@ public partial class MainWindow
         RundownCutCandidate.Content = priority == RundownPriority.CutCandidate ? RundownText.UnmarkCut : RundownText.MarkCut;
         RundownFixed.IsEnabled = editable && RundownList.SelectedItem is RundownRow { IsTrack: true };
         RundownEdit.IsEnabled = editable && RundownList.SelectedItem is RundownRow { IsTrack: false };
+        bool missing = RundownList.SelectedItem is RundownRow { IsMissing: true, Display.OnAirDesk: not null };
+        LinkRundownMedia.Visibility = missing ? Visibility.Visible : Visibility.Collapsed;
+        LinkRundownMedia.IsEnabled = missing && editable && !linkingRundownMedia;
         RefreshHeadphones();
     }
 }

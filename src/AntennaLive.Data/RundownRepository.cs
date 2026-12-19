@@ -5,7 +5,8 @@ using Microsoft.Data.Sqlite;
 
 namespace AntennaLive.Data;
 
-public sealed record RundownInfo(long Id, string Name, DateOnly? AirDate, DateTimeOffset ModifiedAt, int Items);
+public sealed record RundownInfo(long Id, string Name, DateOnly? AirDate, DateTimeOffset ModifiedAt, int Items,
+    DateTimeOffset? TargetEndAt = null);
 
 /// <param name="MediaId">Nul pour une ligne spéciale, ou pour un titre qui n'est plus dans la médiathèque.</param>
 /// <param name="Title">Titre du média, ou texte d'une ligne spéciale.</param>
@@ -13,7 +14,7 @@ public sealed record RundownInfo(long Id, string Name, DateOnly? AirDate, DateTi
 /// <param name="Fixed">Heure à laquelle la ligne est calée (CON-14).</param>
 public sealed record RundownItem(Guid Id, RundownItemKind Kind, long? MediaId, string Title, string? Artist,
     TimeSpan Duration, RundownTransition Transition, DateTimeOffset? StartedAt, FixedTime? Fixed = null, string? SourcePath = null,
-    RundownPriority Priority = RundownPriority.Normal);
+    RundownPriority Priority = RundownPriority.Normal, OnAirDeskOrigin? OnAirDesk = null);
 
 /// <summary>Conducteurs enregistrés (CON-16). Une liste de lignes est toujours écrite en entier, dans une transaction.</summary>
 public sealed class RundownRepository(StudioDatabase database, TimeProvider time)
@@ -24,7 +25,8 @@ public sealed class RundownRepository(StudioDatabase database, TimeProvider time
 
     private const string InfoSelect = """
         SELECT r.id AS Id, r.name AS Name, r.air_date AS AirDate, r.modified_at AS ModifiedAt,
-               (SELECT COUNT(*) FROM rundown_item i WHERE i.rundown_id = r.id) AS Items
+               (SELECT COUNT(*) FROM rundown_item i WHERE i.rundown_id = r.id) AS Items,
+               r.target_end_at AS TargetEndAt
         FROM rundown r
         """;
 
@@ -35,10 +37,11 @@ public sealed class RundownRepository(StudioDatabase database, TimeProvider time
         public string? AirDate { get; set; }
         public string ModifiedAt { get; set; } = "";
         public long Items { get; set; }
+        public string? TargetEndAt { get; set; }
 
         public RundownInfo ToInfo() => new(Id, Name,
             AirDate is null ? null : DateOnly.ParseExact(AirDate, "yyyy-MM-dd", CultureInfo.InvariantCulture),
-            ParseTime(ModifiedAt), (int)Items);
+            ParseTime(ModifiedAt), (int)Items, TargetEndAt is null ? null : ParseTime(TargetEndAt));
     }
 
     private sealed class ItemRow
@@ -55,11 +58,16 @@ public sealed class RundownRepository(StudioDatabase database, TimeProvider time
         public string? FixedTime { get; set; }
         public long? FixedMode { get; set; }
         public string? SourcePath { get; set; }
+        public string? OnAirDeskEndpoint { get; set; }
+        public string? OnAirDeskRundownId { get; set; }
+        public string? OnAirDeskItemId { get; set; }
 
         public RundownItem ToItem() => new(Guid.Parse(Id), (RundownItemKind)Kind, MediaId, Title, Artist,
             TimeSpan.FromTicks(DurationTicks), (RundownTransition)Transition, StartedAt is null ? null : ParseTime(StartedAt),
             FixedTime is null ? null : new(TimeOnly.ParseExact(FixedTime, TimeFormat, CultureInfo.InvariantCulture),
-                (FixedTimeMode)FixedMode!.Value), SourcePath, (RundownPriority)Priority);
+                (FixedTimeMode)FixedMode!.Value), SourcePath, (RundownPriority)Priority,
+            OnAirDeskEndpoint is { } endpoint && OnAirDeskRundownId is { } rundown && OnAirDeskItemId is { } item
+                ? new(endpoint, rundown, item) : null);
     }
 
     /// <summary>Les plus récents d'abord, ceux sans date à la fin.</summary>
@@ -73,11 +81,12 @@ public sealed class RundownRepository(StudioDatabase database, TimeProvider time
     public Task<RundownInfo> AddAsync(string name, DateOnly? airDate, CancellationToken token) =>
         database.RunAsync(connection => Find(connection, Insert(connection, name, airDate, null), null)!, token);
 
-    public Task<RundownInfo> ImportAsync(string name, DateOnly? airDate, IReadOnlyList<RundownItem> items, CancellationToken token) =>
+    public Task<RundownInfo> ImportAsync(string name, DateOnly? airDate, IReadOnlyList<RundownItem> items, CancellationToken token,
+        DateTimeOffset? targetEndAt = null) =>
         database.RunAsync(connection =>
         {
             using var transaction = connection.BeginTransaction();
-            long id = Insert(connection, name, airDate, transaction);
+            long id = Insert(connection, name, airDate, transaction, targetEndAt);
             Write(connection, id, items, transaction, token);
             var info = Find(connection, id, transaction)!;
             token.ThrowIfCancellationRequested();
@@ -102,7 +111,7 @@ public sealed class RundownRepository(StudioDatabase database, TimeProvider time
                 return null;
             long copy = Insert(connection, name, airDate, transaction);
             Write(connection, copy, Read(connection, id, transaction)
-                .Select(item => item with { Id = Guid.NewGuid(), StartedAt = null }), transaction, token);
+                .Select(item => item with { Id = Guid.NewGuid(), StartedAt = null, OnAirDesk = null }), transaction, token);
             var info = Find(connection, copy, transaction);
             transaction.Commit();
             return info;
@@ -128,16 +137,26 @@ public sealed class RundownRepository(StudioDatabase database, TimeProvider time
     private static RundownInfo? Find(SqliteConnection connection, long id, SqliteTransaction? transaction) =>
         connection.QuerySingleOrDefault<InfoRow>(InfoSelect + " WHERE r.id = @id", new { id }, transaction)?.ToInfo();
 
-    private long Insert(SqliteConnection connection, string name, DateOnly? airDate, SqliteTransaction? transaction) =>
+    private long Insert(SqliteConnection connection, string name, DateOnly? airDate, SqliteTransaction? transaction,
+        DateTimeOffset? targetEndAt = null) =>
         connection.ExecuteScalar<long>("""
-            INSERT INTO rundown(name, air_date, modified_at) VALUES (@name, @airDate, @now) RETURNING id
-            """, new { name = CheckName(name), airDate = Format(airDate), now = Now() }, transaction);
+            INSERT INTO rundown(name, air_date, modified_at, target_end_at)
+            VALUES (@name, @airDate, @now, @targetEnd) RETURNING id
+            """, new
+        {
+            name = CheckName(name),
+            airDate = Format(airDate),
+            now = Now(),
+            targetEnd = targetEndAt?.ToString("O", CultureInfo.InvariantCulture)
+        }, transaction);
 
     private static List<RundownItem> Read(SqliteConnection connection, long id, SqliteTransaction? transaction) =>
         connection.Query<ItemRow>("""
             SELECT id AS Id, kind AS Kind, media_id AS MediaId, title AS Title, artist AS Artist,
                    duration_ticks AS DurationTicks, transition AS Transition, started_at AS StartedAt,
-                   fixed_time AS FixedTime, fixed_mode AS FixedMode, source_path AS SourcePath, priority AS Priority
+                   fixed_time AS FixedTime, fixed_mode AS FixedMode, source_path AS SourcePath, priority AS Priority,
+                   onair_desk_endpoint AS OnAirDeskEndpoint, onair_desk_rundown_id AS OnAirDeskRundownId,
+                   onair_desk_item_id AS OnAirDeskItemId
             FROM rundown_item WHERE rundown_id = @id ORDER BY position
             """, new { id }, transaction).Select(row => row.ToItem()).AsList();
 
@@ -151,9 +170,11 @@ public sealed class RundownRepository(StudioDatabase database, TimeProvider time
             // Un média supprimé entre-temps laisse la ligne sans média au lieu de refuser tout le conducteur.
             connection.Execute("""
                 INSERT INTO rundown_item(id, rundown_id, position, kind, media_id, title, artist, duration_ticks,
-                                         transition, started_at, fixed_time, fixed_mode, source_path, priority)
+                                         transition, started_at, fixed_time, fixed_mode, source_path, priority,
+                                         onair_desk_endpoint, onair_desk_rundown_id, onair_desk_item_id)
                 VALUES (@ItemId, @id, @position, @Kind, (SELECT id FROM media WHERE id = @MediaId), @Title, @Artist,
-                        @Ticks, @Transition, @StartedAt, @FixedTime, @FixedMode, @SourcePath, @Priority)
+                        @Ticks, @Transition, @StartedAt, @FixedTime, @FixedMode, @SourcePath, @Priority,
+                        @OnAirDeskEndpoint, @OnAirDeskRundownId, @OnAirDeskItemId)
                 """, new
             {
                 ItemId = item.Id.ToString("D"),
@@ -164,6 +185,9 @@ public sealed class RundownRepository(StudioDatabase database, TimeProvider time
                 item.Title,
                 item.Artist,
                 item.SourcePath,
+                OnAirDeskEndpoint = item.OnAirDesk?.Endpoint,
+                OnAirDeskRundownId = item.OnAirDesk?.RundownId,
+                OnAirDeskItemId = item.OnAirDesk?.ItemId,
                 Priority = (int)item.Priority,
                 item.Duration.Ticks,
                 Transition = (int)item.Transition,

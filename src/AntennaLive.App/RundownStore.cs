@@ -3,6 +3,7 @@ using System.Text.Json;
 using AntennaLive.Core;
 using AntennaLive.Data;
 using AntennaLive.Library;
+using AntennaLive.Integrations.OnAirDesk;
 
 namespace AntennaLive.App;
 
@@ -50,7 +51,7 @@ public sealed class RundownStore(RundownRepository rundowns, MediaRepository med
             [.. items.Select(item => new RundownFileRow(item.Id, item.Kind, item.Title, item.Artist,
                 item.Duration, item.Transition, item.Fixed,
                 item.MediaId is { } mediaId && paths.TryGetValue(mediaId, out var currentPath) ? currentPath : item.SourcePath,
-                item.Priority))]);
+                item.Priority))], info.TargetEndAt);
         await file.WriteAsync(path, token);
         return true;
     }
@@ -83,8 +84,56 @@ public sealed class RundownStore(RundownRepository rundowns, MediaRepository med
             }
             items.Add(row.ToItem(mediaId));
         }
-        return (await rundowns.ImportAsync(file.Name, file.AirDate, items, token), missing);
+        return (await rundowns.ImportAsync(file.Name, file.AirDate, items, token, file.TargetEndAt), missing);
     }
+
+    internal async Task<(RundownInfo Info, int Missing)> ImportOnAirDeskAsync(OnAirDeskRundown source, string endpoint,
+        CancellationToken token)
+    {
+        var library = source.Items.Any(item => item.Kind == "audio") ? await media.ListAsync(token) : [];
+        var matches = await Task.Run(() =>
+            library.ToLookup(track => MediaKey(track.Title, track.Artist)), token);
+
+        List<RundownItem> items = [];
+        int missing = 0;
+        foreach (var row in source.Items)
+        {
+            token.ThrowIfCancellationRequested();
+            var kind = row.Kind switch
+            {
+                "audio" => RundownItemKind.Track,
+                "stop" => RundownItemKind.Stop,
+                "microphone" => RundownItemKind.Microphone,
+                "note" => RundownItemKind.Note,
+                "comment" => RundownItemKind.Comment,
+                _ => throw new InvalidDataException()
+            };
+            long? mediaId = null;
+            if (kind == RundownItemKind.Track)
+            {
+                var candidates = matches[MediaKey(row.Title, row.Artist)].Take(2).ToArray();
+                if (candidates is [var candidate] && await Task.Run(() => File.Exists(candidate.Path), token))
+                    mediaId = candidate.Id;
+                if (mediaId is null)
+                    missing++;
+            }
+            items.Add(new(Guid.NewGuid(), kind, mediaId, Limit(row.Title, RundownRepository.MaxTextLength),
+                row.Artist is { } artist ? Limit(artist, RundownRepository.MaxTextLength) : null,
+                TimeSpan.FromMilliseconds(row.DurationMs), RundownTransition.Auto, null,
+                Priority: row.Cut ? RundownPriority.CutCandidate : RundownPriority.Normal,
+                OnAirDesk: new(endpoint, source.Id, row.Id)));
+        }
+
+        string name = string.IsNullOrWhiteSpace(source.Name) ? RundownText.OnAirDeskName : source.Name.Trim();
+        return (await rundowns.ImportAsync(Limit(name, RundownRepository.MaxNameLength), source.AirDate, items, token,
+            source.TargetEndAt), missing);
+
+        static (string Title, string Artist) MediaKey(string title, string? artist) =>
+            (title.Trim().ToUpperInvariant(), artist?.Trim().ToUpperInvariant() ?? "");
+    }
+
+    private static string Limit(string text, int length) =>
+        text.Length <= length ? text : text[..(char.IsHighSurrogate(text[length - 1]) ? length - 1 : length)];
 
     private async Task<long?> ResolveSelectedMediaAsync(string path, CancellationToken token)
     {
@@ -97,6 +146,15 @@ public sealed class RundownStore(RundownRepository rundowns, MediaRepository med
         return result.Saved == 1 ? (await media.FindPathsAsync([path], token)).SingleOrDefault()?.Id : null;
     }
 
+    internal async Task<MediaRow?> ResolveMediaRowAsync(string path, CancellationToken token)
+    {
+        if (await ResolveSelectedMediaAsync(path, token) is not { } id ||
+            (await media.FindAsync([id], token)).SingleOrDefault() is not { } track)
+            return null;
+        var byId = (await categories.ListAsync(token)).ToDictionary(category => category.Id);
+        return new(track, Choice(track, byId));
+    }
+
     /// <summary>Nul si le conducteur n'existe plus.</summary>
     internal async Task<RundownDocument?> LoadAsync(long id, CancellationToken token)
     {
@@ -107,13 +165,13 @@ public sealed class RundownStore(RundownRepository rundowns, MediaRepository med
             .ToDictionary(track => track.Id);
         var byId = (await categories.ListAsync(token)).ToDictionary(category => category.Id);
         return new(info, [.. items.Select(item => RundownRow.Restore(item,
-            item.MediaId is { } mediaId && tracks.TryGetValue(mediaId, out var track) ? new(track, Choice(track)) : null))]);
-
-        CategoryChoice Choice(MediaItem track) =>
-            track.CategoryId is { } categoryId && byId.TryGetValue(categoryId, out var category)
-                ? new(category, category.Name, category.Name)
-                : new(null, LibraryText.Unclassified, LibraryText.Unclassified);
+            item.MediaId is { } mediaId && tracks.TryGetValue(mediaId, out var track) ? new(track, Choice(track, byId)) : null))]);
     }
+
+    private static CategoryChoice Choice(MediaItem track, IReadOnlyDictionary<long, Category> byId) =>
+        track.CategoryId is { } categoryId && byId.TryGetValue(categoryId, out var category)
+            ? new(category, category.Name, category.Name)
+            : new(null, LibraryText.Unclassified, LibraryText.Unclassified);
 
     private static long? ReadId(string json)
     {

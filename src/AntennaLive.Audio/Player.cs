@@ -10,6 +10,7 @@ public sealed record PlaybackDisplay(string Title, string? Artist = null, string
 {
     public long? MediaId { get; init; }
     public Guid? RundownItemId { get; init; }
+    public OnAirDeskOrigin? OnAirDesk { get; init; }
     public bool IsBackup { get; init; }
 }
 
