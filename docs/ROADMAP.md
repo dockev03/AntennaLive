@@ -1,6 +1,6 @@
 # Roadmap
 
-Le MVP permet de faire un direct complet au studio (60 fonctionnalités, 121 points de complexité). La V1 couvre le confort, la fiabilité et les 50 fonctionnalités avancées initialement prévues en V2 (121 fonctionnalités au total, 279 points). Complexité : 1 = quelques heures, 3 = quelques soirées, 5 = plusieurs semaines.
+Le MVP permet de faire un direct complet au studio (60 fonctionnalités, 121 points de complexité). La V1 couvre le confort, la fiabilité et les 50 fonctionnalités avancées initialement prévues en V2 (125 fonctionnalités au total, 293 points). Complexité : 1 = quelques heures, 3 = quelques soirées, 5 = plusieurs semaines.
 
 ## Estimation de l'ensemble du périmètre
 
@@ -9,8 +9,8 @@ Base : complexité convertie en heures (1 = 3 h, 2 = 6 h, 3 = 10 h, 4 = 20 h, 5 
 | Version | Fonctionnalités | Charge brute | Développeur seul | Temps humain avec assistance | Sessions planifiées |
 |---|---|---|---|---|---|
 | MVP | 60 | ~390 h | ~545 h | ~185 h | 25 |
-| V1 | 121 | ~930 h | ~1 300 h | ~465 h | 72 |
-| Total | 181 | ~1 320 h | ~1 845 h | ~650 h | 97 |
+| V1 | 125 | ~995 h | ~1 390 h | ~500 h | 76 |
+| Total | 185 | ~1 385 h | ~1 935 h | ~685 h | 101 |
 
 Durée indicative à partir du démarrage de chaque lot, au rythme indiqué :
 
@@ -104,6 +104,10 @@ Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différé
 | [ ] | 23a 🧠 | Limiteurs de sortie, mesure de latence | AUD-13 AUD-15 |
 | [ ] | 23b 🧠 | Traitement par catégorie, atténuation par déclenchement de jingle | AUD-14 CW-13 |
 | [ ] | 23c | Import / export de pages du cart wall | CW-14 |
+| [ ] | 23e 🧠 | Varispeed ±8 % sur les lecteurs A/B, même en cours de lecture, durées et heures estimées recalculées | AUD-16 |
+| [ ] | 23f 🧠 | Grille de temps dans l'analyse de fond, correction d'octave du BPM, indice de fiabilité, affichage et réglage sur la forme d'onde | AUD-17 |
+| [ ] | 23g 🧠 | Enchaînement calé sur le temps et la phrase, alignement de tempo par varispeed puis retour au tempo d'origine, repli sur le fondu classique | AUD-18 |
+| [ ] | 23h 🧠 | Master tempo (time-stretch hors du callback), selon la question ouverte 7 | AUD-19 |
 | [ ] | 24a 🧠 ⏳ | Voyant ON AIR physique, rappel de scène et vumètres X32. Valider sur console et relais compatibles | X32-08 X32-09 X32-12 |
 | [ ] | 24b 🧠 | Profils XR18 / XR12 / M32, avec recette sur les modèles pris en charge | X32-10 |
 | [ ] | 24c 🧠 | Fader start MIDI et GPIO, avec recette sur contrôleurs et boîtier USB | X32-11 X32-13 |
@@ -131,7 +135,7 @@ Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différé
 | [ ] | 20d ⏳ | Recette studio intermédiaire : émission complète avec heures fixes, bascule H24, blanc provoqué, relance après plantage, installation sur un poste vierge. Vérifier la montée et la baisse du fader de retour H24, le PFL et l'absence de retour dans l'encodeur. Avec un flux lent à démarrer, lever le fader et vérifier que « Connexion en cours » s'affiche sans alerte, puis que le voyant de réception s'allume dès que l'audio est décodé. Pendant le direct, couper le flux de retour H24 en cours d'écoute et vérifier que le voyant de réception audio s'éteint, que l'alerte s'affiche et que le direct continue sans interruption | AZC-12 (recette) |
 | [ ] | 27b | Signature des exécutables et version portable | INS-16 INS-17 |
 | [ ] | 27c | Vérification de version et mise à jour en préservant la base et la configuration | INS-13 |
-| [ ] | 28 ⏳ | Recette finale V1 : rejouer 20d, préparer et répéter un conducteur, vérifier profils, télécommande et échange régie, mesurer l'audio, valider les périphériques pris en charge et les relevés, puis essayer installation signée, mise à niveau et version portable. Actualiser les guides avant publication. Vérifier les modes dégradés en cours de direct | |
+| [ ] | 28 ⏳ | Recette finale V1 : rejouer 20d, préparer et répéter un conducteur, vérifier profils, télécommande et échange régie, mesurer l'audio, juger les enchaînements calés et le varispeed à l'oreille sur des titres récents et anciens, valider les périphériques pris en charge et les relevés, puis essayer installation signée, mise à niveau et version portable. Actualiser les guides avant publication. Vérifier les modes dégradés en cours de direct | |
 
 Les étapes 21 à 27 couvrent les fonctionnalités reprises de la V2. La recette 20d vérifie le premier périmètre en studio. La recette 28 valide la V1 complète avant publication.
 
@@ -144,6 +148,7 @@ Raisons de l'ordre :
 - **11d avant 24d, 25a et 26a** (journal de diffusion), **21c avant 26c** (métadonnées de droits), **24d et 26b avant 26d** (incidents et temps de parole).
 - **16a à 16c avant 25c à 25e** : contrats et identifiants communs, puis essais de bout en bout. **13c avant 25b** : s'appuyer sur le lien entre les deux médiathèques.
 - **Report du 2026-12-20** : ordre réel 21 à 26, 27a, 19a à 19e (avec 23d), 20a à 20d, 27b, 27c, 28.
+- **Tempo et enchaînements calés (23e à 23h, ajoutés le 2026-12-20)** : dans le bloc audio, après 23a à 23c, donc avant les guides et les recettes 20d et 28. **23e avant 23g** (l'alignement de tempo réutilise le varispeed), **23f avant 23g** (le calage demande la phase, pas seulement le BPM), **23g avant 23h** (juger à l'oreille si la variation de hauteur gêne avant d'ajouter le time-stretch).
 - **20b avant 27b**, puis **27b avant 27c** : partir des artefacts de publication et éprouver la mise à jour des versions signées. La recette 28 suit 20d, les validations matérielles et les étapes 21 à 27.
 
 Modifications d'OnAir-Desk (🔗), relevées initialement dans la version 0.12.1 le 17/12/2026. Les versions 0.13.0, 0.14.0 et 0.15.0 ont livré respectivement les échanges de 16a, 16b et 16c. Le contrat dans `docs/api/` reprend la 0.15.0. Il accepte les états v1 à v3 et le catalogue v1.
@@ -168,25 +173,10 @@ Sans modification d'OnAir-Desk : 13b (la bascule suit déjà AzuraCast), 11c et 
 - ~~**17b** : profil animateur minimal, sans comptes ni droits~~ : comptes et droits livrés en 21a (ADR-56).
 - **17d** : décision dans l'ADR-52. Le Stream Deck est un clavier (aucun paquet), pas de touche globale, panique en appui long.
 - ~~**18b** : séquence = élément en cours comparé à sa durée prévue~~ : tranché, comme dans OnAir-Desk, seuils repris (ADR-54).
+- **23e** : vitesse mémorisée par titre ou seulement pour le passage en cours ; effet sur le journal de diffusion et les relevés (durée réelle).
+- **23g** : écart de tempo maximal accepté par défaut ; vitesse du retour au tempo d'origine ; échange des basses inclus ou reporté.
+- **23h** : algorithme et paquet (question ouverte 7 de `DECISIONS.md`).
 - **20b** : Inno Setup ou MSIX ; licence (`INS-12`) avant toute diffusion hors de la station.
-
-## Après la V1 : tempo et enchaînements calés
-
-Lot ajouté le 20/12/2026, après la recette 28 : il ne change ni le périmètre ni l'estimation de la V1 (environ 14 points de complexité en plus). Mêmes règles : une sous-étape = une session = une PR. S'arrêter dès que le résultat suffit à l'oreille : 29d n'est utile que si la variation de hauteur du varispeed gêne.
-
-| | Étape | Contenu | IDs |
-|---|---|---|---|
-| [ ] | 29a 🧠 | Varispeed ±8 % sur les lecteurs A/B, même en cours de lecture, durées et heures estimées recalculées | AUD-16 |
-| [ ] | 29b 🧠 | Grille de temps dans l'analyse de fond, correction d'octave du BPM, indice de fiabilité, affichage et réglage sur la forme d'onde | AUD-17 |
-| [ ] | 29c 🧠 | Enchaînement calé sur le temps et la phrase, alignement de tempo par varispeed puis retour au tempo d'origine, repli sur le fondu classique | AUD-18 |
-| [ ] | 29d 🧠 | Master tempo (time-stretch hors du callback), selon la question ouverte 7 | AUD-19 |
-
-Raisons de l'ordre : **29a avant 29c** (l'alignement de tempo réutilise le varispeed), **29b avant 29c** (le calage demande la phase, pas seulement le BPM), **29c avant 29d** (juger à l'oreille si la hauteur gêne avant d'ajouter un traitement coûteux).
-
-À trancher au début de l'étape :
-- **29a** : vitesse mémorisée par titre ou seulement pour le passage en cours ; effet sur le journal de diffusion et les relevés (durée réelle).
-- **29c** : écart de tempo maximal accepté par défaut ; vitesse du retour au tempo d'origine ; échange des basses inclus ou reporté.
-- **29d** : algorithme et paquet (question ouverte 7 de `DECISIONS.md`).
 
 ## Hors périmètre et décisions ouvertes
 
