@@ -78,6 +78,9 @@ public static class LibraryText
     public static string WindowTitle => Resources.GetString(nameof(WindowTitle))!;
     public static string Tags => Resources.GetString(nameof(Tags))!;
     public static string EditTags => Resources.GetString(nameof(EditTags))!;
+    public static string EditNote => Resources.GetString(nameof(EditNote))!;
+    public static string NoteHint => Resources.GetString(nameof(NoteHint))!;
+    public static string NoteSaved => Resources.GetString(nameof(NoteSaved))!;
     public static string TagsHint => Resources.GetString(nameof(TagsHint))!;
     public static string AllTags => Resources.GetString(nameof(AllTags))!;
     public static string AllDecades => Resources.GetString(nameof(AllDecades))!;

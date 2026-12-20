@@ -34,7 +34,8 @@ public sealed record MediaRow(MediaItem Track, CategoryChoice Category)
 }
 
 public sealed partial class LibraryViewModel(MediaRepository media, CategoryRepository categories,
-    MediaImporter importer, AsRunRepository? asRun = null, StudioPlayers? players = null) : ObservableObject
+    MediaImporter importer, AsRunRepository? asRun = null, StudioPlayers? players = null,
+    MediaNoteRepository? notes = null) : ObservableObject
 {
     private readonly CancellationTokenSource lifetime = new();
     private MediaRow[] allRows = [];
@@ -322,6 +323,22 @@ public sealed partial class LibraryViewModel(MediaRepository media, CategoryRepo
         });
         return updated;
     }
+
+    public bool CanEditNotes => notes is not null;
+
+    /// <summary>Note animateur du titre (MED-14), vide si aucune.</summary>
+    public async Task<string> LoadNoteAsync(long id)
+    {
+        string? text = null;
+        await RunAsync(async token => text = notes is null ? null : await notes.GetAsync(id, token));
+        return text ?? "";
+    }
+
+    public Task SaveNoteAsync(long id, string text) => RunAsync(async token =>
+    {
+        bool saved = notes is not null && await notes.SaveAsync(id, text, token);
+        Status = saved ? LibraryText.NoteSaved : LibraryText.MediaUnavailable;
+    });
 
     public async Task<MediaRow?> SaveTagsAsync(long id, string[] tags)
     {

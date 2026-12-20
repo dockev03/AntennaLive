@@ -13,7 +13,7 @@ public partial class CartridgeWindow : Window
     internal event Action? ExplorerImported;
 
     public CartridgeWindow(CartridgeViewModel model, Func<CartridgePickerViewModel> createPicker, StudioBannerModel? banner = null,
-        ExplorerMediaDrop? explorerDrop = null)
+        ExplorerMediaDrop? explorerDrop = null, RegieColumnModel? regie = null)
     {
         InitializeComponent();
         this.explorerDrop = explorerDrop;
@@ -22,6 +22,10 @@ public partial class CartridgeWindow : Window
             Banner.Visibility = Visibility.Collapsed;
         else
             Banner.DataContext = banner;
+        if (regie is null)
+            Regie.Visibility = Visibility.Collapsed;
+        else
+            Regie.DataContext = regie;
         AzuraFooter.DataContext = banner?.AzuraCastPanel; // Sans bandeau, pas de pied AzuraCast non plus.
         H24Footer.DataContext = banner?.H24ReturnPanel;
         this.createPicker = createPicker;

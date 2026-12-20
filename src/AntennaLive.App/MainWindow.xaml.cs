@@ -21,6 +21,7 @@ public partial class MainWindow : Window
     private readonly FadePreferences fadePreferences;
     private readonly Func<LibraryWindow> createLibrary;
     private readonly MediaRepository? mediaRepository;
+    private readonly MediaNoteRepository? mediaNotes;
     private readonly ExplorerMediaDrop? explorerDrop;
     private readonly CategoryRepository? categories;
     private readonly TimeProvider time;
@@ -45,10 +46,11 @@ public partial class MainWindow : Window
         ScreenLayoutService? layout = null, IBackupSource? backup = null, TimeProvider? time = null,
         StationIdentity? station = null, RundownStore? rundownStore = null, AsRunRepository? asRun = null,
         AsRunService? asRunService = null, MediaRepository? media = null, ExplorerMediaDrop? explorerDrop = null,
-        CategoryRepository? categories = null)
+        CategoryRepository? categories = null, MediaNoteRepository? mediaNotes = null)
     {
         InitializeComponent();
         mediaRepository = media;
+        this.mediaNotes = mediaNotes;
         this.explorerDrop = explorerDrop;
         this.categories = categories;
         deckWaveforms = [new(DeckA.Wave, media, lifetime.Token), new(DeckB.Wave, media, lifetime.Token)];
@@ -519,6 +521,7 @@ public partial class MainWindow : Window
         cartridgeTimer.Stop();
         panic.Dispose();
         cartridgeModel?.Close();
+        FlushRegieNotes();
         lifetime.Cancel();
         lifetime.Dispose();
         base.OnClosed(e);

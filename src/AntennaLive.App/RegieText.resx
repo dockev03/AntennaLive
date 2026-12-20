@@ -1,0 +1,21 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Chrono" xml:space="preserve"><value>CHRONO</value></data>
+  <data name="Timer" xml:space="preserve"><value>MINUTEUR</value></data>
+  <data name="Start" xml:space="preserve"><value>Départ</value></data>
+  <data name="Pause" xml:space="preserve"><value>Pause</value></data>
+  <data name="Reset" xml:space="preserve"><value>Zéro</value></data>
+  <data name="Stopwatch" xml:space="preserve"><value>Chrono libre</value></data>
+  <data name="TimerMinutes" xml:space="preserve"><value>{0} min</value></data>
+  <data name="CustomMinutes" xml:space="preserve"><value>Minutes</value></data>
+  <data name="SetTimer" xml:space="preserve"><value>Régler</value></data>
+  <data name="TimerInvalid" xml:space="preserve"><value>Durée de 1 à 180 minutes.</value></data>
+  <data name="TimerOver" xml:space="preserve"><value>TEMPS ÉCOULÉ</value></data>
+  <data name="ShowNotes" xml:space="preserve"><value>NOTES D'ÉMISSION</value></data>
+  <data name="ShowNotesHint" xml:space="preserve"><value>Déroulé, lancements, infos invités</value></data>
+  <data name="TitleNote" xml:space="preserve"><value>NOTE TITRE EN COURS</value></data>
+  <data name="NoTitle" xml:space="preserve"><value>Aucun titre lancé sur A / B</value></data>
+  <data name="TitleNoteHint" xml:space="preserve"><value>Anecdote, info artiste, prononciation</value></data>
+  <data name="SaveFailed" xml:space="preserve"><value>Notes non enregistrées, nouvel essai en cours.</value></data>
+</root>

@@ -100,6 +100,7 @@ public partial class MainWindow
         }
         // Titre en cours sur A/B : la synchronisation de la médiathèque AzuraCast attend (ADR-39).
         studioAir?.SetDecksPlaying(current is not null);
+        PublishRegieTitle(current);
         if (studioSync is null)
             return;
         var (next, cutAt) = ForecastNext();
