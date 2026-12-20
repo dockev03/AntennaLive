@@ -14,11 +14,15 @@ internal sealed record RundownDocument(RundownInfo Info, IReadOnlyList<RundownRo
 /// Les lignes portent des pinceaux WPF : appeler depuis le thread de l'interface.
 /// </summary>
 public sealed class RundownStore(RundownRepository rundowns, MediaRepository media, CategoryRepository categories,
-    SettingRepository settings, IClock clock, MediaImporter importer)
+    SettingRepository settings, IClock clock, MediaImporter importer, ClockRepository? clocks = null)
 {
     internal const string LastKey = "rundown.last.v1";
 
     internal RundownRepository Rundowns => rundowns;
+    internal CategoryRepository Categories => categories;
+    /// <summary>Modèles d'émission (CON-21) ; absent dans les tests qui n'en ont pas besoin.</summary>
+    internal ClockRepository? Clocks => clocks;
+    internal SettingRepository Settings => settings;
     internal DateOnly Today => DateOnly.FromDateTime(clock.Now.Date);
 
     internal Task<RundownInfo> CreateAsync(CancellationToken token) =>

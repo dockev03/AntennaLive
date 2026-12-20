@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve"><value>Show templates</value></data>
+  <data name="Open" xml:space="preserve"><value>Show templates…</value></data>
+  <data name="Name" xml:space="preserve"><value>Template name</value></data>
+  <data name="Target" xml:space="preserve"><value>Target length (minutes)</value></data>
+  <data name="Slots" xml:space="preserve"><value>Slots</value></data>
+  <data name="New" xml:space="preserve"><value>New</value></data>
+  <data name="Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="Save" xml:space="preserve"><value>Save</value></data>
+  <data name="Generate" xml:space="preserve"><value>Generate a rundown</value></data>
+  <data name="Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Add" xml:space="preserve"><value>Add</value></data>
+  <data name="Edit" xml:space="preserve"><value>Edit</value></data>
+  <data name="Remove" xml:space="preserve"><value>Remove</value></data>
+  <data name="Up" xml:space="preserve"><value>Move up</value></data>
+  <data name="Down" xml:space="preserve"><value>Move down</value></data>
+  <data name="SlotTitle" xml:space="preserve"><value>Slot</value></data>
+  <data name="SlotKind" xml:space="preserve"><value>Type</value></data>
+  <data name="SlotLabel" xml:space="preserve"><value>Line text</value></data>
+  <data name="SlotDuration" xml:space="preserve"><value>Planned length (m:ss)</value></data>
+  <data name="SlotCategory" xml:space="preserve"><value>Target category</value></data>
+  <data name="NoCategory" xml:space="preserve"><value>(none)</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="KindJingle" xml:space="preserve"><value>Jingle</value></data>
+  <data name="KindTrack" xml:space="preserve"><value>Track</value></data>
+  <data name="KindAdvert" xml:space="preserve"><value>Advert</value></data>
+  <data name="KindChronicle" xml:space="preserve"><value>Segment</value></data>
+  <data name="KindStop" xml:space="preserve"><value>Stop</value></data>
+  <data name="KindNote" xml:space="preserve"><value>Note</value></data>
+  <data name="Placeholder" xml:space="preserve"><value>{0}, to pick</value></data>
+  <data name="PlaceholderTimed" xml:space="preserve"><value>{0} ({1}), to pick</value></data>
+  <data name="WithCategory" xml:space="preserve"><value>{0} [{1}]</value></data>
+  <data name="GeneratedName" xml:space="preserve"><value>{0}, {1}</value></data>
+  <data name="NewName" xml:space="preserve"><value>New template</value></data>
+  <data name="HourMusic" xml:space="preserve"><value>Music hour</value></data>
+  <data name="HourTalk" xml:space="preserve"><value>Talk hour</value></data>
+  <data name="SeedJingle" xml:space="preserve"><value>Show jingle</value></data>
+  <data name="SeedTrack" xml:space="preserve"><value>Music track</value></data>
+  <data name="SeedAdvert" xml:space="preserve"><value>Ad break</value></data>
+  <data name="SeedChronicle" xml:space="preserve"><value>Segment</value></data>
+  <data name="SeedNews" xml:space="preserve"><value>News flash</value></data>
+  <data name="SeedGuest" xml:space="preserve"><value>Guest</value></data>
+  <data name="Summary" xml:space="preserve"><value>Planned {0} of {1}. {2}</value></data>
+  <data name="GapFree" xml:space="preserve"><value>{0} left to fill.</value></data>
+  <data name="GapOver" xml:space="preserve"><value>Over by {0}.</value></data>
+  <data name="GapExact" xml:space="preserve"><value>Exactly on target.</value></data>
+  <data name="Saved" xml:space="preserve"><value>Template saved.</value></data>
+  <data name="Deleted" xml:space="preserve"><value>Template deleted.</value></data>
+  <data name="Generated" xml:space="preserve"><value>Rundown "{0}" created. Open it from the rundown list.</value></data>
+  <data name="Invalid" xml:space="preserve"><value>Invalid name, target length or slot.</value></data>
+  <data name="NameTaken" xml:space="preserve"><value>A template already uses this name.</value></data>
+  <data name="Gone" xml:space="preserve"><value>This template no longer exists.</value></data>
+  <data name="Failed" xml:space="preserve"><value>The operation failed.</value></data>
+  <data name="ConfirmDelete" xml:space="preserve"><value>Delete template "{0}"?</value></data>
+  <data name="DurationInvalid" xml:space="preserve"><value>Invalid length (example: 3:30).</value></data>
+  <data name="LabelMissing" xml:space="preserve"><value>Enter the line text.</value></data>
+  <data name="Empty" xml:space="preserve"><value>Add at least one slot.</value></data>
+</root>

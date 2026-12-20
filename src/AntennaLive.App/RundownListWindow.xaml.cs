@@ -50,6 +50,12 @@ public partial class RundownListWindow : Window
         return dialog.ShowDialog(this) == true ? dialog.FileName : null;
     }
 
+    private void ClockTemplatesClick(object sender, RoutedEventArgs e)
+    {
+        if (model.CreateClockModel() is { } clocks)
+            new ClockTemplatesWindow(clocks) { Owner = this }.ShowDialog();
+    }
+
     private async void OpenClick(object sender, RoutedEventArgs e)
     {
         if (await model.OpenAsync())
