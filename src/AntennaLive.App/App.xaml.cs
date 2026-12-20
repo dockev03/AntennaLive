@@ -58,6 +58,20 @@ public partial class App : Application
             if (!await appearance.LoadAsync(CancellationToken.None))
                 Log.Warning("Réglage d'apparence illisible : thème sombre, police à 100 %");
             ThemeApplier.Apply(Resources, charter.Identity, appearance.Current);
+            // Qui ouvre le studio (PER-08) : avant toute fenêtre d'antenne. Fermer ce dialogue ne doit pas arrêter l'application.
+            var access = host.Services.GetRequiredService<AccessService>();
+            await access.LoadAsync(CancellationToken.None);
+            await access.ApplyResetFlagAsync(directory, CancellationToken.None);
+            AccessService.Current = access;
+            var wallPreferences = new CartWallPreferences(host.Services.GetRequiredService<SettingRepository>());
+            await wallPreferences.LoadAsync(CancellationToken.None);
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            if (!await access.OpenSessionAsync(null, allowCancel: false, wallPreferences, CancellationToken.None))
+            {
+                Shutdown();
+                return;
+            }
+            ShutdownMode = ShutdownMode.OnLastWindowClose;
             host.Services.GetRequiredService<StudioPlayers>().SetMediaValidity(
                 await host.Services.GetRequiredService<MediaRepository>().ListValidityAsync(CancellationToken.None));
             var integrations = host.Services.GetRequiredService<IntegrationPreferences>();
@@ -89,6 +103,7 @@ public partial class App : Application
                 host.Services.GetRequiredService<OnAirDeskPlaySync>());
             window.InitializeH24Return(host.Services.GetRequiredService<H24ReturnService>(),
                 host.Services.GetRequiredService<H24ReturnPreferences>(), host.Services.GetRequiredService<X32Preferences>());
+            window.InitializeAccess(access, wallPreferences);
             window.SupportArchive = host.Services.GetRequiredService<SupportArchive>();
             window.InitializeMaintenance(host.Services.GetRequiredService<StudioBackup>());
             await window.LoadSettingsAsync(CancellationToken.None);
@@ -122,6 +137,8 @@ public partial class App : Application
         builder.Services.AddSingleton<CategoryRepository>();
         builder.Services.AddSingleton<MediaRepository>();
         builder.Services.AddSingleton<MediaNoteRepository>();
+        builder.Services.AddSingleton<AccessRepository>();
+        builder.Services.AddSingleton<AccessService>();
         builder.Services.AddSingleton<CartWallRepository>();
         builder.Services.AddSingleton<CartridgeRepository>();
         builder.Services.AddSingleton<RundownRepository>();

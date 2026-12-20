@@ -1,3 +1,4 @@
+using AntennaLive.Core;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -122,6 +123,8 @@ public partial class LibraryWindow : Window
 
     private void WatchFoldersClick(object sender, RoutedEventArgs e)
     {
+        if (!AccessService.Require(this, Permission.ChangeConfiguration))
+            return;
         if (watchedFolders is not null)
             new WatchedFoldersDialog(watchedFolders, model.Choices, model.Target) { Owner = this }.ShowDialog();
     }
@@ -262,6 +265,8 @@ public partial class LibraryWindow : Window
     // Médiathèque AzuraCast (AZC-03) : une seule fenêtre ; la médiathèque locale se relit à sa fermeture.
     private void AzuraCastClick(object sender, RoutedEventArgs e)
     {
+        if (!AccessService.Require(this, Permission.ChangeConfiguration))
+            return;
         if (azuraCastWindow is not null)
         {
             azuraCastWindow.Activate();
@@ -281,6 +286,8 @@ public partial class LibraryWindow : Window
 
     private void LoudnessClick(object sender, RoutedEventArgs e)
     {
+        if (!AccessService.Require(this, Permission.ChangeConfiguration))
+            return;
         if (loudness is not null && new LoudnessDialog(loudness) { Owner = this }.ShowDialog() == true)
             model.Status = LoudnessText.Saved;
     }
@@ -343,6 +350,8 @@ public partial class LibraryWindow : Window
 
     private async void CategoryClick(object sender, RoutedEventArgs e)
     {
+        if (!AccessService.Require(this, Permission.ChangeConfiguration))
+            return;
         var current = model.Target?.Value;
         var edit = sender == Edit ? current : null;
         var parent = sender == NewChild ? current : null;
@@ -353,6 +362,8 @@ public partial class LibraryWindow : Window
 
     private async void DeleteClick(object sender, RoutedEventArgs e)
     {
+        if (!AccessService.Require(this, Permission.ChangeConfiguration))
+            return;
         if (model.Target?.Value is { } category &&
             MessageBox.Show(this, string.Format(LibraryText.ConfirmDelete, category.Name), LibraryText.Library,
                 MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes)

@@ -198,5 +198,68 @@ public sealed class AccessControlTests : IDisposable
         Assert.Null(await access.GetPresenterCodeAsync(profile.Id, default));
     }
 
+    private async Task<(AccessAuthenticator Auth, AccessRepository Access, CartWallRepository Wall, ManualTime Time)> OpenAuthAsync()
+    {
+        var (access, wall) = await OpenAsync();
+        var time = new ManualTime();
+        var auth = new AccessAuthenticator(access, time);
+        await auth.LoadAsync(default);
+        return (auth, access, wall, time);
+    }
+
+    [Fact]
+    public async Task WithoutAnAdminCodeEveryoneIsLetIn()
+    {
+        var (auth, _, _, _) = await OpenAuthAsync();
+        Assert.False(auth.AdminCodeSet);
+        Assert.Equal(AccessAttempt.Granted, await auth.VerifyAdminAsync("", default));
+    }
+
+    [Fact]
+    public async Task TheAdminCodeIsCheckedLockedAfterThreeFailuresAndFreedByTime()
+    {
+        var (auth, _, _, time) = await OpenAuthAsync();
+        await auth.SetAdminCodeAsync("424242", default);
+        Assert.True(auth.AdminCodeSet);
+        for (int i = 0; i < AccessLockout.FreeAttempts; i++)
+            Assert.Equal(AccessAttempt.Wrong, await auth.VerifyAdminAsync("000000", default));
+
+        Assert.Equal(AccessAttempt.Wrong, await auth.VerifyAdminAsync("000000", default));
+        Assert.Equal(AccessAttempt.Locked, await auth.VerifyAdminAsync("424242", default));
+        time.Advance(30);
+        Assert.Equal(AccessAttempt.Granted, await auth.VerifyAdminAsync("424242", default));
+        Assert.Equal(0, auth.Failures);
+    }
+
+    [Fact]
+    public async Task APresenterWithoutCodeOpensWithATapAndOneWithACodeNeedsIt()
+    {
+        var (auth, access, wall, _) = await OpenAuthAsync();
+        var matin = await wall.AddPresenterAsync("Matin", "Jingles", default);
+        Assert.Equal(AccessAttempt.Granted, await auth.VerifyPresenterAsync(matin.Id, "", default));
+
+        Assert.True(await auth.SetPresenterCodeAsync(matin.Id, "135791", default));
+        Assert.Equal(AccessAttempt.Wrong, await auth.VerifyPresenterAsync(matin.Id, "135790", default));
+        Assert.Equal(AccessAttempt.Granted, await auth.VerifyPresenterAsync(matin.Id, "135791", default));
+        Assert.DoesNotContain("135791", await access.GetPresenterCodeAsync(matin.Id, default));
+    }
+
+    [Fact]
+    public async Task TheResetFlagClearsTheAdminCodeAndIsRemoved()
+    {
+        var (auth, access, _, _) = await OpenAuthAsync();
+        await auth.SetAdminCodeAsync("424242", default);
+        Assert.False(await auth.ApplyResetFlagAsync(directory.FullName, default));
+        Assert.True(auth.AdminCodeSet);
+
+        var flag = Path.Combine(directory.FullName, AccessAuthenticator.ResetFlagName);
+        await File.WriteAllTextAsync(flag, "");
+        Assert.True(await auth.ApplyResetFlagAsync(directory.FullName, default));
+        Assert.False(File.Exists(flag));
+        Assert.False(auth.AdminCodeSet);
+        Assert.Null(await access.GetAdminCodeAsync(default));
+        Assert.Equal(AccessAttempt.Granted, await auth.VerifyAdminAsync("", default));
+    }
+
     public void Dispose() => directory.Delete(true);
 }

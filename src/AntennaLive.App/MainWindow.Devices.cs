@@ -1,3 +1,4 @@
+using AntennaLive.Core;
 using System.Windows;
 using System.Windows.Controls;
 using AntennaLive.Audio;
@@ -79,6 +80,8 @@ public partial class MainWindow
 
     private async void SaveDevicesClick(object sender, RoutedEventArgs e)
     {
+        if (!AccessService.Require(this, Permission.ChangeConfiguration))
+            return;
         DeviceEditor.IsEnabled = false;
         try
         {

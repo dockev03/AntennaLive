@@ -63,6 +63,9 @@
                             <Button Content="{x:Static local:LayoutText.EditorMenu}" Click="LayoutEditorClick" MinHeight="56"/>
                             <Button Content="{x:Static local:AppearanceText.Menu}" Click="AppearanceClick" MinHeight="56"/>
                             <Button x:Name="SettingsToggle" Click="SettingsToggleClick" MinHeight="56"/>
+                            <Button x:Name="SessionButton" Click="SessionClick" MinHeight="56" HorizontalContentAlignment="Left"
+                                    Margin="4,16,4,4"/>
+                            <Button x:Name="AdminModeButton" Click="AdminModeClick" MinHeight="56" HorizontalContentAlignment="Left"/>
                             <Button Content="{x:Static local:LayoutText.QuitApp}" Click="QuitClick" MinHeight="56"
                                     Background="{StaticResource DangerBrush}" Margin="4,16,4,4"/>
                         </StackPanel>
@@ -395,6 +398,8 @@
                             <Button x:Name="IntegrationSettingsButton" Content="{x:Static local:IntegrationText.Title}"
                                     Click="IntegrationSettingsClick" HorizontalAlignment="Left" Margin="0,0,0,10"
                                     IsEnabled="False"/>
+                            <Button x:Name="AccessCodesButton" Content="{x:Static local:AccessText.CodesButton}"
+                                    Click="AccessCodesClick" HorizontalAlignment="Left" Margin="0,0,0,10"/>
                             <Button x:Name="ShortcutsButton" Content="{x:Static local:ShortcutText.Title}"
                                     Click="ShortcutsClick" HorizontalAlignment="Left" Margin="0,0,0,10"/>
                             <Button x:Name="DiagnosticsButton" Content="{x:Static local:DiagnosticsText.Title}"

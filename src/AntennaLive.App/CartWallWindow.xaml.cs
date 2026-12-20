@@ -169,12 +169,22 @@ public partial class CartWallWindow : Window
 
     private void LockChanged(object sender, RoutedEventArgs e) => model.SetLocked(LockPages.IsChecked == true);
 
-    private async void AddProfileClick(object sender, RoutedEventArgs e) => await model.AddPresenterAsync(ProfileNameBox.Text);
+    private async void AddProfileClick(object sender, RoutedEventArgs e)
+    {
+        if (AccessService.Require(this, Permission.ManageProfiles))
+            await model.AddPresenterAsync(ProfileNameBox.Text);
+    }
 
-    private async void RenameProfileClick(object sender, RoutedEventArgs e) => await model.RenamePresenterAsync(ProfileNameBox.Text);
+    private async void RenameProfileClick(object sender, RoutedEventArgs e)
+    {
+        if (AccessService.Require(this, Permission.ManageProfiles))
+            await model.RenamePresenterAsync(ProfileNameBox.Text);
+    }
 
     private async void DeleteProfileClick(object sender, RoutedEventArgs e)
     {
+        if (!AccessService.Require(this, Permission.ManageProfiles))
+            return;
         if (model.SelectedPresenter is not { } presenter)
             return;
         var answer = MessageBox.Show(this, string.Format(CartWallText.ConfirmDeleteProfile, presenter.Name), CartWallText.Title,

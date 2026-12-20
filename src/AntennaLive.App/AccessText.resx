@@ -1,0 +1,43 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Title" xml:space="preserve"><value>Accès</value></data>
+  <data name="WhoAreYou" xml:space="preserve"><value>Qui ouvre le studio ?</value></data>
+  <data name="AdminEntry" xml:space="preserve"><value>Administrateur</value></data>
+  <data name="AdminTitle" xml:space="preserve"><value>Mode administrateur</value></data>
+  <data name="AdminPrompt" xml:space="preserve"><value>Code administrateur</value></data>
+  <data name="CodePrompt" xml:space="preserve"><value>Code à 6 chiffres</value></data>
+  <data name="NoCodeEntry" xml:space="preserve"><value>Sans code : touchez OK pour ouvrir.</value></data>
+  <data name="Ok" xml:space="preserve"><value>OK</value></data>
+  <data name="Erase" xml:space="preserve"><value>Effacer</value></data>
+  <data name="Quit" xml:space="preserve"><value>Quitter</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Annuler</value></data>
+  <data name="Wrong" xml:space="preserve"><value>Code incorrect.</value></data>
+  <data name="Locked" xml:space="preserve"><value>Trop d'essais : réessayez dans {0} s.</value></data>
+  <data name="Required" xml:space="preserve"><value>Cette action est réservée à l'administrateur.</value></data>
+  <data name="CodesButton" xml:space="preserve"><value>Codes d'accès…</value></data>
+  <data name="CodesTitle" xml:space="preserve"><value>Codes d'accès</value></data>
+  <data name="CodesHelp" xml:space="preserve"><value>Chaque code compte 6 chiffres. Un profil sans code s'ouvre d'un tap. Le code ne protège pas le fichier de la base : il évite l'usage involontaire au studio.</value></data>
+  <data name="AdminCode" xml:space="preserve"><value>Code administrateur</value></data>
+  <data name="ProfileCode" xml:space="preserve"><value>Code du profil sélectionné</value></data>
+  <data name="NewCode" xml:space="preserve"><value>Nouveau code</value></data>
+  <data name="ConfirmCode" xml:space="preserve"><value>Confirmer le code</value></data>
+  <data name="SetCode" xml:space="preserve"><value>Définir</value></data>
+  <data name="RemoveCode" xml:space="preserve"><value>Retirer le code</value></data>
+  <data name="Close" xml:space="preserve"><value>Fermer</value></data>
+  <data name="Protected" xml:space="preserve"><value>protégé</value></data>
+  <data name="Open" xml:space="preserve"><value>sans code</value></data>
+  <data name="Mismatch" xml:space="preserve"><value>Les deux codes diffèrent.</value></data>
+  <data name="Invalid" xml:space="preserve"><value>Le code doit comporter exactement 6 chiffres.</value></data>
+  <data name="Saved" xml:space="preserve"><value>Code enregistré.</value></data>
+  <data name="Removed" xml:space="preserve"><value>Code retiré.</value></data>
+  <data name="SaveError" xml:space="preserve"><value>Enregistrement impossible, réessayez.</value></data>
+  <data name="SessionMenu" xml:space="preserve"><value>Changer de session…</value></data>
+  <data name="LeaveAdmin" xml:space="preserve"><value>Quitter le mode administrateur</value></data>
+  <data name="EnterAdmin" xml:space="preserve"><value>Mode administrateur…</value></data>
+  <data name="SessionPresenter" xml:space="preserve"><value>Session : {0}</value></data>
+  <data name="SessionAdmin" xml:space="preserve"><value>Session : {0} (administrateur)</value></data>
+  <data name="AdminFellBack" xml:space="preserve"><value>Mode administrateur terminé après 10 minutes sans action.</value></data>
+  <data name="LoadError" xml:space="preserve"><value>Codes d'accès illisibles : accès ouvert jusqu'à correction.</value></data>
+  <data name="ResetDone" xml:space="preserve"><value>Code administrateur réinitialisé par le fichier reset-admin.flag.</value></data>
+</root>

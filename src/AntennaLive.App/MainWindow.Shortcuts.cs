@@ -67,6 +67,8 @@ public partial class MainWindow
 
     private void ShortcutsClick(object sender, RoutedEventArgs e)
     {
+        if (!AccessService.Require(this, Permission.ChangeConfiguration))
+            return;
         if (shortcutsWindow is not null)
         {
             shortcutsWindow.Activate();

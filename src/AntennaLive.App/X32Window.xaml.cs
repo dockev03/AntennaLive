@@ -1,3 +1,4 @@
+using AntennaLive.Core;
 using System.Windows;
 
 namespace AntennaLive.App;
@@ -19,11 +20,17 @@ public partial class X32Window : Window
         };
     }
 
-    private async void SaveConnectionClick(object sender, RoutedEventArgs e) =>
-        await RunAsync(ConnectionEditor, model.SaveConnectionAsync);
+    private async void SaveConnectionClick(object sender, RoutedEventArgs e)
+    {
+        if (AccessService.Require(this, Permission.ChangeConfiguration))
+            await RunAsync(ConnectionEditor, model.SaveConnectionAsync);
+    }
 
-    private async void SaveChannelsClick(object sender, RoutedEventArgs e) =>
-        await RunAsync(ChannelsEditor, model.SaveChannelsAsync);
+    private async void SaveChannelsClick(object sender, RoutedEventArgs e)
+    {
+        if (AccessService.Require(this, Permission.ChangeConfiguration))
+            await RunAsync(ChannelsEditor, model.SaveChannelsAsync);
+    }
 
     private async Task RunAsync(UIElement editor, Func<CancellationToken, Task> action)
     {
