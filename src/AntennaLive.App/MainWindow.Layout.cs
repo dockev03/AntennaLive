@@ -49,9 +49,11 @@ public partial class MainWindow
 
     private void ApplySettingsVisibility()
     {
-        var visibility = settingsVisible ? Visibility.Visible : Visibility.Collapsed;
+        // Mode simplifié : la colonne des réglages ne s'affiche jamais (PER-10).
+        bool shown = settingsVisible && !SimplifiedView.Enabled;
+        var visibility = shown ? Visibility.Visible : Visibility.Collapsed;
         SettingsPanel.Visibility = FadeEditor.Visibility = AlertSettings.Visibility = visibility;
-        SettingsColumn.Width = settingsVisible ? new GridLength(324) : new GridLength(0);
+        SettingsColumn.Width = shown ? new GridLength(324) : new GridLength(0);
         SettingsToggle.Content = settingsVisible ? LayoutText.HideSettings : LayoutText.ShowSettings;
     }
 
@@ -89,8 +91,6 @@ public partial class MainWindow
 
     private LayoutEditorWindow? layoutEditor;
     private AppearanceWindow? appearanceWindow;
-    private AppearancePreferences? appearancePreferences;
-    private bool appearanceLoadFailed;
 
     private void LayoutEditorClick(object sender, RoutedEventArgs e)
     {
@@ -119,12 +119,13 @@ public partial class MainWindow
             appearanceWindow.Activate();
             return;
         }
-        if (appearancePreferences is null)
-        {
-            appearancePreferences = new AppearancePreferences(rundownSettings);
-            appearanceLoadFailed = !await appearancePreferences.LoadAsync(lifetime.Token);
-        }
-        appearanceWindow = new AppearanceWindow(appearancePreferences, appearanceLoadFailed) { Owner = this };
+        // Relus à chaque ouverture : l'écran montre ce qui sera appliqué au prochain démarrage.
+        var appearance = new AppearancePreferences(rundownSettings);
+        var language = new LanguagePreferences(rundownSettings);
+        var simplified = new SimplifiedPreferences(rundownSettings);
+        bool loadFailed = !await appearance.LoadAsync(lifetime.Token) | !await language.LoadAsync(lifetime.Token)
+            | !await simplified.LoadAsync(lifetime.Token);
+        appearanceWindow = new AppearanceWindow(appearance, language, simplified, loadFailed) { Owner = this };
         appearanceWindow.Closed += (_, _) => appearanceWindow = null;
         appearanceWindow.Show();
     }

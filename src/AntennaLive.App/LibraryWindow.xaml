@@ -38,11 +38,11 @@
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" IsEnabled="{Binding IsReady}">
                 <Button Content="{x:Static local:LibraryText.Files}" Style="{StaticResource Primary}" Click="FilesClick"/>
                 <Button Content="{x:Static local:LibraryText.Folders}" Click="FoldersClick"/>
-                <Button x:Name="WatchFoldersButton" Content="{x:Static local:LibraryText.WatchFolders}"
+                <Button local:SimplifiedView.IsAdvanced="True" x:Name="WatchFoldersButton" Content="{x:Static local:LibraryText.WatchFolders}"
                         Click="WatchFoldersClick" Visibility="Collapsed"/>
-                <Button x:Name="AzuraCastButton" Content="{x:Static local:AzuraCastLibraryText.Open}"
+                <Button local:SimplifiedView.IsAdvanced="True" x:Name="AzuraCastButton" Content="{x:Static local:AzuraCastLibraryText.Open}"
                         ToolTip="{x:Static local:AzuraCastLibraryText.OpenTip}" Click="AzuraCastClick" Visibility="Collapsed"/>
-                <Button x:Name="LoudnessButton" Content="{x:Static local:LoudnessText.Settings}"
+                <Button local:SimplifiedView.IsAdvanced="True" x:Name="LoudnessButton" Content="{x:Static local:LoudnessText.Settings}"
                         ToolTip="{x:Static local:LoudnessText.SettingsTip}" Click="LoudnessClick" Visibility="Collapsed"/>
             </StackPanel>
             <StackPanel>
@@ -69,13 +69,13 @@
                     <Button Style="{StaticResource Primary}" Content="{x:Static local:LibraryText.Assign}" Click="AssignClick"/>
                     <Separator Margin="4,10" Background="{StaticResource LineBrush}"/>
                     <DockPanel>
-                        <Button Content="{x:Static local:LibraryText.Add}" Click="CategoryClick"/>
-                        <Button x:Name="NewChild" Content="{x:Static local:LibraryText.AddChild}" Click="CategoryClick"
+                        <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:LibraryText.Add}" Click="CategoryClick"/>
+                        <Button local:SimplifiedView.IsAdvanced="True" x:Name="NewChild" Content="{x:Static local:LibraryText.AddChild}" Click="CategoryClick"
                                 IsEnabled="{Binding CanAddChild}"/>
                     </DockPanel>
                     <UniformGrid Columns="2" IsEnabled="{Binding HasCategory}">
-                        <Button x:Name="Edit" Content="{x:Static local:LibraryText.Edit}" Click="CategoryClick"/>
-                        <Button Content="{x:Static local:LibraryText.Delete}" Click="DeleteClick"/>
+                        <Button local:SimplifiedView.IsAdvanced="True" x:Name="Edit" Content="{x:Static local:LibraryText.Edit}" Click="CategoryClick"/>
+                        <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:LibraryText.Delete}" Click="DeleteClick"/>
                     </UniformGrid>
                 </StackPanel>
                 <ListBox SelectionChanged="TargetChanged" ItemsSource="{Binding Choices}" SelectedItem="{Binding Target, Mode=TwoWay}"
@@ -126,8 +126,8 @@
                 <ComboBox MinWidth="155" Margin="0,0,8,0" DisplayMemberPath="Label"
                           AutomationProperties.Name="{x:Static local:LibraryText.Decade}"
                           ItemsSource="{Binding DecadeChoices}" SelectedItem="{Binding DecadeFilter}"/>
-                <Button Content="{x:Static local:LibraryText.EditValidity}" Click="EditValidityClick" IsEnabled="{Binding IsReady}"/>
-                <Button Content="{x:Static local:LibraryText.EditTags}" Click="EditTagsClick"
+                <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:LibraryText.EditValidity}" Click="EditValidityClick" IsEnabled="{Binding IsReady}"/>
+                <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:LibraryText.EditTags}" Click="EditTagsClick"
                         IsEnabled="{Binding IsReady}"/>
                 <Button Content="{x:Static local:LibraryText.EditNote}" Click="EditNoteClick"
                         IsEnabled="{Binding CanEditNotes}"/>
@@ -135,10 +135,10 @@
             <WrapPanel Margin="0,6,0,0" IsEnabled="{Binding IsReady}">
                 <CheckBox Content="{x:Static local:LibraryText.MissingOnly}" IsChecked="{Binding MissingOnly}"
                           VerticalContentAlignment="Center" MinHeight="{x:Static local:TouchTargets.Minimum}" Margin="0,0,8,0"/>
-                <Button Content="{x:Static local:LibraryText.CheckFiles}" Click="CheckFilesClick"/>
-                <Button Content="{x:Static local:LibraryText.Relink}" Click="RelinkClick"
+                <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:LibraryText.CheckFiles}" Click="CheckFilesClick"/>
+                <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:LibraryText.Relink}" Click="RelinkClick"
                         IsEnabled="{Binding SelectedItem.IsFileMissing, ElementName=Tracks, FallbackValue=False}"/>
-                <Button Content="{x:Static local:LibraryText.ImportReport}" Click="ImportReportClick"/>
+                <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:LibraryText.ImportReport}" Click="ImportReportClick"/>
             </WrapPanel>
             <WrapPanel Margin="0,6,0,0">
                 <WrapPanel x:Name="PreviewButtons">
@@ -148,9 +148,9 @@
                     <Button Content="{x:Static local:LibraryText.PreviewEnd}" Click="PreviewEndClick"/>
                     <Button Content="{x:Static local:LibraryText.PreviewStop}" Click="PreviewStopClick"/>
                 </WrapPanel>
-                <Button Content="{x:Static local:LibraryText.EditMarkers}" Click="EditMarkersClick"
+                <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:LibraryText.EditMarkers}" Click="EditMarkersClick"
                         IsEnabled="{Binding IsReady}"/>
-                <Button Content="{x:Static local:LibraryText.Metadata}" Click="MetadataClick"/>
+                <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:LibraryText.Metadata}" Click="MetadataClick"/>
                 <Button x:Name="AddToRundown" Content="{x:Static local:Strings.RundownAdd}" Click="AddToRundownClick"
                         IsEnabled="{Binding IsReady}"/>
                 <TextBlock x:Name="PreviewStatus" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{StaticResource WarningBrush}" Margin="6,0"/>
