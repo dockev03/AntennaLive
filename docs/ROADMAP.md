@@ -56,7 +56,7 @@ Une sous-étape = une session = une PR (≤ 3 fonctionnalités). Cocher `[x]` un
 🔗 = nécessite une modification d'OnAir-Desk en parallèle (prompt fourni par Claude).
 
 ## V1 : sous-étapes dans l'ordre
-Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différée jusqu'à la réception de la X32. ⏳ = exige la X32 réelle : à faire après la recette 09, sans bloquer les étapes suivantes. `AUD-07` et `PER-03` sont déjà livrées (01a, 07c).
+Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différée jusqu'à la réception de la X32. ⏳ = exige la X32 réelle : à faire après la recette 09, sans bloquer les étapes suivantes. Décision du 2026-12-20 : les étapes 19a à 19e (fonctions X32 avancées) et 20a à 20d (assistant, installeur, guides, recette intermédiaire) sont reportées après 27a, pour ne pas packager un produit inachevé ; la suite immédiate est 21a. Leurs numéros sont conservés. `AUD-07` et `PER-03` sont déjà livrées (01a, 07c).
 
 | | Étape | Contenu | IDs |
 |---|---|---|---|
@@ -90,15 +90,6 @@ Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différé
 | [x] | 18a | Colonne régie du 24" : chrono / minuteur, bloc-notes, notes par titre | ANI-04 ANI-05 MED-14 |
 | [x] | 18b | Minuteur de séquence, backtiming de fin d'émission | ANI-07 ANI-08 |
 | [x] | 18c | Disposition des écrans réglable, thème clair et taille de police (reliquat de 07d) | PER-05 PER-04 |
-| [ ] | 19a ⏳ | Touches User Assign, déclenchement par touche ON de tranche | X32-06 X32-07 |
-| [ ] | 19b 🧠 ⏳ | Enregistrement de l'émission depuis la sortie programme X32 | ANI-06 |
-| [ ] | 19c ⏳ | Adaptation X32 Compact, lecture et synchronisation des Scribble Strips | X32-20 X32-14 X32-15 |
-| [ ] | 19d ⏳ | Retour d'état en direct et profils de Scribble Strips par émission / animateur | X32-16 X32-17 |
-| [ ] | 19e 🧠 ⏳ | Envoi de presets / configuration et sauvegarde / restauration de la X32 | X32-18 X32-19 |
-| [ ] | 20a | Assistant de premier lancement | PER-06 |
-| [ ] | 20b | Installeur Windows, publication à chaque tag de version | INS-06 INS-10 |
-| [ ] | 20c | Guide animateur, guide d'installation et d'administration | INS-09 |
-| [ ] | 20d ⏳ | Recette studio intermédiaire : émission complète avec heures fixes, bascule H24, blanc provoqué, relance après plantage, installation sur un poste vierge. Vérifier la montée et la baisse du fader de retour H24, le PFL et l'absence de retour dans l'encodeur. Avec un flux lent à démarrer, lever le fader et vérifier que « Connexion en cours » s'affiche sans alerte, puis que le voyant de réception s'allume dès que l'audio est décodé. Pendant le direct, couper le flux de retour H24 en cours d'écoute et vérifier que le voyant de réception audio s'éteint, que l'alerte s'affiche et que le direct continue sans interruption | AZC-12 (recette) |
 | [ ] | 21a | Comptes et droits Admin / Animateur, avec reprise du profil utilisé pour les pages en 17b | PER-08 |
 | [ ] | 21b | Mode simplifié, thème haut contraste, interface FR / EN | PER-10 PER-11 PER-09 |
 | [ ] | 21c | Métadonnées de droits, pochettes, détection BPM en arrière-plan | MED-22 MED-21 MED-20 |
@@ -113,7 +104,6 @@ Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différé
 | [ ] | 23a 🧠 | Limiteurs de sortie, mesure de latence | AUD-13 AUD-15 |
 | [ ] | 23b 🧠 | Traitement par catégorie, atténuation par déclenchement de jingle | AUD-14 CW-13 |
 | [ ] | 23c | Import / export de pages du cart wall | CW-14 |
-| [ ] | 23d 🧠 | Enregistreur rapide avec rechargement dans une cartouche | CAR-10 |
 | [ ] | 24a 🧠 ⏳ | Voyant ON AIR physique, rappel de scène et vumètres X32. Valider sur console et relais compatibles | X32-08 X32-09 X32-12 |
 | [ ] | 24b 🧠 | Profils XR18 / XR12 / M32, avec recette sur les modèles pris en charge | X32-10 |
 | [ ] | 24c 🧠 | Fader start MIDI et GPIO, avec recette sur contrôleurs et boîtier USB | X32-11 X32-13 |
@@ -129,6 +119,16 @@ Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différé
 | [ ] | 26c | Relevés SACEM / SCPP / SPPF après confirmation des formats attendus | STA-04 |
 | [ ] | 26d | Rapport PDF d'émission : titres, heures réelles, incidents et temps de parole | STA-05 |
 | [ ] | 27a | Supervision locale de l'audio, de la X32 et d'AzuraCast | INS-14 |
+| [ ] | 19a ⏳ | Touches User Assign, déclenchement par touche ON de tranche | X32-06 X32-07 |
+| [ ] | 19b 🧠 ⏳ | Enregistrement de l'émission depuis la sortie programme X32 | ANI-06 |
+| [ ] | 23d 🧠 | Enregistreur rapide avec rechargement dans une cartouche | CAR-10 |
+| [ ] | 19c ⏳ | Adaptation X32 Compact, lecture et synchronisation des Scribble Strips | X32-20 X32-14 X32-15 |
+| [ ] | 19d ⏳ | Retour d'état en direct et profils de Scribble Strips par émission / animateur | X32-16 X32-17 |
+| [ ] | 19e 🧠 ⏳ | Envoi de presets / configuration et sauvegarde / restauration de la X32 | X32-18 X32-19 |
+| [ ] | 20a | Assistant de premier lancement | PER-06 |
+| [ ] | 20b | Installeur Windows, publication à chaque tag de version | INS-06 INS-10 |
+| [ ] | 20c | Guide animateur, guide d'installation et d'administration | INS-09 |
+| [ ] | 20d ⏳ | Recette studio intermédiaire : émission complète avec heures fixes, bascule H24, blanc provoqué, relance après plantage, installation sur un poste vierge. Vérifier la montée et la baisse du fader de retour H24, le PFL et l'absence de retour dans l'encodeur. Avec un flux lent à démarrer, lever le fader et vérifier que « Connexion en cours » s'affiche sans alerte, puis que le voyant de réception s'allume dès que l'audio est décodé. Pendant le direct, couper le flux de retour H24 en cours d'écoute et vérifier que le voyant de réception audio s'éteint, que l'alerte s'affiche et que le direct continue sans interruption | AZC-12 (recette) |
 | [ ] | 27b | Signature des exécutables et version portable | INS-16 INS-17 |
 | [ ] | 27c | Vérification de version et mise à jour en préservant la base et la configuration | INS-13 |
 | [ ] | 28 ⏳ | Recette finale V1 : rejouer 20d, préparer et répéter un conducteur, vérifier profils, télécommande et échange régie, mesurer l'audio, valider les périphériques pris en charge et les relevés, puis essayer installation signée, mise à niveau et version portable. Actualiser les guides avant publication. Vérifier les modes dégradés en cours de direct | |
@@ -140,9 +140,10 @@ Raisons de l'ordre :
 - **11a avant 11b à 11d** : le conducteur n'était pas enregistré en base, et le verrouillage, les heures fixes et l'avance / retard s'appuient sur ces données.
 - **11d avant 16b** (heures réelles), **12a avant 17b** (gain à la lecture), **13b avant 16a** (signal direct), **15a avant 16c** (recherche par étiquette).
 - **17b avant 19d et 21a**, puis **21a avant 24e** : pages par animateur, profils de Scribble Strips, droits définitifs et accès à la télécommande.
-- **21e et 22b avant 22c** : filtres de médiathèque et horloges disponibles pour la génération automatique. **11b et 22a avant 22d** : heures fixes et annulation des ajustements. **19b avant 23d** : réutiliser la capture audio.
+- **21e et 22b avant 22c** : filtres de médiathèque et horloges disponibles pour la génération automatique. **11b et 22a avant 22d** : heures fixes et annulation des ajustements. **19b avant 23d** : réutiliser la capture audio ; 23d est donc placée juste après 19b, dans le bloc reporté.
 - **11d avant 24d, 25a et 26a** (journal de diffusion), **21c avant 26c** (métadonnées de droits), **24d et 26b avant 26d** (incidents et temps de parole).
 - **16a à 16c avant 25c à 25e** : contrats et identifiants communs, puis essais de bout en bout. **13c avant 25b** : s'appuyer sur le lien entre les deux médiathèques.
+- **Report du 2026-12-20** : ordre réel 21 à 26, 27a, 19a à 19e (avec 23d), 20a à 20d, 27b, 27c, 28.
 - **20b avant 27b**, puis **27b avant 27c** : partir des artefacts de publication et éprouver la mise à jour des versions signées. La recette 28 suit 20d, les validations matérielles et les étapes 21 à 27.
 
 Modifications d'OnAir-Desk (🔗), relevées initialement dans la version 0.12.1 le 17/12/2026. Les versions 0.13.0, 0.14.0 et 0.15.0 ont livré respectivement les échanges de 16a, 16b et 16c. Le contrat dans `docs/api/` reprend la 0.15.0. Il accepte les états v1 à v3 et le catalogue v1.
