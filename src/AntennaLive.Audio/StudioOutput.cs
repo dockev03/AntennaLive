@@ -90,6 +90,8 @@ public sealed class StudioOutput : IAsyncDisposable
     /// <summary>Limiteur de sortie (AUD-13), appliqué au bloc suivant même pendant la diffusion.</summary>
     public void ConfigureLimiter(LimiterSettings settings) => players.ConfigureLimiter(settings);
 
+    public LimiterSettings? Limiter => players.Limiter;
+
     public bool TryStartOutputTest(RoutingMatrix routes, PlayerId id, bool right)
     {
         ArgumentOutOfRangeException.ThrowIfGreaterThan((uint)id, (uint)PlayerId.Preview);

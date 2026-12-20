@@ -39,11 +39,12 @@ internal static class InternalMixWindowChecks
             await window.LoadSettingsAsync(default);
             Assert.False(Find<DockPanel>(window, "ProgramPanel").IsVisible);
             // WPF impose le noir aux panneaux repliés : illisible sur le thème sombre.
-            foreach (var name in new[] { "ToolsExpander", "AlertSettings", "DeviceSettings" })
+            foreach (var name in new[] { "ToolsExpander", "AlertSettings", "DeviceSettings", "LimiterEditor" })
                 Assert.Same(window.FindResource("TextBrush"), Find<Expander>(window, name).Foreground);
             Find<Button>(window, button).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await FaderStudio.UntilAsync(() => Find<StackPanel>(window, "Transport").IsVisible, "mixage actif");
             Assert.Equal(degraded ? Strings.MixFallback : Strings.Mix, Find<TextBlock>(window, "Status").Text);
+            VerifyLimiterSettings(studio, window);
             var banner = Assert.IsType<StudioBannerModel>(Find<StudioBanner>(window, "Banner").DataContext);
             Assert.Equal(degraded, banner.IsDegraded);
             if (!degraded)
@@ -84,6 +85,8 @@ internal static class InternalMixWindowChecks
                 Assert.True(studio.Players[id].TryPlay());
             }
             await FaderStudio.UntilAsync(() => saturation.IsVisible, "SAT");
+            // Le limiteur retient la somme (AUD-13) : son voyant s'allume avec SAT.
+            await FaderStudio.UntilAsync(() => Find<TextBlock>(window, "LimiterBadge").IsVisible, "LIM");
             await FaderStudio.UntilAsync(() => wallModel.Lanes[0].Level.Left > .5 && cartridgeModel.Slots[0].Level.Left > .5,
                 "vumètres du cart wall et de la cartouche");
 
@@ -97,6 +100,19 @@ internal static class InternalMixWindowChecks
         {
             window.Close();
         }
+    }
+
+    // Réglage par défaut appliqué au chargement, latence du programme affichée (AUD-13, AUD-15).
+    private static void VerifyLimiterSettings(FaderStudio studio, MainWindow window)
+    {
+        Assert.Equal(new LimiterSettings(), studio.Output.Limiter);
+        Assert.True(Find<CheckBox>(window, "LimiterEnabled").IsChecked);
+        Assert.Equal("-1", Find<TextBox>(window, "LimiterCeiling").Text);
+        Assert.Equal("100", Find<TextBox>(window, "LimiterRelease").Text);
+        var latency = Assert.IsType<OutputLatency>(studio.Output.ProgramLatency);
+        Assert.Equal(TimeSpan.FromMilliseconds(1), latency.Limiter);
+        Assert.Equal(string.Format(LimiterText.LatencyProgram, LimiterEntry.Describe(latency)),
+            Find<TextBlock>(window, "LatencyStatus").Text.Split(Environment.NewLine)[0]);
     }
 
     private static async Task VerifySilenceBackupAsync(FaderStudio studio, MainWindow window, StudioBannerModel banner, TestBackup backup)

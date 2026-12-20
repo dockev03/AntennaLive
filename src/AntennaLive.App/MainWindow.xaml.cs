@@ -188,6 +188,7 @@ public partial class MainWindow : Window
         await LoadShortcutsAsync(token);
         await LoadDevicesAsync(token);
         await LoadSilenceAsync(token);
+        await LoadLimiterAsync(token);
         bool validFades = await fadePreferences.LoadAsync(token);
         ShowDefaults();
         if (!validFades)
@@ -264,6 +265,7 @@ public partial class MainWindow : Window
             if (!output.IsAudible((PlayerId)SourcePicker.SelectedIndex))
                 SourcePicker.SelectedIndex = 0;
             bannerModel.SetAudio(output.Mode, output.IsFallback);
+            RefreshLatency();
             Connection.Visibility = Visibility.Collapsed;
             Transport.Visibility = Visibility.Visible;
             timer.Start();

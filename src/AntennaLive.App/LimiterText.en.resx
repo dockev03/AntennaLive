@@ -1,0 +1,19 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Title" xml:space="preserve"><value>Limiter and latency</value></data>
+  <data name="Enable" xml:space="preserve"><value>Keep every output under the ceiling</value></data>
+  <data name="Help" xml:space="preserve"><value>The limiter holds back the peaks of each X-USB pair and of the internal mix programme. It delays the sound by 1 ms, active or not. Preview never goes through it.</value></data>
+  <data name="Ceiling" xml:space="preserve"><value>Ceiling (dBFS, -6 to 0)</value></data>
+  <data name="Release" xml:space="preserve"><value>Release (ms, 10 to 1000)</value></data>
+  <data name="Invalid" xml:space="preserve"><value>Ceiling from -6 to 0 dBFS and release from 10 to 1000 ms.</value></data>
+  <data name="InvalidStored" xml:space="preserve"><value>Unreadable limiter setting: defaults applied.</value></data>
+  <data name="LatencyTitle" xml:space="preserve"><value>Output latency</value></data>
+  <data name="LatencyOffline" xml:space="preserve"><value>Output not started.</value></data>
+  <data name="LatencyProgram" xml:space="preserve"><value>Programme: {0}</value></data>
+  <data name="LatencyHeadphones" xml:space="preserve"><value>Headphones: {0}</value></data>
+  <data name="LatencyValue" xml:space="preserve"><value>{0:0.#} ms (device {1:0.#} ms, limiter {2:0.#} ms)</value></data>
+  <data name="LatencyUnknown" xml:space="preserve"><value>not reported by the driver (limiter {0:0.#} ms)</value></data>
+  <data name="Badge" xml:space="preserve"><value>LIM</value></data>
+  <data name="BadgeHelp" xml:space="preserve"><value>The output limiter is holding the sound back by more than 1 dB: one of the sounds is too loud.</value></data>
+</root>

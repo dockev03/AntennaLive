@@ -127,6 +127,7 @@ public partial class MainWindow
         if (ProgramDeviceStatus.Text != program)
             ProgramDeviceStatus.Text = program;
         MixDevicesPanel.Visibility = program == "" ? Visibility.Collapsed : Visibility.Visible;
+        RefreshLatency();
 
         bool available = output.IsAudible(PlayerId.Preview);
         // La raison de l'indisponibilité reste affichée, pas seulement en info-bulle (PER-02).

@@ -1,0 +1,19 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Title" xml:space="preserve"><value>Limiteur et latence</value></data>
+  <data name="Enable" xml:space="preserve"><value>Limiter chaque sortie sous le plafond</value></data>
+  <data name="Help" xml:space="preserve"><value>Le limiteur retient les crêtes de chaque paire X-USB et du programme du mixage interne. Il retarde le son de 1 ms, actif ou non. La pré-écoute n'y passe pas.</value></data>
+  <data name="Ceiling" xml:space="preserve"><value>Plafond (dBFS, de -6 à 0)</value></data>
+  <data name="Release" xml:space="preserve"><value>Relâchement (ms, de 10 à 1000)</value></data>
+  <data name="Invalid" xml:space="preserve"><value>Plafond de -6 à 0 dBFS et relâchement de 10 à 1000 ms.</value></data>
+  <data name="InvalidStored" xml:space="preserve"><value>Réglage du limiteur illisible : valeurs par défaut appliquées.</value></data>
+  <data name="LatencyTitle" xml:space="preserve"><value>Latence de sortie</value></data>
+  <data name="LatencyOffline" xml:space="preserve"><value>Sortie non activée.</value></data>
+  <data name="LatencyProgram" xml:space="preserve"><value>Programme : {0}</value></data>
+  <data name="LatencyHeadphones" xml:space="preserve"><value>Casque : {0}</value></data>
+  <data name="LatencyValue" xml:space="preserve"><value>{0:0.#} ms (carte {1:0.#} ms, limiteur {2:0.#} ms)</value></data>
+  <data name="LatencyUnknown" xml:space="preserve"><value>non communiquée par le pilote (limiteur {0:0.#} ms)</value></data>
+  <data name="Badge" xml:space="preserve"><value>LIM</value></data>
+  <data name="BadgeHelp" xml:space="preserve"><value>Le limiteur de sortie retient le son de plus de 1 dB : un des sons est trop fort.</value></data>
+</root>
