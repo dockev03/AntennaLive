@@ -1,0 +1,40 @@
+<Window x:Class="AntennaLive.App.ReplaceTrackDialog"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:local="clr-namespace:AntennaLive.App"
+ Title="{Binding Title}" Width="820" Height="560" MinWidth="520" MinHeight="360"
+ WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Background="{StaticResource SurfaceBrush}"
+ Foreground="{StaticResource TextBrush}" FontSize="{StaticResource FontSizeBody}">
+    <DockPanel Margin="24">
+        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+            <TextBlock Text="{Binding Title}" FontSize="{StaticResource FontSizeSection}" FontWeight="SemiBold"
+                       TextTrimming="CharacterEllipsis" Margin="0,0,0,12"/>
+            <TextBlock Text="{x:Static local:FitText.Category}"/>
+            <ComboBox x:Name="CategoryBox" ItemsSource="{Binding Categories}" SelectedItem="{Binding Category, Mode=TwoWay}"
+                      Margin="0,6,0,0" Width="320" HorizontalAlignment="Left"
+                      AutomationProperties.Name="{x:Static local:FitText.Category}"/>
+        </StackPanel>
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0" LastChildFill="False">
+            <Button Content="{x:Static local:FitText.Pfl}" Click="PflClick"/>
+            <Button Content="{x:Static local:FitText.PflStop}" Click="PflStopClick"/>
+            <Button x:Name="ReplaceButton" DockPanel.Dock="Right" Content="{x:Static local:FitText.ApplyReplace}"
+                    Style="{StaticResource Primary}" IsDefault="True" Click="ReplaceClick"/>
+            <Button DockPanel.Dock="Right" Content="{x:Static local:FitText.Cancel}" IsCancel="True"/>
+            <TextBlock x:Name="PflStatus" Foreground="{StaticResource WarningBrush}" VerticalAlignment="Center"
+                       TextWrapping="Wrap" MaxWidth="280" Margin="6,0"/>
+        </DockPanel>
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Status}" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"
+                   Margin="0,8,0,0"/>
+        <DataGrid x:Name="ProposalGrid" ItemsSource="{Binding Proposals}" SelectedItem="{Binding Selected, Mode=TwoWay}"
+                  AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" SelectionMode="Single"
+                  RowHeight="48" HeadersVisibility="Column" MouseDoubleClick="ProposalDoubleClick">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="{x:Static local:FitText.ColumnTitle}" Binding="{Binding Title}" Width="*" MinWidth="160"/>
+                <DataGridTextColumn Header="{x:Static local:FitText.ColumnArtist}" Binding="{Binding Artist}" Width="*" MinWidth="120"/>
+                <DataGridTextColumn Header="{x:Static local:FitText.ColumnDuration}" Binding="{Binding DurationText}" Width="90"/>
+                <DataGridTextColumn Header="{x:Static local:FitText.ColumnDifference}" Binding="{Binding DifferenceText}" Width="90"/>
+                <DataGridTextColumn Header="{x:Static local:FitText.ColumnRule}" Binding="{Binding Rule}" Width="170"/>
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</Window>

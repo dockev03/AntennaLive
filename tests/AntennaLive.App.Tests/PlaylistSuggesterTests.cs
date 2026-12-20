@@ -100,6 +100,19 @@ public sealed class PlaylistSuggesterTests
     }
 
     [Fact]
+    public void WithoutATargetDurationOnlyRulesAndRotationRank()
+    {
+        var shortRecent = Media(10, Rock, "A", 30);
+        var longNever = Media(11, Rock, "B", 400);
+
+        var suggestions = PlaylistSuggester.Suggest([shortRecent, longNever], Music, Parents, null, null,
+            [Played(shortRecent, -600)], PlaylistRules.Default, At);
+
+        Assert.Equal([longNever, shortRecent], suggestions.Select(s => s.Candidate));
+        Assert.All(suggestions, s => Assert.Equal(TimeSpan.Zero, s.Difference));
+    }
+
+    [Fact]
     public void TheNumberOfSuggestionsIsCapped()
     {
         var many = Enumerable.Range(0, 15).Select(i => Media(100 + i, Rock, $"A{i}", 200 + i)).ToList();

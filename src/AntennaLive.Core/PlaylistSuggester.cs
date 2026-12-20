@@ -1,7 +1,7 @@
 namespace AntennaLive.Core;
 
 /// <summary>Titre proposé pour remplacer une ligne (CON-25) ou combler un manque (CON-23).</summary>
-/// <param name="Difference">Durée du titre moins la durée visée : positive s'il est plus long.</param>
+/// <param name="Difference">Durée du titre moins la durée visée : positive s'il est plus long, nulle sans durée visée.</param>
 /// <param name="Breaks">Règle de rotation que ce titre enfreindrait ; il reste proposable, signalé et classé après.</param>
 public sealed record PlaylistSuggestion(PlaylistCandidate Candidate, TimeSpan Difference, PlaylistRelaxation Breaks);
 
@@ -20,10 +20,11 @@ public static class PlaylistSuggester
     /// <summary>
     /// Titres de la catégorie visée (sous-catégories comprises) classés : d'abord ceux qui respectent toutes les règles, puis
     /// la plus petite différence de durée, puis le moins récemment diffusé. Le titre remplacé et ses autres versions sont
-    /// exclus. L'historique compte avant et après <paramref name="at"/> : les autres lignes du conducteur aussi.
+    /// exclus. L'historique compte avant et après <paramref name="at"/> : les autres lignes du conducteur aussi. Sans durée
+    /// visée (<paramref name="target"/> nul, ligne « à choisir »), seuls les règles et l'ancienneté de diffusion classent.
     /// </summary>
     public static IReadOnlyList<PlaylistSuggestion> Suggest(IReadOnlyList<PlaylistCandidate> candidates, long category,
-        IReadOnlyDictionary<long, long?> categoryParents, TimeSpan target, string? replacedTitleKey,
+        IReadOnlyDictionary<long, long?> categoryParents, TimeSpan? target, string? replacedTitleKey,
         IReadOnlyList<PlaylistPlay> history, PlaylistRules rules, DateTimeOffset at, int count = DefaultCount)
     {
         ArgumentNullException.ThrowIfNull(candidates);
@@ -34,7 +35,8 @@ public static class PlaylistSuggester
         var plays = new History(history);
         return [.. candidates
             .Where(c => c.TitleKey != replacedTitleKey && PlaylistGenerator.IsWithin(c.CategoryId, category, categoryParents))
-            .Select(c => new PlaylistSuggestion(c, c.Duration - target, plays.Breaks(c, rules, at)))
+            .Select(c => new PlaylistSuggestion(c, target is { } wanted ? c.Duration - wanted : TimeSpan.Zero,
+                plays.Breaks(c, rules, at)))
             .OrderBy(s => s.Breaks)
             .ThenBy(s => s.Difference.Duration())
             .ThenBy(s => plays.Last(s.Candidate.TitleKey))

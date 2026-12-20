@@ -359,17 +359,26 @@ public partial class MainWindow
         PublishRundown(null);
     }
 
-    private void RefreshRundownEstimates()
+    /// <summary>Ce que la prévision du conducteur demande, à cet instant ; sert aussi à l'ajustement (CON-23).</summary>
+    private RundownForecastInput CurrentForecastInput(out PlayerSnapshot snapshot)
     {
         var now = rundownClock.Now;
-        var snapshot = rundownSource is { } active ? SnapshotFor(active) : default;
+        snapshot = rundownSource is { } active ? SnapshotFor(active) : default;
         bool hasPlayingTime = IsPlaying(snapshot) || snapshot.State == PlayerState.Paused;
         RundownPlayback? playback = rundownSource is null ? null
             : new(rundownRows[rundownNext - 1], hasPlayingTime ? snapshot.Position : null, IsPlaying(snapshot));
         UpdateFixedPoints();
-        var schedule = RundownSequence.Schedule(rundownRows, rundownNext, playback, now, rundownMode, rundownArmed,
-            players.DefaultFades.Crossfade, fixedPoints, fixedArmed,
-            skipTrack: rundownMode == RundownMode.Auto ? SkipOutsideValidity : null);
+        return new(rundownRows, rundownNext, playback, now, rundownMode, rundownArmed, players.DefaultFades.Crossfade,
+            fixedPoints, fixedArmed, rundownMode == RundownMode.Auto ? SkipOutsideValidity : null);
+    }
+
+    private void RefreshRundownEstimates()
+    {
+        var input = CurrentForecastInput(out var snapshot);
+        var now = input.Now;
+        var playback = input.Current;
+        bool hasPlayingTime = IsPlaying(snapshot) || snapshot.State == PlayerState.Paused;
+        var schedule = input.Schedule();
         rundownSchedule = schedule;
         fixedForecast = schedule.Fixed;
         for (int i = 0; i < rundownRows.Count; i++)
