@@ -11,6 +11,7 @@ public sealed class CartridgeViewModelTests : IDisposable
 {
     private readonly DirectoryInfo directory = Directory.CreateTempSubdirectory();
     private readonly StudioPlayers players = new();
+    private readonly List<CartridgeViewModel> models = [];
     private StudioDatabase? database;
 
     private async Task<CartridgeViewModel> OpenAsync(bool online = true)
@@ -20,6 +21,7 @@ public sealed class CartridgeViewModelTests : IDisposable
         var model = new CartridgeViewModel(new CartridgeRepository(database), players, () => online,
             new CartridgePreferences(new SettingRepository(database)));
         await model.LoadAsync();
+        models.Add(model);
         return model;
     }
 
@@ -434,8 +436,23 @@ public sealed class CartridgeViewModelTests : IDisposable
 
     public void Dispose()
     {
+        // Les tâches lancées sans attente (chargement, enchaînement) peuvent encore tenir studio.db : on les annule,
+        // puis on laisse Windows relâcher le verrou avant de supprimer le dossier temporaire.
+        foreach (var model in models)
+            model.Close();
         players.DisposeAsync().AsTask().GetAwaiter().GetResult();
-        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
-        directory.Delete(true);
+        for (int attempt = 0; ; attempt++)
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            try
+            {
+                directory.Delete(true);
+                return;
+            }
+            catch (IOException) when (attempt < 50)
+            {
+                Thread.Sleep(100);
+            }
+        }
     }
 }
