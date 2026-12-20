@@ -9,6 +9,11 @@ namespace AntennaLive.App.Tests;
 public sealed class PersistenceTests : IDisposable
 {
     internal const string DropMediaValidity = """
+        DROP TABLE media_cover;
+        ALTER TABLE media DROP COLUMN isrc;
+        ALTER TABLE media DROP COLUMN label;
+        ALTER TABLE media DROP COLUMN bpm_detected;
+        ALTER TABLE media DROP COLUMN bpm_manual;
         DROP TABLE media_note;
         DROP TABLE cartridge_option;
         DROP TABLE cartridge_queue;
