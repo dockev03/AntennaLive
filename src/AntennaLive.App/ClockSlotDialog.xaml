@@ -1,0 +1,27 @@
+<Window x:Class="AntennaLive.App.ClockSlotDialog"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:local="clr-namespace:AntennaLive.App"
+ Title="{x:Static local:ClockText.SlotTitle}" SizeToContent="Height" Width="460" WindowStartupLocation="CenterOwner"
+ ResizeMode="NoResize" ShowInTaskbar="False"
+ Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextBrush}" FontSize="{StaticResource FontSizeBody}">
+    <StackPanel Margin="24">
+        <TextBlock Text="{x:Static local:ClockText.SlotKind}"/>
+        <ComboBox x:Name="SlotKindBox" Margin="0,6,0,14" MinHeight="{x:Static local:TouchTargets.Minimum}"
+                  DisplayMemberPath="Name" SelectedValuePath="Kind" AutomationProperties.Name="{x:Static local:ClockText.SlotKind}"/>
+        <TextBlock Text="{x:Static local:ClockText.SlotLabel}"/>
+        <TextBox x:Name="SlotLabelBox" Padding="8" Margin="0,6,0,14" MaxLength="80"
+                 AutomationProperties.Name="{x:Static local:ClockText.SlotLabel}"/>
+        <TextBlock Text="{x:Static local:ClockText.SlotDuration}"/>
+        <TextBox x:Name="SlotDurationBox" Padding="8" Margin="0,6,0,14" Width="120" HorizontalAlignment="Left" MaxLength="5"
+                 FontFamily="{StaticResource DigitsFont}" AutomationProperties.Name="{x:Static local:ClockText.SlotDuration}"/>
+        <TextBlock Text="{x:Static local:ClockText.SlotCategory}"/>
+        <ComboBox x:Name="SlotCategoryBox" Margin="0,6,0,14" MinHeight="{x:Static local:TouchTargets.Minimum}"
+                  DisplayMemberPath="Name" SelectedValuePath="Id" AutomationProperties.Name="{x:Static local:ClockText.SlotCategory}"/>
+        <TextBlock x:Name="Error" TextWrapping="Wrap" Foreground="{StaticResource ErrorTextBrush}" Margin="0,0,0,8"/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Content="{x:Static local:ClockText.Cancel}" IsCancel="True"/>
+            <Button Content="{x:Static local:ClockText.Save}" Style="{StaticResource Primary}" IsDefault="True" Click="SaveClick"/>
+        </StackPanel>
+    </StackPanel>
+</Window>

@@ -44,6 +44,11 @@ internal sealed class RundownListViewModel(RundownStore store, IRundownHost host
     }
 
     public bool HasSelection => Selected is not null;
+
+    /// <summary>Modèles d'émission (CON-21) ; nul si l'application n'a pas de dépôt de modèles.</summary>
+    internal ClockTemplatesViewModel? CreateClockModel() => store.Clocks is { } clocks
+        ? new(clocks, store.Rundowns, store.Categories, store.Settings, store.Today, host.Confirm) : null;
+
     public string Name { get; set => SetProperty(ref field, value); } = "";
     public DateTime? Date { get; set => SetProperty(ref field, value); }
     public string Status { get; private set => SetProperty(ref field, value); } = "";

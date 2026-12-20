@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve"><value>Modèles d'émission</value></data>
+  <data name="Open" xml:space="preserve"><value>Modèles d'émission…</value></data>
+  <data name="Name" xml:space="preserve"><value>Nom du modèle</value></data>
+  <data name="Target" xml:space="preserve"><value>Durée visée (minutes)</value></data>
+  <data name="Slots" xml:space="preserve"><value>Emplacements</value></data>
+  <data name="New" xml:space="preserve"><value>Nouveau</value></data>
+  <data name="Delete" xml:space="preserve"><value>Supprimer</value></data>
+  <data name="Save" xml:space="preserve"><value>Enregistrer</value></data>
+  <data name="Generate" xml:space="preserve"><value>Générer un conducteur</value></data>
+  <data name="Close" xml:space="preserve"><value>Fermer</value></data>
+  <data name="Add" xml:space="preserve"><value>Ajouter</value></data>
+  <data name="Edit" xml:space="preserve"><value>Modifier</value></data>
+  <data name="Remove" xml:space="preserve"><value>Retirer</value></data>
+  <data name="Up" xml:space="preserve"><value>Monter</value></data>
+  <data name="Down" xml:space="preserve"><value>Descendre</value></data>
+  <data name="SlotTitle" xml:space="preserve"><value>Emplacement</value></data>
+  <data name="SlotKind" xml:space="preserve"><value>Type</value></data>
+  <data name="SlotLabel" xml:space="preserve"><value>Texte de la ligne</value></data>
+  <data name="SlotDuration" xml:space="preserve"><value>Durée prévue (m:ss)</value></data>
+  <data name="SlotCategory" xml:space="preserve"><value>Catégorie visée</value></data>
+  <data name="NoCategory" xml:space="preserve"><value>(aucune)</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Annuler</value></data>
+  <data name="KindJingle" xml:space="preserve"><value>Jingle</value></data>
+  <data name="KindTrack" xml:space="preserve"><value>Titre</value></data>
+  <data name="KindAdvert" xml:space="preserve"><value>Pub</value></data>
+  <data name="KindChronicle" xml:space="preserve"><value>Chronique</value></data>
+  <data name="KindStop" xml:space="preserve"><value>Stop</value></data>
+  <data name="KindNote" xml:space="preserve"><value>Note</value></data>
+  <data name="Placeholder" xml:space="preserve"><value>{0}, à choisir</value></data>
+  <data name="PlaceholderTimed" xml:space="preserve"><value>{0} ({1}), à choisir</value></data>
+  <data name="WithCategory" xml:space="preserve"><value>{0} [{1}]</value></data>
+  <data name="GeneratedName" xml:space="preserve"><value>{0}, {1}</value></data>
+  <data name="NewName" xml:space="preserve"><value>Nouveau modèle</value></data>
+  <data name="HourMusic" xml:space="preserve"><value>Heure musicale</value></data>
+  <data name="HourTalk" xml:space="preserve"><value>Heure parlée</value></data>
+  <data name="SeedJingle" xml:space="preserve"><value>Jingle de l'émission</value></data>
+  <data name="SeedTrack" xml:space="preserve"><value>Titre musique</value></data>
+  <data name="SeedAdvert" xml:space="preserve"><value>Écran de pub</value></data>
+  <data name="SeedChronicle" xml:space="preserve"><value>Chronique</value></data>
+  <data name="SeedNews" xml:space="preserve"><value>Flash info</value></data>
+  <data name="SeedGuest" xml:space="preserve"><value>Invité</value></data>
+  <data name="Summary" xml:space="preserve"><value>Planifié {0} sur {1}. {2}</value></data>
+  <data name="GapFree" xml:space="preserve"><value>Reste {0} à remplir.</value></data>
+  <data name="GapOver" xml:space="preserve"><value>Dépasse de {0}.</value></data>
+  <data name="GapExact" xml:space="preserve"><value>Pile à la durée visée.</value></data>
+  <data name="Saved" xml:space="preserve"><value>Modèle enregistré.</value></data>
+  <data name="Deleted" xml:space="preserve"><value>Modèle supprimé.</value></data>
+  <data name="Generated" xml:space="preserve"><value>Conducteur « {0} » créé. Ouvrez-le depuis la liste des conducteurs.</value></data>
+  <data name="Invalid" xml:space="preserve"><value>Nom, durée visée ou emplacement invalide.</value></data>
+  <data name="NameTaken" xml:space="preserve"><value>Un modèle porte déjà ce nom.</value></data>
+  <data name="Gone" xml:space="preserve"><value>Ce modèle n'existe plus.</value></data>
+  <data name="Failed" xml:space="preserve"><value>L'opération a échoué.</value></data>
+  <data name="ConfirmDelete" xml:space="preserve"><value>Supprimer le modèle « {0} » ?</value></data>
+  <data name="DurationInvalid" xml:space="preserve"><value>Durée invalide (exemple : 3:30).</value></data>
+  <data name="LabelMissing" xml:space="preserve"><value>Saisissez le texte de la ligne.</value></data>
+  <data name="Empty" xml:space="preserve"><value>Ajoutez au moins un emplacement.</value></data>
+</root>

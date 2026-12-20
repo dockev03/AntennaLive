@@ -220,6 +220,8 @@ X32Client (réception) ──▶ X32Channels ──▶ FaderStartService ──�
 | `cartridge_queue` | `id`, `slot` 1 à 8, `position`, `media_id` (CASCADE à la suppression du média) : éléments à jouer après le titre courant, 10 au plus (CAR-07, migration 021). |
 | `cartridge_option` | `slot` (clé), `looping`, `auto_next` : boucle et enchaînement automatique de la cartouche, conservés à l'éjection (CAR-08, CAR-09, migration 021). |
 | `media_note` | `media_id` (clé, CASCADE à la suppression du média), `text` : note animateur du titre, absente quand elle est vide (MED-14, migration 022). |
+| `clock_template` | modèle d'émission (CON-21, migration 027) : `name` unique sans casse, `target_ticks` (durée visée) |
+| `clock_slot` | emplacement : `template_id` (CASCADE), `position`, `kind` (0 jingle, 1 titre, 2 pub, 3 chronique, 4 stop, 5 note), `label`, `duration_ticks`, `category_id` (SET NULL) |
 | `azuracast_media` | copie de la médiathèque AzuraCast (migration 014, AZC-03, ADR-39) : station, `unique_id` (unique par station), `remote_id`, chemin, tags, longueur, cues tels qu'AzuraCast les donne (`fade_out` compté depuis la fin), `media_id` (titre local rattaché, unique par station, SET NULL à la suppression du média), `removed`, `seen_at` |
 | `play_log` | as-run : media_id, started_at, ended_at, source (A/B/cart/cartouche) |
 | `setting` | clé/valeur JSON (routage, intégrations ; X32 : `x32.connection.v1` et `x32.channels.v1` ; bloc-notes d'émission : `regie.notes.v1` ; code Admin haché : `access.admin.v1`) |

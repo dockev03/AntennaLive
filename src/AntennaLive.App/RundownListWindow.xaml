@@ -31,6 +31,8 @@
             <StackPanel Orientation="Horizontal" IsEnabled="{Binding IsReady}" Margin="0,0,0,8">
                 <Button Content="{x:Static local:RundownText.ImportFile}" Click="ImportClick"/>
                 <Button Content="{x:Static local:RundownText.ExportFile}" Click="ExportClick" IsEnabled="{Binding HasSelection}"/>
+                <Button x:Name="ClockTemplatesButton" local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:ClockText.Open}"
+                        Click="ClockTemplatesClick"/>
             </StackPanel>
             <DockPanel LastChildFill="False">
                 <Button x:Name="NewRundown" Content="{x:Static local:RundownText.New}" Click="NewClick"/>

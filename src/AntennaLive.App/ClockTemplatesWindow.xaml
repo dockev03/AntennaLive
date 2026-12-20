@@ -1,0 +1,71 @@
+<Window x:Class="AntennaLive.App.ClockTemplatesWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:local="clr-namespace:AntennaLive.App"
+ Title="{x:Static local:ClockText.Title}" Width="900" Height="640" MinWidth="720" MinHeight="480"
+ WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+ Background="{StaticResource BackgroundBrush}" Foreground="{StaticResource TextBrush}" FontSize="{StaticResource FontSizeRow}">
+    <DockPanel Margin="16">
+        <StackPanel DockPanel.Dock="Bottom">
+            <TextBlock x:Name="ClockStatus" Text="{Binding Status}" Foreground="{StaticResource WarningBrush}" TextWrapping="Wrap" Margin="0,10"/>
+            <DockPanel LastChildFill="False" IsEnabled="{Binding IsReady}">
+                <Button x:Name="ClockNew" Content="{x:Static local:ClockText.New}" Click="NewClick"/>
+                <Button x:Name="ClockDelete" Content="{x:Static local:ClockText.Delete}" Click="DeleteClick" IsEnabled="{Binding HasSelection}"/>
+                <Button DockPanel.Dock="Right" Content="{x:Static local:ClockText.Close}" IsCancel="True" Click="CloseClick"/>
+                <Button x:Name="ClockGenerate" DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="{x:Static local:ClockText.Generate}"
+                        Click="GenerateClick" IsEnabled="{Binding HasSelection}"/>
+                <Button x:Name="ClockSave" DockPanel.Dock="Right" Content="{x:Static local:ClockText.Save}" Click="SaveClick" IsEnabled="{Binding HasSelection}"/>
+            </DockPanel>
+        </StackPanel>
+        <ListBox x:Name="ClockChoices" DockPanel.Dock="Left" Width="240" Margin="0,0,16,0" ItemsSource="{Binding Templates}"
+                 SelectedItem="{Binding Selected, Mode=TwoWay}" IsEnabled="{Binding IsReady}" DisplayMemberPath="Name"
+                 Background="{StaticResource SurfaceBrush}" BorderThickness="0" Foreground="{StaticResource TextBrush}"
+                 ScrollViewer.PanningMode="VerticalOnly" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 AutomationProperties.Name="{x:Static local:ClockText.Title}"/>
+        <Grid IsEnabled="{Binding HasSelection}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="170"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <TextBlock Text="{x:Static local:ClockText.Name}" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,4"/>
+            <TextBlock Grid.Column="1" Text="{x:Static local:ClockText.Target}" Foreground="{StaticResource MutedBrush}" Margin="8,0,0,4"/>
+            <TextBox x:Name="ClockNameBox" Grid.Row="1" Padding="8" MaxLength="80" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
+                     AutomationProperties.Name="{x:Static local:ClockText.Name}"/>
+            <TextBox x:Name="ClockTargetBox" Grid.Row="1" Grid.Column="1" Margin="8,0,0,0" Padding="8" MaxLength="4"
+                     Text="{Binding TargetMinutes, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource DigitsFont}"
+                     AutomationProperties.Name="{x:Static local:ClockText.Target}"/>
+            <TextBlock x:Name="ClockSummary" Grid.Row="2" Grid.ColumnSpan="2" Text="{Binding Summary}" Foreground="{StaticResource MutedBrush}"
+                       TextWrapping="Wrap" Margin="0,10"/>
+            <ListBox x:Name="ClockSlots" Grid.Row="3" ItemsSource="{Binding Slots}" SelectedItem="{Binding SelectedSlot, Mode=TwoWay}"
+                     Background="{StaticResource SurfaceBrush}" BorderThickness="0" Foreground="{StaticResource TextBrush}"
+                     HorizontalContentAlignment="Stretch" ScrollViewer.PanningMode="VerticalOnly"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="{x:Static local:ClockText.Slots}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <DockPanel Margin="4,6">
+                            <TextBlock DockPanel.Dock="Left" Text="{Binding Kind}" Width="100" Foreground="{StaticResource MutedBrush}"/>
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding Duration}" Width="64" TextAlignment="Right"
+                                       FontFamily="{StaticResource DigitsFont}" Foreground="{StaticResource MutedBrush}"/>
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding Category}" Margin="12,0" Foreground="{StaticResource MutedBrush}"/>
+                            <TextBlock Text="{Binding Label}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                        </DockPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            <StackPanel Grid.Row="3" Grid.Column="1" Margin="8,0,0,0">
+                <Button x:Name="SlotAdd" Content="{x:Static local:ClockText.Add}" Click="AddSlotClick"/>
+                <Button x:Name="SlotEdit" Content="{x:Static local:ClockText.Edit}" Click="EditSlotClick"/>
+                <Button x:Name="SlotUp" Content="{x:Static local:ClockText.Up}" Click="UpSlotClick"/>
+                <Button x:Name="SlotDown" Content="{x:Static local:ClockText.Down}" Click="DownSlotClick"/>
+                <Button x:Name="SlotRemove" Content="{x:Static local:ClockText.Remove}" Click="RemoveSlotClick"/>
+            </StackPanel>
+        </Grid>
+    </DockPanel>
+</Window>

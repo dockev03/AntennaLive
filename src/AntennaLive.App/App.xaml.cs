@@ -157,6 +157,7 @@ public partial class App : Application
         builder.Services.AddSingleton<CartWallRepository>();
         builder.Services.AddSingleton<CartridgeRepository>();
         builder.Services.AddSingleton<RundownRepository>();
+        builder.Services.AddSingleton<ClockRepository>();
         builder.Services.AddSingleton<AsRunRepository>();
         builder.Services.AddSingleton<AsRunService>();
         builder.Services.AddHostedService(services => services.GetRequiredService<AsRunService>());
