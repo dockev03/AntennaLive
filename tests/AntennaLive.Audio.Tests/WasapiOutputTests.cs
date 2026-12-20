@@ -43,9 +43,14 @@ public sealed class WasapiOutputTests
         Assert.Equal(PlayerState.Empty, player.Snapshot.State);
     }
 
-    internal sealed class FakeDevice : IWavePlayer
+    internal sealed class FakeDevice : IWavePlayer, IWaveLatency
     {
         public bool FailInit { get; init; }
+
+        /// <summary>Latence annoncée par la carte simulée ; zéro = non communiquée (AUD-15).</summary>
+        public TimeSpan Latency { get; init; }
+        public TimeSpan AverageLatency => Latency;
+        public TimeSpan CurrentLatency => Latency;
         public bool Disposed { get; private set; }
         public IWaveProvider? Provider { get; private set; }
         public PlaybackState PlaybackState { get; private set; }

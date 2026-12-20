@@ -39,6 +39,16 @@ internal sealed class HeadphoneOutput : IDisposable
     public HeadphoneState State => state;
     public bool IsOnline => state is HeadphoneState.Main or HeadphoneState.Backup;
 
+    /// <summary>Latence de la carte du casque ouverte (AUD-15).</summary>
+    public TimeSpan? Latency
+    {
+        get
+        {
+            lock (gate)
+                return IsOnline ? output?.Latency : null;
+        }
+    }
+
     /// <param name="program">Carte réellement ouverte pour le programme, même quand le réglage est « Windows par défaut ».</param>
     public void Open(string program, MixDevices selected)
     {
