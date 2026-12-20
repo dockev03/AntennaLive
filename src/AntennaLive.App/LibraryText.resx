@@ -130,6 +130,16 @@
   <data name="FileMissing" xml:space="preserve"><value>Manquant</value></data>
   <data name="FileInaccessible" xml:space="preserve"><value>Inaccessible</value></data>
   <data name="FileStatus" xml:space="preserve"><value>État du fichier</value></data>
+  <data name="SavedFilters" xml:space="preserve"><value>Filtres enregistrés</value></data>
+  <data name="SaveFilter" xml:space="preserve"><value>Enregistrer le filtre…</value></data>
+  <data name="DeleteFilter" xml:space="preserve"><value>Supprimer le filtre</value></data>
+  <data name="FilterName" xml:space="preserve"><value>Nom du filtre</value></data>
+  <data name="FilterNameHint" xml:space="preserve"><value>Enregistre la recherche, l'étiquette, la décennie, les fichiers manquants et le tempo actuels. Un nom déjà pris est remplacé.</value></data>
+  <data name="FilterSaved" xml:space="preserve"><value>Filtre « {0} » enregistré.</value></data>
+  <data name="FilterDeleted" xml:space="preserve"><value>Filtre « {0} » supprimé.</value></data>
+  <data name="FilterPartlyApplied" xml:space="preserve"><value>Filtre rappelé sans l'étiquette ou la décennie, qui n'existent plus.</value></data>
+  <data name="BpmMin" xml:space="preserve"><value>BPM min</value></data>
+  <data name="BpmMax" xml:space="preserve"><value>BPM max</value></data>
   <data name="MissingOnly" xml:space="preserve"><value>Fichiers manquants</value></data>
   <data name="CheckFiles" xml:space="preserve"><value>Vérifier les fichiers</value></data>
   <data name="CheckingFiles" xml:space="preserve"><value>Vérification des fichiers…</value></data>

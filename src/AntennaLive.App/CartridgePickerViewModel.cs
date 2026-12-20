@@ -69,11 +69,12 @@ public sealed class CartridgePickerViewModel(MediaRepository media, CategoryRepo
         var words = MediaSearch.Words(Search);
         try
         {
-            var matches = await Task.Run(() => source.Where(row =>
+            var matches = await Task.Run(() => source.Select(row =>
             {
                 request.Token.ThrowIfCancellationRequested();
-                return MediaSearch.Matches(row.Track.Title, row.Track.Artist, row.Category, row.Track.Year, words);
-            }).Take(MaxResults + 1).ToArray(), request.Token);
+                return (Row: row, Match: MediaSearch.Match(row.Track.Title, row.Track.Artist, row.Category, row.Track.Year, words));
+            }).Where(entry => entry.Match != SearchMatch.None).OrderByDescending(entry => entry.Match)
+                .Select(entry => entry.Row).Take(MaxResults + 1).ToArray(), request.Token);
             if (request.IsCancellationRequested)
                 return;
             bool more = matches.Length > MaxResults;

@@ -48,7 +48,9 @@ Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité : description.
   - **Livré en 21d** : voir ADR-59. Fenêtre **Doublons et versions…** (même artiste et titre, ou même enregistrement par la forme d'onde de l'analyse), bouton « Pas un doublon », avertissement « doublon probable » dans le rapport d'import. Signalement seulement : aucune suppression ni fusion.
 - **MED-24** (Cx 2) **Import / export CSV** : Export de la médiathèque ou d'une sélection, import en masse de métadonnées.
 - **MED-25** (Cx 2) **Filtres sauvegardés** : Recherches enregistrées (ex : « 80s francophones rapides ») rappelables d'un clic.
+  - **Livré en 21e** : voir ADR-60. Liste **Filtres enregistrés** dans la médiathèque, **Enregistrer le filtre…** et **Supprimer le filtre** (avancés), partagés par tous les animateurs. Un filtre garde le texte, l'étiquette, la décennie, les fichiers manquants et un tempo min / max (nouveaux champs BPM min et BPM max).
 - **MED-26** (Cx 3) **Recherche tolérante aux fautes** : Trouver « Milène Farmer » ou « desenchante » sans orthographe exacte.
+  - **Livré en 21e** : voir ADR-60. Jusqu'à 2 fautes selon la longueur du mot, plus la prononciation française ; les réponses exactes passent avant les approchées, dans la médiathèque et le sélecteur du cartoucheur.
 - **MED-27** (Cx 2) **Versions d'un même titre** : Radio edit, version longue, remix regroupés sous un même titre.
   - **Livré en 21d** : voir ADR-59. Regroupement manuel (**Regrouper en versions**, **Dégrouper**) et suggestions par la mention de version du titre, colonne Version dans la liste, autres versions dans la fiche.
 - **MED-28** (Cx 2) **Import de playlists M3U / PLS** : Charger une playlist existante dans le conducteur ou en masse dans la médiathèque.

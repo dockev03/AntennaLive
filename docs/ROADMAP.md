@@ -94,7 +94,7 @@ Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différé
 | [x] | 21b | Mode simplifié, thème haut contraste, interface FR / EN | PER-10 PER-11 PER-09 |
 | [x] | 21c | Métadonnées de droits, pochettes, détection BPM en arrière-plan | MED-22 MED-21 MED-20 |
 | [x] | 21d | Détection des doublons et regroupement des versions d'un même titre | MED-23 MED-27 |
-| [ ] | 21e | Recherche tolérante aux fautes, filtres sauvegardés | MED-26 MED-25 |
+| [x] | 21e | Recherche tolérante aux fautes, filtres sauvegardés | MED-26 MED-25 |
 | [ ] | 21f | Import / export CSV, import M3U / PLS | MED-24 MED-28 |
 | [ ] | 22a | Annuler / rétablir les modifications, impression / PDF du conducteur | CON-24 CON-27 |
 | [ ] | 22b | Modèles d'émission et horloges | CON-21 |

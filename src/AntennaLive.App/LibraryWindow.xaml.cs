@@ -291,6 +291,15 @@ public partial class LibraryWindow : Window
             await model.SaveNoteAsync(row.Track.Id, dialog.NoteText);
     }
 
+    private async void SaveFilterClick(object sender, RoutedEventArgs e)
+    {
+        var dialog = new FilterNameDialog(model.SelectedFilter?.Name ?? "") { Owner = this };
+        if (dialog.ShowDialog() == true)
+            await model.SaveFilterAsync(dialog.FilterNameText);
+    }
+
+    private async void DeleteFilterClick(object sender, RoutedEventArgs e) => await model.DeleteFilterAsync();
+
     private async void EditMarkersClick(object sender, RoutedEventArgs e)
     {
         if (Tracks.SelectedItems.Count != 1 || Tracks.SelectedItem is not MediaRow row)

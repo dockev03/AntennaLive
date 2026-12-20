@@ -53,7 +53,8 @@ public sealed record MediaRow(MediaItem Track, CategoryChoice Category)
 
 public sealed partial class LibraryViewModel(MediaRepository media, CategoryRepository categories,
     MediaImporter importer, AsRunRepository? asRun = null, StudioPlayers? players = null,
-    MediaNoteRepository? notes = null, MediaVersionRepository? versions = null) : ObservableObject
+    MediaNoteRepository? notes = null, MediaVersionRepository? versions = null,
+    MediaFilterRepository? filters = null) : ObservableObject
 {
     private readonly CancellationTokenSource lifetime = new();
     private MediaRow[] allRows = [];
@@ -68,7 +69,7 @@ public sealed partial class LibraryViewModel(MediaRepository media, CategoryRepo
         set
         {
             if (SetProperty(ref field, value))
-                SearchTask = FilterAsync();
+                Refilter();
         }
     } = "";
 
@@ -87,7 +88,7 @@ public sealed partial class LibraryViewModel(MediaRepository media, CategoryRepo
         set
         {
             if (SetProperty(ref field, value))
-                SearchTask = FilterAsync();
+                Refilter();
         }
     } = AllTags;
 
@@ -97,7 +98,7 @@ public sealed partial class LibraryViewModel(MediaRepository media, CategoryRepo
         set
         {
             if (SetProperty(ref field, value))
-                SearchTask = FilterAsync();
+                Refilter();
         }
     } = AllDecades;
 
@@ -122,8 +123,134 @@ public sealed partial class LibraryViewModel(MediaRepository media, CategoryRepo
         set
         {
             if (SetProperty(ref field, value))
-                SearchTask = FilterAsync();
+                Refilter();
         }
+    }
+
+    /// <summary>Plage de tempo (MED-25) ; un titre sans tempo connu est écarté dès qu'une borne est posée.</summary>
+    public long? BpmMin
+    {
+        get;
+        set
+        {
+            if (SetProperty(ref field, value is > 0 ? value : null))
+                Refilter();
+        }
+    }
+
+    public long? BpmMax
+    {
+        get;
+        set
+        {
+            if (SetProperty(ref field, value is > 0 ? value : null))
+                Refilter();
+        }
+    }
+
+    public bool CanManageFilters => filters is not null;
+
+    public IReadOnlyList<MediaFilter> SavedFilters { get; private set => SetProperty(ref field, value); } = [];
+
+    /// <summary>Filtre rappelé ; il se vide dès qu'un réglage de recherche change à la main.</summary>
+    public MediaFilter? SelectedFilter
+    {
+        get;
+        set
+        {
+            if (!SetProperty(ref field, value))
+                return;
+            OnPropertyChanged(nameof(HasSelectedFilter));
+            if (value is not null && !applying)
+                ApplyFilter(value.Criteria);
+        }
+    }
+
+    public bool HasSelectedFilter => SelectedFilter is not null;
+
+    private bool applying;
+
+    private void Refilter()
+    {
+        if (applying)
+            return;
+        if (SelectedFilter is not null)
+        {
+            // Vider le choix sans rappeler le filtre : le réglage change déjà à la main.
+            applying = true;
+            SelectedFilter = null;
+            applying = false;
+        }
+        SearchTask = FilterAsync();
+    }
+
+    /// <summary>Réglages actuels de la recherche, tels qu'on les enregistre (MED-25).</summary>
+    public MediaFilterCriteria CurrentCriteria => new()
+    {
+        Search = Search.Trim(),
+        Tag = TagFilter?.Name,
+        Decade = DecadeFilter?.Year,
+        MissingOnly = MissingOnly,
+        BpmMin = BpmMin,
+        BpmMax = BpmMax
+    };
+
+    private void ApplyFilter(MediaFilterCriteria criteria)
+    {
+        applying = true;
+        try
+        {
+            Search = criteria.Search;
+            var tag = TagChoices.FirstOrDefault(choice => choice.Name == criteria.Tag);
+            var decade = DecadeChoices.FirstOrDefault(choice => choice.Year == criteria.Decade);
+            TagFilter = tag ?? AllTags;
+            DecadeFilter = decade ?? AllDecades;
+            MissingOnly = criteria.MissingOnly;
+            BpmMin = criteria.BpmMin;
+            BpmMax = criteria.BpmMax;
+            Status = (criteria.Tag is not null && tag is null) || (criteria.Decade is not null && decade is null)
+                ? LibraryText.FilterPartlyApplied : "";
+        }
+        finally
+        {
+            applying = false;
+        }
+        SearchTask = FilterAsync();
+    }
+
+    /// <summary>Enregistre les réglages actuels sous ce nom ; un nom déjà pris est remplacé.</summary>
+    public Task SaveFilterAsync(string name) => RunAsync(async token =>
+    {
+        if (filters is null)
+            return;
+        var saved = await filters.SaveAsync(name, CurrentCriteria, token);
+        await LoadFiltersAsync(token);
+        applying = true;
+        SelectedFilter = SavedFilters.FirstOrDefault(filter => filter.Id == saved.Id);
+        applying = false;
+        Status = string.Format(LibraryText.FilterSaved, saved.Name);
+    });
+
+    public Task DeleteFilterAsync() => RunAsync(async token =>
+    {
+        if (filters is null || SelectedFilter is not { } filter)
+            return;
+        await filters.DeleteAsync(filter.Id, token);
+        await LoadFiltersAsync(token);
+        Status = string.Format(LibraryText.FilterDeleted, filter.Name);
+    });
+
+    private async Task LoadFiltersAsync(CancellationToken token)
+    {
+        if (filters is null)
+            return;
+        var list = await filters.ListAsync(token);
+        token.ThrowIfCancellationRequested();
+        var current = SelectedFilter?.Id;
+        SavedFilters = list;
+        applying = true;
+        SelectedFilter = list.FirstOrDefault(filter => filter.Id == current);
+        applying = false;
     }
 
     public bool HasCategory => Target?.Value is not null;
@@ -329,8 +456,11 @@ public sealed partial class LibraryViewModel(MediaRepository media, CategoryRepo
             TagChoices = tags;
         if (!DecadeChoices.SequenceEqual(decades))
             DecadeChoices = decades;
+        applying = true;
         TagFilter = tags.FirstOrDefault(choice => choice == tagFilter) ?? AllTags;
         DecadeFilter = decades.FirstOrDefault(choice => choice == decadeFilter) ?? AllDecades;
+        applying = false;
+        await LoadFiltersAsync(token);
         await (SearchTask = FilterAsync());
     }
 
@@ -344,19 +474,33 @@ public sealed partial class LibraryViewModel(MediaRepository media, CategoryRepo
         searchCancellation = request;
         var source = allRows;
         var words = MediaSearch.Words(Search);
-        var tag = TagFilter?.Name;
-        var decade = DecadeFilter?.Year;
-        bool missingOnly = MissingOnly;
+        var criteria = CurrentCriteria;
+        var tag = criteria.Tag;
+        var decade = criteria.Decade;
+        bool missingOnly = criteria.MissingOnly;
         try
         {
-            var results = words.Length == 0 && tag is null && decade is null && !missingOnly ? source : await Task.Run(() => source.Where(row =>
+            var results = words.Length == 0 && tag is null && decade is null && !missingOnly && !criteria.HasBpmRange ? source : await Task.Run(() =>
             {
-                request.Token.ThrowIfCancellationRequested();
-                return (!missingOnly || row.IsFileMissing) && (tag is null || row.Track.Tags.Contains(tag, StringComparer.Ordinal)) &&
-                    (decade is null || row.Track.Decade == decade) &&
-                    MediaSearch.Matches(row.Track.Title, row.Track.Artist, row.Category.FullName,
-                        row.Track.Year, words, row.Track.Tags);
-            }).ToArray(), request.Token);
+                // Les réponses exactes passent avant les approchées (MED-26), l'ordre de la liste est sinon conservé.
+                var exact = new List<MediaRow>();
+                var fuzzy = new List<MediaRow>();
+                foreach (var row in source)
+                {
+                    request.Token.ThrowIfCancellationRequested();
+                    if ((missingOnly && !row.IsFileMissing) || (tag is not null && !row.Track.Tags.Contains(tag, StringComparer.Ordinal)) ||
+                        (decade is not null && row.Track.Decade != decade) || !criteria.BpmMatches(row.Track.BpmValue.Value))
+                        continue;
+                    switch (MediaSearch.Match(row.Track.Title, row.Track.Artist, row.Category.FullName,
+                        row.Track.Year, words, row.Track.Tags))
+                    {
+                        case SearchMatch.Exact: exact.Add(row); break;
+                        case SearchMatch.Fuzzy: fuzzy.Add(row); break;
+                    }
+                }
+                exact.AddRange(fuzzy);
+                return exact.ToArray();
+            }, request.Token);
             if (!request.IsCancellationRequested)
                 Rows = results;
         }
