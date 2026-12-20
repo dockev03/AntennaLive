@@ -1,0 +1,37 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+    <data name="Mode" xml:space="preserve"><value>{0} MODE</value></data>
+  <data name="Degraded" xml:space="preserve"><value>DEGRADED MODE</value></data>
+  <data name="DegradedHelp" xml:space="preserve"><value>X-USB unavailable: internal mix on the Windows output, the console receives nothing.</value></data>
+  <data name="AudioLabel" xml:space="preserve"><value>AUDIO</value></data>
+  <data name="AudioXUsb" xml:space="preserve"><value>X-USB</value></data>
+  <data name="AudioXUsbDetail" xml:space="preserve"><value>X-USB multichannel output active.</value></data>
+  <data name="AudioMix" xml:space="preserve"><value>MIX</value></data>
+  <data name="AudioMixDetail" xml:space="preserve"><value>Internal mix on the Windows output, without the console.</value></data>
+  <data name="AudioStopped" xml:space="preserve"><value>STOPPED</value></data>
+  <data name="AudioStoppedDetail" xml:space="preserve"><value>The audio output is not enabled.</value></data>
+  <data name="X32Label" xml:space="preserve"><value>X32</value></data>
+  <data name="X32Connected" xml:space="preserve"><value>CONNECTED</value></data>
+  <data name="X32Searching" xml:space="preserve"><value>SEARCHING</value></data>
+  <data name="X32Offline" xml:space="preserve"><value>OFFLINE</value></data>
+  <data name="X32Disabled" xml:space="preserve"><value>DISABLED</value></data>
+  <data name="AzuraCastLabel" xml:space="preserve"><value>AZURACAST</value></data>
+  <data name="OnAirDeskLabel" xml:space="preserve"><value>ONAIR-DESK</value></data>
+  <data name="Lights" xml:space="preserve"><value>Integration status</value></data>
+  <data name="Tools" xml:space="preserve"><value>Settings and tools</value></data>
+  <data name="ErrorMarker" xml:space="preserve"><value>⚠</value></data>
+  <data name="FixedHard" xml:space="preserve"><value>FIXED {0} · {1}</value></data>
+  <data name="FixedSoft" xml:space="preserve"><value>SOFT {0} · {1}</value></data>
+  <data name="FixedLate" xml:space="preserve"><value>+{0}</value></data>
+  <data name="FixedWaiting" xml:space="preserve"><value>late</value></data>
+  <data name="FixedOver" xml:space="preserve"><value>{0} too long</value></data>
+  <data name="FixedShort" xml:space="preserve"><value>{0} to fill</value></data>
+  <data name="FixedOnTime" xml:space="preserve"><value>on time</value></data>
+  <data name="FixedUnreadable" xml:space="preserve"><value>UNREADABLE FILE</value></data>
+  <data name="FixedCountdown" xml:space="preserve"><value>Next fixed time</value></data>
+  <data name="RundownDrift" xml:space="preserve"><value>Ahead / behind: {0}</value></data>
+  <data name="RundownDriftPending" xml:space="preserve"><value>Ahead / behind: —</value></data>
+  <data name="RundownDriftAhead" xml:space="preserve"><value>−{0}</value></data>
+  <data name="RundownDriftLate" xml:space="preserve"><value>+{0}</value></data>
+</root>

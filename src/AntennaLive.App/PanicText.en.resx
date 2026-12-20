@@ -1,0 +1,11 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+    <data name="Button" xml:space="preserve"><value>PANIC</value></data>
+  <data name="ButtonHelp" xml:space="preserve"><value>Hold for 1.5 seconds: stops everything and starts the backup playlist.</value></data>
+  <data name="StopBackup" xml:space="preserve"><value>Stop the backup</value></data>
+  <data name="BackupPlaying" xml:space="preserve"><value>BACKUP: {0}</value></data>
+  <data name="NoBackup" xml:space="preserve"><value>Everything is stopped, but the Backup category is empty: no track was started.</value></data>
+  <data name="BackupFailed" xml:space="preserve"><value>Everything is stopped, but no backup track could be played.</value></data>
+  <data name="Clock" xml:space="preserve"><value>Time</value></data>
+</root>

@@ -1,0 +1,23 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+    <data name="Title" xml:space="preserve"><value>Silence detection</value></data>
+  <data name="Label" xml:space="preserve"><value>BACKUP ·</value></data>
+  <data name="Enable" xml:space="preserve"><value>Enable monitoring and automatic backup</value></data>
+  <data name="Help" xml:space="preserve"><value>On the X32, send Main L/R back to this USB pair and leave player A open to the programme. Enable or change the pair while off air, then re-enable the X-USB output. The internal mix monitors the programme directly.</value></data>
+  <data name="Threshold" xml:space="preserve"><value>Threshold (dBFS)</value></data>
+  <data name="Duration" xml:space="preserve"><value>Duration (seconds)</value></data>
+  <data name="Pair" xml:space="preserve"><value>X32 return</value></data>
+  <data name="Invalid" xml:space="preserve"><value>Enter a threshold from −90 to −10 dBFS, a duration from 1 to 120 s and choose a USB pair.</value></data>
+  <data name="InvalidStored" xml:space="preserve"><value>Unreadable monitoring setting. Monitoring is disabled.</value></data>
+  <data name="Off" xml:space="preserve"><value>DISABLED</value></data>
+  <data name="OffDetail" xml:space="preserve"><value>Automatic backup disabled in the settings.</value></data>
+  <data name="Unavailable" xml:space="preserve"><value>MEASUREMENT UNAVAILABLE</value></data>
+  <data name="UnavailableDetail" xml:space="preserve"><value>Check the output and the Main L/R return. The automatic backup is suspended.</value></data>
+  <data name="Waiting" xml:space="preserve"><value>WAITING FOR SOUND</value></data>
+  <data name="WaitingDetail" xml:space="preserve"><value>A signal above the threshold must first be received to arm the automatic backup.</value></data>
+  <data name="Monitoring" xml:space="preserve"><value>MONITORING ACTIVE</value></data>
+  <data name="MonitoringDetail" xml:space="preserve"><value>Programme measurement active.</value></data>
+  <data name="Detected" xml:space="preserve"><value>SILENCE DETECTED</value></data>
+  <data name="DetectedDetail" xml:space="preserve"><value>The programme fell below the threshold for the set duration.</value></data>
+</root>

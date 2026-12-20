@@ -1,0 +1,35 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+    <data name="Footer" xml:space="preserve"><value>H24 RETURN</value></data>
+  <data name="Pfl" xml:space="preserve"><value>H24 PFL</value></data>
+  <data name="PflHelp" xml:space="preserve"><value>Listen to the public H24 stream on the pre-listen headphones. PFL of a track cuts the return.</value></data>
+  <data name="PflUnavailable" xml:space="preserve"><value>Pre-listen unavailable: neither X-USB nor internal mix headphones.</value></data>
+  <data name="Off" xml:space="preserve"><value>Stopped</value></data>
+  <data name="Connecting" xml:space="preserve"><value>Connecting</value></data>
+  <data name="Receiving" xml:space="preserve"><value>Receiving audio</value></data>
+  <data name="Lost" xml:space="preserve"><value>Stream lost, retrying</value></data>
+  <data name="Failed" xml:space="preserve"><value>Connection failed, retrying</value></data>
+  <data name="AlertLost" xml:space="preserve"><value>H24 RETURN LOST</value></data>
+  <data name="AlertFailed" xml:space="preserve"><value>H24 RETURN UNREACHABLE</value></data>
+  <data name="FaderRaised" xml:space="preserve"><value>Channel {0} up</value></data>
+  <data name="FaderLow" xml:space="preserve"><value>Channel {0} down</value></data>
+  <data name="FaderUnknown" xml:space="preserve"><value>Channel {0}: X32 not read</value></data>
+  <data name="NoChannel" xml:space="preserve"><value>No channel: PFL only</value></data>
+  <data name="Open" xml:space="preserve"><value>H24 return…</value></data>
+  <data name="Title" xml:space="preserve"><value>H24 air return</value></data>
+  <data name="Stream" xml:space="preserve"><value>Public stream address (http or https, empty: return off)</value></data>
+  <data name="Channel" xml:space="preserve"><value>X32 channel for studio monitoring (empty: PFL only)</value></data>
+  <data name="Pair" xml:space="preserve"><value>X-USB pair to this channel</value></data>
+  <data name="Help" xml:space="preserve"><value>On the X32, send this USB pair to the chosen channel. Assign this channel neither to Main L/R nor to the encoder buses. AntennaLive cannot check it: it is verified at the studio acceptance test. In internal mix, without X-USB, the return only goes to the PFL headphones.</value></data>
+  <data name="Save" xml:space="preserve"><value>Save</value></data>
+  <data name="Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Saved" xml:space="preserve"><value>Setting saved.</value></data>
+  <data name="SaveError" xml:space="preserve"><value>Could not save. The previous setting stays in force.</value></data>
+  <data name="Invalid" xml:space="preserve"><value>Enter a complete http or https address without credentials, and a channel from 1 to 32 or nothing.</value></data>
+  <data name="PlayerChannel" xml:space="preserve"><value>This channel already drives a player: its fader would also start the player.</value></data>
+  <data name="MicrophoneChannel" xml:space="preserve"><value>This channel is declared as a microphone.</value></data>
+  <data name="PlayerPair" xml:space="preserve"><value>This USB pair is already used by a player or by the pre-listen.</value></data>
+  <data name="PairItem" xml:space="preserve"><value>{0}/{1}</value></data>
+  <data name="LoadError" xml:space="preserve"><value>Unreadable H24 return setting: return off.</value></data>
+</root>

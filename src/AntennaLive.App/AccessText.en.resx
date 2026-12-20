@@ -1,0 +1,43 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+    <data name="Title" xml:space="preserve"><value>Access</value></data>
+  <data name="WhoAreYou" xml:space="preserve"><value>Who is opening the studio?</value></data>
+  <data name="AdminEntry" xml:space="preserve"><value>Administrator</value></data>
+  <data name="AdminTitle" xml:space="preserve"><value>Administrator mode</value></data>
+  <data name="AdminPrompt" xml:space="preserve"><value>Administrator code</value></data>
+  <data name="CodePrompt" xml:space="preserve"><value>6-digit code</value></data>
+  <data name="NoCodeEntry" xml:space="preserve"><value>No code: touch OK to open.</value></data>
+  <data name="Ok" xml:space="preserve"><value>OK</value></data>
+  <data name="Erase" xml:space="preserve"><value>Clear</value></data>
+  <data name="Quit" xml:space="preserve"><value>Quit</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Wrong" xml:space="preserve"><value>Wrong code.</value></data>
+  <data name="Locked" xml:space="preserve"><value>Too many attempts: try again in {0} s.</value></data>
+  <data name="Required" xml:space="preserve"><value>This action is reserved for the administrator.</value></data>
+  <data name="CodesButton" xml:space="preserve"><value>Access codes…</value></data>
+  <data name="CodesTitle" xml:space="preserve"><value>Access codes</value></data>
+  <data name="CodesHelp" xml:space="preserve"><value>Each code has 6 digits. A profile without a code opens with one tap. The code does not protect the database file: it prevents accidental use in the studio.</value></data>
+  <data name="AdminCode" xml:space="preserve"><value>Administrator code</value></data>
+  <data name="ProfileCode" xml:space="preserve"><value>Code of the selected profile</value></data>
+  <data name="NewCode" xml:space="preserve"><value>New code</value></data>
+  <data name="ConfirmCode" xml:space="preserve"><value>Confirm the code</value></data>
+  <data name="SetCode" xml:space="preserve"><value>Set</value></data>
+  <data name="RemoveCode" xml:space="preserve"><value>Remove the code</value></data>
+  <data name="Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Protected" xml:space="preserve"><value>protected</value></data>
+  <data name="Open" xml:space="preserve"><value>no code</value></data>
+  <data name="Mismatch" xml:space="preserve"><value>The two codes differ.</value></data>
+  <data name="Invalid" xml:space="preserve"><value>The code must have exactly 6 digits.</value></data>
+  <data name="Saved" xml:space="preserve"><value>Code saved.</value></data>
+  <data name="Removed" xml:space="preserve"><value>Code removed.</value></data>
+  <data name="SaveError" xml:space="preserve"><value>Could not save, please try again.</value></data>
+  <data name="SessionMenu" xml:space="preserve"><value>Switch session…</value></data>
+  <data name="LeaveAdmin" xml:space="preserve"><value>Leave administrator mode</value></data>
+  <data name="EnterAdmin" xml:space="preserve"><value>Administrator mode…</value></data>
+  <data name="SessionPresenter" xml:space="preserve"><value>Session: {0}</value></data>
+  <data name="SessionAdmin" xml:space="preserve"><value>Session: {0} (administrator)</value></data>
+  <data name="AdminFellBack" xml:space="preserve"><value>Administrator mode ended after 10 minutes without activity.</value></data>
+  <data name="LoadError" xml:space="preserve"><value>Unreadable access codes: access is open until corrected.</value></data>
+  <data name="ResetDone" xml:space="preserve"><value>Administrator code reset by the reset-admin.flag file.</value></data>
+</root>

@@ -1,0 +1,32 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+    <data name="Title" xml:space="preserve"><value>Keyboard shortcuts</value></data>
+  <data name="Intro" xml:space="preserve"><value>Each action can be given a key. A Stream Deck sends keys: set it to "Keyboard shortcut" (for example F13 to F24, free on the keyboard). The key acts when an on-air window (rundown, cart wall, cartridge player) has the focus.</value></data>
+  <data name="Change" xml:space="preserve"><value>Change</value></data>
+  <data name="Clear" xml:space="preserve"><value>Remove</value></data>
+  <data name="Reset" xml:space="preserve"><value>Restore the default keys</value></data>
+  <data name="Close" xml:space="preserve"><value>Close</value></data>
+  <data name="None" xml:space="preserve"><value>No key</value></data>
+  <data name="Waiting" xml:space="preserve"><value>Press the key (Esc cancels)…</value></data>
+  <data name="Reserved" xml:space="preserve"><value>This key is reserved (full screen, cancel, close): choose another one.</value></data>
+  <data name="Conflict" xml:space="preserve"><value>This key is already used for "{0}". Remove it first.</value></data>
+  <data name="Saved" xml:space="preserve"><value>Shortcuts saved.</value></data>
+  <data name="SaveError" xml:space="preserve"><value>The shortcuts could not be saved.</value></data>
+  <data name="LoadError" xml:space="preserve"><value>Saved shortcuts partly unreadable: the default keys are used for these actions.</value></data>
+  <data name="PanicHint" xml:space="preserve"><value>Long press: hold the key for 1.5 s, like the panic button.</value></data>
+  <data name="ButtonHint" xml:space="preserve"><value>The number is the pad's position on the displayed cart wall page, left to right then top to bottom.</value></data>
+  <data name="GroupRundown" xml:space="preserve"><value>Rundown</value></data>
+  <data name="GroupPanic" xml:space="preserve"><value>Panic</value></data>
+  <data name="GroupCartWall" xml:space="preserve"><value>Cart wall: stops</value></data>
+  <data name="GroupCartWallButtons" xml:space="preserve"><value>Cart wall: pads of the displayed page</value></data>
+  <data name="GroupCartridges" xml:space="preserve"><value>Cartridge player</value></data>
+  <data name="RundownStart" xml:space="preserve"><value>Rundown: start the next track (or resume)</value></data>
+  <data name="RundownStop" xml:space="preserve"><value>Rundown: stop the current track</value></data>
+  <data name="Panic" xml:space="preserve"><value>Panic (long press)</value></data>
+  <data name="CartWallStopAll" xml:space="preserve"><value>Cart wall: stop all</value></data>
+  <data name="CartWallLaneStop" xml:space="preserve"><value>Cart wall: stop lane {0}</value></data>
+  <data name="CartWallButton" xml:space="preserve"><value>Pad {0}</value></data>
+  <data name="CartridgePlay" xml:space="preserve"><value>Cartridge {0}: play / pause</value></data>
+  <data name="CartridgeEject" xml:space="preserve"><value>Cartridge {0}: eject</value></data>
+</root>

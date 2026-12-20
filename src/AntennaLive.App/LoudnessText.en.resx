@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+    <data name="IntroLoop" xml:space="preserve"><value>Loop the intro</value></data>
+  <data name="IntroLoopTip" xml:space="preserve"><value>When pressed, the track returns to the cue in at each end of intro. When released, it carries on. Resets at the next track.</value></data>
+  <data name="IntroLoopMic" xml:space="preserve"><value>Loop: microphone open</value></data>
+  <data name="MarkersIntroLoop" xml:space="preserve"><value>Loop the intro while the microphone is open</value></data>
+  <data name="MarkersIntroLoopNeedsIntro" xml:space="preserve"><value>The intro loop needs an intro end at least 1 s after the cue in.</value></data>
+  <data name="MarkersAnalysis" xml:space="preserve"><value>Analysis: {0}, suggested cue in {1}, suggested cue out {2}. A cue you entered wins.</value></data>
+  <data name="NotMeasured" xml:space="preserve"><value>not measured</value></data>
+  <data name="NoCue" xml:space="preserve"><value>none</value></data>
+  <data name="LufsValue" xml:space="preserve"><value>{0:0.0} LUFS</value></data>
+  <data name="Settings" xml:space="preserve"><value>Loudness…</value></data>
+  <data name="SettingsTip" xml:space="preserve"><value>Volume normalisation on playback and edge silence threshold</value></data>
+  <data name="Title" xml:space="preserve"><value>Loudness and silences</value></data>
+  <data name="Enabled" xml:space="preserve"><value>Normalise the volume on playback (EBU R128)</value></data>
+  <data name="Target" xml:space="preserve"><value>Target level (LUFS)</value></data>
+  <data name="MaxBoost" xml:space="preserve"><value>Maximum boost (dB)</value></data>
+  <data name="Silence" xml:space="preserve"><value>Edge silence threshold (dBFS)</value></data>
+  <data name="Hint" xml:space="preserve"><value>The gain never modifies the file and applies to files opened afterwards. A boost keeps the peak below -1 dBFS. A new threshold restarts the library analysis in the background.</value></data>
+  <data name="Invalid" xml:space="preserve"><value>Values out of range: target from -30 to -10 LUFS, boost from 0 to 20 dB, threshold from -80 to -20 dBFS.</value></data>
+  <data name="Save" xml:space="preserve"><value>Save</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Saved" xml:space="preserve"><value>Loudness settings saved.</value></data>
+  <data name="SaveError" xml:space="preserve"><value>Could not save: try again.</value></data>
+</root>

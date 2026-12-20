@@ -1,0 +1,24 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+    <data name="Menu" xml:space="preserve"><value>Appearance</value></data>
+  <data name="Title" xml:space="preserve"><value>Appearance</value></data>
+  <data name="Intro" xml:space="preserve"><value>Theme, font size, language and simplified mode. The choice applies the next time the application starts: nothing changes while on air.</value></data>
+  <data name="Theme" xml:space="preserve"><value>Theme</value></data>
+  <data name="Dark" xml:space="preserve"><value>Dark</value></data>
+  <data name="Light" xml:space="preserve"><value>Light</value></data>
+  <data name="HighContrast" xml:space="preserve"><value>High contrast</value></data>
+  <data name="HighContrastHelp" xml:space="preserve"><value>Black background, white text and a yellow accent, designed for colour-blind users and very bright studios. The station's brand colour is not used.</value></data>
+  <data name="Language" xml:space="preserve"><value>Interface language</value></data>
+  <data name="French" xml:space="preserve"><value>Français</value></data>
+  <data name="English" xml:space="preserve"><value>English</value></data>
+  <data name="Simplified" xml:space="preserve"><value>Simplified mode</value></data>
+  <data name="SimplifiedHelp" xml:space="preserve"><value>Hides settings, tools and detailed media editing for new presenters. The on-air controls stay complete: start, stop, panic, load and change page. An administrator turns it off here.</value></data>
+  <data name="FontSize" xml:space="preserve"><value>Font size</value></data>
+  <data name="Percent" xml:space="preserve"><value>{0}%</value></data>
+  <data name="Save" xml:space="preserve"><value>Save</value></data>
+  <data name="Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Saved" xml:space="preserve"><value>Appearance saved. It will apply the next time the application starts.</value></data>
+  <data name="SaveError" xml:space="preserve"><value>The appearance could not be saved.</value></data>
+  <data name="LoadError" xml:space="preserve"><value>Unreadable appearance setting: dark theme and 100% font size used.</value></data>
+</root>

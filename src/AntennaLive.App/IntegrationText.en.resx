@@ -1,0 +1,33 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+    <data name="Title" xml:space="preserve"><value>Integrations</value></data>
+  <data name="EnableAzuraCast" xml:space="preserve"><value>Enable AzuraCast</value></data>
+  <data name="EnableOnAirDesk" xml:space="preserve"><value>Enable OnAir-Desk</value></data>
+  <data name="Address" xml:space="preserve"><value>Internal HTTPS address of OnAir-Desk</value></data>
+  <data name="Token" xml:space="preserve"><value>Dedicated token generated in OnAir-Desk</value></data>
+  <data name="TokenSaved" xml:space="preserve"><value>Token saved. Leave the field empty to keep it for the same address.</value></data>
+  <data name="InvalidInput" xml:space="preserve"><value>Check the internal HTTPS address and the token. Enabling requires both.</value></data>
+  <data name="LoadError" xml:space="preserve"><value>The integration settings are unreadable. Save a new configuration.</value></data>
+  <data name="InvalidSettings" xml:space="preserve"><value>INVALID SETTINGS</value></data>
+  <data name="Standalone" xml:space="preserve"><value>STANDALONE</value></data>
+  <data name="StandaloneDetail" xml:space="preserve"><value>The studio works without AzuraCast.</value></data>
+  <data name="Disabled" xml:space="preserve"><value>DISABLED</value></data>
+  <data name="DisabledDetail" xml:space="preserve"><value>The OnAir-Desk link is disabled.</value></data>
+  <data name="Pending" xml:space="preserve"><value>PENDING</value></data>
+  <data name="OnAirDeskPending" xml:space="preserve"><value>OnAir-Desk receives the current track, the next one and the microphone state. An outage has no effect on the air.</value></data>
+  <data name="Connecting" xml:space="preserve"><value>CONNECTING…</value></data>
+  <data name="ConnectingDetail" xml:space="preserve"><value>Connecting to the OnAir-Desk service.</value></data>
+  <data name="Connected" xml:space="preserve"><value>CONNECTED</value></data>
+  <data name="ConnectedDetail" xml:space="preserve"><value>The studio state is synchronised with OnAir-Desk.</value></data>
+  <data name="Offline" xml:space="preserve"><value>OFFLINE</value></data>
+  <data name="OfflineDetail" xml:space="preserve"><value>The air continues. The current state will be sent again on reconnection.</value></data>
+  <data name="AlreadyRunning" xml:space="preserve"><value>AntennaLive is already open on this workstation.</value></data>
+  <data name="PublishCatalog" xml:space="preserve"><value>Publish this workstation's catalogue</value></data>
+  <data name="CatalogPending" xml:space="preserve"><value>Catalogue publication pending.</value></data>
+  <data name="CatalogPublished" xml:space="preserve"><value>Catalogue received by OnAir-Desk.</value></data>
+  <data name="CatalogOffline" xml:space="preserve"><value>Catalogue pending. A new send will be attempted.</value></data>
+  <data name="CatalogUnsupported" xml:space="preserve"><value>Publishing the catalogue requires OnAir-Desk 0.15.0 or later.</value></data>
+  <data name="CatalogRefused" xml:space="preserve"><value>Catalogue refused by OnAir-Desk.</value></data>
+  <data name="CatalogOutOfBounds" xml:space="preserve"><value>Catalogue out of bounds. The last copy received stays available.</value></data>
+</root>

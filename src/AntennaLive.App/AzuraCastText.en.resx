@@ -1,0 +1,59 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+    <data name="Intro" xml:space="preserve"><value>AzuraCast provides the H24 Now Playing and confirms that the live show was received. An outage has no effect on the air.</value></data>
+  <data name="Address" xml:space="preserve"><value>Internal HTTPS address of AzuraCast</value></data>
+  <data name="Station" xml:space="preserve"><value>Short name of the station (shortcode)</value></data>
+  <data name="Key" xml:space="preserve"><value>AzuraCast API key (optional)</value></data>
+  <data name="KeySaved" xml:space="preserve"><value>Key saved. Leave the field empty to keep it for the same address and station.</value></data>
+  <data name="PollSeconds" xml:space="preserve"><value>Polling interval (s, 10 to 60)</value></data>
+  <data name="DegradedFailures" xml:space="preserve"><value>Consecutive failures before degraded mode (1 to 10)</value></data>
+  <data name="DegradedSeconds" xml:space="preserve"><value>Or time without a response before degraded mode (s, 15 to 600)</value></data>
+  <data name="LiveAlertSeconds" xml:space="preserve"><value>Delay before the live-not-received alert (s, 5 to 300)</value></data>
+  <data name="Bounds" xml:space="preserve"><value>Check the AzuraCast address and station (both or neither), the key, the delays within their bounds and, for Icecast, the HTTPS address, the mount point (starting with /) and the user.</value></data>
+  <data name="Footer" xml:space="preserve"><value>H24 AZURACAST · {0}</value></data>
+  <data name="Current" xml:space="preserve"><value>Now: {0}</value></data>
+  <data name="Next" xml:space="preserve"><value>Next: {0}</value></data>
+  <data name="Song" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="Unknown" xml:space="preserve"><value>unknown</value></data>
+  <data name="Listeners" xml:space="preserve"><value>Listeners: {0}</value></data>
+  <data name="ListenersUnknown" xml:space="preserve"><value>Listeners: unknown</value></data>
+  <data name="Stale" xml:space="preserve"><value>Last read at {0}</value></data>
+  <data name="OnlineH24" xml:space="preserve"><value>H24</value></data>
+  <data name="OnlineLive" xml:space="preserve"><value>LIVE</value></data>
+  <data name="OnlineDetail" xml:space="preserve"><value>AzuraCast is responding. H24: the automatic programming is on air; LIVE: a DJ is connected.</value></data>
+  <data name="ConnectingDetail" xml:space="preserve"><value>Reading the AzuraCast Now Playing.</value></data>
+  <data name="Degraded" xml:space="preserve"><value>DEGRADED</value></data>
+  <data name="DegradedDetail" xml:space="preserve"><value>AzuraCast is no longer responding. The air continues; the last Now Playing stays displayed, greyed out.</value></data>
+  <data name="Unauthorized" xml:space="preserve"><value>KEY REFUSED</value></data>
+  <data name="UnauthorizedDetail" xml:space="preserve"><value>AzuraCast refuses the API key. Enter a valid key in Tools → Integrations.</value></data>
+  <data name="StationNotFound" xml:space="preserve"><value>UNKNOWN STATION</value></data>
+  <data name="StationNotFoundDetail" xml:space="preserve"><value>AzuraCast does not know this station. Check its identifier in Tools → Integrations.</value></data>
+  <data name="NotConfigured" xml:space="preserve"><value>NOT CONFIGURED</value></data>
+  <data name="NotConfiguredDetail" xml:space="preserve"><value>Enter the AzuraCast address and station in Tools → Integrations.</value></data>
+  <data name="AirTake" xml:space="preserve"><value>TAKE THE AIR</value></data>
+  <data name="AirRelease" xml:space="preserve"><value>HAND BACK THE AIR</value></data>
+  <data name="AirHelp" xml:space="preserve"><value>Taking or handing back the air: AntennaLive reports the state to OnAir-Desk. During the live show, the checks and the sending of the title to AzuraCast follow the settings.</value></data>
+  <data name="ConfirmRelease" xml:space="preserve"><value>Hand the air back to H24? Live monitoring and title sending stop. Remember to turn off the encoder.</value></data>
+  <data name="ConfirmReleaseTitle" xml:space="preserve"><value>Handing back the air</value></data>
+  <data name="ResumeAt" xml:space="preserve"><value>RESUMES AT {0}</value></data>
+  <data name="ResumeUnknown" xml:space="preserve"><value>RESUMES AT: not scheduled</value></data>
+  <data name="ResumeStaleHelp" xml:space="preserve"><value>AzuraCast schedule unreachable: last known time.</value></data>
+  <data name="MetadataTitle" xml:space="preserve"><value>Live title sent while taking the air</value></data>
+  <data name="MetadataNone" xml:space="preserve"><value>No sending</value></data>
+  <data name="MetadataAzuraCast" xml:space="preserve"><value>AzuraCast API (API key above, Broadcasting permission)</value></data>
+  <data name="MetadataIcecast" xml:space="preserve"><value>Icecast (/admin/metadata)</value></data>
+  <data name="MetadataHelp" xml:space="preserve"><value>These two paths have not yet been validated on a real instance. With AzuraCast, Liquidsoap may overwrite a title sent to Icecast.</value></data>
+  <data name="IcecastAddress" xml:space="preserve"><value>Internal HTTPS address of Icecast</value></data>
+  <data name="IcecastMount" xml:space="preserve"><value>Mount point (for example /radio.mp3)</value></data>
+  <data name="IcecastUser" xml:space="preserve"><value>Icecast user (admin or source)</value></data>
+  <data name="IcecastPassword" xml:space="preserve"><value>Icecast password</value></data>
+  <data name="IcecastPasswordSaved" xml:space="preserve"><value>Password saved. Leave the field empty to keep it for the same address, mount point and user.</value></data>
+  <data name="MetadataFailed" xml:space="preserve"><value>TITLE NOT SENT</value></data>
+  <data name="MetadataRefused" xml:space="preserve"><value>TITLE REFUSED: ACCESS</value></data>
+  <data name="MetadataNotConfigured" xml:space="preserve"><value>TITLE: SENDING NOT CONFIGURED</value></data>
+  <data name="LiveWaiting" xml:space="preserve"><value>LIVE PENDING</value></data>
+  <data name="LiveReceived" xml:space="preserve"><value>LIVE RECEIVED</value></data>
+  <data name="LiveMissing" xml:space="preserve"><value>LIVE NOT RECEIVED BY AZURACAST</value></data>
+  <data name="LiveUnverified" xml:space="preserve"><value>LIVE NOT VERIFIED: AZURACAST UNREACHABLE</value></data>
+</root>

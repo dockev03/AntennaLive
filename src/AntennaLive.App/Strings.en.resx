@@ -1,0 +1,91 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+    <data name="Title" xml:space="preserve"><value>AntennaLive</value></data>
+  <data name="Status" xml:space="preserve"><value>Audio offline</value></data>
+  <data name="Online" xml:space="preserve"><value>X-USB ASIO  ·  32 outputs  ·  48 kHz</value></data>
+  <data name="Connect" xml:space="preserve"><value>Enable X-USB (backup: internal mix)</value></data>
+  <data name="Open" xml:space="preserve"><value>Open…</value></data>
+  <data name="Play" xml:space="preserve"><value>Play</value></data>
+  <data name="Pause" xml:space="preserve"><value>Pause</value></data>
+  <data name="Stop" xml:space="preserve"><value>Stop</value></data>
+  <data name="Filter" xml:space="preserve"><value>Audio files|*.wav;*.mp3;*.m4a;*.flac|All files|*.*</value></data>
+  <data name="Progress" xml:space="preserve"><value>{0:hh\:mm\:ss\.f} / {1:hh\:mm\:ss\.f}</value></data>
+  <data name="DeviceError" xml:space="preserve"><value>Output unavailable. Check the driver and the audio device, then re-enable the output.</value></data>
+  <data name="FileError" xml:space="preserve"><value>Unable to read this audio file.</value></data>
+  <data name="Busy" xml:space="preserve"><value>Command refused. Try again.</value></data>
+  <data name="StartError" xml:space="preserve"><value>Unable to start. Check the access rights to the logs folder.</value></data>
+  <data name="Backup" xml:space="preserve"><value>Internal mix (without console)</value></data>
+  <data name="Disconnect" xml:space="preserve"><value>Cut the output and pause</value></data>
+  <data name="MixFallback" xml:space="preserve"><value>X-USB unavailable  ·  Backup on internal mix
+Windows output, the console receives nothing</value></data>
+  <data name="Mix" xml:space="preserve"><value>Internal mix  ·  Windows output  ·  48 kHz</value></data>
+  <data name="Matrix" xml:space="preserve"><value>X-USB routing</value></data>
+  <data name="Pairs" xml:space="preserve"><value>A distinct stereo pair per player</value></data>
+  <data name="Apply" xml:space="preserve"><value>Save and apply</value></data>
+  <data name="Deck" xml:space="preserve"><value>Rundown {0}</value></data>
+  <data name="Wall" xml:space="preserve"><value>Cart wall {0}</value></data>
+  <data name="Cartridge" xml:space="preserve"><value>Cartridge {0}</value></data>
+  <data name="Preview" xml:space="preserve"><value>Pre-listen (PFL)</value></data>
+  <data name="Pair" xml:space="preserve"><value>{0} / {1}</value></data>
+  <data name="InvalidRouting" xml:space="preserve"><value>Saved routing is invalid. Check the pairs and save before enabling X-USB.</value></data>
+  <data name="Duplicate" xml:space="preserve"><value>Two players use the same pair.</value></data>
+  <data name="SaveError" xml:space="preserve"><value>Saving failed. Routing unchanged.</value></data>
+  <data name="Saved" xml:space="preserve"><value>Routing saved</value></data>
+  <data name="Unsaved" xml:space="preserve"><value>Changes not applied</value></data>
+  <data name="Empty" xml:space="preserve"><value>No file loaded</value></data>
+  <data name="Preload" xml:space="preserve"><value>Preload…</value></data>
+  <data name="StartNext" xml:space="preserve"><value>Start the next</value></data>
+  <data name="NoNext" xml:space="preserve"><value>No track waiting</value></data>
+  <data name="Ready" xml:space="preserve"><value>Ready · {0}</value></data>
+  <data name="FadeTitle" xml:space="preserve"><value>Fades of the next file</value></data>
+  <data name="FadeHelp" xml:space="preserve"><value>These values apply to a single opening or preparation.</value></data>
+  <data name="FadeIn" xml:space="preserve"><value>Fade in (ms)</value></data>
+  <data name="FadeOut" xml:space="preserve"><value>Fade out (ms)</value></data>
+  <data name="Crossfade" xml:space="preserve"><value>Crossfade (ms)</value></data>
+  <data name="Curve" xml:space="preserve"><value>Curve</value></data>
+  <data name="Linear" xml:space="preserve"><value>Linear</value></data>
+  <data name="EqualPower" xml:space="preserve"><value>Equal power</value></data>
+  <data name="ResetFades" xml:space="preserve"><value>Global values</value></data>
+  <data name="SaveFades" xml:space="preserve"><value>Set as default</value></data>
+  <data name="FadesSaved" xml:space="preserve"><value>Global settings saved</value></data>
+  <data name="InvalidFades" xml:space="preserve"><value>Durations expected as whole milliseconds, zero or positive.</value></data>
+  <data name="FadeSaveError" xml:space="preserve"><value>Saving the fades failed. Global values unchanged.</value></data>
+  <data name="FadeLoadError" xml:space="preserve"><value>Invalid fade settings. Fades disabled by default.</value></data>
+  <data name="NoOnAirTitle" xml:space="preserve"><value>No track playing</value></data>
+  <data name="PlaybackProgress" xml:space="preserve"><value>Progress of the current track</value></data>
+  <data name="OnAirTime" xml:space="preserve"><value>−{0}</value></data>
+  <data name="RundownRemaining" xml:space="preserve"><value>Time remaining: {0}</value></data>
+  <data name="RundownFinish" xml:space="preserve"><value>Planned end: {0}</value></data>
+  <data name="RundownAlertSettings" xml:space="preserve"><value>End-of-track alerts</value></data>
+  <data name="RundownOrangeSeconds" xml:space="preserve"><value>Orange (s)</value></data>
+  <data name="RundownRedSeconds" xml:space="preserve"><value>Red (s)</value></data>
+  <data name="RundownAlertInvalid" xml:space="preserve"><value>Enter whole seconds, with an orange threshold above the red one and a red threshold above zero.</value></data>
+  <data name="RundownAlertLoadError" xml:space="preserve"><value>Saved thresholds are invalid. The defaults of 10 s and 3 s are used.</value></data>
+  <data name="IntroCountdown" xml:space="preserve"><value>INTRO {0}</value></data>
+  <data name="XUsbPair" xml:space="preserve"><value>X-USB · {0}</value></data>
+  <data name="MixRoute" xml:space="preserve"><value>Internal mix</value></data>
+  <data name="Program" xml:space="preserve"><value>PROGRAMME</value></data>
+  <data name="Saturated" xml:space="preserve"><value>CLIP</value></data>
+  <data name="SaturatedHelp" xml:space="preserve"><value>The mix exceeds full scale: turn down or stop one of the sounds.</value></data>
+  <data name="RundownMode" xml:space="preserve"><value>Rundown mode</value></data>
+  <data name="RundownManual" xml:space="preserve"><value>Manual</value></data>
+  <data name="RundownAssisted" xml:space="preserve"><value>Assisted</value></data>
+  <data name="RundownAuto" xml:space="preserve"><value>Auto</value></data>
+  <data name="RundownFade" xml:space="preserve"><value>Fade</value></data>
+  <data name="RundownCut" xml:space="preserve"><value>Hard cut</value></data>
+  <data name="RundownTitle" xml:space="preserve"><value>Title / artist</value></data>
+  <data name="RundownTime" xml:space="preserve"><value>Est. time</value></data>
+  <data name="RundownIntro" xml:space="preserve"><value>Intro</value></data>
+  <data name="RundownDuration" xml:space="preserve"><value>Duration</value></data>
+  <data name="RundownTransition" xml:space="preserve"><value>Transition</value></data>
+  <data name="RundownStart" xml:space="preserve"><value>Start the next</value></data>
+  <data name="RundownAdd" xml:space="preserve"><value>Add to the rundown</value></data>
+  <data name="RundownPreparing" xml:space="preserve"><value>Preloading the next…</value></data>
+  <data name="RundownPrepareFailed" xml:space="preserve"><value>Next unavailable. Start again to retry.</value></data>
+  <data name="RundownApproximate" xml:space="preserve"><value>≈ {0}</value></data>
+  <data name="RundownTitleArtist" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="RundownPutFirst" xml:space="preserve"><value>Put first</value></data>
+  <data name="RundownRemove" xml:space="preserve"><value>Remove from the rundown</value></data>
+  <data name="RundownPfl" xml:space="preserve"><value>PFL pre-listen</value></data>
+</root>

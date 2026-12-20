@@ -1,0 +1,43 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+    <data name="Title" xml:space="preserve"><value>AntennaLive · X32 console</value></data>
+  <data name="OpenSettings" xml:space="preserve"><value>Open the X32 console settings</value></data>
+  <data name="Disabled" xml:space="preserve"><value>X32 · DISABLED</value></data>
+  <data name="Searching" xml:space="preserve"><value>X32 · SEARCHING…</value></data>
+  <data name="Connected" xml:space="preserve"><value>X32 · CONNECTED</value></data>
+  <data name="Offline" xml:space="preserve"><value>X32 · OFFLINE</value></data>
+  <data name="ConnectedDetail" xml:space="preserve"><value>{0} at address {1}, firmware {2}</value></data>
+  <data name="DisabledDetail" xml:space="preserve"><value>Playback is controlled on screen.</value></data>
+  <data name="ExpectedDetail" xml:space="preserve"><value>No response from {0}. Attempts continue, playback is controlled on screen.</value></data>
+  <data name="SearchDetail" xml:space="preserve"><value>No console found on the network. The search continues, playback is controlled on screen.</value></data>
+  <data name="Connection" xml:space="preserve"><value>Connection</value></data>
+  <data name="Enable" xml:space="preserve"><value>Use the X32 console</value></data>
+  <data name="Address" xml:space="preserve"><value>IP address</value></data>
+  <data name="AddressHelp" xml:space="preserve"><value>Leave empty to search for the console on the network. If it is not found, enter the address shown in its network settings.</value></data>
+  <data name="InvalidAddress" xml:space="preserve"><value>Invalid address. Example: 192.168.1.50</value></data>
+  <data name="Channels" xml:space="preserve"><value>Channels</value></data>
+  <data name="ChannelsHelp" xml:space="preserve"><value>Console channel linked to each player. On the rundown, raising the fader starts and lowering it stops. On a cartridge, raising starts and lowering pauses.</value></data>
+  <data name="NoChannel" xml:space="preserve"><value>None</value></data>
+  <data name="Channel" xml:space="preserve"><value>Channel {0}</value></data>
+  <data name="Threshold" xml:space="preserve"><value>Trigger threshold (% of fader travel)</value></data>
+  <data name="InvalidThreshold" xml:space="preserve"><value>The threshold is a whole number from 1 to 95.</value></data>
+  <data name="DuplicateChannel" xml:space="preserve"><value>Channel {0} is assigned to several players.</value></data>
+  <data name="InvalidSetting" xml:space="preserve"><value>Saved setting is invalid. Check the values, then save.</value></data>
+  <data name="FaderStart" xml:space="preserve"><value>Fader start active</value></data>
+  <data name="FaderStartHelp" xml:space="preserve"><value>Untick before recalling a scene on the console: faders raised by a scene would start their players.</value></data>
+  <data name="FaderRaised" xml:space="preserve"><value>X32 · channel {0} · fader up</value></data>
+  <data name="FaderLow" xml:space="preserve"><value>X32 · channel {0} · fader down</value></data>
+  <data name="FaderUnknown" xml:space="preserve"><value>X32 · channel {0} · position unknown</value></data>
+  <data name="FaderOffline" xml:space="preserve"><value>X32 · channel {0} · offline</value></data>
+  <data name="FaderStartOff" xml:space="preserve"><value>X32 · channel {0} · fader start off</value></data>
+  <data name="FaderIgnored" xml:space="preserve"><value>X32 · channel {0} · linked to {1}, ignored</value></data>
+  <data name="LinkWarning" xml:space="preserve"><value>Channels linked to the previous one on the console: {0}. A single move would start two players, so fader start is ignored there. Assign each player the odd channel of its pair.</value></data>
+  <data name="Microphones" xml:space="preserve"><value>Microphone channels</value></data>
+  <data name="MicrophonesHelp" xml:space="preserve"><value>The ON AIR light comes on as soon as one of these channels is ON with its fader up.</value></data>
+  <data name="MicrophoneConflict" xml:space="preserve"><value>Channel {0} drives a player: it cannot be a microphone.</value></data>
+  <data name="MicOpen" xml:space="preserve"><value>ON AIR {0:00}:{1:00}</value></data>
+  <data name="MicClosed" xml:space="preserve"><value>MIC CLOSED</value></data>
+  <data name="MicUnknown" xml:space="preserve"><value>MIC: STATE UNKNOWN</value></data>
+  <data name="LoadError" xml:space="preserve"><value>Unable to read the settings.</value></data>
+</root>

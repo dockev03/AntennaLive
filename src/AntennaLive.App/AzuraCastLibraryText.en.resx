@@ -1,0 +1,65 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+    <data name="WindowTitle" xml:space="preserve"><value>AzuraCast library</value></data>
+  <data name="Open" xml:space="preserve"><value>AzuraCast library</value></data>
+  <data name="OpenTip" xml:space="preserve"><value>H24 tracks: link, merge, download, take over cues</value></data>
+  <data name="Intro" xml:space="preserve"><value>Copy of the AzuraCast library. Cues entered in AzuraCast fill empty markers: what you entered in AntennaLive always wins. Nothing runs during a live show.</value></data>
+  <data name="SyncNow" xml:space="preserve"><value>Synchronise now</value></data>
+  <data name="Import" xml:space="preserve"><value>Import the selection</value></data>
+  <data name="ImportTip" xml:space="preserve"><value>Links the chosen tracks; a file missing from the local folder is downloaded from AzuraCast.</value></data>
+  <data name="Attach" xml:space="preserve"><value>Link to a file…</value></data>
+  <data name="Merge" xml:space="preserve"><value>Merge with a track…</value></data>
+  <data name="Detach" xml:space="preserve"><value>Unlink</value></data>
+  <data name="Purge" xml:space="preserve"><value>Forget removed tracks</value></data>
+  <data name="PurgeConfirm" xml:space="preserve"><value>Forget the tracks removed from AzuraCast in this list? Tracks in your library are not deleted.</value></data>
+  <data name="PurgeTitle" xml:space="preserve"><value>Removed tracks</value></data>
+  <data name="SelectOne" xml:space="preserve"><value>Choose a single track.</value></data>
+  <data name="Settings" xml:space="preserve"><value>Synchronisation settings</value></data>
+  <data name="Folder" xml:space="preserve"><value>Local folder of the AzuraCast library (files are searched for, then downloaded here)</value></data>
+  <data name="Browse" xml:space="preserve"><value>Browse…</value></data>
+  <data name="Scheduled" xml:space="preserve"><value>Synchronise automatically on a schedule</value></data>
+  <data name="Days" xml:space="preserve"><value>Days</value></data>
+  <data name="Times" xml:space="preserve"><value>Times (e.g. 06:00, 18:30)</value></data>
+  <data name="Save" xml:space="preserve"><value>Save the settings</value></data>
+  <data name="SettingsSaved" xml:space="preserve"><value>Settings saved.</value></data>
+  <data name="SettingsInvalid" xml:space="preserve"><value>Settings refused: folder as a full path, times in HH:mm format (8 at most), at least one day and one time for the schedule.</value></data>
+  <data name="Search" xml:space="preserve"><value>Search (title, artist, path)</value></data>
+  <data name="StateFilterLabel" xml:space="preserve"><value>State</value></data>
+  <data name="Title" xml:space="preserve"><value>Title</value></data>
+  <data name="Artist" xml:space="preserve"><value>Artist</value></data>
+  <data name="Duration" xml:space="preserve"><value>Duration</value></data>
+  <data name="State" xml:space="preserve"><value>State</value></data>
+  <data name="Cues" xml:space="preserve"><value>AzuraCast cues</value></data>
+  <data name="RemotePath" xml:space="preserve"><value>AzuraCast path</value></data>
+  <data name="LocalTitle" xml:space="preserve"><value>Local title</value></data>
+  <data name="MergePickerTitle" xml:space="preserve"><value>Merge with a library track</value></data>
+  <data name="AttachFilter" xml:space="preserve"><value>Audio files|*.wav;*.mp3;*.flac;*.aac;*.m4a;*.ogg</value></data>
+  <data name="FilterAll" xml:space="preserve"><value>All</value></data>
+  <data name="StateLinked" xml:space="preserve"><value>Linked</value></data>
+  <data name="StateFound" xml:space="preserve"><value>File found</value></data>
+  <data name="StateMissing" xml:space="preserve"><value>No local file</value></data>
+  <data name="StateRemoved" xml:space="preserve"><value>Removed from AzuraCast</value></data>
+  <data name="StateInvalid" xml:space="preserve"><value>Path refused</value></data>
+  <data name="CueIn" xml:space="preserve"><value>cue in {0}</value></data>
+  <data name="CueOut" xml:space="preserve"><value>cue out {0}</value></data>
+  <data name="Segue" xml:space="preserve"><value>segue {0}</value></data>
+  <data name="FadeOut" xml:space="preserve"><value>fade {0:0.0} s before the end</value></data>
+  <data name="Count" xml:space="preserve"><value>{0} tracks shown out of {1}</value></data>
+  <data name="CountLimited" xml:space="preserve"><value>First {2} tracks shown out of {0} found ({1} in total): refine the search</value></data>
+  <data name="Imported" xml:space="preserve"><value>{0} tracks linked, {1} of them downloaded; {2} failed.</value></data>
+  <data name="LastSync" xml:space="preserve"><value>Last synchronisation: {0}.</value></data>
+  <data name="NeverSynced" xml:space="preserve"><value>Never synchronised.</value></data>
+  <data name="Report" xml:space="preserve"><value>{0} new, {1} removed, {2} linked, {3} updated, {4} files found to import, {5} without a local file.</value></data>
+  <data name="OnAir" xml:space="preserve"><value>ON AIR: synchronisation and import are suspended until the air is handed back and decks A/B are stopped.</value></data>
+  <data name="Pending" xml:space="preserve"><value>Scheduled synchronisation waiting for the live show to end.</value></data>
+  <data name="Running" xml:space="preserve"><value>Synchronisation in progress…</value></data>
+  <data name="Done" xml:space="preserve"><value>Done.</value></data>
+  <data name="Busy" xml:space="preserve"><value>An operation is already running.</value></data>
+  <data name="NotConfigured" xml:space="preserve"><value>AzuraCast is not enabled or configured (Tools → Integrations).</value></data>
+  <data name="NoFolder" xml:space="preserve"><value>Choose the local folder of the AzuraCast library first.</value></data>
+  <data name="Unauthorized" xml:space="preserve"><value>API key refused: it must carry the Media permission of the station.</value></data>
+  <data name="StationNotFound" xml:space="preserve"><value>Station unknown to AzuraCast.</value></data>
+  <data name="Unreachable" xml:space="preserve"><value>AzuraCast is not responding: the last list stays displayed.</value></data>
+  <data name="Failed" xml:space="preserve"><value>Operation failed: see the log.</value></data>
+</root>
