@@ -102,6 +102,10 @@
             <StackPanel Margin="0,0,4,0">
                 <!-- Audio : compact, hors de l'écran d'antenne dès qu'il est activé. -->
                 <DockPanel Margin="0,0,4,8">
+                    <!-- Limiteur de sortie (AUD-13) : allumé dès 1 dB de réduction, sur la console comme en mixage interne. -->
+                    <TextBlock x:Name="LimiterBadge" DockPanel.Dock="Right" Text="{x:Static local:LimiterText.Badge}" Visibility="Hidden"
+                               Background="{StaticResource WarningBrush}" Foreground="{StaticResource OnAccentBrush}" FontWeight="Bold"
+                               Padding="8,2" Margin="10,0,0,0" VerticalAlignment="Center" ToolTip="{x:Static local:LimiterText.BadgeHelp}"/>
                     <StackPanel x:Name="Connection" DockPanel.Dock="Right" Orientation="Horizontal">
                         <Button x:Name="Connect" Style="{StaticResource Primary}" Content="{x:Static local:Strings.Connect}" Click="ConnectClick"/>
                         <Button x:Name="Backup" Content="{x:Static local:Strings.Backup}" Click="ConnectClick"/>
@@ -558,6 +562,30 @@
                             </WrapPanel>
                             <Button x:Name="SaveSilence" HorizontalAlignment="Left" Content="{x:Static local:Strings.Apply}" Click="SaveSilenceClick"/>
                             <TextBlock x:Name="SilenceStatus" TextWrapping="Wrap" Margin="3,4"/>
+                        </StackPanel>
+                    </Expander>
+                    <Expander x:Name="LimiterEditor" Foreground="{StaticResource TextBrush}" Header="{x:Static local:LimiterText.Title}" Margin="0,0,0,14">
+                        <StackPanel Margin="0,6,0,0">
+                            <StackPanel x:Name="LimiterFields">
+                                <CheckBox x:Name="LimiterEnabled" Content="{x:Static local:LimiterText.Enable}"/>
+                                <TextBlock Text="{x:Static local:LimiterText.Help}" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"/>
+                                <WrapPanel Margin="0,6,0,0">
+                                    <StackPanel Margin="0,0,8,4">
+                                        <TextBlock Text="{x:Static local:LimiterText.Ceiling}"/>
+                                        <TextBox x:Name="LimiterCeiling" AutomationProperties.Name="{x:Static local:LimiterText.Ceiling}"/>
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,0,4">
+                                        <TextBlock Text="{x:Static local:LimiterText.Release}"/>
+                                        <TextBox x:Name="LimiterRelease" AutomationProperties.Name="{x:Static local:LimiterText.Release}"/>
+                                    </StackPanel>
+                                </WrapPanel>
+                                <Button x:Name="SaveLimiter" HorizontalAlignment="Left" Content="{x:Static local:Strings.Apply}" Click="SaveLimiterClick"/>
+                                <TextBlock x:Name="LimiterStatus" TextWrapping="Wrap" Margin="3,4"/>
+                            </StackPanel>
+                            <!-- Latence de sortie (AUD-15) : chiffres des pilotes, lus à l'activation. -->
+                            <TextBlock Text="{x:Static local:LimiterText.LatencyTitle}" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                            <TextBlock x:Name="LatencyStatus" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"
+                                       Text="{x:Static local:LimiterText.LatencyOffline}"/>
                         </StackPanel>
                     </Expander>
                     <TextBlock Text="{x:Static local:Strings.Matrix}" FontWeight="SemiBold" FontSize="{StaticResource FontSizeDigits}"/>

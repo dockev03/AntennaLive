@@ -48,6 +48,26 @@ public sealed class StudioPlayers : IWaveProvider, IAsyncDisposable
     /// <summary>Niveau du programme en mixage interne, mesuré avant l'écrêtage : plus de 1 = saturation (AUD-10).</summary>
     public LevelMeter ProgramLevels { get; } = new();
 
+    /// <summary>Plus forte réduction du limiteur de sortie (AUD-13), console ou mixage interne.</summary>
+    public LimiterReduction LimiterReduction { get; } = new();
+
+    // Un limiteur par sortie, chacun lu par son seul thread de rendu (AUD-13).
+    private readonly OutputLimiter consoleLimiter;
+    private readonly OutputLimiter programLimiter;
+
+    /// <summary>Réglage du limiteur ; nul tant que l'application n'en a donné aucun (sortie alors sans retard).</summary>
+    public LimiterSettings? Limiter => programLimiter.Settings;
+
+    /// <summary>Retard ajouté par le limiteur, qu'il soit actif ou coupé, à compter dans la latence (AUD-15).</summary>
+    public TimeSpan LimiterDelay => Limiter is null ? TimeSpan.Zero : OutputLimiter.Delay;
+
+    /// <summary>Depuis n'importe quel thread : le rendu prend le nouveau réglage au bloc suivant.</summary>
+    public void ConfigureLimiter(LimiterSettings settings)
+    {
+        consoleLimiter.Configure(settings);
+        programLimiter.Configure(settings);
+    }
+
     public StudioPlayers(TimeProvider? time = null, IClock? clock = null)
     {
         this.time = time ?? TimeProvider.System;
@@ -55,6 +75,8 @@ public sealed class StudioPlayers : IWaveProvider, IAsyncDisposable
         validity = new PlaybackValidity(this.time, clock);
         players = Enumerable.Range(0, RoutingMatrix.PlayerCount).Select(_ => new Player(validity)).ToArray();
         rundown = new RundownPlayback(players, validity);
+        consoleLimiter = new OutputLimiter(RoutingMatrix.ChannelCount / 2, LimiterReduction);
+        programLimiter = new OutputLimiter(1, LimiterReduction);
         MixProgram = new StereoMix(this);
         HeadphoneSource = new H24Return.HeadphoneSource(players[(int)PlayerId.Preview], H24Return);
     }
@@ -140,6 +162,7 @@ public sealed class StudioPlayers : IWaveProvider, IAsyncDisposable
     public int Read(Span<byte> buffer)
     {
         Render(buffer, RoutingMatrix.ChannelCount, Routing);
+        consoleLimiter.Process(MemoryMarshal.Cast<byte, float>(buffer), RoutingMatrix.ChannelCount);
         return buffer.Length;
     }
 
@@ -196,7 +219,10 @@ public sealed class StudioPlayers : IWaveProvider, IAsyncDisposable
         }
     }
 
-    /// <summary>Mixage interne (AUD-10) : tous les lecteurs sauf la pré-écoute, à gain unité, borné à la pleine échelle.</summary>
+    /// <summary>
+    /// Mixage interne (AUD-10) : tous les lecteurs sauf la pré-écoute, à gain unité. Le niveau est mesuré avant le
+    /// limiteur (AUD-13), pour que SAT signale encore une somme trop forte ; la borne à la pleine échelle reste en dernier.
+    /// </summary>
     private sealed class StereoMix(StudioPlayers studio) : IWaveProvider
     {
         public WaveFormat WaveFormat { get; } = WaveFormat.CreateIeeeFloatWaveFormat(Player.SampleRate, 2);
@@ -206,6 +232,7 @@ public sealed class StudioPlayers : IWaveProvider, IAsyncDisposable
             studio.Render(buffer, 2, null);
             var program = MemoryMarshal.Cast<byte, float>(buffer);
             studio.ProgramLevels.Add(program);
+            studio.programLimiter.Process(program, 2);
             foreach (ref float sample in program)
                 sample = Math.Clamp(sample, -1f, 1f);
             studio.SilenceMeter?.Observe(program);
@@ -226,6 +253,9 @@ public sealed class StudioPlayers : IWaveProvider, IAsyncDisposable
             player.TryPause();
             player.Read([]);
         }
+        // Le son retardé de la session précédente ne doit pas repartir à la prochaine activation.
+        consoleLimiter.Reset();
+        programLimiter.Reset();
     }
 
     public async ValueTask DisposeAsync()

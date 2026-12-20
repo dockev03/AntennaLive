@@ -367,11 +367,63 @@ public sealed class StudioOutputTests
         Assert.All(warmUp, sample => Assert.Equal(0f, sample));
     }
 
+    [Fact]
+    public async Task ConsoleLatencyIsTheDriverFigurePlusTheLimiterDelay()
+    {
+        await using var players = new StudioPlayers();
+        var driver = new SimulatedDriver { OutputLatencyFrames = 528 };
+        await using var output = new StudioOutput(players, () => driver, new FakeAudioDevices());
+        Assert.Null(output.ProgramLatency);
+        await output.StartAsync(false, default);
+        Assert.Equal(new OutputLatency(TimeSpan.FromMilliseconds(11), TimeSpan.Zero), output.ProgramLatency);
+
+        output.ConfigureLimiter(new LimiterSettings(Enabled: false));
+        Assert.Equal(TimeSpan.FromMilliseconds(12), output.ProgramLatency?.Total); // Coupé, il retarde encore.
+        Assert.Null(output.HeadphoneLatency);
+        await output.StopAsync(default);
+        Assert.Null(output.ProgramLatency);
+    }
+
+    [Fact]
+    public async Task AnUnreportedLatencyStaysUnknownInsteadOfBeingGuessed()
+    {
+        await using var players = new StudioPlayers();
+        players.ConfigureLimiter(new LimiterSettings());
+        await using (var output = new StudioOutput(players, () => new SimulatedDriver(), new FakeAudioDevices()))
+        {
+            await output.StartAsync(false, default);
+            Assert.Equal(new OutputLatency(null, TimeSpan.FromMilliseconds(1)), output.ProgramLatency);
+            Assert.Null(output.ProgramLatency?.Total);
+        }
+        await using (var output = new StudioOutput(players, () => throw new IOException(), new FakeAudioDevices(("p", new FakeDevice()))))
+        {
+            await output.StartAsync(true, default);
+            Assert.Equal(OutputMode.Mix, output.Mode);
+            Assert.Null(output.ProgramLatency?.Total);
+        }
+    }
+
+    [Fact]
+    public async Task MixLatencyComesFromEachOpenedDevice()
+    {
+        await using var players = new StudioPlayers();
+        players.ConfigureLimiter(new LimiterSettings());
+        var devices = new FakeAudioDevices(
+            ("p", new FakeDevice { Latency = TimeSpan.FromMilliseconds(20) }),
+            ("h", new FakeDevice { Latency = TimeSpan.FromMilliseconds(30) }));
+        await using var output = new StudioOutput(players, () => throw new IOException(), devices);
+        await output.SelectDevicesAsync(new MixDevices(Headphones: FakeAudioDevices.Describe("h")), default);
+        await output.StartAsync(true, default);
+        Assert.Equal(TimeSpan.FromMilliseconds(21), output.ProgramLatency?.Total);
+        Assert.Equal(new OutputLatency(TimeSpan.FromMilliseconds(30), TimeSpan.Zero), output.HeadphoneLatency);
+    }
+
     private sealed class SimulatedDriver : IXUsbDriver
     {
         public int OutputChannels { get; init; } = 32;
         public int InputChannels { get; init; }
         public int? FirstInput { get; private set; }
+        public int? OutputLatencyFrames { get; init; }
         public bool FailDuplex { get; init; }
         public bool IsOnline { get; set; }
         public bool Fail { get; init; }

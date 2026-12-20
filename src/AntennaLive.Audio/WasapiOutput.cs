@@ -21,6 +21,9 @@ public sealed class WasapiOutput : IDisposable
 
     public bool IsOnline => Volatile.Read(ref active) != null;
 
+    /// <summary>Latence négociée avec le moteur audio de Windows à l'ouverture ; nulle si inconnue (AUD-15).</summary>
+    public TimeSpan? Latency { get; private set; }
+
     /// <summary>La carte s'est arrêtée d'elle-même. Levé sur le thread de rendu : ne pas fermer la sortie depuis ce rappel.</summary>
     internal event Action<WasapiOutput>? Lost;
 
@@ -41,6 +44,7 @@ public sealed class WasapiOutput : IDisposable
             try
             {
                 device.Init(player);
+                Latency = device is IWaveLatency measured && measured.AverageLatency > TimeSpan.Zero ? measured.AverageLatency : null;
                 cancellationToken.ThrowIfCancellationRequested();
                 device.PlaybackStopped += OnPlaybackStopped;
                 Volatile.Write(ref active, device);
@@ -63,6 +67,7 @@ public sealed class WasapiOutput : IDisposable
     private void CloseDevice()
     {
         Volatile.Write(ref active, null);
+        Latency = null;
         if (device == null)
             return;
         device.PlaybackStopped -= OnPlaybackStopped;

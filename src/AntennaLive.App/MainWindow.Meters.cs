@@ -25,5 +25,6 @@ public partial class MainWindow
         ProgramMeter.Reading = program;
         ProgramPanel.Visibility = output.Mode == OutputMode.Mix ? Visibility.Visible : Visibility.Collapsed;
         Saturation.Visibility = program.Clipped ? Visibility.Visible : Visibility.Hidden;
+        RefreshLimiterBadge();
     }
 }

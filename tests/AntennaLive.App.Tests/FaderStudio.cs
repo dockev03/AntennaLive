@@ -100,6 +100,7 @@ internal sealed class RenderingDriver : IXUsbDriver
     public int OutputChannels => RoutingMatrix.ChannelCount;
     public int InputChannels => 0;
     public bool IsOnline => running;
+    public int? OutputLatencyFrames => null;
 
     /// <summary>Appelé après chaque bloc rendu, sur le thread de rendu.</summary>
     public Action<float[]>? Rendered { get; set; }

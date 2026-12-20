@@ -9,6 +9,9 @@ internal interface IXUsbDriver : IDisposable
     int OutputChannels { get; }
     int InputChannels { get; }
     bool IsOnline { get; }
+
+    /// <summary>Latence de sortie annoncée par le pilote, en trames ; nul si elle n'est pas communiquée (AUD-15).</summary>
+    int? OutputLatencyFrames { get; }
     void Start(IWaveProvider source);
     void StartDuplex(StudioPlayers players, int firstInput);
 }
@@ -34,6 +37,9 @@ internal sealed class XUsbDriver : IXUsbDriver
     public int OutputChannels => device.Capabilities.NbOutputChannels;
     public int InputChannels => device.Capabilities.NbInputChannels;
     public bool IsOnline => !lost && device.State == AsioDeviceState.Running;
+
+    // La norme ASIO demande d'y inclure le tampon. Une valeur nulle ou négative vient d'un pilote qui ne la donne pas.
+    public int? OutputLatencyFrames => device.OutputLatencySamples is var frames and > 0 ? frames : null;
 
     public void Start(IWaveProvider source)
     {

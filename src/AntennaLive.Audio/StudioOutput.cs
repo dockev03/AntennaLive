@@ -71,6 +71,27 @@ public sealed class StudioOutput : IAsyncDisposable
 
     public SilenceSettings Silence => silence;
 
+    /// <summary>
+    /// Latence de la sortie du programme (AUD-15) : paires X-USB ou carte du mixage interne, retard du limiteur compris.
+    /// Nul hors ligne. Lue hors du rendu, sur les valeurs fixées à l'activation.
+    /// </summary>
+    public OutputLatency? ProgramLatency => Mode switch
+    {
+        OutputMode.XUsb => new OutputLatency(driver?.OutputLatencyFrames is { } frames ? OutputLatency.FromFrames(frames) : null,
+            players.LimiterDelay),
+        OutputMode.Mix => new OutputLatency(mix?.Latency, players.LimiterDelay),
+        _ => null
+    };
+
+    /// <summary>Latence de la carte du casque en mixage interne (AUD-15). La pré-écoute ne passe pas par le limiteur.</summary>
+    public OutputLatency? HeadphoneLatency => Mode == OutputMode.Mix && headphones.IsOnline
+        ? new OutputLatency(headphones.Latency, TimeSpan.Zero) : null;
+
+    /// <summary>Limiteur de sortie (AUD-13), appliqué au bloc suivant même pendant la diffusion.</summary>
+    public void ConfigureLimiter(LimiterSettings settings) => players.ConfigureLimiter(settings);
+
+    public LimiterSettings? Limiter => players.Limiter;
+
     public bool TryStartOutputTest(RoutingMatrix routes, PlayerId id, bool right)
     {
         ArgumentOutOfRangeException.ThrowIfGreaterThan((uint)id, (uint)PlayerId.Preview);
