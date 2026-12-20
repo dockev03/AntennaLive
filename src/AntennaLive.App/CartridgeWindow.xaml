@@ -289,7 +289,7 @@
                                         <TextBlock Style="{StaticResource AlertText}" Text="{Binding TimeText}" FontFamily="{StaticResource DigitsFont}"
                                                    FontWeight="Bold" FontSize="{StaticResource FontSizeClock}"/>
                                     </Border>
-                                    <local:MediaCornerView DockPanel.Dock="Right" VerticalAlignment="Top" Margin="8,4,0,0" CoverSize="48"
+                                    <local:MediaCornerView DockPanel.Dock="Right" VerticalAlignment="Top" Margin="8,4,0,0" CoverSize="92" HorizontalAlignment="Right"
                                                            MediaId="{Binding MediaId}"/>
                                     <StackPanel Margin="0,4,0,0">
                                         <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="{StaticResource FontSizeTitle}" TextWrapping="Wrap"

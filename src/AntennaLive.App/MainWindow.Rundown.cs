@@ -80,6 +80,7 @@ public partial class MainWindow
         var current = SelectOnAir(a, b);
         OnAirTitle.Text = current.Display?.Title ?? Strings.NoOnAirTitle;
         OnAirArtist.Text = current.Display?.Artist ?? "";
+        OnAirCover.MediaId = OnAirBpm.MediaId = current.State == PlayerState.Empty ? null : current.Display?.MediaId;
         OnAirElapsed.Text = current.Display is null ? "" : FormatTime(current.Duration - current.Remaining);
         OnAirTime.Text = current.Display is null ? "" : string.Format(Strings.OnAirTime, FormatTime(current.Remaining));
         OnAirTime.Foreground = rundownAlerts.Level(current.Remaining, IsPlaying(current)) switch
@@ -148,7 +149,8 @@ public partial class MainWindow
         var artist = snapshot.DecodeFailed ? null : snapshot.Display?.Artist;
         view.ArtistText.Text = artist ?? "";
         view.ArtistText.Visibility = string.IsNullOrWhiteSpace(artist) ? Visibility.Collapsed : Visibility.Visible;
-        view.Corner.MediaId = snapshot.State == PlayerState.Empty || snapshot.DecodeFailed ? null : snapshot.Display?.MediaId;
+        view.CoverCorner.MediaId = view.BpmCorner.MediaId =
+            snapshot.State == PlayerState.Empty || snapshot.DecodeFailed ? null : snapshot.Display?.MediaId;
         view.TitleText.Text = snapshot.DecodeFailed ? Strings.FileError : snapshot.Display?.Title ?? Strings.Empty;
         var next = queued?.Display.Title ?? preparedFiles[index];
         view.Next.Text = next is null ? Strings.NoNext : string.Format(Strings.Ready, next);

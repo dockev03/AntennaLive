@@ -41,7 +41,7 @@ Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité : description.
 - **MED-20** (Cx 3) **Détection BPM** : Calcul automatique du tempo (affiché comme sur la vidéo), utile pour les enchaînements.
   - **Livré en 21c** : voir ADR-58. Détection pendant l'analyse de fond, bouton **Détecter le BPM** sur la sélection, tag du fichier prioritaire, valeur détectée repérée par « ~ ». Affiché dans la liste, la fiche, les lecteurs A/B, le cartoucheur et le cart wall.
 - **MED-21** (Cx 2) **Pochettes** : Récupération / affichage de la pochette de l'album dans le lecteur en cours.
-  - **Livré en 21c** : voir ADR-58. Image des tags ou `cover.jpg` / `folder.jpg` du dossier, miniature de 256 px, affichée dans un coin des lecteurs A/B, du cartoucheur et des cases du cart wall. Pas de recherche en ligne.
+  - **Livré en 21c** : voir ADR-58. Image des tags ou `cover.jpg` / `folder.jpg` du dossier, miniature de 256 px, affichée en grand à gauche du titre dans le bloc Titre en cours et les lecteurs A/B, à droite des textes du cartoucheur et des cases du cart wall (plus petite). Pas de recherche en ligne.
 - **MED-22** (Cx 2) **Métadonnées droits** : ISRC, label, compositeur, pour faciliter les déclarations SACEM / SCPP / SPPF.
   - **Livré en 21c** : voir ADR-58. ISRC et label lus des tags, compositeur déjà lu (MED-29), fenêtre **Droits…** pour les corriger, affichés dans la fiche. L'export viendra avec MED-24 et STA-04.
 - **MED-23** (Cx 3) **Détection des doublons** : Repérage des titres importés en double (même artiste + titre, ou même empreinte audio).

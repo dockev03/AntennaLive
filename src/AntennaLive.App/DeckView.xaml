@@ -11,7 +11,8 @@
             <TextBlock x:Name="Fader" FontSize="{StaticResource FontSizeSmall}" TextTrimming="CharacterEllipsis"/>
             <local:LevelMeterView x:Name="Meter" Margin="0,4,0,0"/>
             <DockPanel Margin="0,5,0,0">
-                <local:MediaCornerView x:Name="Corner" DockPanel.Dock="Right" VerticalAlignment="Top" Margin="8,0,0,0" CoverSize="48"/>
+                <local:MediaCornerView x:Name="CoverCorner" Part="Cover" DockPanel.Dock="Left" VerticalAlignment="Top" Margin="0,0,10,0" CoverSize="76"/>
+                <local:MediaCornerView x:Name="BpmCorner" Part="Bpm" DockPanel.Dock="Right" VerticalAlignment="Top" Margin="8,0,0,0"/>
                 <StackPanel>
                     <TextBlock x:Name="ArtistText" FontSize="{StaticResource FontSizeSmall}" TextTrimming="CharacterEllipsis"
                                Foreground="{DynamicResource MutedBrush}" Visibility="Collapsed"/>

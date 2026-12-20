@@ -21,7 +21,7 @@ public sealed record MediaDecor(string Bpm, ImageSource? Cover)
 public sealed class MediaDecorations(MediaRepository media)
 {
     public const int ThumbnailSize = 256;
-    private const int DisplayWidth = 96;
+    private const int DisplayWidth = 200;
     private const int MaxEntries = 512;
 
     private readonly Dictionary<long, Task<MediaDecor>> cache = [];
