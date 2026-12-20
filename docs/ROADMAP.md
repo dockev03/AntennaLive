@@ -91,7 +91,7 @@ Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différé
 | [x] | 18b | Minuteur de séquence, backtiming de fin d'émission | ANI-07 ANI-08 |
 | [x] | 18c | Disposition des écrans réglable, thème clair et taille de police (reliquat de 07d) | PER-05 PER-04 |
 | [x] | 21a | Comptes et droits Admin / Animateur, avec reprise du profil utilisé pour les pages en 17b | PER-08 |
-| [ ] | 21b | Mode simplifié, thème haut contraste, interface FR / EN | PER-10 PER-11 PER-09 |
+| [x] | 21b | Mode simplifié, thème haut contraste, interface FR / EN | PER-10 PER-11 PER-09 |
 | [ ] | 21c | Métadonnées de droits, pochettes, détection BPM en arrière-plan | MED-22 MED-21 MED-20 |
 | [ ] | 21d | Détection des doublons et regroupement des versions d'un même titre | MED-23 MED-27 |
 | [ ] | 21e | Recherche tolérante aux fautes, filtres sauvegardés | MED-26 MED-25 |
