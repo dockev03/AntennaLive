@@ -45,8 +45,10 @@ Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité : description.
 - **MED-22** (Cx 2) **Métadonnées droits** : ISRC, label, compositeur, pour faciliter les déclarations SACEM / SCPP / SPPF.
   - **Livré en 21c** : voir ADR-58. ISRC et label lus des tags, compositeur déjà lu (MED-29), fenêtre **Droits…** pour les corriger, affichés dans la fiche. L'export viendra avec MED-24 et STA-04.
 - **MED-23** (Cx 3) **Détection des doublons** : Repérage des titres importés en double (même artiste + titre, ou même empreinte audio).
+  - **Livré en 21d** : voir ADR-59. Fenêtre **Doublons et versions…** (même artiste et titre, ou même enregistrement par la forme d'onde de l'analyse), bouton « Pas un doublon », avertissement « doublon probable » dans le rapport d'import. Signalement seulement : aucune suppression ni fusion.
 - **MED-24** (Cx 2) **Import / export CSV** : Export de la médiathèque ou d'une sélection, import en masse de métadonnées.
 - **MED-25** (Cx 2) **Filtres sauvegardés** : Recherches enregistrées (ex : « 80s francophones rapides ») rappelables d'un clic.
 - **MED-26** (Cx 3) **Recherche tolérante aux fautes** : Trouver « Milène Farmer » ou « desenchante » sans orthographe exacte.
 - **MED-27** (Cx 2) **Versions d'un même titre** : Radio edit, version longue, remix regroupés sous un même titre.
+  - **Livré en 21d** : voir ADR-59. Regroupement manuel (**Regrouper en versions**, **Dégrouper**) et suggestions par la mention de version du titre, colonne Version dans la liste, autres versions dans la fiche.
 - **MED-28** (Cx 2) **Import de playlists M3U / PLS** : Charger une playlist existante dans le conducteur ou en masse dans la médiathèque.

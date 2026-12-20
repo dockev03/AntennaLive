@@ -154,8 +154,9 @@ public sealed partial class SimplifiedModeTests
              "ToolsExpander"],
             HiddenIdentifiers("MainWindow.xaml"));
         Assert.Equal(
-            ["AzuraCastButton", "CategoryClick", "CheckFilesClick", "DeleteClick", "DetectBpmClick", "Edit", "EditMarkersClick", "EditRightsClick", "EditTagsClick",
-             "EditValidityClick", "ImportReportClick", "LoudnessButton", "MetadataClick", "NewChild", "RelinkClick", "WatchFoldersButton"],
+            ["AzuraCastButton", "CategoryClick", "CheckFilesClick", "DeleteClick", "DetectBpmClick", "DuplicatesButton", "Edit", "EditMarkersClick", "EditRightsClick", "EditTagsClick",
+             "EditValidityClick", "GroupVersionsClick", "ImportReportClick", "LoudnessButton", "MetadataClick", "NewChild", "RelinkClick",
+             "UngroupVersionsClick", "WatchFoldersButton"],
             HiddenIdentifiers("LibraryWindow.xaml"));
     }
 

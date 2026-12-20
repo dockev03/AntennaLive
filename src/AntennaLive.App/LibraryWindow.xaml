@@ -42,6 +42,8 @@
                         Click="WatchFoldersClick" Visibility="Collapsed"/>
                 <Button local:SimplifiedView.IsAdvanced="True" x:Name="AzuraCastButton" Content="{x:Static local:AzuraCastLibraryText.Open}"
                         ToolTip="{x:Static local:AzuraCastLibraryText.OpenTip}" Click="AzuraCastClick" Visibility="Collapsed"/>
+                <Button local:SimplifiedView.IsAdvanced="True" x:Name="DuplicatesButton" Content="{x:Static local:DuplicatesText.Open}"
+                        ToolTip="{x:Static local:DuplicatesText.OpenTip}" Click="DuplicatesClick" Visibility="Collapsed"/>
                 <Button local:SimplifiedView.IsAdvanced="True" x:Name="LoudnessButton" Content="{x:Static local:LoudnessText.Settings}"
                         ToolTip="{x:Static local:LoudnessText.SettingsTip}" Click="LoudnessClick" Visibility="Collapsed"/>
             </StackPanel>
@@ -144,6 +146,10 @@
                         IsEnabled="{Binding SelectedItem.IsFileMissing, ElementName=Tracks, FallbackValue=False}"/>
                 <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:LibraryText.ImportReport}" Click="ImportReportClick"/>
             </WrapPanel>
+            <WrapPanel Margin="0,6,0,0" IsEnabled="{Binding CanManageVersions}">
+                <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:DuplicatesText.GroupVersions}" Click="GroupVersionsClick"/>
+                <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:DuplicatesText.UngroupVersions}" Click="UngroupVersionsClick"/>
+            </WrapPanel>
             <WrapPanel Margin="0,6,0,0">
                 <WrapPanel x:Name="PreviewButtons">
                     <Button Content="{x:Static local:LibraryText.PreviewStart}" Click="PreviewStartClick"/>
@@ -180,6 +186,8 @@
             <DataGrid.Columns>
                 <DataGridTextColumn Header="{x:Static local:LibraryText.Title}" Binding="{Binding Track.Title}" Width="2*" MinWidth="150"/>
                 <DataGridTextColumn Header="{x:Static local:LibraryText.Artist}" Binding="{Binding Track.Artist}" Width="*" MinWidth="120"/>
+                <DataGridTextColumn Header="{x:Static local:DuplicatesText.VersionsColumn}" Binding="{Binding VersionDisplay}"
+                                    SortMemberPath="Track.WorkId" Width="130" MinWidth="100"/>
                 <DataGridTextColumn Header="{x:Static local:LibraryText.Duration}" Binding="{Binding Track.Duration, StringFormat=hh\\:mm\\:ss\\.f}" Width="104" MinWidth="104"/>
                 <DataGridTemplateColumn Header="{x:Static local:LibraryText.Category}" SortMemberPath="Category.FullName" Width="180" MinWidth="154">
                     <DataGridTemplateColumn.CellTemplate>

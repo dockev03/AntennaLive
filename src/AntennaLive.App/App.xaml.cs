@@ -147,6 +147,10 @@ public partial class App : Application
         builder.Services.AddSingleton<CategoryRepository>();
         builder.Services.AddSingleton<MediaRepository>();
         builder.Services.AddSingleton<MediaNoteRepository>();
+        builder.Services.AddSingleton<MediaVersionRepository>();
+        builder.Services.AddTransient<DuplicatesViewModel>();
+        builder.Services.AddTransient<DuplicatesWindow>();
+        builder.Services.AddSingleton<Func<DuplicatesWindow>>(services => services.GetRequiredService<DuplicatesWindow>);
         builder.Services.AddSingleton<MediaDecorations>();
         builder.Services.AddSingleton<AccessRepository>();
         builder.Services.AddSingleton<AccessService>();

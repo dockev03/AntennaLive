@@ -193,6 +193,7 @@ public static class LibraryText
         ImportFinding.UnsupportedPlayback => PlaybackUnsupported,
         ImportFinding.LowSampleRate => LowSampleRate,
         ImportFinding.LowBitrate => LowBitrate,
+        ImportFinding.PossibleDuplicate => DuplicatesText.PossibleDuplicate,
         _ => FileUnreadable
     };
 }

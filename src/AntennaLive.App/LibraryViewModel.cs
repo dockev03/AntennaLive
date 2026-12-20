@@ -39,6 +39,13 @@ public sealed record MediaRow(MediaItem Track, CategoryChoice Category)
         var choice => choice.Value.ToString()!
     };
 
+    /// <summary>Titres regroupés avec celui-ci comme versions (MED-27), lui compris ; 0 hors groupe.</summary>
+    public int VersionCount { get; init; }
+
+    /// <summary>Mention de version du titre (« Radio Edit »), ou « Original » quand le titre n'en porte pas.</summary>
+    public string VersionDisplay => Track.WorkId is null ? "" : string.Format(DuplicatesText.VersionDisplay,
+        MediaIdentity.SplitVersion(Track.Title).Mark ?? DuplicatesText.OriginalVersion, VersionCount);
+
     public string TagDisplay => string.Join(", ", Track.Tags);
 
     public bool HasIntroEnd => Track.Markers.IntroEnd.HasValue;
@@ -46,7 +53,7 @@ public sealed record MediaRow(MediaItem Track, CategoryChoice Category)
 
 public sealed partial class LibraryViewModel(MediaRepository media, CategoryRepository categories,
     MediaImporter importer, AsRunRepository? asRun = null, StudioPlayers? players = null,
-    MediaNoteRepository? notes = null) : ObservableObject
+    MediaNoteRepository? notes = null, MediaVersionRepository? versions = null) : ObservableObject
 {
     private readonly CancellationTokenSource lifetime = new();
     private MediaRow[] allRows = [];
@@ -189,6 +196,38 @@ public sealed partial class LibraryViewModel(MediaRepository media, CategoryRepo
         Status = string.Format(LibraryText.BpmDetected, found, items.Count);
     });
 
+    public bool CanManageVersions => versions is not null;
+
+    /// <summary>Regroupe ces titres comme versions d'une même œuvre (MED-27).</summary>
+    public Task GroupVersionsAsync(IReadOnlyCollection<long> ids) => RunAsync(async token =>
+    {
+        if (versions is null || ids.Count < 2)
+        {
+            Status = DuplicatesText.SelectTwoTracks;
+            return;
+        }
+        bool grouped = await versions.GroupAsync(ids, token) is not null;
+        await ReloadAsync(Target?.Value?.Id, token);
+        Status = grouped ? DuplicatesText.Grouped : DuplicatesText.GroupFailed;
+    });
+
+    public Task UngroupVersionsAsync(IReadOnlyCollection<long> ids) => RunAsync(async token =>
+    {
+        if (versions is null || ids.Count == 0)
+        {
+            Status = LibraryText.SelectTracks;
+            return;
+        }
+        await versions.UngroupAsync(ids, token);
+        await ReloadAsync(Target?.Value?.Id, token);
+        Status = DuplicatesText.Ungrouped;
+    });
+
+    /// <summary>Les autres versions du même titre (MED-27), dans l'ordre de la liste.</summary>
+    public IReadOnlyList<MediaItem> OtherVersions(MediaItem track) => track.WorkId is long work
+        ? allRows.Where(row => row.Track.WorkId == work && row.Track.Id != track.Id).Select(row => row.Track).ToArray()
+        : [];
+
     internal void RefreshValidity()
     {
         MediaRow[]? updated = null;
@@ -264,11 +303,14 @@ public sealed partial class LibraryViewModel(MediaRepository media, CategoryRepo
         var fileStates = await MediaFileAvailability.CheckAsync(tracks, token);
         var (rows, tags, decades) = await Task.Run(() =>
         {
+            var versionCounts = tracks.Where(t => t.WorkId is not null).GroupBy(t => t.WorkId!.Value)
+                .ToDictionary(group => group.Key, group => group.Count());
             var rows = tracks.Select(t => new MediaRow(t,
                 t.CategoryId is long id ? byId.GetValueOrDefault(id, unclassified) : unclassified)
             {
                 IsOutsideValidity = players?.CanStartMedia(t.Id) == false,
-                FileState = fileStates.GetValueOrDefault(t.Id)
+                FileState = fileStates.GetValueOrDefault(t.Id),
+                VersionCount = t.WorkId is long work ? versionCounts.GetValueOrDefault(work) : 0
             }).ToArray();
             var tags = tracks.SelectMany(track => track.Tags).Distinct().Order(StringComparer.CurrentCultureIgnoreCase)
                 .Select(name => new TagChoice(name, name)).Prepend(AllTags).ToArray();

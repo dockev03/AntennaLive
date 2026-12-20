@@ -17,6 +17,8 @@ public sealed record MediaItem(long Id, string Path, string Title, string? Artis
     public string? Isrc { get; init; }
     public string? Label { get; init; }
     public string? Comment { get; init; }
+    /// <summary>Œuvre dont ce titre est une version (MED-27), nulle s'il n'est regroupé avec aucun autre.</summary>
+    public long? WorkId { get; init; }
     public IReadOnlyList<string> Tags { get; init; } = [];
 
     /// <summary>Tempo à afficher (MED-20) : saisi ou détecté à la demande, sinon le tag, sinon la détection.</summary>

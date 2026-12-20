@@ -1,0 +1,50 @@
+<Window x:Class="AntennaLive.App.DuplicatesWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:local="clr-namespace:AntennaLive.App"
+ Title="{x:Static local:DuplicatesText.WindowTitle}" Width="980" Height="620" MinWidth="720" MinHeight="420"
+ WindowStartupLocation="CenterOwner" Background="{StaticResource BackgroundBrush}" Foreground="{StaticResource TextBrush}" FontSize="{StaticResource FontSizeBody}">
+    <DockPanel Margin="22">
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
+            <Button DockPanel.Dock="Right" Content="{x:Static local:DuplicatesText.Close}" IsCancel="True" Click="CloseClick"/>
+            <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Foreground="{StaticResource WarningBrush}" VerticalAlignment="Center"/>
+        </DockPanel>
+        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+            <TextBlock Text="{x:Static local:DuplicatesText.WindowTitle}" FontWeight="SemiBold" FontSize="{StaticResource FontSizeTitle}"/>
+            <StackPanel Orientation="Horizontal" Margin="0,10,0,6" IsEnabled="{Binding IsReady}">
+                <RadioButton x:Name="DuplicatesMode" Content="{x:Static local:DuplicatesText.Duplicates}" GroupName="Mode" IsChecked="True"
+                             MinHeight="{x:Static local:TouchTargets.Minimum}" Margin="0,0,16,0" VerticalContentAlignment="Center"/>
+                <RadioButton x:Name="VersionsMode" Content="{x:Static local:DuplicatesText.Versions}" GroupName="Mode"
+                             IsChecked="{Binding ShowVersions}" MinHeight="{x:Static local:TouchTargets.Minimum}" Margin="0,0,16,0"
+                             VerticalContentAlignment="Center"/>
+                <Button Content="{x:Static local:DuplicatesText.Refresh}" Click="RefreshClick"/>
+            </StackPanel>
+            <TextBlock Text="{Binding Hint}" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"/>
+        </StackPanel>
+        <ListBox ItemsSource="{Binding Groups}" Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Stretch"
+                 Foreground="{StaticResource TextBrush}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 AutomationProperties.Name="{x:Static local:DuplicatesText.WindowTitle}">
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <Border Background="{StaticResource SurfaceBrush}" CornerRadius="8" Padding="12" Margin="0,0,0,8">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" VerticalAlignment="Top" Margin="12,0,0,0" Click="ConfirmClick"
+                                    Content="{Binding DataContext.ActionLabel, RelativeSource={RelativeSource AncestorType=Window}}"
+                                    IsEnabled="{Binding DataContext.IsReady, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                            <StackPanel>
+                                <TextBlock Text="{Binding Header}" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                                <ItemsControl ItemsSource="{Binding Members}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding}" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,2"/>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+    </DockPanel>
+</Window>

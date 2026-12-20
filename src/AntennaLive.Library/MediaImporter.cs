@@ -36,6 +36,7 @@ public sealed class MediaImporter(MediaRepository media)
         var issues = new List<ImportIssue>();
         var batchWarnings = new List<ImportIssue>();
         var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, string>? knownTitles = null;
         var pending = new Stack<string>(paths);
         int saved = 0, skipped = 0, failed = 0;
         try
@@ -74,6 +75,11 @@ public sealed class MediaImporter(MediaRepository media)
                     var checkedMedia = ImportCheck.Read(path, categoryId, token);
                     batch.Add(checkedMedia.Item);
                     batchWarnings.AddRange(checkedMedia.Warnings);
+                    knownTitles ??= await KnownTitlesAsync();
+                    if (MediaIdentity.DuplicateKey(checkedMedia.Item.Artist, checkedMedia.Item.Title) is { } key &&
+                        !knownTitles.TryAdd(key, checkedMedia.Item.Path) &&
+                        !string.Equals(knownTitles[key], checkedMedia.Item.Path, StringComparison.OrdinalIgnoreCase))
+                        batchWarnings.Add(new(checkedMedia.Item.Path, ImportFinding.PossibleDuplicate, true));
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException and not OutOfMemoryException)
                 {
@@ -109,6 +115,20 @@ public sealed class MediaImporter(MediaRepository media)
             };
             Volatile.Write(ref latestReport, report);
             return report;
+        }
+
+        // Titres déjà connus (MED-23) ; une base illisible ne gêne pas l'import, elle le prive seulement de l'avertissement.
+        async Task<Dictionary<string, string>> KnownTitlesAsync()
+        {
+            var known = new Dictionary<string, string>(StringComparer.Ordinal);
+            try
+            {
+                foreach (var row in await media.ListIdentitiesAsync(token))
+                    if (MediaIdentity.DuplicateKey(row.Artist, row.Title) is { } key)
+                        known.TryAdd(key, row.Path);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException and not OutOfMemoryException) { }
+            return known;
         }
 
         async Task SaveAsync()
