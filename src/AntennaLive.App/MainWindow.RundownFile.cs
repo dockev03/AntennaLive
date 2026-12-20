@@ -144,6 +144,7 @@ public partial class MainWindow : IRundownHost
         finally { replacingRundown = false; }
 
         ShowRundownName(document.Info);
+        ForgetRundownHistory();
         RundownSaveStatus.Text = "";
         FinishRundownEdit(null);
         if (rundownNext < rundownRows.Count)
@@ -163,10 +164,14 @@ public partial class MainWindow : IRundownHost
     private void RundownRowsChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
         foreach (RundownRow row in e.OldItems ?? Array.Empty<RundownRow>())
+        {
             row.PropertyChanged -= RundownRowChanged;
+            row.PropertyChanging -= RundownRowChanging;
+        }
         foreach (RundownRow row in e.NewItems ?? Array.Empty<RundownRow>())
         {
             row.PropertyChanged += RundownRowChanged;
+            row.PropertyChanging += RundownRowChanging;
             row.IsConcealed = row.Kind == RundownItemKind.Comment && RundownShowComments.IsChecked == false;
         }
         if (!replacingRundown)
@@ -219,6 +224,7 @@ public partial class MainWindow : IRundownHost
         int index = rundownRows.IndexOf(row);
         if (index < rundownNext)
             return;
+        RecordRundownUndo();
         var edited = row.WithText(answer.Text, answer.Duration);
         rundownRows[index] = edited;
         FinishRundownEdit(edited);

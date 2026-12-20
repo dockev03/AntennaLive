@@ -85,6 +85,7 @@ public partial class MainWindow
             if (tracks.Count > 0)
             {
                 index = Math.Clamp(index, rundownNext, rundownRows.Count);
+                RecordRundownUndo();
                 BeginRundownEdit(index);
                 RundownRow? last = null;
                 foreach (var track in tracks)
@@ -140,6 +141,7 @@ public partial class MainWindow
     private void InsertRundownRow(RundownRow row, int index)
     {
         index = Math.Clamp(index, rundownNext, rundownRows.Count);
+        RecordRundownUndo();
         BeginRundownEdit(index);
         rundownRows.Insert(Math.Max(index, rundownNext), row);
         FinishRundownEdit(row);
@@ -156,6 +158,7 @@ public partial class MainWindow
         if (index == destination)
             return;
 
+        RecordRundownUndo();
         BeginRundownEdit(Math.Min(index, destination));
         if (index >= rundownNext)
         {
@@ -186,6 +189,7 @@ public partial class MainWindow
         int index = rundownRows.IndexOf(row);
         if (index < rundownNext)
             return;
+        RecordRundownUndo();
         ReleaseFixed(row);
         BeginRundownEdit(index);
         if (index >= rundownNext)
@@ -205,6 +209,7 @@ public partial class MainWindow
             (priority == RundownPriority.CutCandidate && row.Priority == RundownPriority.Required))
             return;
 
+        RecordRundownUndo();
         row.Priority = row.Priority == priority ? RundownPriority.Normal : priority;
         RefreshRundownActions();
     }
@@ -272,6 +277,7 @@ public partial class MainWindow
         RundownCutCandidate.IsEnabled = editable && priority != RundownPriority.Required;
         RundownCutCandidate.Content = priority == RundownPriority.CutCandidate ? RundownText.UnmarkCut : RundownText.MarkCut;
         RundownFixed.IsEnabled = editable && RundownList.SelectedItem is RundownRow { IsTrack: true };
+        RefreshRundownHistory();
         RundownEdit.IsEnabled = editable && RundownList.SelectedItem is RundownRow { IsTrack: false };
         bool missing = RundownList.SelectedItem is RundownRow { IsMissing: true, Display.OnAirDesk: not null };
         LinkRundownMedia.Visibility = SimplifiedView.Resolve(missing, LinkRundownMedia);
