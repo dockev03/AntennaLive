@@ -1,3 +1,4 @@
+using AntennaLive.Core;
 using System.ComponentModel;
 using System.Windows;
 using AntennaLive.Audio;
@@ -112,6 +113,8 @@ public partial class MainWindow
 
     private void IntegrationSettingsClick(object sender, RoutedEventArgs e)
     {
+        if (!AccessService.Require(this, Permission.ChangeConfiguration))
+            return;
         if (integrationWindow is not null)
         {
             integrationWindow.Activate();

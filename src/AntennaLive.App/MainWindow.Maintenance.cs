@@ -1,3 +1,4 @@
+using AntennaLive.Core;
 using System.Windows;
 using AntennaLive.Supervisor;
 using Microsoft.Win32;
@@ -26,6 +27,11 @@ public partial class MainWindow
 
     private void StartWithWindowsClick(object sender, RoutedEventArgs e)
     {
+        if (!AccessService.Require(this, Permission.ChangeConfiguration))
+        {
+            StartWithWindows.IsChecked = !StartWithWindows.IsChecked;
+            return;
+        }
         bool enabled = StartWithWindows.IsChecked == true;
         try
         {
@@ -68,6 +74,8 @@ public partial class MainWindow
 
     private async void RestoreClick(object sender, RoutedEventArgs e)
     {
+        if (!AccessService.Require(this, Permission.ChangeConfiguration))
+            return;
         if (studioBackup is not { } backup)
             return;
         if (!CanRestore())

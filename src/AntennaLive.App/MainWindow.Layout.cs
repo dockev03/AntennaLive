@@ -1,3 +1,4 @@
+using AntennaLive.Core;
 using System.ComponentModel;
 using System.Windows;
 
@@ -80,6 +81,8 @@ public partial class MainWindow
     private async void RememberLayoutClick(object sender, RoutedEventArgs e)
     {
         LayoutMenu.IsOpen = false;
+        if (!AccessService.Require(this, Permission.ChangeConfiguration))
+            return;
         if (layout is not null)
             await layout.SaveCurrentAsync(lifetime.Token);
     }
@@ -92,6 +95,8 @@ public partial class MainWindow
     private void LayoutEditorClick(object sender, RoutedEventArgs e)
     {
         LayoutMenu.IsOpen = false;
+        if (!AccessService.Require(this, Permission.ChangeConfiguration))
+            return;
         if (layout is null)
             return;
         if (layoutEditor is not null)
@@ -107,6 +112,8 @@ public partial class MainWindow
     private async void AppearanceClick(object sender, RoutedEventArgs e)
     {
         LayoutMenu.IsOpen = false;
+        if (!AccessService.Require(this, Permission.ChangeConfiguration))
+            return;
         if (appearanceWindow is not null)
         {
             appearanceWindow.Activate();

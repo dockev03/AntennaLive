@@ -25,6 +25,7 @@ Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité : description.
 - **PER-07** (Cx 2) **Raccourcis clavier configurables** : Chaque action importante a un raccourci modifiable. *Livré en 17d (ADR-52) : écran Outils → Raccourcis clavier, une touche par action, conflits et touches réservées refusés, panique en appui long.*
 
 - **PER-08** (Cx 3) **Profils animateurs et droits** : Comptes Admin / Animateur : l'animateur ne peut pas modifier la configuration ni supprimer des médias.
+  - **Livré en 21a** (ADR-56) : choix du profil et code à 6 chiffres à l'ouverture (un profil sans code s'ouvre d'un tap), mode administrateur par code à 6 chiffres (retombée après 10 minutes sans action), codes réglés dans Outils, Codes d'accès, temporisation après des codes faux, oubli du code Admin réglé par le fichier `reset-admin.flag`. L'animateur ne modifie ni la configuration ni les profils du cart wall ; aucun droit n'est demandé pour l'antenne. La suppression de médias n'existe pas encore dans l'application : `DeleteMedia` attend cette fonction.
 - **PER-09** (Cx 2) **Interface bilingue FR / EN** : Textes de l'interface traduisibles (utile pour diffusion à d'autres radios).
 - **PER-10** (Cx 3) **Mode simplifié** : Masque les fonctions avancées pour les animateurs débutants.
 - **PER-11** (Cx 1) **Thème haut contraste** : Couleurs adaptées aux daltoniens et aux studios très lumineux.

@@ -213,7 +213,7 @@ X32Client (réception) ──▶ X32Channels ──▶ FaderStartService ──�
 | `tag`, `media_tag` | étiquettes libres (migration 015, MED-16). Libellé normalisé et unique sans distinction de casse, association unique par média |
 | `rundown` | conducteur enregistré (migration 008) : nom, `air_date` facultative, `modified_at` |
 | `rundown_item` | ligne : id (GUID stable), position, `kind` (0 titre, 1 stop, 2 micro, 3 note, 4 commentaire), `media_id` (SET NULL), copie du titre, de l'artiste et de la durée, transition, `started_at` (nul = pas encore jouée). Le type MUSIQUE, JINGLE ou PUB vient de la catégorie du média. `fixed_time` (HH:MM:SS locale) et `fixed_mode` (0 dure, 1 souple), nuls ensemble (migration 009). Verrouillage et « à couper » : 11c |
-| `presenter` | profil animateur du cart wall (CW-09, migration 020) : position, nom unique. Sans compte ni droit (PER-08 en 21a). Sa suppression emporte ses pages (déclencheur) |
+| `presenter` | profil animateur du cart wall (CW-09, migration 020) : position, nom unique. Code d'accès à 6 chiffres haché (`access_code`, PER-08, migration 023, ADR-56). Sa suppression emporte ses pages (déclencheur) |
 | `cart_page` | page : position (dans son profil), nom, `grid_columns` et `grid_rows` (1 à 8, 6 × 4 par défaut), `presenter_id` (migration 020, profil « Studio » par défaut) |
 | `cart_button` | case (`page_id`, `grid_row`, `grid_column`) : `media_id` (SET NULL à la suppression du média). Une case hors grille est conservée. `button_mode` (0 one-shot, 1 boucle, 2 toggle, 3 redémarrage, migration 006) ; `lane` et `exclusive_group` (migration 019) ; `gain_db` (de -24 à +6, appliqué après la normalisation) et `color` (palette fixe, NULL = couleur de la catégorie), migration 020 |
 | `cartridge_slot` | slot 1 à 8 (clé), `media_id` (SET NULL à la suppression du média), migration 007. La sortie est dans le réglage de routage, la tranche X32 dans `x32.channels.v1` (ADR-22) ; file d'attente (CAR-07) : étape suivante |
@@ -222,7 +222,7 @@ X32Client (réception) ──▶ X32Channels ──▶ FaderStartService ──�
 | `media_note` | `media_id` (clé, CASCADE à la suppression du média), `text` : note animateur du titre, absente quand elle est vide (MED-14, migration 022). |
 | `azuracast_media` | copie de la médiathèque AzuraCast (migration 014, AZC-03, ADR-39) : station, `unique_id` (unique par station), `remote_id`, chemin, tags, longueur, cues tels qu'AzuraCast les donne (`fade_out` compté depuis la fin), `media_id` (titre local rattaché, unique par station, SET NULL à la suppression du média), `removed`, `seen_at` |
 | `play_log` | as-run : media_id, started_at, ended_at, source (A/B/cart/cartouche) |
-| `setting` | clé/valeur JSON (routage, intégrations ; X32 : `x32.connection.v1` et `x32.channels.v1` ; bloc-notes d'émission : `regie.notes.v1`) |
+| `setting` | clé/valeur JSON (routage, intégrations ; X32 : `x32.connection.v1` et `x32.channels.v1` ; bloc-notes d'émission : `regie.notes.v1` ; code Admin haché : `access.admin.v1`) |
 Marqueurs stockés en **échantillons** ou ms (int64). Migrations : `src/AntennaLive.Data/Migrations/NNN_*.sql`.
 
 Au démarrage, avant ouverture de la fenêtre, `StudioDatabase` active WAL sur `%ProgramData%\AntennaLive\studio.db` et applique les scripts embarqués dans une transaction. La version est conservée dans `PRAGMA user_version`. Ajouter un script numéroté à la suite sans modifier les précédents. La version 001 crée les réglages JSON et les catégories. Les autres tables suivront avec leurs modules.

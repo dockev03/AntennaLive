@@ -1,0 +1,41 @@
+<Window x:Class="AntennaLive.App.AccessCodesDialog"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:local="clr-namespace:AntennaLive.App"
+ Title="{x:Static local:AccessText.CodesTitle}" SizeToContent="Height" Width="680"
+ WindowStartupLocation="CenterOwner" ResizeMode="NoResize" ShowInTaskbar="False"
+ Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextBrush}" FontSize="{StaticResource FontSizeBody}">
+    <StackPanel Margin="24">
+        <TextBlock Text="{x:Static local:AccessText.CodesTitle}" FontSize="{StaticResource FontSizeSection}" FontWeight="SemiBold"/>
+        <TextBlock Text="{x:Static local:AccessText.CodesHelp}" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"
+                   Margin="0,4,0,12"/>
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel Margin="0,0,12,0">
+                <TextBlock x:Name="AdminState" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                <Label Target="{Binding ElementName=AdminNew}" Content="{x:Static local:AccessText.NewCode}" Foreground="{StaticResource TextBrush}"/>
+                <PasswordBox x:Name="AdminNew" MaxLength="6" Padding="6,4" AutomationProperties.Name="{x:Static local:AccessText.AdminCode}"/>
+                <Label Target="{Binding ElementName=AdminConfirm}" Content="{x:Static local:AccessText.ConfirmCode}" Foreground="{StaticResource TextBrush}"/>
+                <PasswordBox x:Name="AdminConfirm" MaxLength="6" Padding="6,4" AutomationProperties.Name="{x:Static local:AccessText.ConfirmCode}"/>
+                <Button Content="{x:Static local:AccessText.SetCode}" Click="SetAdminClick" HorizontalAlignment="Left" Margin="0,8,0,0"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Margin="12,0,0,0">
+                <ComboBox x:Name="Profiles" DisplayMemberPath="Text" SelectionChanged="ProfileChanged"
+                          AutomationProperties.Name="{x:Static local:AccessText.ProfileCode}"/>
+                <Label Target="{Binding ElementName=ProfileNew}" Content="{x:Static local:AccessText.NewCode}" Foreground="{StaticResource TextBrush}"/>
+                <PasswordBox x:Name="ProfileNew" MaxLength="6" Padding="6,4" AutomationProperties.Name="{x:Static local:AccessText.ProfileCode}"/>
+                <Label Target="{Binding ElementName=ProfileConfirm}" Content="{x:Static local:AccessText.ConfirmCode}" Foreground="{StaticResource TextBrush}"/>
+                <PasswordBox x:Name="ProfileConfirm" MaxLength="6" Padding="6,4" AutomationProperties.Name="{x:Static local:AccessText.ConfirmCode}"/>
+                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                    <Button Content="{x:Static local:AccessText.SetCode}" Click="SetProfileClick"/>
+                    <Button x:Name="RemoveProfile" Content="{x:Static local:AccessText.RemoveCode}" Click="RemoveProfileClick"/>
+                </StackPanel>
+            </StackPanel>
+        </Grid>
+        <TextBlock x:Name="Message" TextWrapping="Wrap" Margin="0,12,0,0" MinHeight="24"/>
+        <Button Content="{x:Static local:AccessText.Close}" IsCancel="True" IsDefault="True" HorizontalAlignment="Right"/>
+    </StackPanel>
+</Window>

@@ -1,3 +1,4 @@
+using AntennaLive.Core;
 using System.Text.Json;
 using System.Windows;
 using AntennaLive.Audio;
@@ -41,6 +42,8 @@ public partial class MainWindow
 
     private async void SaveSilenceClick(object sender, RoutedEventArgs e)
     {
+        if (!AccessService.Require(this, Permission.ChangeConfiguration))
+            return;
         if (!int.TryParse(SilenceThreshold.Text, out int threshold) || !int.TryParse(SilenceSeconds.Text, out int seconds) ||
             new SilenceSettings(SilenceEnabled.IsChecked == true, threshold, seconds, 2 * SilencePair.SelectedIndex + 1)
                 is not { IsValid: true } selected)
