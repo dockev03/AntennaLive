@@ -16,6 +16,9 @@ public sealed class CartButtonViewModel(int number, int row, int column) : Obser
     public int Column { get; } = column;
     public CartSlot? Slot { get; private set; }
 
+    /// <summary>Titre affecté, pour la pochette et le BPM du coin (MED-21, MED-20).</summary>
+    public long? MediaId => Slot?.MediaId;
+
     /// <summary>Instance transmise au lecteur : sert à reconnaître ce bouton dans l'instantané.</summary>
     public PlaybackDisplay? Display { get; private set; }
 
@@ -80,6 +83,7 @@ public sealed class CartButtonViewModel(int number, int row, int column) : Obser
     public void Assign(CartSlot? slot)
     {
         Slot = slot;
+        OnPropertyChanged(nameof(MediaId));
         Display = slot is null ? null : NewDisplay(slot, slot.Title, slot.Artist);
         ShowTags(slot?.Title ?? "", slot?.Artist);
         Color = slot?.Color ?? slot?.CategoryColor ?? DefaultColor;

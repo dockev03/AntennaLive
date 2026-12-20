@@ -21,6 +21,32 @@ public static class AudioAnalyzer
         return Task.Run(() => Analyze(path, threshold, token), token);
     }
 
+    /// <summary>Tempo seul (MED-20), à la demande : une passe de décodage, sans loudness ni forme d'onde.</summary>
+    public static Task<int?> DetectBpmAsync(string path, CancellationToken token) =>
+        Task.Run(() =>
+        {
+            using var reader = DecodedTrack.OpenReader(path);
+            var source = reader.ToSampleProvider();
+            int channels = source.WaveFormat.Channels;
+            if (channels is not (1 or 2))
+                throw new NotSupportedException("Analysis expects mono or stereo.");
+            if (source.WaveFormat.SampleRate != Player.SampleRate)
+                source = new WdlResamplingSampleProvider(source, Player.SampleRate);
+
+            var tempo = new BpmDetector();
+            var samples = new float[FramesPerStep * channels];
+            while (true)
+            {
+                token.ThrowIfCancellationRequested();
+                int read = source.Read(samples);
+                if (read == 0)
+                    break;
+                for (int i = 0; i + channels <= read; i += channels)
+                    tempo.Add(channels == 1 ? samples[i] : (samples[i] + samples[i + 1]) / 2);
+            }
+            return tempo.Estimate();
+        }, token);
+
     private static AudioAnalysis Analyze(string path, float silenceThreshold, CancellationToken token)
     {
         using var reader = DecodedTrack.OpenReader(path);

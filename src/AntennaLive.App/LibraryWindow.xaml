@@ -131,6 +131,10 @@
                         IsEnabled="{Binding IsReady}"/>
                 <Button Content="{x:Static local:LibraryText.EditNote}" Click="EditNoteClick"
                         IsEnabled="{Binding CanEditNotes}"/>
+                <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:LibraryText.Rights}" Click="EditRightsClick"
+                        IsEnabled="{Binding IsReady}"/>
+                <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:LibraryText.DetectBpm}" Click="DetectBpmClick"
+                        IsEnabled="{Binding IsReady}"/>
             </WrapPanel>
             <WrapPanel Margin="0,6,0,0" IsEnabled="{Binding IsReady}">
                 <CheckBox Content="{x:Static local:LibraryText.MissingOnly}" IsChecked="{Binding MissingOnly}"
@@ -188,6 +192,7 @@
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
                 <DataGridTextColumn Header="{x:Static local:LibraryText.Album}" Binding="{Binding Track.Album}" Width="*" MinWidth="115"/>
+                <DataGridTextColumn Header="{x:Static local:LibraryText.Bpm}" Binding="{Binding BpmDisplay}" SortMemberPath="Track.BpmValue.Value" Width="70" MinWidth="64"/>
                 <DataGridTextColumn Header="{x:Static local:LibraryText.Year}" Binding="{Binding Track.Year}" Width="74" MinWidth="74"/>
                 <DataGridTextColumn Header="{x:Static local:LibraryText.Genre}" Binding="{Binding Track.Genre}" Width="110" MinWidth="100"/>
                 <DataGridTextColumn Header="{x:Static local:LibraryText.Tags}" Binding="{Binding TagDisplay}" Width="150"/>

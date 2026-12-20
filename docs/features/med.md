@@ -39,8 +39,11 @@ Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité : description.
 - **MED-29** (Cx 2) **Tags audio enrichis et affichage studio** : À l’import, lire aussi les numéros et totaux de piste et de disque, l’artiste de l’album, le compositeur, le BPM renseigné dans le fichier et le commentaire. La fiche de la médiathèque affiche les valeurs disponibles. Les lecteurs A/B affichent l’artiste au-dessus du titre, le cart wall sous le titre. Le conducteur et le cartoucheur reprennent les mêmes champs. Si le titre manque, utiliser le nom du fichier.
 
 - **MED-20** (Cx 3) **Détection BPM** : Calcul automatique du tempo (affiché comme sur la vidéo), utile pour les enchaînements.
+  - **Livré en 21c** : voir ADR-58. Détection pendant l'analyse de fond, bouton **Détecter le BPM** sur la sélection, tag du fichier prioritaire, valeur détectée repérée par « ~ ». Affiché dans la liste, la fiche, les lecteurs A/B, le cartoucheur et le cart wall.
 - **MED-21** (Cx 2) **Pochettes** : Récupération / affichage de la pochette de l'album dans le lecteur en cours.
+  - **Livré en 21c** : voir ADR-58. Image des tags ou `cover.jpg` / `folder.jpg` du dossier, miniature de 256 px, affichée dans un coin des lecteurs A/B, du cartoucheur et des cases du cart wall. Pas de recherche en ligne.
 - **MED-22** (Cx 2) **Métadonnées droits** : ISRC, label, compositeur, pour faciliter les déclarations SACEM / SCPP / SPPF.
+  - **Livré en 21c** : voir ADR-58. ISRC et label lus des tags, compositeur déjà lu (MED-29), fenêtre **Droits…** pour les corriger, affichés dans la fiche. L'export viendra avec MED-24 et STA-04.
 - **MED-23** (Cx 3) **Détection des doublons** : Repérage des titres importés en double (même artiste + titre, ou même empreinte audio).
 - **MED-24** (Cx 2) **Import / export CSV** : Export de la médiathèque ou d'une sélection, import en masse de métadonnées.
 - **MED-25** (Cx 2) **Filtres sauvegardés** : Recherches enregistrées (ex : « 80s francophones rapides ») rappelables d'un clic.

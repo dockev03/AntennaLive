@@ -16,6 +16,9 @@ public sealed record TagChoice(string Label, string? Name);
 
 public sealed record DecadeChoice(string Label, long? Year);
 
+/// <summary>Droits et tempo saisis dans la fenêtre Droits (MED-22, MED-20) ; les textes vides retirent la valeur.</summary>
+public sealed record MediaRights(string? Isrc, string? Label, string? Composer, long? Bpm);
+
 public sealed record MediaRow(MediaItem Track, CategoryChoice Category)
 {
     public bool IsOutsideValidity { get; init; }
@@ -26,6 +29,14 @@ public sealed record MediaRow(MediaItem Track, CategoryChoice Category)
         MediaFileState.Missing => LibraryText.FileMissing,
         MediaFileState.Inaccessible => LibraryText.FileInaccessible,
         _ => ""
+    };
+
+    /// <summary>Tempo affiché (MED-20) : « ~ » devant une valeur détectée plutôt que lue du tag ou saisie.</summary>
+    public string BpmDisplay => Track.BpmValue switch
+    {
+        { Value: null } => "",
+        { Source: BpmSource.Detected } choice => $"~{choice.Value}",
+        var choice => choice.Value.ToString()!
     };
 
     public string TagDisplay => string.Join(", ", Track.Tags);
@@ -132,6 +143,50 @@ public sealed partial class LibraryViewModel(MediaRepository media, CategoryRepo
         players?.SetMediaValidity(id, validity);
         await ReloadAsync(Target?.Value?.Id, token);
         Status = LibraryText.Saved;
+    });
+
+    /// <summary>Droits saisis à la main (MED-22) et tempo imposé (MED-20, vide : le tag puis la détection).</summary>
+    public async Task<MediaRow?> SaveRightsAsync(long id, MediaRights rights)
+    {
+        MediaRow? updated = null;
+        await RunAsync(async token =>
+        {
+            bool saved = await media.SaveRightsAsync(id, rights.Isrc, rights.Label, rights.Composer, token)
+                && await media.SaveBpmAsync(id, rights.Bpm, token);
+            MediaDecorations.Shared?.Invalidate(id);
+            await ReloadAsync(Target?.Value?.Id, token);
+            Status = saved ? LibraryText.Saved : LibraryText.MediaUnavailable;
+            updated = Rows.FirstOrDefault(row => row.Track.Id == id);
+        });
+        return updated;
+    }
+
+    /// <summary>
+    /// Lance la détection du tempo sur ces titres (MED-20), un à la fois et hors du thread de l'interface ; le résultat
+    /// devient le tempo du titre, même s'il a un tag. Un titre sans pulsation nette reste inchangé.
+    /// </summary>
+    public Task DetectBpmAsync(IReadOnlyList<MediaItem> items) => RunAsync(async token =>
+    {
+        int found = 0;
+        for (int i = 0; i < items.Count; i++)
+        {
+            Status = string.Format(LibraryText.DetectingBpm, i + 1, items.Count);
+            try
+            {
+                if (await AudioAnalyzer.DetectBpmAsync(items[i].Path, token) is int bpm
+                    && await media.SaveBpmAsync(items[i].Id, bpm, token))
+                {
+                    found++;
+                    MediaDecorations.Shared?.Invalidate(items[i].Id);
+                }
+            }
+            catch (Exception error) when (error is not OperationCanceledException)
+            {
+                // Un fichier illisible n'arrête pas les autres : il reste sans tempo détecté.
+            }
+        }
+        await ReloadAsync(Target?.Value?.Id, token);
+        Status = string.Format(LibraryText.BpmDetected, found, items.Count);
     });
 
     internal void RefreshValidity()

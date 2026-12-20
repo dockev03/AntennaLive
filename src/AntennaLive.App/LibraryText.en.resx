@@ -153,4 +153,21 @@ Enter times from the start of the file, in 00:00:00.000 format. Leave empty to c
   <data name="PlaybackUnsupported" xml:space="preserve"><value>Audio format not supported by the studio player.</value></data>
   <data name="LowSampleRate" xml:space="preserve"><value>Sample rate below 32 kHz.</value></data>
   <data name="LowBitrate" xml:space="preserve"><value>Average bitrate below 48 kbit/s in mono or 96 kbit/s in stereo.</value></data>
+  <data name="Rights" xml:space="preserve"><value>Rights…</value></data>
+  <data name="RightsHint" xml:space="preserve"><value>Authors' and neighbouring rights for SACEM, SCPP and SPPF reports. An empty field removes the value.</value></data>
+  <data name="Isrc" xml:space="preserve"><value>ISRC</value></data>
+  <data name="IsrcHint" xml:space="preserve"><value>12 characters, for example FR-Z03-14-00012</value></data>
+  <data name="Label" xml:space="preserve"><value>Label</value></data>
+  <data name="IsrcInvalid" xml:space="preserve"><value>Invalid ISRC: 2 letters, 3 letters or digits, 2 digits, 5 digits.</value></data>
+  <data name="BpmManual" xml:space="preserve"><value>BPM (forced)</value></data>
+  <data name="BpmHint" xml:space="preserve"><value>Empty: the file's BPM, then automatic detection.</value></data>
+  <data name="BpmInvalid" xml:space="preserve"><value>Invalid BPM: a whole number from 1 to 999.</value></data>
+  <data name="DetectBpm" xml:space="preserve"><value>Detect BPM</value></data>
+  <data name="DetectingBpm" xml:space="preserve"><value>Detecting BPM: track {0} of {1}…</value></data>
+  <data name="BpmDetected" xml:space="preserve"><value>BPM found for {0} of {1} track(s).</value></data>
+  <data name="BpmFromTag" xml:space="preserve"><value>{0} (file tag)</value></data>
+  <data name="BpmFromDetection" xml:space="preserve"><value>{0} (detected)</value></data>
+  <data name="BpmFromManual" xml:space="preserve"><value>{0} (forced)</value></data>
+  <data name="Cover" xml:space="preserve"><value>Cover</value></data>
+  <data name="BpmCorner" xml:space="preserve"><value>{0} BPM</value></data>
 </root>

@@ -148,6 +148,7 @@ public partial class MainWindow
         var artist = snapshot.DecodeFailed ? null : snapshot.Display?.Artist;
         view.ArtistText.Text = artist ?? "";
         view.ArtistText.Visibility = string.IsNullOrWhiteSpace(artist) ? Visibility.Collapsed : Visibility.Visible;
+        view.Corner.MediaId = snapshot.State == PlayerState.Empty || snapshot.DecodeFailed ? null : snapshot.Display?.MediaId;
         view.TitleText.Text = snapshot.DecodeFailed ? Strings.FileError : snapshot.Display?.Title ?? Strings.Empty;
         var next = queued?.Display.Title ?? preparedFiles[index];
         view.Next.Text = next is null ? Strings.NoNext : string.Format(Strings.Ready, next);

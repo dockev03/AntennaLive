@@ -93,6 +93,7 @@ public partial class App : Application
             // Avant l'analyse de fond, qui lit le seuil de silence (MED-09), et avant le premier fichier ouvert (MED-10).
             if (!await host.Services.GetRequiredService<LoudnessPreferences>().LoadAsync(CancellationToken.None))
                 Log.Warning("Réglages de loudness illisibles : valeurs par défaut appliquées");
+            MediaDecorations.Shared = host.Services.GetRequiredService<MediaDecorations>();
             host.Services.GetRequiredService<MicIntroLoop>();
             try
             {
@@ -146,6 +147,7 @@ public partial class App : Application
         builder.Services.AddSingleton<CategoryRepository>();
         builder.Services.AddSingleton<MediaRepository>();
         builder.Services.AddSingleton<MediaNoteRepository>();
+        builder.Services.AddSingleton<MediaDecorations>();
         builder.Services.AddSingleton<AccessRepository>();
         builder.Services.AddSingleton<AccessService>();
         builder.Services.AddSingleton<CartWallRepository>();

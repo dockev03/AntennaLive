@@ -12,6 +12,9 @@ public sealed class CartridgeSlotViewModel(int number) : ObservableObject
     public PlayerId Player => PlayerId.Cartridge1 + Number - 1;
     public CartridgeSlot? Slot { get; private set; }
 
+    /// <summary>Titre chargé, pour la pochette et le BPM du coin (MED-21, MED-20).</summary>
+    public long? MediaId => Slot?.MediaId;
+
     /// <summary>Instance transmise au lecteur : sert à reconnaître cette cartouche dans l'instantané.</summary>
     public PlaybackDisplay? Display { get; private set; }
 
@@ -140,6 +143,7 @@ public sealed class CartridgeSlotViewModel(int number) : ObservableObject
     public void Assign(CartridgeSlot? slot)
     {
         Slot = slot;
+        OnPropertyChanged(nameof(MediaId));
         PendingRelink = null;
         Display = slot is null ? null : new PlaybackDisplay(slot.Title, slot.Artist, slot.CategoryColor) { MediaId = slot.MediaId };
         Loaded = Failed = Loading = Rewinding = Advancing = AdvanceFailed = PlayWhenReady = false;
