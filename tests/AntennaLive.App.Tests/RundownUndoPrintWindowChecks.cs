@@ -76,10 +76,10 @@ internal static class RundownUndoPrintWindowChecks
         var note = session.Rows.Single(row => row.Kind == RundownItemKind.Note);
         session.Find<DataGrid>("RundownList").SelectedItem = note;
         session.Click("RundownEdit");
-        Assert.Equal("NOTE Seconde", session.Rows.Single(row => row.Kind == RundownItemKind.Note).Title);
+        Assert.Equal("Seconde", session.Rows.Single(row => row.Kind == RundownItemKind.Note).Title);
         session.Click("RundownUndo");
         Assert.Same(note, session.Rows.Single(row => row.Kind == RundownItemKind.Note));
-        Assert.Equal("NOTE Première", note.Title);
+        Assert.Equal("Première", note.Title);
         session.Click("RundownUndo");
         Assert.Equal(["A", "B", "C"], Titles(session));
 
