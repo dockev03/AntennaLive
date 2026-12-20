@@ -125,9 +125,9 @@ public sealed class FuzzySearchTests : IDisposable
         var model = new LibraryViewModel(media, new CategoryRepository(database), new MediaImporter(media),
             filters: new MediaFilterRepository(database));
         await model.LoadAsync();
-        await media.SaveBpmAsync(model.Rows[0].Track.Id, 150, default);
-        await media.SaveBpmAsync(model.Rows[1].Track.Id, 80, default);
-        await media.SaveBpmAsync(model.Rows[2].Track.Id, 150, default);
+        await media.SaveBpmAsync(model.Rows.Single(row => row.Track.Title == "Vite 80s").Track.Id, 150, default);
+        await media.SaveBpmAsync(model.Rows.Single(row => row.Track.Title == "Lent 80s").Track.Id, 80, default);
+        await media.SaveBpmAsync(model.Rows.Single(row => row.Track.Title == "Vite 90s").Track.Id, 150, default);
         await model.RefreshCatalogAsync();
 
         model.DecadeFilter = model.DecadeChoices.Single(choice => choice.Year == 1980);
