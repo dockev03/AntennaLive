@@ -125,6 +125,82 @@ public partial class LibraryWindow : Window
             model.Status = LibraryText.NoImportReport;
     }
 
+    private async void ExportCsvClick(object sender, RoutedEventArgs e)
+    {
+        var dialog = new SaveFileDialog
+        {
+            Title = TransferText.CsvExportTitle,
+            Filter = TransferText.CsvFilter,
+            DefaultExt = ".csv",
+            FileName = "mediatheque.csv"
+        };
+        if (dialog.ShowDialog(this) == true)
+            await model.ExportCsvAsync(dialog.FileName, Tracks.SelectedItems.Cast<MediaRow>().Select(row => row.Track.Id).ToArray());
+    }
+
+    private async void ImportCsvClick(object sender, RoutedEventArgs e)
+    {
+        if (!AccessService.Require(this, Permission.ChangeConfiguration))
+            return;
+        var dialog = new OpenFileDialog { Title = TransferText.ImportCsv, Filter = TransferText.CsvFilter, CheckFileExists = true };
+        if (dialog.ShowDialog(this) != true || await model.PreviewCsvAsync(dialog.FileName) is not { } plan)
+            return;
+
+        string summary = TransferReports.CsvSummary(plan);
+        var rows = TransferReports.CsvRows(plan);
+        if (plan.Updates.Count == 0)
+        {
+            model.Status = TransferText.CsvNothing;
+            if (rows.Count > 0)
+                new ListReportWindow(TransferText.CsvReportTitle, summary, rows) { Owner = this }.ShowDialog();
+            return;
+        }
+        if (new ListReportWindow(TransferText.CsvReportTitle, summary, rows, confirm: true) { Owner = this }.ShowDialog() == true)
+            await model.ApplyCsvAsync(plan);
+    }
+
+    private async void ListToLibraryClick(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog { Title = TransferText.ListToLibrary, Filter = TransferText.PlaylistFilter, CheckFileExists = true };
+        if (dialog.ShowDialog(this) != true || await model.ListPlaylistFilesAsync(dialog.FileName) is not { } listed)
+            return;
+
+        var files = listed.Files.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        if (files.Length == 0)
+            model.Status = TransferText.PlaylistEmpty;
+        else
+        {
+            await model.ImportCommand.ExecuteAsync(files);
+            if (listed.Issues.Count > 0)
+                model.Status = string.Format(TransferText.PlaylistImportStatus, model.Status, listed.Issues.Count);
+        }
+        ShowPlaylistReport(files.Length, listed.Issues);
+    }
+
+    private async void ListToRundownClick(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog { Title = TransferText.ListToRundown, Filter = TransferText.PlaylistFilter, CheckFileExists = true };
+        if (dialog.ShowDialog(this) != true || await model.ResolvePlaylistAsync(dialog.FileName) is not { } playlist)
+            return;
+
+        if (playlist.Rows.Count == 0)
+            model.Status = TransferText.PlaylistEmpty;
+        else
+        {
+            AddToRundownRequested?.Invoke(playlist.Rows);
+            model.Status = string.Format(TransferText.PlaylistAdded, playlist.Rows.Count);
+        }
+        ShowPlaylistReport(playlist.Rows.Count, playlist.Issues);
+    }
+
+    private void ShowPlaylistReport(int files, IReadOnlyList<PlaylistIssue> issues)
+    {
+        if (issues.Count > 0)
+            new ListReportWindow(TransferText.PlaylistReportTitle, TransferReports.PlaylistSummary(files, issues),
+                TransferReports.PlaylistRows(issues))
+            { Owner = this }.Show();
+    }
+
     private void WatchFoldersClick(object sender, RoutedEventArgs e)
     {
         if (!AccessService.Require(this, Permission.ChangeConfiguration))

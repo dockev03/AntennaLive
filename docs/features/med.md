@@ -43,10 +43,11 @@ Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité : description.
 - **MED-21** (Cx 2) **Pochettes** : Récupération / affichage de la pochette de l'album dans le lecteur en cours.
   - **Livré en 21c** : voir ADR-58. Image des tags ou `cover.jpg` / `folder.jpg` du dossier, miniature de 256 px, affichée en grand à gauche du titre dans le bloc Titre en cours et les lecteurs A/B, à droite des textes du cartoucheur et des cases du cart wall (plus petite). Pas de recherche en ligne.
 - **MED-22** (Cx 2) **Métadonnées droits** : ISRC, label, compositeur, pour faciliter les déclarations SACEM / SCPP / SPPF.
-  - **Livré en 21c** : voir ADR-58. ISRC et label lus des tags, compositeur déjà lu (MED-29), fenêtre **Droits…** pour les corriger, affichés dans la fiche. L'export viendra avec MED-24 et STA-04.
+  - **Livré en 21c** : voir ADR-58. ISRC et label lus des tags, compositeur déjà lu (MED-29), fenêtre **Droits…** pour les corriger, affichés dans la fiche. L'export CSV (MED-24, livré en 21f) les contient ; l'export pour les déclarations viendra avec STA-04.
 - **MED-23** (Cx 3) **Détection des doublons** : Repérage des titres importés en double (même artiste + titre, ou même empreinte audio).
   - **Livré en 21d** : voir ADR-59. Fenêtre **Doublons et versions…** (même artiste et titre, ou même enregistrement par la forme d'onde de l'analyse), bouton « Pas un doublon », avertissement « doublon probable » dans le rapport d'import. Signalement seulement : aucune suppression ni fusion.
 - **MED-24** (Cx 2) **Import / export CSV** : Export de la médiathèque ou d'une sélection, import en masse de métadonnées.
+  - **Livré en 21f** : voir ADR-61. Boutons **Exporter en CSV…** (sélection, ou tout si rien n'est sélectionné) et **Importer un CSV…** (aperçu des changements, puis application en une transaction, mode Admin requis). L'import met à jour les titres existants, associés par chemin puis par identifiant ; une cellule vide ne change rien et il ne crée aucun titre.
 - **MED-25** (Cx 2) **Filtres sauvegardés** : Recherches enregistrées (ex : « 80s francophones rapides ») rappelables d'un clic.
   - **Livré en 21e** : voir ADR-60. Liste **Filtres enregistrés** dans la médiathèque, **Enregistrer le filtre…** et **Supprimer le filtre** (avancés), partagés par tous les animateurs. Un filtre garde le texte, l'étiquette, la décennie, les fichiers manquants et un tempo min / max (nouveaux champs BPM min et BPM max).
 - **MED-26** (Cx 3) **Recherche tolérante aux fautes** : Trouver « Milène Farmer » ou « desenchante » sans orthographe exacte.
@@ -54,3 +55,4 @@ Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité : description.
 - **MED-27** (Cx 2) **Versions d'un même titre** : Radio edit, version longue, remix regroupés sous un même titre.
   - **Livré en 21d** : voir ADR-59. Regroupement manuel (**Regrouper en versions**, **Dégrouper**) et suggestions par la mention de version du titre, colonne Version dans la liste, autres versions dans la fiche.
 - **MED-28** (Cx 2) **Import de playlists M3U / PLS** : Charger une playlist existante dans le conducteur ou en masse dans la médiathèque.
+  - **Livré en 21f** : voir ADR-61. Boutons **Playlist vers le conducteur…** (ajout en fin de conducteur, dans l'ordre) et **Playlist vers la médiathèque…** (import en masse dans la catégorie sélectionnée). M3U, M3U8 et PLS ; chemins relatifs résolus depuis la playlist ; fichiers absents, formats non pris en charge et adresses réseau signalés dans un rapport, sans échec.

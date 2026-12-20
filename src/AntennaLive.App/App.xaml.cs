@@ -165,6 +165,8 @@ public partial class App : Application
         builder.Services.AddSingleton<Func<CartridgePickerViewModel>>(services => services.GetRequiredService<CartridgePickerViewModel>);
         builder.Services.AddSingleton<MediaImporter>();
         builder.Services.AddSingleton<ExplorerMediaDrop>();
+        builder.Services.AddSingleton<PlaylistLoader>();
+        builder.Services.AddSingleton<MediaCsvService>();
         builder.Services.AddSingleton<WatchedFolderService>();
         builder.Services.AddHostedService<WatchedFolderWorker>();
         builder.Services.AddSingleton(TimeProvider.System);

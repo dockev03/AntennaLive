@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="ExportCsv" xml:space="preserve"><value>Export to CSV…</value></data>
+  <data name="ImportCsv" xml:space="preserve"><value>Import a CSV…</value></data>
+  <data name="ListToLibrary" xml:space="preserve"><value>Playlist to library…</value></data>
+  <data name="ListToRundown" xml:space="preserve"><value>Playlist to rundown…</value></data>
+  <data name="CsvFilter" xml:space="preserve"><value>CSV files (*.csv)|*.csv|All files|*.*</value></data>
+  <data name="PlaylistFilter" xml:space="preserve"><value>M3U / M3U8 / PLS playlists|*.m3u;*.m3u8;*.pls</value></data>
+  <data name="Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Apply" xml:space="preserve"><value>Apply</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Row" xml:space="preserve"><value>Row</value></data>
+  <data name="Severity" xml:space="preserve"><value>Result</value></data>
+  <data name="Reason" xml:space="preserve"><value>Detail</value></data>
+  <data name="Warning" xml:space="preserve"><value>Warning</value></data>
+  <data name="Ignored" xml:space="preserve"><value>Ignored</value></data>
+  <data name="CsvExportTitle" xml:space="preserve"><value>Export the library to CSV</value></data>
+  <data name="CsvExported" xml:space="preserve"><value>{0} tracks exported.</value></data>
+  <data name="CsvExportFailed" xml:space="preserve"><value>Export failed: the file could not be written.</value></data>
+  <data name="CsvUnreadable" xml:space="preserve"><value>Unreadable CSV: a quote is not closed or the file is not accessible.</value></data>
+  <data name="CsvReportTitle" xml:space="preserve"><value>CSV import</value></data>
+  <data name="CsvSummary" xml:space="preserve"><value>{0} tracks to update · {1} already up to date · {2} rows ignored · {3} warnings</value></data>
+  <data name="CsvNothing" xml:space="preserve"><value>Nothing to apply.</value></data>
+  <data name="CsvApplied" xml:space="preserve"><value>{0} tracks updated.</value></data>
+  <data name="CsvNoKeyColumn" xml:space="preserve"><value>No path or id column: nothing can be matched.</value></data>
+  <data name="CsvMissingKey" xml:space="preserve"><value>Neither a path nor an id on this row.</value></data>
+  <data name="CsvUnknownMedia" xml:space="preserve"><value>Track not in the library (CSV import does not create tracks).</value></data>
+  <data name="CsvDuplicateRow" xml:space="preserve"><value>Track already listed above: the first row is kept.</value></data>
+  <data name="CsvInvalidYear" xml:space="preserve"><value>Year ignored: {0}</value></data>
+  <data name="CsvInvalidBpm" xml:space="preserve"><value>BPM ignored: {0} (1 to 999)</value></data>
+  <data name="CsvInvalidIsrc" xml:space="preserve"><value>ISRC ignored: {0}</value></data>
+  <data name="CsvUnknownCategory" xml:space="preserve"><value>Unknown category, ignored: {0}</value></data>
+  <data name="CsvAmbiguousCategory" xml:space="preserve"><value>Ambiguous category, ignored: {0} (use "Parent &gt; Child")</value></data>
+  <data name="CsvRowReference" xml:space="preserve"><value>Row {0}: {1}</value></data>
+  <data name="PlaylistReportTitle" xml:space="preserve"><value>Playlist</value></data>
+  <data name="PlaylistSummary" xml:space="preserve"><value>{0} audio files · {1} entries ignored</value></data>
+  <data name="PlaylistAdded" xml:space="preserve"><value>{0} tracks added to the rundown.</value></data>
+  <data name="PlaylistEmpty" xml:space="preserve"><value>No usable audio file in this playlist.</value></data>
+  <data name="PlaylistUnreadable" xml:space="preserve"><value>Unreadable or inaccessible playlist.</value></data>
+  <data name="PlaylistImportStatus" xml:space="preserve"><value>{0} · {1} playlist entries ignored (see the report).</value></data>
+  <data name="PlaylistMissing" xml:space="preserve"><value>File not found.</value></data>
+  <data name="PlaylistUnsupported" xml:space="preserve"><value>Unsupported audio format.</value></data>
+  <data name="PlaylistRemote" xml:space="preserve"><value>Network address or invalid path, ignored.</value></data>
+  <data name="PlaylistNotImported" xml:space="preserve"><value>Unreadable file, not imported.</value></data>
+</root>
