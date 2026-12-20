@@ -240,6 +240,8 @@ public sealed class RundownWindowTests
             await RundownFileWindowChecks.VerifyAsync(HideFromDesktop);
             Enter("annuler et papier de secours");
             await RundownUndoPrintWindowChecks.VerifyAsync(HideFromDesktop);
+            Enter("remplacement rapide et ajustement à l'heure fixe");
+            await RundownFitWindowChecks.VerifyAsync(HideFromDesktop);
             Enter("heures fixes dures");
             await FixedTimeWindowChecks.VerifyHardAsync(HideFromDesktop);
             Enter("heures fixes souples");

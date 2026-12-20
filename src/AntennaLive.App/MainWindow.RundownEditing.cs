@@ -277,6 +277,8 @@ public partial class MainWindow
         RundownCutCandidate.IsEnabled = editable && priority != RundownPriority.Required;
         RundownCutCandidate.Content = priority == RundownPriority.CutCandidate ? RundownText.UnmarkCut : RundownText.MarkCut;
         RundownFixed.IsEnabled = editable && RundownList.SelectedItem is RundownRow { IsTrack: true };
+        RundownReplace.IsEnabled = rundownStore is not null && RundownList.SelectedItem is RundownRow candidate && CanReplace(candidate);
+        RundownFitTime.IsEnabled = rundownStore is not null && rundownNext < rundownRows.Count;
         RefreshRundownHistory();
         RundownEdit.IsEnabled = editable && RundownList.SelectedItem is RundownRow { IsTrack: false };
         bool missing = RundownList.SelectedItem is RundownRow { IsMissing: true, Display.OnAirDesk: not null };

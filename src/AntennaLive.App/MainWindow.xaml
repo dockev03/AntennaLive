@@ -397,6 +397,10 @@
                                 IsEnabled="False" Click="RundownCutCandidateClick"/>
                         <Button local:SimplifiedView.IsAdvanced="True" x:Name="RundownFixed" Content="{x:Static local:RundownText.SetFixed}"
                                 IsEnabled="False" Click="RundownFixedClick"/>
+                        <Button local:SimplifiedView.IsAdvanced="True" x:Name="RundownReplace" Content="{x:Static local:FitText.Replace}"
+                                IsEnabled="False" Click="RundownReplaceClick"/>
+                        <Button local:SimplifiedView.IsAdvanced="True" x:Name="RundownFitTime" Content="{x:Static local:FitText.Fit}"
+                                IsEnabled="False" Click="RundownFitClick"/>
                         <Button x:Name="RundownEdit" Content="{x:Static local:RundownText.Edit}"
                                 IsEnabled="False" Click="RundownEditClick"/>
                         <Button local:SimplifiedView.IsAdvanced="True" x:Name="LinkRundownMedia" Content="{x:Static local:RundownText.OnAirDeskLink}"

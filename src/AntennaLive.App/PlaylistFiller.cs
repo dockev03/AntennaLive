@@ -5,6 +5,10 @@ using AntennaLive.Library;
 
 namespace AntennaLive.App;
 
+/// <summary>Titres possibles, médias correspondants et historique de diffusion, prêts pour le choix ou les propositions.</summary>
+internal sealed record PlaylistPool(IReadOnlyList<PlaylistCandidate> Candidates, IReadOnlyDictionary<long, MediaItem> Media,
+    IReadOnlyList<PlaylistPlay> History, IReadOnlyDictionary<long, long?> Parents, PlaylistRules Rules);
+
 /// <summary>Un emplacement rempli par la génération automatique, avec le média choisi.</summary>
 internal sealed record PlaylistChoice(PlaylistPick Pick, MediaItem? Media);
 
@@ -53,29 +57,45 @@ internal sealed class PlaylistFiller(MediaRepository media, AsRunRepository? asR
     {
         var rules = await LoadRulesAsync(token).ConfigureAwait(false);
         var start = clock.Now;
-        Dictionary<long, long?> parents = categories.ToDictionary(c => c.Id, c => c.ParentId);
         var targets = template.Slots.Where(s => s.IsPlaceholder && s.CategoryId is not null)
             .Select(s => s.CategoryId!.Value).Distinct().ToList();
+        var pool = await LoadPoolAsync(targets, categories, airDate, start - rules.Lookback, start, rules, token).ConfigureAwait(false);
 
+        var picks = PlaylistGenerator.Generate(template, pool.Candidates, pool.Parents, pool.History, rules, start,
+            random ?? Random.Shared);
+        return [.. picks.Select(pick => new PlaylistChoice(pick,
+            pick.Candidate is { } chosen ? pool.Media[chosen.MediaId] : null))];
+    }
+
+    /// <summary>
+    /// Titres possibles pour les catégories visées (sous-catégories comprises) : valides à <paramref name="airDate"/>, de durée
+    /// connue, fichier présent (contrôlé hors du thread de l'interface). Historique : le journal de diffusion entre
+    /// <paramref name="historyFrom"/> et <paramref name="historyTo"/>. Sert à la génération (CON-22), au remplacement rapide
+    /// (CON-25) et à l'ajustement à l'heure fixe (CON-23).
+    /// </summary>
+    public async Task<PlaylistPool> LoadPoolAsync(IReadOnlyCollection<long> targets, IReadOnlyList<Category> categories,
+        DateOnly airDate, DateTimeOffset historyFrom, DateTimeOffset historyTo, PlaylistRules rules, CancellationToken token)
+    {
+        Dictionary<long, long?> parents = categories.ToDictionary(c => c.Id, c => c.ParentId);
         var library = await media.ListAsync(token).ConfigureAwait(false);
         var eligible = library.Where(item => item.CategoryId is { } category && item.DurationTicks > 0 &&
             IsValidOn(item.Validity, airDate) && targets.Any(target => PlaylistGenerator.IsWithin(category, target, parents))).ToList();
         var missing = await MediaFileAvailability.CheckAsync(eligible, token).ConfigureAwait(false);
         var byId = eligible.Where(item => !missing.ContainsKey(item.Id)).ToDictionary(item => item.Id);
-        var candidates = byId.Values.Select(item => new PlaylistCandidate(item.Id, item.CategoryId!.Value,
-            PlaylistGenerator.TitleKey(item.Id, item.WorkId), PlaylistGenerator.ArtistKey(item.Artist), PlayableDuration(item))).ToList();
+        var candidates = byId.Values.Select(Candidate).ToList();
 
         var works = library.ToDictionary(item => item.Id, item => PlaylistGenerator.TitleKey(item.Id, item.WorkId));
         var played = asRun is null ? []
-            : await asRun.ReadAsync(start - rules.Lookback, start.AddSeconds(1), token).ConfigureAwait(false);
+            : await asRun.ReadAsync(historyFrom, historyTo.AddSeconds(1), token).ConfigureAwait(false);
         var history = played.Select(entry => new PlaylistPlay(
             entry.MediaId is { } id && works.TryGetValue(id, out var key) ? key : null,
             PlaylistGenerator.ArtistKey(entry.Artist), entry.StartedUtc)).ToList();
-
-        var picks = PlaylistGenerator.Generate(template, candidates, parents, history, rules, start, random ?? Random.Shared);
-        return [.. picks.Select(pick => new PlaylistChoice(pick,
-            pick.Candidate is { } chosen ? byId[chosen.MediaId] : null))];
+        return new(candidates, byId, history, parents, rules);
     }
+
+    /// <summary>Ce que la génération et les propositions savent d'un média.</summary>
+    internal static PlaylistCandidate Candidate(MediaItem item) => new(item.Id, item.CategoryId ?? 0,
+        PlaylistGenerator.TitleKey(item.Id, item.WorkId), PlaylistGenerator.ArtistKey(item.Artist), PlayableDuration(item));
 
     /// <summary>Durée utile, repères de lecture appliqués : celle que le conducteur affichera.</summary>
     internal static TimeSpan PlayableDuration(MediaItem item)

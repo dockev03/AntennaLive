@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Replace" xml:space="preserve"><value>Remplacer…</value></data>
+  <data name="ReplaceTitle" xml:space="preserve"><value>Remplacer « {0} »</value></data>
+  <data name="Category" xml:space="preserve"><value>Catégorie</value></data>
+  <data name="Loading" xml:space="preserve"><value>Recherche des titres…</value></data>
+  <data name="NoSuggestion" xml:space="preserve"><value>Aucun titre possible dans cette catégorie.</value></data>
+  <data name="Unavailable" xml:space="preserve"><value>Propositions indisponibles : médiathèque inaccessible.</value></data>
+  <data name="ColumnTitle" xml:space="preserve"><value>Titre</value></data>
+  <data name="ColumnArtist" xml:space="preserve"><value>Artiste</value></data>
+  <data name="ColumnDuration" xml:space="preserve"><value>Durée</value></data>
+  <data name="ColumnDifference" xml:space="preserve"><value>Écart</value></data>
+  <data name="ColumnRule" xml:space="preserve"><value>Règle</value></data>
+  <data name="BreaksArtist" xml:space="preserve"><value>Artiste trop proche</value></data>
+  <data name="BreaksRest" xml:space="preserve"><value>Titre passé récemment</value></data>
+  <data name="Pfl" xml:space="preserve"><value>Pré-écouter</value></data>
+  <data name="PflStop" xml:space="preserve"><value>Arrêter la pré-écoute</value></data>
+  <data name="ApplyReplace" xml:space="preserve"><value>Remplacer</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Annuler</value></data>
+  <data name="Replaced" xml:space="preserve"><value>Ligne remplacée par « {0} ».</value></data>
+  <data name="Changed" xml:space="preserve"><value>Le conducteur a changé pendant le choix : rien n'est appliqué.</value></data>
+  <data name="Fit" xml:space="preserve"><value>Ajuster à l'heure fixe…</value></data>
+  <data name="FitTitle" xml:space="preserve"><value>Ajuster à l'heure fixe de {0}</value></data>
+  <data name="NoFixed" xml:space="preserve"><value>Aucune heure fixe à venir : rien à ajuster.</value></data>
+  <data name="FitOk" xml:space="preserve"><value>Écart de {0} vers l'heure fixe de {1} : dans la tolérance, rien à ajuster.</value></data>
+  <data name="FitUnreachable" xml:space="preserve"><value>Le contenu déborde de {0} avant l'heure fixe de {1} et aucune ligne ne peut être retirée (verrouillée, calée ou partie).</value></data>
+  <data name="FitOverflow" xml:space="preserve"><value>Le contenu déborde de {0}. Lignes proposées à retirer :</value></data>
+  <data name="FitMissing" xml:space="preserve"><value>Il manque {0}. Titres proposés à ajouter juste avant l'heure fixe :</value></data>
+  <data name="FitResult" xml:space="preserve"><value>Écart après ajustement : {0}</value></data>
+  <data name="FitApply" xml:space="preserve"><value>Appliquer</value></data>
+  <data name="FitRemoved" xml:space="preserve"><value>Ajustement appliqué : {0} lignes retirées.</value></data>
+  <data name="FitAdded" xml:space="preserve"><value>Ajustement appliqué : {0} titres ajoutés.</value></data>
+  <data name="CutMark" xml:space="preserve"><value>à couper</value></data>
+</root>

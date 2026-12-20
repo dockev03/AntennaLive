@@ -59,6 +59,8 @@ public partial class MainWindow : Window
         AskRundownItem = ShowItemDialog;
         AskFixedTime = ShowFixedTimeDialog;
         AskPdfPath = ShowPdfDialog;
+        AskReplacement = ShowReplaceDialog;
+        AskFit = ShowFitDialog;
         PrintRundownPages = PrintPages;
         InitializeLayout(layout);
         this.faderStart = faderStart;

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Replace" xml:space="preserve"><value>Replace…</value></data>
+  <data name="ReplaceTitle" xml:space="preserve"><value>Replace “{0}”</value></data>
+  <data name="Category" xml:space="preserve"><value>Category</value></data>
+  <data name="Loading" xml:space="preserve"><value>Looking for tracks…</value></data>
+  <data name="NoSuggestion" xml:space="preserve"><value>No track available in this category.</value></data>
+  <data name="Unavailable" xml:space="preserve"><value>Suggestions unavailable: the library cannot be read.</value></data>
+  <data name="ColumnTitle" xml:space="preserve"><value>Title</value></data>
+  <data name="ColumnArtist" xml:space="preserve"><value>Artist</value></data>
+  <data name="ColumnDuration" xml:space="preserve"><value>Duration</value></data>
+  <data name="ColumnDifference" xml:space="preserve"><value>Difference</value></data>
+  <data name="ColumnRule" xml:space="preserve"><value>Rule</value></data>
+  <data name="BreaksArtist" xml:space="preserve"><value>Artist too close</value></data>
+  <data name="BreaksRest" xml:space="preserve"><value>Played recently</value></data>
+  <data name="Pfl" xml:space="preserve"><value>Preview</value></data>
+  <data name="PflStop" xml:space="preserve"><value>Stop preview</value></data>
+  <data name="ApplyReplace" xml:space="preserve"><value>Replace</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Replaced" xml:space="preserve"><value>Line replaced with “{0}”.</value></data>
+  <data name="Changed" xml:space="preserve"><value>The rundown changed meanwhile: nothing was applied.</value></data>
+  <data name="Fit" xml:space="preserve"><value>Fit to fixed time…</value></data>
+  <data name="FitTitle" xml:space="preserve"><value>Fit to the {0} fixed time</value></data>
+  <data name="NoFixed" xml:space="preserve"><value>No upcoming fixed time: nothing to fit.</value></data>
+  <data name="FitOk" xml:space="preserve"><value>{0} off the {1} fixed time: within tolerance, nothing to fit.</value></data>
+  <data name="FitUnreachable" xml:space="preserve"><value>Content overruns the {1} fixed time by {0} and no line can be removed (locked, fixed or started).</value></data>
+  <data name="FitOverflow" xml:space="preserve"><value>Content overruns by {0}. Lines suggested for removal:</value></data>
+  <data name="FitMissing" xml:space="preserve"><value>{0} missing. Tracks suggested just before the fixed time:</value></data>
+  <data name="FitResult" xml:space="preserve"><value>Difference after fitting: {0}</value></data>
+  <data name="FitApply" xml:space="preserve"><value>Apply</value></data>
+  <data name="FitRemoved" xml:space="preserve"><value>Fit applied: {0} lines removed.</value></data>
+  <data name="FitAdded" xml:space="preserve"><value>Fit applied: {0} tracks added.</value></data>
+  <data name="CutMark" xml:space="preserve"><value>to cut</value></data>
+</root>
