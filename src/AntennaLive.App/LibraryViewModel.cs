@@ -54,7 +54,7 @@ public sealed record MediaRow(MediaItem Track, CategoryChoice Category)
 public sealed partial class LibraryViewModel(MediaRepository media, CategoryRepository categories,
     MediaImporter importer, AsRunRepository? asRun = null, StudioPlayers? players = null,
     MediaNoteRepository? notes = null, MediaVersionRepository? versions = null,
-    MediaFilterRepository? filters = null) : ObservableObject
+    MediaFilterRepository? filters = null, MediaCsvService? csv = null, PlaylistLoader? playlists = null) : ObservableObject
 {
     private readonly CancellationTokenSource lifetime = new();
     private MediaRow[] allRows = [];
