@@ -170,6 +170,24 @@ Sans modification d'OnAir-Desk : 13b (la bascule suit déjà AzuraCast), 11c et 
 - ~~**18b** : séquence = élément en cours comparé à sa durée prévue~~ : tranché, comme dans OnAir-Desk, seuils repris (ADR-54).
 - **20b** : Inno Setup ou MSIX ; licence (`INS-12`) avant toute diffusion hors de la station.
 
+## Après la V1 : tempo et enchaînements calés
+
+Lot ajouté le 20/12/2026, après la recette 28 : il ne change ni le périmètre ni l'estimation de la V1 (environ 14 points de complexité en plus). Mêmes règles : une sous-étape = une session = une PR. S'arrêter dès que le résultat suffit à l'oreille : 29d n'est utile que si la variation de hauteur du varispeed gêne.
+
+| | Étape | Contenu | IDs |
+|---|---|---|---|
+| [ ] | 29a 🧠 | Varispeed ±8 % sur les lecteurs A/B, même en cours de lecture, durées et heures estimées recalculées | AUD-16 |
+| [ ] | 29b 🧠 | Grille de temps dans l'analyse de fond, correction d'octave du BPM, indice de fiabilité, affichage et réglage sur la forme d'onde | AUD-17 |
+| [ ] | 29c 🧠 | Enchaînement calé sur le temps et la phrase, alignement de tempo par varispeed puis retour au tempo d'origine, repli sur le fondu classique | AUD-18 |
+| [ ] | 29d 🧠 | Master tempo (time-stretch hors du callback), selon la question ouverte 7 | AUD-19 |
+
+Raisons de l'ordre : **29a avant 29c** (l'alignement de tempo réutilise le varispeed), **29b avant 29c** (le calage demande la phase, pas seulement le BPM), **29c avant 29d** (juger à l'oreille si la hauteur gêne avant d'ajouter un traitement coûteux).
+
+À trancher au début de l'étape :
+- **29a** : vitesse mémorisée par titre ou seulement pour le passage en cours ; effet sur le journal de diffusion et les relevés (durée réelle).
+- **29c** : écart de tempo maximal accepté par défaut ; vitesse du retour au tempo d'origine ; échange des basses inclus ou reporté.
+- **29d** : algorithme et paquet (question ouverte 7 de `DECISIONS.md`).
+
 ## Hors périmètre et décisions ouvertes
 
 - **Plus tard** : messages auditeurs (`ANI-09`), encodeur intégré (`AZC-07`), multi-studios (`PER-12`), base réseau (`INS-15`).

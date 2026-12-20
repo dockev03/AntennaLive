@@ -18,4 +18,6 @@ Lire **uniquement** le fichier du module concerné.
 | INS | Installation / exploitation | [ins.md](ins.md) | 5 | 10 |
 | STA | Statistiques et déclarations | [sta.md](sta.md) | 0 | 5 |
 
+Après V1 : AUD-16 à AUD-19 (tempo et enchaînements calés), voir [aud.md](aud.md) et la section dédiée de `docs/ROADMAP.md`.
+
 Hors périmètre / à trancher : voir lignes marquées **[Plus tard]**, **[Non]**, **[À discuter]** dans chaque module.

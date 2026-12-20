@@ -23,3 +23,12 @@ Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité : description.
 - **AUD-13** (Cx 3) **Limiteur de sécurité** : Limiteur sur chaque sortie pour éviter les saturations.
 - **AUD-14** (Cx 4) **Traitement par catégorie** : Égaliseur / compression légers appliqués selon la catégorie (voix, musique, pub).
 - **AUD-15** (Cx 2) **Mesure de latence** : Latence de sortie mesurée et affichée dans la configuration.
+
+## Après V1 : tempo et enchaînements calés
+
+Lot ajouté le 20/12/2026 à la demande de l'utilisateur, hors du périmètre V1 (recette 28). Objectif : des enchaînements musicaux propres, deux titres calés sur le temps. Chaque brique est utile seule : on peut s'arrêter dès que le résultat suffit à l'oreille.
+
+- **AUD-16** (Cx 2) **Varispeed sur les lecteurs A/B** : Vitesse de lecture réglable de -8 % à +8 % (tempo et hauteur bougent ensemble, comme le pitch d'une platine), même en cours de lecture, avec retour à 0 en un geste. Calcul par interpolation dans le rendu, sans allocation ni paquet. La durée affichée, les heures estimées (CON-04) et le minuteur de séquence (ANI-07) tiennent compte de la vitesse.
+- **AUD-17** (Cx 4) **Grille de temps (beat grid)** : Position de chaque temps et du premier temps de chaque mesure, calculée dans l'analyse de fond (ADR-8, ADR-58), avec correction des erreurs d'octave du BPM (174 lu 87). Indice de fiabilité par titre : un tempo qui dérive (enregistrement sans métronome) rend la grille non fiable. Grille affichée sur la forme d'onde (MED-08) et décalable à la main.
+- **AUD-18** (Cx 4) **Enchaînement calé sur le temps** : En mode enchaînement, quand les deux grilles sont fiables et les tempos proches (écart réglable, 6 % par défaut, ou tempo double / moitié), le point de sortie de A tombe sur un temps, si possible en fin de phrase (8 ou 16 mesures). B démarre en phase, prend le tempo de A par varispeed (AUD-16) pendant le fondu, puis revient progressivement à son tempo d'origine. Sinon, repli sur le fondu classique (AUD-05). Option : fondu avec échange des basses (bass swap).
+- **AUD-19** (Cx 4) **Master tempo** : Changement de tempo sans changement de hauteur (time-stretch), traité en avance dans le thread de décodage, jamais dans le callback audio. Remplace le varispeed quand la variation de hauteur gêne à l'écoute. Choix de l'algorithme à trancher (question ouverte 7 de `DECISIONS.md`).
