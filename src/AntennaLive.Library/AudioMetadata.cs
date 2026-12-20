@@ -28,7 +28,9 @@ internal static class AudioMetadata
             AlbumArtist = Clean(tag.JoinedAlbumArtists),
             Composer = Clean(tag.JoinedComposers),
             Bpm = tag.BeatsPerMinute == 0 ? null : tag.BeatsPerMinute,
-            Comment = Clean(tag.Comment)
+            Comment = Clean(tag.Comment),
+            Isrc = Isrc.Normalize(tag.ISRC),
+            Label = Clean(tag.Publisher)
         };
         bool adts = file is TagLib.Aac.File;
         int bitrate = adts
@@ -41,7 +43,7 @@ internal static class AudioMetadata
             file.InvariantStartPosition, file.InvariantEndPosition);
     }
 
-    private static string? Clean(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+    internal static string? Clean(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 
     // TagLib estimates raw AAC duration from the first frame's bitrate, which varies in ADTS.
     private static TimeSpan ReadAdtsDuration(TagLib.File file, CancellationToken token)

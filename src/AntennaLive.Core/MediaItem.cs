@@ -10,9 +10,17 @@ public sealed record MediaItem(long Id, string Path, string Title, string? Artis
     public long? DiscCount { get; init; }
     public string? AlbumArtist { get; init; }
     public string? Composer { get; init; }
+    /// <summary>BPM du tag du fichier (MED-29) ; le tempo affiché est <see cref="BpmValue"/>.</summary>
     public long? Bpm { get; init; }
+    public long? BpmManual { get; init; }
+    public long? BpmDetected { get; init; }
+    public string? Isrc { get; init; }
+    public string? Label { get; init; }
     public string? Comment { get; init; }
     public IReadOnlyList<string> Tags { get; init; } = [];
+
+    /// <summary>Tempo à afficher (MED-20) : saisi ou détecté à la demande, sinon le tag, sinon la détection.</summary>
+    public BpmChoice BpmValue => BpmChoice.Resolve(BpmManual, Bpm, BpmDetected);
 
     public long? Decade => Year is > 0 ? Year / 10 * 10 : null;
 

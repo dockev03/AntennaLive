@@ -31,6 +31,7 @@ public static class AudioAnalyzer
         if (source.WaveFormat.SampleRate != Player.SampleRate)
             source = new WdlResamplingSampleProvider(source, Player.SampleRate);
 
+        var tempo = new BpmDetector();
         var samples = new float[FramesPerStep * channels];
         var filters = new KWeighting[channels];
         var waveform = new List<byte>();
@@ -62,11 +63,13 @@ public static class AudioAnalyzer
             double energy = 0;
             for (int i = 0; i < read; i += channels, frames++)
             {
+                float mixed = 0;
                 for (int channel = 0; channel < channels; channel++)
                 {
                     float sample = samples[i + channel];
                     if (!float.IsFinite(sample))
                         throw new InvalidDataException("Non-finite audio sample.");
+                    mixed += sample;
                     float magnitude = Math.Abs(sample);
                     peak = Math.Max(peak, magnitude);
                     if (magnitude >= silenceThreshold)
@@ -79,6 +82,7 @@ public static class AudioAnalyzer
                     double filtered = filters[channel].Process(sample);
                     energy += filtered * filtered;
                 }
+                tempo.Add(mixed / channels);
             }
 
             filePeak = Math.Max(filePeak, peak);
@@ -107,7 +111,7 @@ public static class AudioAnalyzer
 
         return new(lufs, Ticks(frames), Ticks(first < 0 ? frames : first),
             Ticks(last < 0 ? frames : frames - last - 1), waveform.ToArray(),
-            filePeak > 0 ? 20 * Math.Log10(filePeak) : null);
+            filePeak > 0 ? 20 * Math.Log10(filePeak) : null, tempo.Estimate());
     }
 
     private static long Ticks(long frames) => TimeSpan.FromSeconds((double)frames / Player.SampleRate).Ticks;
