@@ -39,6 +39,7 @@ public sealed class StudioBannerModel : ObservableObject
     public PanicHold Hold { get; }
     public StationIdentity Station { get; }
     public FixedTimeView FixedTime { get; } = new();
+    public RehearsalState Rehearsal { get; } = new();
 
     public string RundownDrift { get; private set => SetProperty(ref field, value); } = BannerText.RundownDriftPending;
     public RundownAlertLevel RundownDriftLevel { get; private set => SetProperty(ref field, value); }

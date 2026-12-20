@@ -14,6 +14,17 @@ internal sealed class WebhookService : IDisposable
     private readonly WebhookDispatcher dispatcher;
     private readonly Lock gate = new();
     private MicState? lastKnown;
+    private volatile bool suspended;
+
+    /// <summary>
+    /// Répétition (CON-26) : aucun événement ne part (titre, micro, direct). Le repère du micro reste celui d'avant, si bien
+    /// que <see cref="MicChanged"/> rappelé à la reprise déclenche la vraie transition s'il y en a une.
+    /// </summary>
+    public bool Suspended
+    {
+        get => suspended;
+        set => suspended = value;
+    }
 
     public WebhookService(WebhookPreferences preferences, TimeProvider time, ILogger<WebhookService> logger,
         WebhookDispatcher? dispatcher = null)
@@ -29,6 +40,8 @@ internal sealed class WebhookService : IDisposable
     /// </summary>
     public void MicChanged(MicState state)
     {
+        if (suspended)
+            return;
         WebhookEvent? raised = null;
         lock (gate)
         {
@@ -42,11 +55,17 @@ internal sealed class WebhookService : IDisposable
             dispatcher.Dispatch(new WebhookPayload(webhookEvent, time.GetUtcNow()));
     }
 
-    public void TrackStarted(string title, string? artist) =>
-        dispatcher.Dispatch(new WebhookPayload(WebhookEvent.TrackStarted, time.GetUtcNow(), title, artist ?? ""));
+    public void TrackStarted(string title, string? artist)
+    {
+        if (!suspended)
+            dispatcher.Dispatch(new WebhookPayload(WebhookEvent.TrackStarted, time.GetUtcNow(), title, artist ?? ""));
+    }
 
-    public void LiveChanged(bool live) =>
-        dispatcher.Dispatch(new WebhookPayload(WebhookEvent.LiveChanged, time.GetUtcNow(), Live: live));
+    public void LiveChanged(bool live)
+    {
+        if (!suspended)
+            dispatcher.Dispatch(new WebhookPayload(WebhookEvent.LiveChanged, time.GetUtcNow(), Live: live));
+    }
 
     /// <summary>Envoie une règle enregistrée avec des valeurs d'exemple (bouton Tester).</summary>
     public Task<WebhookResult> TestAsync(StoredWebhook stored, CancellationToken token) =>

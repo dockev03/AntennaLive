@@ -24,6 +24,23 @@ internal sealed class OnAirDeskSync(IntegrationPreferences preferences, TimeProv
     private long lastSent;
     private int status;
 
+    private volatile bool suspended;
+
+    /// <summary>
+    /// Répétition (CON-26) : plus aucun envoi ni sonde, l'écran garde son dernier état. À la reprise l'état courant est
+    /// renvoyé en entier.
+    /// </summary>
+    public bool Suspended
+    {
+        get => suspended;
+        set
+        {
+            suspended = value;
+            if (!value)
+                Volatile.Write(ref lastDelivered, null);
+        }
+    }
+
     public OnAirDeskStatus Status => (OnAirDeskStatus)Volatile.Read(ref status);
     public event Action? StatusChanged;
 
@@ -33,6 +50,8 @@ internal sealed class OnAirDeskSync(IntegrationPreferences preferences, TimeProv
     // Used by the worker and directly by deterministic state-machine tests.
     internal async Task SynchronizeAsync(CancellationToken cancellationToken)
     {
+        if (suspended)
+            return;
         var settings = preferences.Current;
         if (!ReferenceEquals(lastConfiguration, settings))
         {

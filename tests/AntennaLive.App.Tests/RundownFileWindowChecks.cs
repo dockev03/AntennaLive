@@ -89,14 +89,15 @@ internal static class RundownFileWindowChecks
     {
         private readonly MicOnAir mic;
 
-        private Session(FaderStudio studio, Action<Window> hide)
+        private Session(FaderStudio studio, Action<Window> hide, IClock? rundownClock, AsRunRepository? asRun,
+            AsRunService? asRunService)
         {
             Studio = studio;
             Media = new MediaRepository(studio.Database);
             var importer = new MediaImporter(Media);
             Rundowns = new RundownRepository(studio.Database, TimeProvider.System);
             var status = new X32StatusViewModel(studio.Console);
-            var clock = new SystemClock();
+            var clock = rundownClock ?? new SystemClock();
             mic = new MicOnAir(studio.Console, studio.Channels, studio.Preferences, TimeProvider.System);
             Window = new MainWindow(studio.Players, studio.Output, new RoutingSettings(studio.Settings, studio.Players),
                 new FadePreferences(studio.Settings, studio.Players), () =>
@@ -110,6 +111,7 @@ internal static class RundownFileWindowChecks
                 () => new CartridgePickerViewModel(Media, new CategoryRepository(studio.Database)), status,
                 () => new X32Window(new X32ViewModel(studio.Preferences, status, studio.Channels)), studio.Faders, mic,
                 rundownStore: new RundownStore(Rundowns, Media, new CategoryRepository(studio.Database), studio.Settings, clock, importer),
+                asRun: asRun, asRunService: asRunService,
                 explorerDrop: new ExplorerMediaDrop(Media, importer), categories: new CategoryRepository(studio.Database))
             {
                 ConfirmRundown = _ => throw new InvalidOperationException("Confirmation inattendue."),
@@ -124,9 +126,10 @@ internal static class RundownFileWindowChecks
         public RundownRepository Rundowns { get; }
         public RundownRow[] Rows => [.. Find<DataGrid>("RundownList").Items.OfType<RundownRow>()];
 
-        public static async Task<Session> StartAsync(Action<Window> hide, FaderStudio studio, RundownMode mode, bool online = true)
+        public static async Task<Session> StartAsync(Action<Window> hide, FaderStudio studio, RundownMode mode, bool online = true,
+            IClock? clock = null, AsRunRepository? asRun = null, AsRunService? asRunService = null)
         {
-            var session = new Session(studio, hide);
+            var session = new Session(studio, hide, clock, asRun, asRunService);
             session.Window.Show();
             await session.Window.LoadSettingsAsync(default);
             if (online)

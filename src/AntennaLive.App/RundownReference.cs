@@ -19,6 +19,9 @@ internal sealed class RundownReference
         }
     }
 
+    /// <summary>Heure de départ prévue au premier départ ; nulle pour la ligne qui a lancé la référence et pour une ligne sautée.</summary>
+    internal DateTimeOffset? PlannedStart(Guid id) => starts.TryGetValue(id, out var planned) ? planned : null;
+
     internal TimeSpan Compare(IReadOnlyList<RundownRow> rows, int next, RundownSchedule forecast)
     {
         for (int i = next; i < rows.Count; i++)

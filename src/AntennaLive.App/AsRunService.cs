@@ -35,6 +35,8 @@ public sealed class AsRunService(StudioPlayers players, AsRunRepository reposito
         {
             while (pending.Count < 128 && players.Starts.TryRead(out var start))
             {
+                if (start.Rehearsal)
+                    continue; // Répétition (CON-26) : rien n'entre dans le journal de diffusion.
                 var display = start.Display;
                 pending.Add(new(Guid.NewGuid().ToString("D"), start.At.UtcTicks,
                     display.IsBackup ? "Backup" : start.Player.ToString(), display.MediaId, start.RundownId,

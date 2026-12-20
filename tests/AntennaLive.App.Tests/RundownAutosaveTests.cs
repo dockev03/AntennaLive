@@ -117,4 +117,23 @@ public sealed class RundownAutosaveTests
         Assert.True(watch.Elapsed < TimeSpan.FromSeconds(5));
         Assert.Empty(writes);
     }
+
+    [Fact]
+    public async Task AHeldAutosaveWritesNothingAndForgetsWhatChangedMeanwhile()
+    {
+        var autosave = Create(Soon);
+        autosave.Switch(1);
+        autosave.Held = true;
+        Edit(autosave, "répétition");
+        await Task.Delay(150);
+        Assert.True(await autosave.FlushAsync());
+        Assert.True(writes.IsEmpty);
+
+        autosave.Held = false;
+        await Task.Delay(100);
+        Assert.True(writes.IsEmpty); // Ce qui a changé pendant la suspension est oublié.
+        Edit(autosave, "retour");
+        await FaderStudio.UntilAsync(() => !writes.IsEmpty, "enregistrement après la reprise");
+        Assert.Equal((1L, "retour"), Assert.Single(writes));
+    }
 }

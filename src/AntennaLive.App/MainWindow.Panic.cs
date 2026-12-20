@@ -1,3 +1,4 @@
+using AntennaLive.Core;
 using AntennaLive.Audio;
 
 namespace AntennaLive.App;
@@ -18,7 +19,8 @@ public partial class MainWindow
             if (change.PropertyName == nameof(PanicService.Phase) && panic.Phase == PanicPhase.Backup)
                 backupWasPlaying = true;
         };
-        bannerModel = new StudioBannerModel(new StudioClock(time), micOnAir, panic, new PanicHold(time), station, x32Status);
+        bannerModel = new StudioBannerModel(
+            new StudioClock(rundownClock is RehearsalClock shifted ? new ShiftedTimeProvider(time, shifted) : time), micOnAir, panic, new PanicHold(time), station, x32Status);
         Banner.DataContext = bannerModel;
     }
 
