@@ -88,14 +88,23 @@ internal static class RundownUndoPrintWindowChecks
         session.Window.MoveRundownRow(rows[2], 0);
         Assert.False(redo.IsEnabled);
 
-        // Annuler jusqu'au bout ne retire pas une ligne présente dans tous les états gardés.
+        // Verrouillage puis ajout : annuler l'ajout garde le verrou, rétablir ramène la ligne.
         session.Find<DataGrid>("RundownList").SelectedItem = rows[0];
         session.Click("RundownRequired");
         Assert.Equal(RundownPriority.Required, rows[0].Priority);
         await session.AddTrackAsync("D", 3);
+        Assert.Equal(["C", "A", "B", "D"], Titles(session));
+        session.Click("RundownUndo");
+        Assert.Equal(["C", "A", "B"], Titles(session));
+        Assert.Equal(RundownPriority.Required, rows[0].Priority);
+        session.Click("RundownRedo");
+        Assert.Equal(["C", "A", "B", "D"], Titles(session));
+
+        // Tout défaire ramène le conducteur vide et grise le bouton.
         while (undo.IsEnabled)
             session.Click("RundownUndo");
-        Assert.Contains(rows[0], session.Rows);
+        Assert.Empty(session.Rows);
+        Assert.False(undo.IsEnabled);
     }
 
     private static async Task VerifyPrintAsync(Action<Window> hide)
