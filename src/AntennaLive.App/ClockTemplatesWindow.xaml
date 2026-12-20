@@ -5,15 +5,23 @@
  Title="{x:Static local:ClockText.Title}" Width="900" Height="640" MinWidth="720" MinHeight="480"
  WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
  Background="{StaticResource BackgroundBrush}" Foreground="{StaticResource TextBrush}" FontSize="{StaticResource FontSizeRow}">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="Show"/>
+    </Window.Resources>
     <DockPanel Margin="16">
         <StackPanel DockPanel.Dock="Bottom">
             <TextBlock x:Name="ClockStatus" Text="{Binding Status}" Foreground="{StaticResource WarningBrush}" TextWrapping="Wrap" Margin="0,10"/>
             <DockPanel LastChildFill="False" IsEnabled="{Binding IsReady}">
                 <Button x:Name="ClockNew" Content="{x:Static local:ClockText.New}" Click="NewClick"/>
                 <Button x:Name="ClockDelete" Content="{x:Static local:ClockText.Delete}" Click="DeleteClick" IsEnabled="{Binding HasSelection}"/>
+                <Button x:Name="ClockRules" Content="{x:Static local:ClockText.Rules}" Click="RulesClick"
+                        Visibility="{Binding CanFill, Converter={StaticResource Show}}"/>
                 <Button DockPanel.Dock="Right" Content="{x:Static local:ClockText.Close}" IsCancel="True" Click="CloseClick"/>
                 <Button x:Name="ClockGenerate" DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="{x:Static local:ClockText.Generate}"
                         Click="GenerateClick" IsEnabled="{Binding HasSelection}"/>
+                <CheckBox x:Name="ClockFill" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="0,0,12,0"
+                          Content="{x:Static local:ClockText.Fill}" IsChecked="{Binding FillPlaylist}"
+                          Visibility="{Binding CanFill, Converter={StaticResource Show}}"/>
                 <Button x:Name="ClockSave" DockPanel.Dock="Right" Content="{x:Static local:ClockText.Save}" Click="SaveClick" IsEnabled="{Binding HasSelection}"/>
             </DockPanel>
         </StackPanel>

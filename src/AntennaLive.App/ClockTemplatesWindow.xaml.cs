@@ -37,6 +37,16 @@ public partial class ClockTemplatesWindow : Window
 
     private async void GenerateClick(object sender, RoutedEventArgs e) => await model.GenerateAsync();
 
+    /// <summary>Règles de rotation et de séparation (CON-22) : réglage du poste, réservé au mode Admin.</summary>
+    private async void RulesClick(object sender, RoutedEventArgs e)
+    {
+        if (!CanEdit() || await model.LoadRulesAsync() is not { } rules)
+            return;
+        var dialog = new PlaylistRulesDialog(rules) { Owner = this };
+        if (dialog.ShowDialog() == true)
+            await model.SaveRulesAsync(dialog.Result);
+    }
+
     private void AddSlotClick(object sender, RoutedEventArgs e)
     {
         if (!CanEdit())

@@ -63,4 +63,13 @@ public static class ClockText
     public static string DurationInvalid => Resources.GetString(nameof(DurationInvalid))!;
     public static string LabelMissing => Resources.GetString(nameof(LabelMissing))!;
     public static string Empty => Resources.GetString(nameof(Empty))!;
+    public static string Fill => Resources.GetString(nameof(Fill))!;
+    public static string Rules => Resources.GetString(nameof(Rules))!;
+    public static string RulesHint => Resources.GetString(nameof(RulesHint))!;
+    public static string TitleRest => Resources.GetString(nameof(TitleRest))!;
+    public static string ArtistSeparation => Resources.GetString(nameof(ArtistSeparation))!;
+    public static string RulesSaved => Resources.GetString(nameof(RulesSaved))!;
+    public static string RulesInvalid => Resources.GetString(nameof(RulesInvalid))!;
+    public static string FillReport => Resources.GetString(nameof(FillReport))!;
+    public static string FillRelaxed => Resources.GetString(nameof(FillRelaxed))!;
 }
