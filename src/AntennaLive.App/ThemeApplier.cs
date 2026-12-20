@@ -25,8 +25,8 @@ public static class ThemeApplier
     public static void Apply(ResourceDictionary resources, StationIdentity station, Appearance? appearance = null)
     {
         appearance ??= Appearance.Default;
-        if (appearance.Theme == AppTheme.Light)
-            ApplyPalette(resources, LoadLightPalette());
+        if (PaletteFile(appearance.Theme) is { } file)
+            ApplyPalette(resources, LoadPalette(file));
         ApplyAccent(resources, station, appearance.Theme);
         ApplyFontScale(resources, appearance.FontScale);
     }
@@ -41,11 +41,20 @@ public static class ThemeApplier
         }
     }
 
-    private static ResourceDictionary LoadLightPalette() => new() { Source = new Uri("Theme.Light.xaml", UriKind.Relative) };
+    /// <summary>Fichier de palette du thème ; nul pour le thème sombre, qui est celui de Theme.xaml.</summary>
+    internal static string? PaletteFile(AppTheme theme) => theme switch
+    {
+        AppTheme.Light => "Theme.Light.xaml",
+        AppTheme.HighContrast => "Theme.HighContrast.xaml",
+        _ => null
+    };
+
+    private static ResourceDictionary LoadPalette(string file) => new() { Source = new Uri(file, UriKind.Relative) };
 
     internal static void ApplyAccent(ResourceDictionary resources, StationIdentity station, AppTheme theme)
     {
-        if (station.AccentHex is not { } hex)
+        // Haut contraste : l'accent jaune du thème garantit le contraste, la charte n'y change rien (PER-11).
+        if (theme == AppTheme.HighContrast || station.AccentHex is not { } hex)
             return;
         if (theme == AppTheme.Light && StationCharter.Luminance(hex) > MaximumLightAccentLuminance)
             return;
