@@ -22,6 +22,12 @@ public sealed class AzuraCastPanel : ObservableObject
     /// <summary>Confirmation du rendu d'antenne (boîte de dialogue) ; sans elle, le rendu est immédiat.</summary>
     internal Func<bool>? ConfirmRelease { get; set; }
 
+    /// <summary>Refus de la prise d'antenne (répétition en cours) : renvoie le message à montrer, nul si elle est permise.</summary>
+    internal Func<string?>? TakeRefusal { get; set; }
+
+    /// <summary>Affiche le refus de prise d'antenne.</summary>
+    internal Action<string>? ShowRefusal { get; set; }
+
     /// <summary>Bouton PRENDRE L'ANTENNE / RENDRE L'ANTENNE du bandeau.</summary>
     public IRelayCommand ToggleAirCommand { get; }
 
@@ -98,6 +104,11 @@ public sealed class AzuraCastPanel : ObservableObject
 
     private void ToggleAir()
     {
+        if (!LiveExpected && TakeRefusal?.Invoke() is { } refusal)
+        {
+            ShowRefusal?.Invoke(refusal);
+            return;
+        }
         if (LiveExpected && ConfirmRelease is { } confirm && !confirm())
             return;
         LiveExpected = !LiveExpected;

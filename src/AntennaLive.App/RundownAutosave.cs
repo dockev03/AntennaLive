@@ -16,13 +16,28 @@ internal sealed class RundownAutosave(Func<long, IReadOnlyList<RundownItem>, Tas
     private bool dirty;
     private bool running;
     private bool failing;
+    private bool held;
+
+    /// <summary>
+    /// Répétition (CON-26) : rien n'est écrit tant que l'enregistrement est suspendu, et ce qui change pendant ce temps est
+    /// oublié. Le conducteur en base reste celui d'avant la répétition.
+    /// </summary>
+    public bool Held
+    {
+        get => held;
+        set
+        {
+            held = value;
+            dirty = false;
+        }
+    }
 
     /// <summary>Résultat de chaque écriture : vrai si le conducteur est à jour en base.</summary>
     public event Action<bool>? Saved;
 
     public void Changed()
     {
-        if (target is null || closing.IsCancellationRequested)
+        if (target is null || held || closing.IsCancellationRequested)
             return;
         dirty = true;
         if (!running)

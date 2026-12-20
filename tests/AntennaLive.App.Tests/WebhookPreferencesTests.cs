@@ -96,6 +96,38 @@ public sealed class WebhookPreferencesTests
         Assert.Equal(["mic.off", "mic.on"], seen.Order().ToArray());
     }
 
+    [Fact]
+    public async Task ASuspendedServiceSendsNothingAndKeepsTheMicrophoneBaseline()
+    {
+        await using var studio = new FaderStudio();
+        await studio.Database.InitializeAsync(default);
+        var preferences = new WebhookPreferences(studio.Settings, new SecretProtector());
+        Assert.True(await preferences.SaveAsync(
+        [
+            Edit(Guid.NewGuid()),
+            Edit(Guid.NewGuid()) with { Event = WebhookEvent.TrackStarted, Name = "Titre" },
+            Edit(Guid.NewGuid()) with { Event = WebhookEvent.LiveChanged, Name = "Direct" }
+        ], default));
+        var seen = new List<string>();
+        using var dispatcher = new WebhookDispatcher(preferences.Resolve, _ => { }, TimeProvider.System,
+            new HttpClient(new Capture(seen)));
+        using var service = new WebhookService(preferences, TimeProvider.System, NullLogger<WebhookService>.Instance, dispatcher);
+
+        service.MicChanged(MicState.Closed); // Repère d'avant la répétition.
+        service.Suspended = true;
+        service.MicChanged(MicState.Open);
+        service.TrackStarted("Titre", "Artiste");
+        service.LiveChanged(true);
+        await Settle(seen, 0);
+        Assert.Empty(seen);
+
+        service.Suspended = false;
+        service.MicChanged(MicState.Open); // La vraie transition part à la reprise.
+        service.TrackStarted("Titre", "Artiste");
+        await Settle(seen, 2);
+        Assert.Equal(["mic.on", "track.started"], seen.Order().ToArray());
+    }
+
     private static async Task Settle(List<string> seen, int expected)
     {
         var limit = DateTime.UtcNow.AddSeconds(5);

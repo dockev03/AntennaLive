@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Start" xml:space="preserve"><value>Rehearsal…</value></data>
+  <data name="End" xml:space="preserve"><value>End rehearsal</value></data>
+  <data name="Banner" xml:space="preserve"><value>REHEARSAL: nothing is logged or sent to OnAir-Desk. Simulated time {0}</value></data>
+  <data name="StartTitle" xml:space="preserve"><value>Rehearsal</value></data>
+  <data name="StartIntro" xml:space="preserve"><value>The rundown runs as if live, with the same outputs and the console. Make sure the console is not on air. Nothing is written to the broadcast log, nothing is sent to OnAir-Desk, and the original rundown is restored at the end.</value></data>
+  <data name="StartTime" xml:space="preserve"><value>Start time (HH:MM or HH:MM:SS)</value></data>
+  <data name="StartTimeHelp" xml:space="preserve"><value>The rundown's fixed times run from this time. Keep the current time to rehearse now.</value></data>
+  <data name="TimeInvalid" xml:space="preserve"><value>Invalid time: enter HH:MM or HH:MM:SS.</value></data>
+  <data name="Begin" xml:space="preserve"><value>Start rehearsal</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="RefusedNoRundown" xml:space="preserve"><value>Rehearsal not possible: no saved rundown is open.</value></data>
+  <data name="RefusedOnAir" xml:space="preserve"><value>Rehearsal not possible: the antenna is taken. Release it first.</value></data>
+  <data name="RefusedPlaying" xml:space="preserve"><value>Rehearsal not possible: a player is still playing.</value></data>
+  <data name="RefusedPanic" xml:space="preserve"><value>Rehearsal not possible: panic or backup is active.</value></data>
+  <data name="RefusedBusy" xml:space="preserve"><value>Rehearsal not possible: a rundown is being opened.</value></data>
+  <data name="RefusedFlush" xml:space="preserve"><value>Rehearsal not possible: the rundown could not be saved before starting.</value></data>
+  <data name="AirRefused" xml:space="preserve"><value>Taking the antenna is not possible during a rehearsal: end it first.</value></data>
+  <data name="OpenRefused" xml:space="preserve"><value>Switching rundowns is not possible during a rehearsal.</value></data>
+  <data name="EndStuck" xml:space="preserve"><value>A player is still playing. Stop it, then end the rehearsal.</value></data>
+  <data name="RestoreFailed" xml:space="preserve"><value>The original rundown could not be reloaded: reopen it from the rundown list.</value></data>
+  <data name="ReportTitle" xml:space="preserve"><value>Rehearsal report</value></data>
+  <data name="ReportHeader" xml:space="preserve"><value>{0} track(s) started, {1} skipped, {2} not reached. Duration: {3}.</value></data>
+  <data name="ReportNone" xml:space="preserve"><value>No track started during the rehearsal.</value></data>
+  <data name="ReportStarted" xml:space="preserve"><value>{0}  {1}</value></data>
+  <data name="ReportSkipped" xml:space="preserve"><value>skipped   {0}</value></data>
+  <data name="ReportNotReached" xml:space="preserve"><value>not reached  {0}</value></data>
+  <data name="ReportDrift" xml:space="preserve"><value>  drift {0}</value></data>
+  <data name="ReportFixed" xml:space="preserve"><value>  fixed time {0}: {1}</value></data>
+  <data name="ReportOnTime" xml:space="preserve"><value>on time</value></data>
+  <data name="ReportLate" xml:space="preserve"><value>{0} late</value></data>
+  <data name="ReportAhead" xml:space="preserve"><value>{0} early</value></data>
+  <data name="ReportCopy" xml:space="preserve"><value>Copy</value></data>
+  <data name="ReportClose" xml:space="preserve"><value>Close</value></data>
+</root>

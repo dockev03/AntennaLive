@@ -172,6 +172,9 @@
                         </ComboBox>
                         <Button x:Name="RundownManage" DockPanel.Dock="Right" Content="{x:Static local:RundownText.Manage}"
                                 Click="RundownManageClick" Margin="12,0,0,0"/>
+                        <!-- Répétition hors antenne (CON-26). -->
+                        <Button local:SimplifiedView.IsAdvanced="True" x:Name="RundownRehearsal" DockPanel.Dock="Right"
+                                Content="{x:Static local:RehearsalText.Start}" Click="RundownRehearsalClick" Margin="12,0,0,0"/>
                         <!-- Papier de secours (CON-27). -->
                         <Button local:SimplifiedView.IsAdvanced="True" x:Name="RundownExportPdf" DockPanel.Dock="Right"
                                 Content="{x:Static local:RundownText.ExportPdf}" Click="RundownExportPdfClick" Margin="12,0,0,0"/>

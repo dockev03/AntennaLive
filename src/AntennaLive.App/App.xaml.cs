@@ -171,13 +171,16 @@ public partial class App : Application
         builder.Services.AddSingleton<WatchedFolderService>();
         builder.Services.AddHostedService<WatchedFolderWorker>();
         builder.Services.AddSingleton(TimeProvider.System);
-        builder.Services.AddSingleton<IClock>(new LocalClock());
+        // Horloge du studio décalable pour la répétition (CON-26) ; les tâches de fond gardent l'heure du poste.
+        var studioClock = new RehearsalClock(new LocalClock());
+        builder.Services.AddSingleton(studioClock);
+        builder.Services.AddSingleton<IClock>(studioClock);
         if (maintenanceDirectory is not null)
         {
             builder.Services.AddSingleton(services =>
                 new StudioBackup(maintenanceDirectory, services.GetRequiredService<StudioDatabase>()));
             builder.Services.AddHostedService(services => new StudioBackupSchedule(maintenanceDirectory,
-                services.GetRequiredService<StudioBackup>(), services.GetRequiredService<IClock>(),
+                services.GetRequiredService<StudioBackup>(), new LocalClock(),
                 services.GetRequiredService<TimeProvider>()));
         }
         builder.Services.AddHostedService<MediaAnalysisWorker>();

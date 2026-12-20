@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Start" xml:space="preserve"><value>Répétition…</value></data>
+  <data name="End" xml:space="preserve"><value>Terminer la répétition</value></data>
+  <data name="Banner" xml:space="preserve"><value>RÉPÉTITION : rien n'est journalisé ni envoyé à OnAir-Desk. Heure simulée {0}</value></data>
+  <data name="StartTitle" xml:space="preserve"><value>Répétition</value></data>
+  <data name="StartIntro" xml:space="preserve"><value>Le conducteur se déroule comme en direct, avec les mêmes sorties et la console. Vérifiez que la console n'est pas à l'antenne. Rien n'est écrit dans le journal de diffusion, rien n'est envoyé à OnAir-Desk, et le conducteur d'origine est rétabli à la fin.</value></data>
+  <data name="StartTime" xml:space="preserve"><value>Heure de départ (HH:MM ou HH:MM:SS)</value></data>
+  <data name="StartTimeHelp" xml:space="preserve"><value>Les heures fixes du conducteur se déroulent à partir de cette heure. Laissez l'heure actuelle pour répéter maintenant.</value></data>
+  <data name="TimeInvalid" xml:space="preserve"><value>Heure invalide : saisissez HH:MM ou HH:MM:SS.</value></data>
+  <data name="Begin" xml:space="preserve"><value>Commencer la répétition</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Annuler</value></data>
+  <data name="RefusedNoRundown" xml:space="preserve"><value>Répétition impossible : aucun conducteur enregistré n'est ouvert.</value></data>
+  <data name="RefusedOnAir" xml:space="preserve"><value>Répétition impossible : l'antenne est prise. Rendez l'antenne d'abord.</value></data>
+  <data name="RefusedPlaying" xml:space="preserve"><value>Répétition impossible : un lecteur joue encore.</value></data>
+  <data name="RefusedPanic" xml:space="preserve"><value>Répétition impossible : la panique ou le secours est actif.</value></data>
+  <data name="RefusedBusy" xml:space="preserve"><value>Répétition impossible : un conducteur est en cours d'ouverture.</value></data>
+  <data name="RefusedFlush" xml:space="preserve"><value>Répétition impossible : le conducteur n'a pas pu être enregistré avant le départ.</value></data>
+  <data name="AirRefused" xml:space="preserve"><value>Prise d'antenne impossible pendant une répétition : terminez-la d'abord.</value></data>
+  <data name="OpenRefused" xml:space="preserve"><value>Changer de conducteur est impossible pendant une répétition.</value></data>
+  <data name="EndStuck" xml:space="preserve"><value>Un lecteur joue encore. Arrêtez-le, puis terminez la répétition.</value></data>
+  <data name="RestoreFailed" xml:space="preserve"><value>Le conducteur d'origine n'a pas pu être rechargé : rouvrez-le depuis la liste des conducteurs.</value></data>
+  <data name="ReportTitle" xml:space="preserve"><value>Compte rendu de répétition</value></data>
+  <data name="ReportHeader" xml:space="preserve"><value>{0} titre(s) parti(s), {1} sauté(s), {2} non atteint(s). Durée : {3}.</value></data>
+  <data name="ReportNone" xml:space="preserve"><value>Aucun titre n'est parti pendant la répétition.</value></data>
+  <data name="ReportStarted" xml:space="preserve"><value>{0}  {1}</value></data>
+  <data name="ReportSkipped" xml:space="preserve"><value>sauté     {0}</value></data>
+  <data name="ReportNotReached" xml:space="preserve"><value>non atteint  {0}</value></data>
+  <data name="ReportDrift" xml:space="preserve"><value>  écart {0}</value></data>
+  <data name="ReportFixed" xml:space="preserve"><value>  heure fixe {0} : {1}</value></data>
+  <data name="ReportOnTime" xml:space="preserve"><value>à l'heure</value></data>
+  <data name="ReportLate" xml:space="preserve"><value>{0} de retard</value></data>
+  <data name="ReportAhead" xml:space="preserve"><value>{0} d'avance</value></data>
+  <data name="ReportCopy" xml:space="preserve"><value>Copier</value></data>
+  <data name="ReportClose" xml:space="preserve"><value>Fermer</value></data>
+</root>

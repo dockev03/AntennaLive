@@ -7,6 +7,7 @@
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
             <!-- Ligne 1 : station (PER-03), mode, voyants d'état. Aucun de ces éléments n'est une cible : l'état est dans le texte. -->
             <Grid Grid.Row="0" Margin="0,0,0,2">
@@ -319,6 +320,28 @@
                     </Grid>
                 </Border>
             </Grid>
+            <!-- Ligne 3 : répétition en cours (CON-26). Visible sur les trois écrans, avec la sortie à portée de main. -->
+            <Border x:Name="RehearsalStrip" Grid.Row="2" Margin="0,4,0,0" Padding="10,4" CornerRadius="6"
+                    Background="{StaticResource WarningSurfaceBrush}" DataContext="{Binding Rehearsal}"
+                    AutomationProperties.Name="{Binding Text}">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="{x:Static local:RehearsalText.End}" Command="{Binding EndCommand}"
+                            MinHeight="{x:Static local:TouchTargets.Minimum}" Margin="12,0,0,0"
+                            AutomationProperties.Name="{x:Static local:RehearsalText.End}"/>
+                    <TextBlock Text="{Binding Text}" Foreground="{StaticResource WarningTextBrush}" FontWeight="Bold"
+                               FontSize="{StaticResource FontSizeSection}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                </DockPanel>
+            </Border>
         </Grid>
     </Border>
 </UserControl>

@@ -83,6 +83,7 @@ public partial class MainWindow : Window
         InitializePanic(backup, this.time, station, x32Status);
         InitializeShortcuts();
         InitializeRundownFile(rundownStore);
+        InitializeRehearsal();
         ShowRundownAlerts();
         RefreshRundownEstimates();
         ConfigureDeck(DeckA, PlayerId.DeckA, 'A');

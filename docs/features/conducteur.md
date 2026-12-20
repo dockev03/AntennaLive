@@ -33,5 +33,5 @@ Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité : description.
 - **CON-23** (Cx 4) **Ajustement au temps (fit to time)** : Proposition de titres à retirer / ajouter pour tomber pile sur la prochaine heure fixe.
 - **CON-24** (Cx 2) **Annuler / rétablir** : Annulation des dernières modifications du conducteur.
 - **CON-25** (Cx 3) **Remplacement rapide d'un titre** : Proposition de titres de durée et de catégorie proches pour remplacer une ligne.
-- **CON-26** (Cx 2) **Mode répétition** : Dérouler un conducteur hors antenne pour le chronométrer, sans toucher à l'antenne ni au log.
+- **CON-26** (Cx 2) **Mode répétition** : Dérouler un conducteur hors antenne pour le chronométrer, sans toucher à l'antenne ni au log. Réalisé en 22e (ADR-66) : vrai moteur et vraie console, journal de diffusion, OnAir-Desk, webhooks et conducteur enregistré protégés, heure de départ modifiable.
 - **CON-27** (Cx 2) **Impression / PDF du conducteur** : Version papier de secours du conducteur en cours.
