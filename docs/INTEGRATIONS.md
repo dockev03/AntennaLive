@@ -63,4 +63,4 @@ Logiciel maison existant (écran studio/régie). AntennaLive devient une **sourc
 ## Webhooks génériques (demande PO sur OAD-03)
 Config : liste `{événement, URL, méthode, corps template, en-têtes}` déclenchée par le bus d'événements (MicOn/Off, TrackStarted, LiveChanged). Timeout court, fire-and-forget, journalisé.
 
-Réalisé en 08b (ADR-28) : écran **Outils, Intégrations, Webhooks…**, événements MicOn, MicOff, TrackStarted et LiveChanged (OAD-07), réseau interne seulement, en-têtes chiffrés DPAPI, délai de 3 s, journal sans adresse ni secret. Variables du corps : `{{event}}` (`mic.on`, `mic.off`, `track.started`), `{{title}}`, `{{artist}}`, `{{time}}` et `{{live}}` (`true` à la prise, `false` au rendu).
+Réalisé en 08b (ADR-28) : écran **Outils, Intégrations, Webhooks…**, événements MicOn, MicOff, TrackStarted et LiveChanged (OAD-07), réseau interne seulement, en-têtes chiffrés DPAPI, délai de 3 s, journal sans adresse ni secret. Pendant une répétition (CON-26, ADR-66), aucun événement ne part. Variables du corps : `{{event}}` (`mic.on`, `mic.off`, `track.started`), `{{title}}`, `{{artist}}`, `{{time}}` et `{{live}}` (`true` à la prise, `false` au rendu).

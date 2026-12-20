@@ -100,7 +100,7 @@ Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différé
 | [x] | 22b | Modèles d'émission et horloges | CON-21 |
 | [x] | 22c 🧠 | Génération automatique selon les règles de rotation et de séparation | CON-22 |
 | [x] | 22d 🧠 | Remplacement rapide et ajustement à la prochaine heure fixe | CON-25 CON-23 |
-| [ ] | 22e | Répétition hors antenne, sans impact sur le journal de diffusion | CON-26 |
+| [x] | 22e | Répétition hors antenne, sans impact sur le journal de diffusion | CON-26 |
 | [ ] | 23a 🧠 | Limiteurs de sortie, mesure de latence | AUD-13 AUD-15 |
 | [ ] | 23b 🧠 | Traitement par catégorie, atténuation par déclenchement de jingle | AUD-14 CW-13 |
 | [ ] | 23c | Import / export de pages du cart wall | CW-14 |
