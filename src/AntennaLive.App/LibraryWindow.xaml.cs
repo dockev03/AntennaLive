@@ -209,6 +209,19 @@ public partial class LibraryWindow : Window
             Tracks.SelectedItem = updated;
     }
 
+    private async void EditNoteClick(object sender, RoutedEventArgs e)
+    {
+        if (Tracks.SelectedItems.Count != 1 || Tracks.SelectedItem is not MediaRow row)
+        {
+            model.Status = LibraryText.SelectOneTrack;
+            return;
+        }
+
+        var dialog = new MediaNoteDialog(row.Track.Title, await model.LoadNoteAsync(row.Track.Id)) { Owner = this };
+        if (dialog.ShowDialog() == true)
+            await model.SaveNoteAsync(row.Track.Id, dialog.NoteText);
+    }
+
     private async void EditMarkersClick(object sender, RoutedEventArgs e)
     {
         if (Tracks.SelectedItems.Count != 1 || Tracks.SelectedItem is not MediaRow row)

@@ -219,9 +219,10 @@ X32Client (réception) ──▶ X32Channels ──▶ FaderStartService ──�
 | `cartridge_slot` | slot 1 à 8 (clé), `media_id` (SET NULL à la suppression du média), migration 007. La sortie est dans le réglage de routage, la tranche X32 dans `x32.channels.v1` (ADR-22) ; file d'attente (CAR-07) : étape suivante |
 | `cartridge_queue` | `id`, `slot` 1 à 8, `position`, `media_id` (CASCADE à la suppression du média) : éléments à jouer après le titre courant, 10 au plus (CAR-07, migration 021). |
 | `cartridge_option` | `slot` (clé), `looping`, `auto_next` : boucle et enchaînement automatique de la cartouche, conservés à l'éjection (CAR-08, CAR-09, migration 021). |
+| `media_note` | `media_id` (clé, CASCADE à la suppression du média), `text` : note animateur du titre, absente quand elle est vide (MED-14, migration 022). |
 | `azuracast_media` | copie de la médiathèque AzuraCast (migration 014, AZC-03, ADR-39) : station, `unique_id` (unique par station), `remote_id`, chemin, tags, longueur, cues tels qu'AzuraCast les donne (`fade_out` compté depuis la fin), `media_id` (titre local rattaché, unique par station, SET NULL à la suppression du média), `removed`, `seen_at` |
 | `play_log` | as-run : media_id, started_at, ended_at, source (A/B/cart/cartouche) |
-| `setting` | clé/valeur JSON (routage, intégrations ; X32 : `x32.connection.v1` et `x32.channels.v1`) |
+| `setting` | clé/valeur JSON (routage, intégrations ; X32 : `x32.connection.v1` et `x32.channels.v1` ; bloc-notes d'émission : `regie.notes.v1`) |
 Marqueurs stockés en **échantillons** ou ms (int64). Migrations : `src/AntennaLive.Data/Migrations/NNN_*.sql`.
 
 Au démarrage, avant ouverture de la fenêtre, `StudioDatabase` active WAL sur `%ProgramData%\AntennaLive\studio.db` et applique les scripts embarqués dans une transaction. La version est conservée dans `PRAGMA user_version`. Ajouter un script numéroté à la suite sans modifier les précédents. La version 001 crée les réglages JSON et les catégories. Les autres tables suivront avec leurs modules.

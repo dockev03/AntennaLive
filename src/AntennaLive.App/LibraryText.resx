@@ -102,6 +102,9 @@
   <data name="Comment" xml:space="preserve"><value>Commentaire</value></data>
   <data name="Tags" xml:space="preserve"><value>Étiquettes</value></data>
   <data name="EditTags" xml:space="preserve"><value>Étiquettes…</value></data>
+  <data name="EditNote" xml:space="preserve"><value>Note animateur…</value></data>
+  <data name="NoteHint" xml:space="preserve"><value>Anecdote, info sur l'artiste, prononciation : affichée dans la colonne régie quand le titre passe.</value></data>
+  <data name="NoteSaved" xml:space="preserve"><value>Note enregistrée.</value></data>
   <data name="TagsHint" xml:space="preserve"><value>Saisir une étiquette par ligne. Effacer une ligne pour retirer son étiquette.</value></data>
   <data name="AllTags" xml:space="preserve"><value>Toutes les étiquettes</value></data>
   <data name="AllDecades" xml:space="preserve"><value>Toutes les décennies</value></data>

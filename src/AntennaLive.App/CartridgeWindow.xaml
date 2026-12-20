@@ -239,6 +239,7 @@
                 </WrapPanel>
             </Expander>
         </StackPanel>
+        <local:RegieColumnView x:Name="Regie" DockPanel.Dock="Right" Width="340" Margin="8,0,0,0"/>
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <ItemsControl ItemsSource="{Binding Slots}" Focusable="False" VerticalAlignment="Top">
                 <ItemsControl.ItemsPanel>

@@ -129,6 +129,8 @@
                 <Button Content="{x:Static local:LibraryText.EditValidity}" Click="EditValidityClick" IsEnabled="{Binding IsReady}"/>
                 <Button Content="{x:Static local:LibraryText.EditTags}" Click="EditTagsClick"
                         IsEnabled="{Binding IsReady}"/>
+                <Button Content="{x:Static local:LibraryText.EditNote}" Click="EditNoteClick"
+                        IsEnabled="{Binding CanEditNotes}"/>
             </WrapPanel>
             <WrapPanel Margin="0,6,0,0" IsEnabled="{Binding IsReady}">
                 <CheckBox Content="{x:Static local:LibraryText.MissingOnly}" IsChecked="{Binding MissingOnly}"

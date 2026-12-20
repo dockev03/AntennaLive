@@ -117,6 +117,7 @@ public partial class App : Application
         builder.Services.AddSingleton<SettingRepository>();
         builder.Services.AddSingleton<CategoryRepository>();
         builder.Services.AddSingleton<MediaRepository>();
+        builder.Services.AddSingleton<MediaNoteRepository>();
         builder.Services.AddSingleton<CartWallRepository>();
         builder.Services.AddSingleton<CartridgeRepository>();
         builder.Services.AddSingleton<RundownRepository>();
