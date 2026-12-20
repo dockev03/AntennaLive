@@ -12,6 +12,8 @@ Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité : description.
 
 **Livré en 18a** (ADR-53) : ANI-04 et ANI-05 dans la colonne régie du 24". Chrono libre ou minuteur (1, 5, 10 min ou durée libre de 1 à 180 min) avec Départ / Pause et Zéro ; le minuteur décompte, passe en orange dans les 10 dernières secondes puis en rouge avec un temps négatif une fois écoulé, sans son. Bloc-notes d'émission : un texte unique et persistant (20 000 caractères au plus), enregistré une seconde après la dernière frappe.
 
+**Livré en 18b** (ADR-54) : ANI-07 et ANI-08 dans la colonne régie du 24", avec les règles et les seuils d'OnAir-Desk. **Séquence** : durée prévue de l'élément en cours sur A/B moins sa position ; orange dans les 15 dernières secondes, rouge avec `+mm:ss` en cas de dépassement, figé en pause, masqué quand rien ne joue ; sans durée prévue, seul le temps écoulé s'affiche. **Fin d'émission** : visible si le conducteur ouvert a une fin imposée. Temps restant (orange à 5 min, rouge à 1 min, « dépassée de » ensuite), fin estimée du conducteur, puis **à caser** (fin estimée avant la fin imposée) ou **à couper** (après), avec la mention « couper les lignes marquées suffit » quand les lignes à couper restantes couvrent l'excédent.
+
 ## V1
 
 - **ANI-04** (Cx 1) **Chronomètre / minuteur** : Chrono libre et minuteur (ex : durée d'une interview).

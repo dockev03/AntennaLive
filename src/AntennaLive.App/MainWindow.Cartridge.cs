@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Threading;
 using AntennaLive.Audio;
+using AntennaLive.Core;
 
 namespace AntennaLive.App;
 
@@ -48,6 +49,30 @@ public partial class MainWindow
     {
         if (regieModel is { } regie && current?.Display is { MediaId: long id } display)
             _ = regie.SetCurrentTitleAsync(id, display.Title, display.Artist, lifetime.Token);
+    }
+
+    /// <summary>
+    /// ANI-07 : élément en cours comparé à sa durée prévue. ANI-08 : fin imposée contre la fin estimée du conducteur, avec
+    /// la durée des lignes à couper qui doivent encore passer (même calcul que OnAir-Desk).
+    /// </summary>
+    private void PublishRegieTiming(RundownPlayback? playback, RundownSchedule schedule, RundownEstimate end, DateTimeOffset now)
+    {
+        if (regieModel is not { } regie)
+            return;
+        regie.ShowSequence(playback is { Position: { } position } current
+            ? SequenceTiming.Sequence(current.Entry.Duration, position) : null);
+        if (openRundown?.TargetEndAt is not { } target)
+        {
+            regie.ShowEnd(null);
+            return;
+        }
+        var cuttable = TimeSpan.Zero;
+        for (int i = rundownNext; i < rundownRows.Count; i++)
+        {
+            if (rundownRows[i].Priority == RundownPriority.CutCandidate && !schedule.Upcoming[i - rundownNext].Skipped)
+                cuttable += rundownRows[i].Duration;
+        }
+        regie.ShowEnd(SequenceTiming.Backtime(target, now, end.At, cuttable));
     }
 
     /// <summary>Écrit les notes en attente à la fermeture, hors du contexte de l'interface (pas d'attente circulaire).</summary>

@@ -18,4 +18,14 @@
   <data name="NoTitle" xml:space="preserve"><value>Aucun titre lancé sur A / B</value></data>
   <data name="TitleNoteHint" xml:space="preserve"><value>Anecdote, info artiste, prononciation</value></data>
   <data name="SaveFailed" xml:space="preserve"><value>Notes non enregistrées, nouvel essai en cours.</value></data>
+  <data name="SequenceHeading" xml:space="preserve"><value>SÉQUENCE</value></data>
+  <data name="SequenceLeft" xml:space="preserve"><value>reste {0}</value></data>
+  <data name="SequenceRunning" xml:space="preserve"><value>en cours {0}</value></data>
+  <data name="EndHeading" xml:space="preserve"><value>FIN D'ÉMISSION</value></data>
+  <data name="EndAt" xml:space="preserve"><value>Fin {0}</value></data>
+  <data name="EndLeft" xml:space="preserve"><value>reste {0}</value></data>
+  <data name="EndPassed" xml:space="preserve"><value>dépassée de {0}</value></data>
+  <data name="Fill" xml:space="preserve"><value>à caser {0}</value></data>
+  <data name="Cut" xml:space="preserve"><value>à couper {0}</value></data>
+  <data name="CutSuffices" xml:space="preserve"><value>couper les lignes marquées suffit</value></data>
 </root>

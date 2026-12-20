@@ -1,3 +1,4 @@
+using AntennaLive.Core;
 using AntennaLive.Data;
 using Microsoft.Data.Sqlite;
 using Xunit;
@@ -36,6 +37,42 @@ public sealed class RegieColumnTests : IDisposable
         using var command = connection.CreateCommand();
         command.CommandText = $"ALTER TABLE {from} RENAME TO {to}";
         command.ExecuteNonQuery();
+    }
+
+    [Fact]
+    public async Task SequenceShowsRemainingThenOverrunAndHidesWhenNothingPlays()
+    {
+        var studio = await OpenAsync();
+        studio.Model.ShowSequence(SequenceTiming.Sequence(TimeSpan.FromSeconds(200), TimeSpan.FromSeconds(50)));
+        Assert.True(studio.Model.HasSequence);
+        Assert.Equal("reste 02:30", studio.Model.SequenceText);
+
+        studio.Model.ShowSequence(SequenceTiming.Sequence(TimeSpan.FromSeconds(200), TimeSpan.FromSeconds(10 + 190)));
+        Assert.True(studio.Model.IsSequenceSoon);
+
+        studio.Model.ShowSequence(SequenceTiming.Sequence(TimeSpan.FromSeconds(200), TimeSpan.FromSeconds(215)));
+        Assert.True(studio.Model.IsSequenceOver);
+        Assert.Equal("+00:15", studio.Model.SequenceText);
+
+        studio.Model.ShowSequence(null);
+        Assert.False(studio.Model.HasSequence);
+    }
+
+    [Fact]
+    public async Task EndBlockShowsBalanceAndIsHiddenWithoutTarget()
+    {
+        var studio = await OpenAsync();
+        var now = new DateTimeOffset(2026, 12, 20, 11, 0, 0, TimeSpan.Zero);
+        studio.Model.ShowEnd(SequenceTiming.Backtime(now.AddMinutes(30), now, now.AddMinutes(33), TimeSpan.FromMinutes(4)));
+        Assert.True(studio.Model.HasEnd);
+        Assert.Equal("Fin 11:30", studio.Model.EndLabel);
+        Assert.Equal("reste 30:00", studio.Model.EndText);
+        Assert.Equal("à couper 03:00 · couper les lignes marquées suffit", studio.Model.BalanceText);
+        Assert.True(studio.Model.IsBalanceSoon);
+
+        studio.Model.ShowEnd(null);
+        Assert.False(studio.Model.HasEnd);
+        Assert.Equal("", studio.Model.BalanceText);
     }
 
     public void Dispose() => TryDelete(directory);

@@ -190,6 +190,67 @@ public sealed class RegieColumnModel : ObservableObject
         titleNoteDirtyAt = null;
     }
 
+    // Minuteur de séquence (ANI-07) et backtiming de fin d'émission (ANI-08), poussés par le conducteur.
+
+    public bool HasSequence { get; private set => SetProperty(ref field, value); }
+    public string SequenceText { get; private set => SetProperty(ref field, value); } = "";
+    public bool IsSequenceSoon { get; private set => SetProperty(ref field, value); }
+    public bool IsSequenceOver { get; private set => SetProperty(ref field, value); }
+
+    public bool HasEnd { get; private set => SetProperty(ref field, value); }
+    public string EndLabel { get; private set => SetProperty(ref field, value); } = "";
+    public string EndText { get; private set => SetProperty(ref field, value); } = "";
+    public string BalanceText { get; private set => SetProperty(ref field, value); } = "";
+    public bool IsEndSoon { get; private set => SetProperty(ref field, value); }
+    public bool IsEndNow { get; private set => SetProperty(ref field, value); }
+    public bool IsBalanceSoon { get; private set => SetProperty(ref field, value); }
+    public bool IsBalanceNow { get; private set => SetProperty(ref field, value); }
+
+    /// <summary>Élément en cours sur A/B ; nul quand rien ne joue ni n'est en pause. Figé en pause (la position l'est).</summary>
+    public void ShowSequence(SequenceState? state)
+    {
+        HasSequence = state is not null;
+        if (state is not { } s)
+        {
+            SequenceText = "";
+            IsSequenceSoon = IsSequenceOver = false;
+            return;
+        }
+        SequenceText = s.Remaining switch
+        {
+            null => string.Format(CultureInfo.CurrentCulture, RegieText.SequenceRunning, Format(s.Elapsed, false)),
+            { } left when left < TimeSpan.Zero => "+" + Format(left.Negate(), false),
+            { } left => string.Format(CultureInfo.CurrentCulture, RegieText.SequenceLeft, Format(left, true))
+        };
+        IsSequenceSoon = s.Level == TimingLevel.Soon;
+        IsSequenceOver = s.Level == TimingLevel.Now;
+    }
+
+    /// <summary>Fin imposée du conducteur ouvert ; nulle s'il n'en a pas (le bloc est alors masqué).</summary>
+    public void ShowEnd(EndBacktime? backtime)
+    {
+        HasEnd = backtime is not null;
+        if (backtime is not { } b)
+        {
+            EndLabel = EndText = BalanceText = "";
+            IsEndSoon = IsEndNow = IsBalanceSoon = IsBalanceNow = false;
+            return;
+        }
+        var local = TimeZoneInfo.ConvertTime(b.EndAt, time.LocalTimeZone);
+        EndLabel = string.Format(CultureInfo.CurrentCulture, RegieText.EndAt, local.ToString("HH:mm", CultureInfo.InvariantCulture));
+        EndText = b.Remaining >= TimeSpan.Zero
+            ? string.Format(CultureInfo.CurrentCulture, RegieText.EndLeft, Format(b.Remaining, true))
+            : string.Format(CultureInfo.CurrentCulture, RegieText.EndPassed, Format(b.Remaining.Negate(), false));
+        string balance = b.Balance >= TimeSpan.Zero
+            ? string.Format(CultureInfo.CurrentCulture, RegieText.Fill, Format(b.Balance, false))
+            : string.Format(CultureInfo.CurrentCulture, RegieText.Cut, Format(b.Balance.Negate(), false));
+        BalanceText = b.CutSuffices ? $"{balance} · {RegieText.CutSuffices}" : balance;
+        IsEndSoon = b.EndLevel == TimingLevel.Soon;
+        IsEndNow = b.EndLevel == TimingLevel.Now;
+        IsBalanceSoon = b.BalanceLevel == TimingLevel.Soon;
+        IsBalanceNow = b.BalanceLevel == TimingLevel.Now;
+    }
+
     // Enregistrement différé
 
     /// <summary>À appeler souvent : met à jour l'affichage du chrono et lance l'écriture des notes après la pause de frappe.</summary>
