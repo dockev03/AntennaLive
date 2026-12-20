@@ -11,6 +11,7 @@ public sealed class CartridgeViewModelTests : IDisposable
 {
     private readonly DirectoryInfo directory = Directory.CreateTempSubdirectory();
     private readonly StudioPlayers players = new();
+    private readonly List<CartridgeViewModel> models = [];
     private StudioDatabase? database;
 
     private async Task<CartridgeViewModel> OpenAsync(bool online = true)
@@ -20,6 +21,7 @@ public sealed class CartridgeViewModelTests : IDisposable
         var model = new CartridgeViewModel(new CartridgeRepository(database), players, () => online,
             new CartridgePreferences(new SettingRepository(database)));
         await model.LoadAsync();
+        models.Add(model);
         return model;
     }
 
@@ -338,8 +340,9 @@ public sealed class CartridgeViewModelTests : IDisposable
         model.PlayPause(slot);
         await RenderUntilAsync(model, () => slot.Title == "B" && slot.State.IsOnAir);
         await RenderUntilAsync(model, () => slot.IsEmpty);
+        // Le déchargement est une commande appliquée par le thread audio au prochain rendu : on l'attend.
+        await RenderUntilAsync(model, () => players[PlayerId.Cartridge1].Snapshot.State == PlayerState.Empty);
 
-        Assert.Equal(PlayerState.Empty, players[PlayerId.Cartridge1].Snapshot.State);
         Assert.Equal(string.Format(CartridgeText.QueueDone, 1), model.Status);
         Assert.True((await OpenAsync()).Slots[0].IsEmpty);
         Assert.True(slot.AutoNext); // le réglage reste à la cartouche vide
@@ -433,8 +436,23 @@ public sealed class CartridgeViewModelTests : IDisposable
 
     public void Dispose()
     {
+        // Les tâches lancées sans attente (chargement, enchaînement) peuvent encore tenir studio.db : on les annule,
+        // puis on laisse Windows relâcher le verrou avant de supprimer le dossier temporaire.
+        foreach (var model in models)
+            model.Close();
         players.DisposeAsync().AsTask().GetAwaiter().GetResult();
-        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
-        directory.Delete(true);
+        for (int attempt = 0; ; attempt++)
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            try
+            {
+                directory.Delete(true);
+                return;
+            }
+            catch (IOException) when (attempt < 50)
+            {
+                Thread.Sleep(100);
+            }
+        }
     }
 }
