@@ -98,7 +98,7 @@ Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différé
 | [x] | 21f | Import / export CSV, import M3U / PLS | MED-24 MED-28 |
 | [x] | 22a | Annuler / rétablir les modifications, impression / PDF du conducteur | CON-24 CON-27 |
 | [x] | 22b | Modèles d'émission et horloges | CON-21 |
-| [ ] | 22c 🧠 | Génération automatique selon les règles de rotation et de séparation | CON-22 |
+| [x] | 22c 🧠 | Génération automatique selon les règles de rotation et de séparation | CON-22 |
 | [ ] | 22d 🧠 | Remplacement rapide et ajustement à la prochaine heure fixe | CON-25 CON-23 |
 | [ ] | 22e | Répétition hors antenne, sans impact sur le journal de diffusion | CON-26 |
 | [ ] | 23a 🧠 | Limiteurs de sortie, mesure de latence | AUD-13 AUD-15 |

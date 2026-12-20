@@ -60,4 +60,13 @@
   <data name="DurationInvalid" xml:space="preserve"><value>Durée invalide (exemple : 3:30).</value></data>
   <data name="LabelMissing" xml:space="preserve"><value>Saisissez le texte de la ligne.</value></data>
   <data name="Empty" xml:space="preserve"><value>Ajoutez au moins un emplacement.</value></data>
+  <data name="Fill" xml:space="preserve"><value>Remplir automatiquement</value></data>
+  <data name="Rules" xml:space="preserve"><value>Règles de génération</value></data>
+  <data name="RulesHint" xml:space="preserve"><value>Le générateur choisit le titre le moins récemment diffusé de la catégorie visée (sous-catégories comprises), parmi les titres valides ce jour dont le fichier est présent. Si aucun titre ne respecte les deux délais, la séparation d'artiste est levée, puis le repos du titre.</value></data>
+  <data name="TitleRest" xml:space="preserve"><value>Repos d'un titre (minutes, 0 à 4320)</value></data>
+  <data name="ArtistSeparation" xml:space="preserve"><value>Séparation d'un artiste (minutes, 0 à 1440)</value></data>
+  <data name="RulesSaved" xml:space="preserve"><value>Règles de génération enregistrées.</value></data>
+  <data name="RulesInvalid" xml:space="preserve"><value>Règles invalides : repos de 0 à 4320 minutes, séparation de 0 à 1440 minutes.</value></data>
+  <data name="FillReport" xml:space="preserve"><value>Titres choisis : {0}, emplacements à choisir : {1}.</value></data>
+  <data name="FillRelaxed" xml:space="preserve"><value>Règle assouplie pour {0} emplacement(s).</value></data>
 </root>

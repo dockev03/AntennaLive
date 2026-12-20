@@ -224,7 +224,7 @@ X32Client (réception) ──▶ X32Channels ──▶ FaderStartService ──�
 | `clock_slot` | emplacement : `template_id` (CASCADE), `position`, `kind` (0 jingle, 1 titre, 2 pub, 3 chronique, 4 stop, 5 note), `label`, `duration_ticks`, `category_id` (SET NULL) |
 | `azuracast_media` | copie de la médiathèque AzuraCast (migration 014, AZC-03, ADR-39) : station, `unique_id` (unique par station), `remote_id`, chemin, tags, longueur, cues tels qu'AzuraCast les donne (`fade_out` compté depuis la fin), `media_id` (titre local rattaché, unique par station, SET NULL à la suppression du média), `removed`, `seen_at` |
 | `play_log` | as-run : media_id, started_at, ended_at, source (A/B/cart/cartouche) |
-| `setting` | clé/valeur JSON (routage, intégrations ; X32 : `x32.connection.v1` et `x32.channels.v1` ; bloc-notes d'émission : `regie.notes.v1` ; code Admin haché : `access.admin.v1`) |
+| `setting` | clé/valeur JSON (routage, intégrations ; X32 : `x32.connection.v1` et `x32.channels.v1` ; bloc-notes d'émission : `regie.notes.v1` ; code Admin haché : `access.admin.v1` ; règles de génération automatique : `playlist.rules.v1`) |
 Marqueurs stockés en **échantillons** ou ms (int64). Migrations : `src/AntennaLive.Data/Migrations/NNN_*.sql`.
 
 Au démarrage, avant ouverture de la fenêtre, `StudioDatabase` active WAL sur `%ProgramData%\AntennaLive\studio.db` et applique les scripts embarqués dans une transaction. La version est conservée dans `PRAGMA user_version`. Ajouter un script numéroté à la suite sans modifier les précédents. La version 001 crée les réglages JSON et les catégories. Les autres tables suivront avec leurs modules.

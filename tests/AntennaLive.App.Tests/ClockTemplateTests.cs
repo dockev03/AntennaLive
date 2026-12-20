@@ -149,6 +149,114 @@ public sealed class ClockTemplateTests : IDisposable
         Assert.Single(await clocks.ListAsync(default), t => t.Name == "Test");
     }
 
+    [Fact]
+    public async Task GeneratingWithFillPicksValidPresentTitlesOfTheCategoryAndReportsTheRest()
+    {
+        var database = await CreateDatabaseAsync();
+        var categories = new CategoryRepository(database);
+        long music = await categories.AddAsync("Musique test", null, null, default);
+        long rock = await categories.AddAsync("Rock", music, null, default);
+        long other = await categories.AddAsync("Autre", null, null, default);
+        var media = new MediaRepository(database);
+        string File(string name)
+        {
+            string path = Path.Combine(directory.FullName, name);
+            System.IO.File.WriteAllText(path, "");
+            return path;
+        }
+        MediaItem Item(string path, string artist, long category) =>
+            new(0, path, Path.GetFileNameWithoutExtension(path), artist, null, null, null, TimeSpan.FromMinutes(3).Ticks, category);
+        await media.AddNewBatchAsync([
+            Item(File("a.wav"), "A", rock),
+            Item(File("b.wav"), "B", rock),
+            Item(Path.Combine(directory.FullName, "missing.wav"), "C", rock),
+            Item(File("expired.wav"), "D", rock),
+            Item(File("other.wav"), "E", other)], default);
+        var library = await media.ListAsync(default);
+        await media.SaveValidityAsync(library.Single(m => m.Title == "expired").Id, new(null, new DateOnly(2026, 12, 19)), default);
+        var clocks = new ClockRepository(database);
+        await clocks.SaveAsync(new(0, "Auto", TimeSpan.FromHours(1), [
+            Track(3, music), Track(3, music), new(ClockSlotKind.Jingle, "Jingle", TimeSpan.FromSeconds(15))]), default);
+        var model = NewModel(database, fill: true);
+        await model.LoadAsync();
+        model.Selected = model.Templates.Single(t => t.Name == "Auto");
+        Assert.True(model.FillPlaylist);
+
+        await model.GenerateAsync();
+
+        var rundowns = new RundownRepository(database, TimeProvider.System);
+        var created = Assert.Single(await rundowns.ListAsync(default), info => info.Name.StartsWith("Auto", StringComparison.Ordinal));
+        var items = await rundowns.ListItemsAsync(created.Id, default);
+        Assert.Equal([RundownItemKind.Track, RundownItemKind.Track, RundownItemKind.Note], items.Select(i => i.Kind));
+        Assert.Equal(["a", "b"], items.Take(2).Select(i => i.Title).Order());
+        Assert.Equal(TimeSpan.FromMinutes(3), items[0].Duration);
+        Assert.Contains(string.Format(ClockText.FillReport, 2, 1), model.Status);
+    }
+
+    [Fact]
+    public async Task GeneratingWithoutFillKeepsEveryMusicalSlotToBePicked()
+    {
+        var database = await CreateDatabaseAsync();
+        var categories = new CategoryRepository(database);
+        long rock = await categories.AddAsync("Rock", null, null, default);
+        string path = Path.Combine(directory.FullName, "a.wav");
+        File.WriteAllText(path, "");
+        await new MediaRepository(database).AddNewBatchAsync(
+            [new(0, path, "a", "A", null, null, null, TimeSpan.FromMinutes(3).Ticks, rock)], default);
+        await new ClockRepository(database).SaveAsync(new(0, "Manuel", TimeSpan.FromHours(1), [Track(3, rock)]), default);
+        var model = NewModel(database, fill: true);
+        await model.LoadAsync();
+        model.Selected = model.Templates.Single(t => t.Name == "Manuel");
+        model.FillPlaylist = false;
+
+        await model.GenerateAsync();
+
+        var rundowns = new RundownRepository(database, TimeProvider.System);
+        var created = Assert.Single(await rundowns.ListAsync(default), info => info.Name.StartsWith("Manuel", StringComparison.Ordinal));
+        Assert.Equal(RundownItemKind.Note, Assert.Single(await rundowns.ListItemsAsync(created.Id, default)).Kind);
+    }
+
+    [Fact]
+    public async Task PlaylistRulesAreSavedAndAnUnreadableSettingFallsBackToTheDefaults()
+    {
+        var database = await CreateDatabaseAsync();
+        var settings = new SettingRepository(database);
+        var filler = new PlaylistFiller(new MediaRepository(database), null, settings, new FixedClock());
+        Assert.Equal(PlaylistRules.Default, await filler.LoadRulesAsync(default));
+
+        var rules = new PlaylistRules(TimeSpan.FromMinutes(90), TimeSpan.FromMinutes(20));
+        await filler.SaveRulesAsync(rules, default);
+        Assert.Equal(rules, await filler.LoadRulesAsync(default));
+
+        await settings.SetAsync(PlaylistFiller.RulesKey, "{\"TitleRestMinutes\":-5,\"ArtistSeparationMinutes\":10}", default);
+        Assert.Equal(PlaylistRules.Default, await filler.LoadRulesAsync(default));
+        await Assert.ThrowsAsync<ArgumentException>(() => filler.SaveRulesAsync(new(TimeSpan.FromDays(4), TimeSpan.Zero), default));
+    }
+
+    [Fact]
+    public void FillReportMentionsRelaxedSlotsOnlyWhenThereAreSome()
+    {
+        var candidate = new PlaylistCandidate(1, 1, "m1", "a", TimeSpan.FromMinutes(3));
+        PlaylistChoice Choice(PlaylistRelaxation relaxation, bool filled) =>
+            new(new(0, filled ? candidate : null, relaxation, filled ? null : PlaylistGap.NoMedia), null);
+
+        string plain = ClockTemplatesViewModel.FillReport([Choice(PlaylistRelaxation.None, true), Choice(PlaylistRelaxation.None, false)]);
+        Assert.Equal(string.Format(ClockText.FillReport, 1, 1), plain);
+        string relaxed = ClockTemplatesViewModel.FillReport([Choice(PlaylistRelaxation.TitleRest, true)]);
+        Assert.Contains(string.Format(ClockText.FillRelaxed, 1), relaxed);
+    }
+
+    private sealed class FixedClock : IClock
+    {
+        public DateTimeOffset Now => new(2026, 12, 20, 10, 0, 0, TimeSpan.FromHours(1));
+    }
+
+    private ClockTemplatesViewModel NewModel(StudioDatabase database, bool fill) =>
+        new(new ClockRepository(database), new RundownRepository(database, TimeProvider.System), new CategoryRepository(database),
+            new SettingRepository(database), new DateOnly(2026, 12, 20), _ => true,
+            fill ? new PlaylistFiller(new MediaRepository(database), new AsRunRepository(database), new SettingRepository(database),
+                new FixedClock(), new Random(3)) : null);
+
     private ClockTemplatesViewModel NewModel(StudioDatabase database) =>
         new(new ClockRepository(database), new RundownRepository(database, TimeProvider.System), new CategoryRepository(database),
             new SettingRepository(database), new DateOnly(2026, 12, 20), _ => true);

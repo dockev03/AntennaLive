@@ -60,4 +60,13 @@
   <data name="DurationInvalid" xml:space="preserve"><value>Invalid length (example: 3:30).</value></data>
   <data name="LabelMissing" xml:space="preserve"><value>Enter the line text.</value></data>
   <data name="Empty" xml:space="preserve"><value>Add at least one slot.</value></data>
+  <data name="Fill" xml:space="preserve"><value>Fill automatically</value></data>
+  <data name="Rules" xml:space="preserve"><value>Generation rules</value></data>
+  <data name="RulesHint" xml:space="preserve"><value>The generator picks the least recently played title of the target category (subcategories included), among titles valid today whose file is present. If no title meets both delays, artist separation is lifted, then title rest.</value></data>
+  <data name="TitleRest" xml:space="preserve"><value>Title rest (minutes, 0 to 4320)</value></data>
+  <data name="ArtistSeparation" xml:space="preserve"><value>Artist separation (minutes, 0 to 1440)</value></data>
+  <data name="RulesSaved" xml:space="preserve"><value>Generation rules saved.</value></data>
+  <data name="RulesInvalid" xml:space="preserve"><value>Invalid rules: rest from 0 to 4320 minutes, separation from 0 to 1440 minutes.</value></data>
+  <data name="FillReport" xml:space="preserve"><value>Titles picked: {0}, slots left to pick: {1}.</value></data>
+  <data name="FillRelaxed" xml:space="preserve"><value>Rule relaxed for {0} slot(s).</value></data>
 </root>

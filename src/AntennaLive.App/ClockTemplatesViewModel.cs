@@ -19,7 +19,7 @@ internal sealed record ClockSlotRow(ClockSlot Slot, string CategoryName)
 
 /// <summary>Modèles d'émission (CON-21) : édition d'une horloge et génération d'un conducteur vierge, hors antenne.</summary>
 internal sealed class ClockTemplatesViewModel(ClockRepository clocks, RundownRepository rundowns, CategoryRepository categories,
-    SettingRepository settings, DateOnly today, Func<string, bool> confirm) : ObservableObject
+    SettingRepository settings, DateOnly today, Func<string, bool> confirm, PlaylistFiller? playlist = null) : ObservableObject
 {
     internal const string SeededKey = "clock.seeded.v1";
     private static readonly TimeSpan MusicHour = TimeSpan.FromHours(1);
@@ -43,6 +43,12 @@ internal sealed class ClockTemplatesViewModel(ClockRepository clocks, RundownRep
     }
 
     public bool HasSelection => Selected is not null;
+
+    /// <summary>La génération automatique (CON-22) est disponible : médiathèque et journal de diffusion branchés.</summary>
+    public bool CanFill => playlist is not null;
+
+    /// <summary>Remplir les emplacements musicaux à la génération ; sinon ils restent « à choisir » (CON-21).</summary>
+    public bool FillPlaylist { get; set => SetProperty(ref field, value); } = playlist is not null;
     public string Name { get; set => SetProperty(ref field, value); } = "";
 
     /// <summary>Durée visée en minutes ; une saisie illisible reste 0 et fait refuser l'enregistrement.</summary>
@@ -136,9 +142,34 @@ internal sealed class ClockTemplatesViewModel(ClockRepository clocks, RundownRep
             return ClockText.Empty;
         string name = string.Format(ClockText.GeneratedName, template.Name, RundownStore.Format(today));
         name = name[..Math.Min(name.Length, RundownRepository.MaxNameLength)];
-        await rundowns.ImportAsync(name, today, ToItems(template), default);
-        return string.Format(ClockText.Generated, name);
+        IReadOnlyList<PlaylistChoice> choices = FillPlaylist && playlist is not null
+            ? await playlist.FillAsync(template, Categories, today, default) : [];
+        await rundowns.ImportAsync(name, today, ToItems(template, choices), default);
+        string created = string.Format(ClockText.Generated, name);
+        return choices.Count == 0 ? created : created + " " + FillReport(choices);
     });
+
+    /// <summary>Règles de rotation et de séparation enregistrées (CON-22) ; nul si la génération automatique n'est pas branchée.</summary>
+    internal async Task<PlaylistRules?> LoadRulesAsync() => playlist is null ? null : await playlist.LoadRulesAsync(default);
+
+    /// <summary>Enregistre les règles ; l'appelant a vérifié le mode Admin.</summary>
+    public Task SaveRulesAsync(PlaylistRules rules) => RunAsync(async () =>
+    {
+        if (playlist is null)
+            return "";
+        if (!rules.IsValid)
+            return ClockText.RulesInvalid;
+        await playlist.SaveRulesAsync(rules, default);
+        return ClockText.RulesSaved;
+    });
+
+    internal static string FillReport(IReadOnlyList<PlaylistChoice> choices)
+    {
+        int filled = choices.Count(c => c.Pick.IsFilled);
+        int relaxed = choices.Count(c => c.Pick.Relaxation != PlaylistRelaxation.None);
+        string report = string.Format(ClockText.FillReport, filled, choices.Count - filled);
+        return relaxed == 0 ? report : report + " " + string.Format(ClockText.FillRelaxed, relaxed);
+    }
 
     internal void AddSlot(ClockSlot slot)
     {
@@ -174,10 +205,25 @@ internal sealed class ClockTemplatesViewModel(ClockRepository clocks, RundownRep
         SelectedSlot = row;
     }
 
-    /// <summary>Lignes du conducteur : « à choisir » pour un emplacement musical, durée visible dans le texte.</summary>
-    internal List<RundownItem> ToItems(ClockTemplate template) =>
-    [.. ClockBuilder.Build(template).Select(line => new RundownItem(Guid.NewGuid(), line.Kind, null, LineText(line), null,
-        line.Duration, RundownTransition.Auto, null))];
+    /// <summary>
+    /// Lignes du conducteur : un titre pour un emplacement rempli par la génération automatique (CON-22), sinon « à choisir »
+    /// avec la durée visible dans le texte.
+    /// </summary>
+    internal List<RundownItem> ToItems(ClockTemplate template, IReadOnlyList<PlaylistChoice> choices)
+    {
+        var bySlot = choices.Where(c => c.Media is not null).ToDictionary(c => c.Pick.SlotIndex, c => c.Media!);
+        var lines = ClockBuilder.Build(template);
+        List<RundownItem> items = new(lines.Count);
+        for (int index = 0; index < lines.Count; index++)
+        {
+            var line = lines[index];
+            items.Add(bySlot.TryGetValue(index, out var media)
+                ? new RundownItem(Guid.NewGuid(), RundownItemKind.Track, media.Id, media.Title, media.Artist,
+                    PlaylistFiller.PlayableDuration(media), RundownTransition.Auto, null)
+                : new RundownItem(Guid.NewGuid(), line.Kind, null, LineText(line), null, line.Duration, RundownTransition.Auto, null));
+        }
+        return items;
+    }
 
     private string LineText(ClockLine line)
     {
