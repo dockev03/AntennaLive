@@ -90,7 +90,7 @@ Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différé
 | [x] | 18a | Colonne régie du 24" : chrono / minuteur, bloc-notes, notes par titre | ANI-04 ANI-05 MED-14 |
 | [x] | 18b | Minuteur de séquence, backtiming de fin d'émission | ANI-07 ANI-08 |
 | [x] | 18c | Disposition des écrans réglable, thème clair et taille de police (reliquat de 07d) | PER-05 PER-04 |
-| [ ] | 21a | Comptes et droits Admin / Animateur, avec reprise du profil utilisé pour les pages en 17b | PER-08 |
+| [x] | 21a | Comptes et droits Admin / Animateur, avec reprise du profil utilisé pour les pages en 17b | PER-08 |
 | [ ] | 21b | Mode simplifié, thème haut contraste, interface FR / EN | PER-10 PER-11 PER-09 |
 | [ ] | 21c | Métadonnées de droits, pochettes, détection BPM en arrière-plan | MED-22 MED-21 MED-20 |
 | [ ] | 21d | Détection des doublons et regroupement des versions d'un même titre | MED-23 MED-27 |
@@ -165,7 +165,7 @@ Sans modification d'OnAir-Desk : 13b (la bascule suit déjà AzuraCast), 11c et 
 - **16a** : priorité tranchée dans l'ADR-45. AntennaLive prime tant que son signal v2 a moins de 45 s. À 45 s, AzuraCast prend le relais.
 - **16b** : décision dans l'ADR-46. Les horaires de station restent dans OnAir-Desk. L'heure de fin du conducteur est importée comme objectif de déroulé.
 - **16c** : décision dans l'ADR-47. AntennaLive publie le catalogue en HTTPS sortant. OnAir-Desk interroge sa copie locale.
-- **17b** : profil animateur minimal, sans comptes ni droits (les comptes et droits `PER-08` arrivent en 21a).
+- ~~**17b** : profil animateur minimal, sans comptes ni droits~~ : comptes et droits livrés en 21a (ADR-56).
 - **17d** : décision dans l'ADR-52. Le Stream Deck est un clavier (aucun paquet), pas de touche globale, panique en appui long.
 - ~~**18b** : séquence = élément en cours comparé à sa durée prévue~~ : tranché, comme dans OnAir-Desk, seuils repris (ADR-54).
 - **20b** : Inno Setup ou MSIX ; licence (`INS-12`) avant toute diffusion hors de la station.
