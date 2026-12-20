@@ -4,7 +4,7 @@ using System.Windows.Media;
 namespace AntennaLive.App;
 
 /// <summary>
-/// Applique la charte au thème unique (PER-03, PER-04). Seul l'accent est personnalisable : les couleurs d'état (voyants,
+/// Applique la charte, le thème et la taille de police au thème unique (PER-03, PER-04). Seul l'accent est personnalisable : les couleurs d'état (voyants,
 /// alertes, ON AIR) gardent leur sens quelle que soit la station. À appeler avant la création des fenêtres.
 /// </summary>
 public static class ThemeApplier
@@ -12,14 +12,61 @@ public static class ThemeApplier
     /// <summary>Part de l'accent conservée pour sa version sombre (case cochée, progression de la ligne en cours).</summary>
     internal const double DimFactor = 0.6;
 
-    public static void Apply(ResourceDictionary resources, StationIdentity station)
+    /// <summary>Luminance relative maximale de l'accent sur le thème clair : au-delà, il se confond avec le fond.</summary>
+    internal const double MaximumLightAccentLuminance = 0.6;
+
+    /// <summary>Tailles de police du thème, mises à l'échelle par le réglage d'apparence (<c>FontSize*</c> de Theme.xaml).</summary>
+    internal static readonly IReadOnlyList<string> FontSizeKeys =
+    [
+        "FontSizeSmall", "FontSizeBody", "FontSizeRow", "FontSizeSection", "FontSizeDigits", "FontSizeTitle",
+        "FontSizeOnAir", "FontSizeIntro", "FontSizeClock", "FontSizeRemaining"
+    ];
+
+    public static void Apply(ResourceDictionary resources, StationIdentity station, Appearance? appearance = null)
+    {
+        appearance ??= Appearance.Default;
+        if (appearance.Theme == AppTheme.Light)
+            ApplyPalette(resources, LoadLightPalette());
+        ApplyAccent(resources, station, appearance.Theme);
+        ApplyFontScale(resources, appearance.FontScale);
+    }
+
+    /// <summary>Remplace les pinceaux du thème par ceux de la palette (mêmes clés que Theme.xaml).</summary>
+    internal static void ApplyPalette(ResourceDictionary resources, ResourceDictionary palette)
+    {
+        foreach (var key in palette.Keys.Cast<object>().ToArray())
+        {
+            if (palette[key] is SolidColorBrush brush)
+                resources[key] = Freeze(new SolidColorBrush(brush.Color));
+        }
+    }
+
+    private static ResourceDictionary LoadLightPalette() => new() { Source = new Uri("Theme.Light.xaml", UriKind.Relative) };
+
+    internal static void ApplyAccent(ResourceDictionary resources, StationIdentity station, AppTheme theme)
     {
         if (station.AccentHex is not { } hex)
+            return;
+        if (theme == AppTheme.Light && StationCharter.Luminance(hex) > MaximumLightAccentLuminance)
             return;
         var accent = ParseHex(hex);
         resources["AccentBrush"] = Freeze(new SolidColorBrush(accent));
         resources["AccentDimBrush"] = Freeze(new SolidColorBrush(Color.FromRgb(Dim(accent.R), Dim(accent.G), Dim(accent.B))));
     }
+
+    /// <summary>Multiplie chaque taille de police du thème, arrondie au demi-point. 100 % : rien ne change.</summary>
+    private static void ApplyFontScale(ResourceDictionary resources, double scale)
+    {
+        if (Math.Abs(scale - 1) < 1e-9)
+            return;
+        foreach (var key in FontSizeKeys)
+        {
+            if (resources[key] is double size)
+                resources[key] = ScaleFont(size, scale);
+        }
+    }
+
+    internal static double ScaleFont(double size, double scale) => Math.Round(size * scale * 2, MidpointRounding.AwayFromZero) / 2;
 
     /// <summary>Pinceau d'une couleur <c>#RRGGBB</c> (catégories de la médiathèque) ; à défaut, l'accent du thème.</summary>
     public static Brush FromHex(string? hex, Brush fallback) =>

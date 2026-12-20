@@ -22,4 +22,21 @@ public static class LayoutText
     public static string QuitApp => Resources.GetString(nameof(QuitApp))!;
     public static string ConfirmQuit => Resources.GetString(nameof(ConfirmQuit))!;
     public static string ConfirmQuitTitle => Resources.GetString(nameof(ConfirmQuitTitle))!;
+    public static string EditorMenu => Resources.GetString(nameof(EditorMenu))!;
+    public static string EditorTitle => Resources.GetString(nameof(EditorTitle))!;
+    public static string EditorIntro => Resources.GetString(nameof(EditorIntro))!;
+    public static string EditorSplit => Resources.GetString(nameof(EditorSplit))!;
+    public static string EditorSplitValue => Resources.GetString(nameof(EditorSplitValue))!;
+    public static string EditorApply => Resources.GetString(nameof(EditorApply))!;
+    public static string EditorApplyRemember => Resources.GetString(nameof(EditorApplyRemember))!;
+    public static string EditorClose => Resources.GetString(nameof(EditorClose))!;
+    public static string EditorApplied => Resources.GetString(nameof(EditorApplied))!;
+    public static string EditorNoScreen => Resources.GetString(nameof(EditorNoScreen))!;
+    public static string ModuleRundown => Resources.GetString(nameof(ModuleRundown))!;
+    public static string ModuleCartWall => Resources.GetString(nameof(ModuleCartWall))!;
+    public static string ModuleCartridges => Resources.GetString(nameof(ModuleCartridges))!;
+    public static string ModuleLibrary => Resources.GetString(nameof(ModuleLibrary))!;
+    public static string MonitorFormat => Resources.GetString(nameof(MonitorFormat))!;
+    public static string MonitorPrimary => Resources.GetString(nameof(MonitorPrimary))!;
+    public static string OpenAtStartup => Resources.GetString(nameof(OpenAtStartup))!;
 }

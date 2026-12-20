@@ -239,7 +239,7 @@ public sealed partial class ThemeGuardTests
     public void XamlDeclaresNoColorOutsideTheTheme()
     {
         var offenders = XamlFiles()
-            .Where(file => Path.GetFileName(file) != "Theme.xaml")
+            .Where(file => Path.GetFileName(file) is not ("Theme.xaml" or "Theme.Light.xaml"))
             .Where(file => HexColor().IsMatch(File.ReadAllText(file)))
             .Select(Path.GetFileName);
         Assert.Empty(offenders);

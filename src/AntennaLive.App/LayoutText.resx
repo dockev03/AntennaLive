@@ -17,4 +17,21 @@
   <data name="QuitApp" xml:space="preserve"><value>Quitter l'application</value></data>
   <data name="ConfirmQuit" xml:space="preserve"><value>La sortie audio est active : quitter l'application coupe l'antenne. Quitter ?</value></data>
   <data name="ConfirmQuitTitle" xml:space="preserve"><value>Quitter AntennaLive</value></data>
+  <data name="EditorMenu" xml:space="preserve"><value>Disposition des écrans</value></data>
+  <data name="EditorTitle" xml:space="preserve"><value>Disposition des écrans</value></data>
+  <data name="EditorIntro" xml:space="preserve"><value>Choisissez l'écran de chaque module. Appliquer replace les fenêtres ouvertes ; Appliquer et mémoriser enregistre aussi la disposition. L'ouverture au démarrage ne joue qu'au prochain démarrage.</value></data>
+  <data name="EditorSplit" xml:space="preserve"><value>Part du conducteur</value></data>
+  <data name="EditorSplitValue" xml:space="preserve"><value>Écran partagé : conducteur {0} %, cart wall {1} %</value></data>
+  <data name="EditorApply" xml:space="preserve"><value>Appliquer</value></data>
+  <data name="EditorApplyRemember" xml:space="preserve"><value>Appliquer et mémoriser</value></data>
+  <data name="EditorClose" xml:space="preserve"><value>Fermer</value></data>
+  <data name="EditorApplied" xml:space="preserve"><value>Disposition appliquée, non mémorisée.</value></data>
+  <data name="EditorNoScreen" xml:space="preserve"><value>Aucun écran détecté : la disposition ne peut pas être réglée.</value></data>
+  <data name="ModuleRundown" xml:space="preserve"><value>Conducteur</value></data>
+  <data name="ModuleCartWall" xml:space="preserve"><value>Cart wall</value></data>
+  <data name="ModuleCartridges" xml:space="preserve"><value>Cartoucheur</value></data>
+  <data name="ModuleLibrary" xml:space="preserve"><value>Médiathèque</value></data>
+  <data name="MonitorFormat" xml:space="preserve"><value>Écran {0} : {1} × {2}</value></data>
+  <data name="MonitorPrimary" xml:space="preserve"><value> (principal)</value></data>
+  <data name="OpenAtStartup" xml:space="preserve"><value>Ouvrir au démarrage</value></data>
 </root>

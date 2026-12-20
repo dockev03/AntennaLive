@@ -63,6 +63,34 @@ public sealed class ScreenLayoutService : ObservableObject
         return valid;
     }
 
+    /// <summary>Écrans présents, pour l'écran de disposition (PER-05).</summary>
+    public IReadOnlyList<MonitorInfo> Monitors => monitors.GetMonitors();
+
+    /// <summary>
+    /// Met en vigueur une disposition modifiée à l'écran (PER-05) : les fenêtres ouvertes sont replacées, puis la
+    /// disposition est enregistrée si <paramref name="remember"/>. L'ouverture au démarrage ne vaut qu'au démarrage suivant.
+    /// </summary>
+    public async Task<bool> ApplyEditedAsync(StudioLayout edited, bool remember, CancellationToken token)
+    {
+        if (!edited.IsValid)
+            return false;
+        layout = edited;
+        ApplyAll();
+        if (!remember)
+            return true;
+        try
+        {
+            await preferences.SaveAsync(edited, token);
+        }
+        catch (Exception)
+        {
+            Notice = LayoutText.SaveError;
+            return false;
+        }
+        Notice = LayoutText.Saved;
+        return true;
+    }
+
     public LayoutPlan Plan() => LayoutPlanner.Plan(Layout, monitors.GetMonitors());
 
     /// <summary>

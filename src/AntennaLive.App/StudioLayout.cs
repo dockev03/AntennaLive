@@ -26,6 +26,56 @@ public sealed record StudioLayout(IReadOnlyList<ModuleLayout> Modules)
     public StudioLayout Replace(ModuleLayout layout) => new(
         [.. Modules.Select(m => m.Module == layout.Module ? layout : m)]);
 
+    /// <summary>Part minimale et maximale du conducteur quand il partage son écran avec le cart wall (PER-05).</summary>
+    public const double MinSplit = 0.3;
+
+    public const double MaxSplit = 0.7;
+
+    /// <summary>Le conducteur et le cart wall sont sur le même écran : ils s'y partagent la largeur.</summary>
+    public bool SharesScreen =>
+        Find(StudioModule.Rundown) is { MonitorId: { } a } && Find(StudioModule.CartWall) is { MonitorId: { } b } && a == b;
+
+    /// <summary>Part de la largeur prise par le conducteur, ou <c>null</c> s'il ne partage pas son écran.</summary>
+    public double? RundownShare => SharesScreen ? Find(StudioModule.Rundown)!.Area.Width : null;
+
+    /// <summary>
+    /// Affecte un module à un écran. Sur son nouvel écran, un module d'antenne prend tout l'espace ; le conducteur et le
+    /// cart wall réunis sur le même écran s'y partagent la largeur, moitié chacun. La fenêtre de la médiathèque garde sa taille.
+    /// </summary>
+    public StudioLayout WithMonitor(StudioModule module, string monitorId)
+    {
+        if (Find(module) is not { } existing || existing.MonitorId == monitorId)
+            return this;
+        var moved = Replace(existing with
+        {
+            MonitorId = monitorId,
+            Area = module == StudioModule.Library ? existing.Area : RelativeRect.Full
+        });
+        if (module is not (StudioModule.Rundown or StudioModule.CartWall))
+            return moved;
+        if (moved.SharesScreen)
+            return moved.WithSplit(0.5);
+        // Le module resté seul sur son écran reprend tout l'espace.
+        var other = moved.Find(module == StudioModule.Rundown ? StudioModule.CartWall : StudioModule.Rundown);
+        return other is { MonitorId: not null } ? moved.Replace(other with { Area = RelativeRect.Full }) : moved;
+    }
+
+    /// <summary>Règle la part du conducteur (bornée de 30 à 70 %). Sans effet s'il ne partage pas son écran avec le cart wall.</summary>
+    public StudioLayout WithSplit(double rundownShare)
+    {
+        if (!SharesScreen || !double.IsFinite(rundownShare))
+            return this;
+        double share = Math.Clamp(rundownShare, MinSplit, MaxSplit);
+        var rundown = Find(StudioModule.Rundown)!;
+        var cartWall = Find(StudioModule.CartWall)!;
+        return Replace(rundown with { Area = new RelativeRect(0, rundown.Area.Y, share, rundown.Area.Height) })
+            .Replace(cartWall with { Area = new RelativeRect(share, cartWall.Area.Y, 1 - share, cartWall.Area.Height) });
+    }
+
+    /// <summary>Règle l'ouverture au démarrage. Le conducteur est la fenêtre principale : il s'ouvre toujours.</summary>
+    public StudioLayout WithOpenAtStartup(StudioModule module, bool open) =>
+        Find(module) is { } existing && module != StudioModule.Rundown ? Replace(existing with { OpenAtStartup = open }) : this;
+
     /// <summary>Bascule le plein écran des trois modules d'antenne. La médiathèque reste une fenêtre.</summary>
     public StudioLayout WithFullscreen(bool fullscreen) => new(
         [.. Modules.Select(m => m.Module == StudioModule.Library ? m : m with { Fullscreen = fullscreen })]);
