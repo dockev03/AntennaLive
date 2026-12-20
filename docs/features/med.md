@@ -27,6 +27,7 @@ Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité : description.
 - **MED-13** (Cx 2) **Dates de validité** : Date de début / fin de diffusion (pubs, annonces d'événements) : l'élément est grisé et non diffusable hors période.
   - **Livré en 15b** : jours locaux et inclusifs, bornes facultatives. En mode Auto, le conducteur saute un titre hors période. Une diffusion en cours arrive à son terme et la pré-écoute reste disponible.
 - **MED-14** (Cx 1) **Notes animateur par titre** : Anecdote, info sur l'artiste, prononciation… affichées à l'animateur quand le titre passe.
+  - **Livré en 18a** : note de 4 000 caractères au plus, saisie par **Note animateur…** dans la médiathèque ou directement dans la colonne régie. Elle suit le dernier titre lancé sur les lecteurs A/B (ADR-53).
 - **MED-15** (Cx 1) **Historique de diffusion par élément** : Compteur de passages, date de dernière diffusion, consultable dans la fiche.
 - **MED-16** (Cx 2) **Étiquettes libres** : Plusieurs étiquettes par élément (FR, slow, été, Noël, dédicace…) utilisables en recherche et en filtre.
 - **MED-17** (Cx 1) **Année et décennie automatiques** : Décennie calculée depuis l'année (80s, 90s, 2000s, 2010s) : filtre direct pour l'émission Flashback.

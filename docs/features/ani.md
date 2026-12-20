@@ -10,6 +10,8 @@ Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité : description.
 
 **Livré en 07b** (ADR-25) : ANI-01, ANI-02 et ANI-03 dans le bandeau supérieur commun des trois écrans (`StudioBanner`). Horloge `HH:MM:SS` en heure locale. Compteur de parole : le `ON AIR mm:ss` de X32-04 en grand format. Panique : appui long de 1,5 s (anneau de progression, souris, tactile ou barre d'espace), fondu d'arrêt du cart wall (300 ms par défaut), puis titres de la catégorie **Secours** (et ses sous-catégories) en boucle aléatoire sur le lecteur A. Le bandeau affiche `SECOURS : titre` et un bouton **Arrêter le secours**. Catégorie absente ou vide : tout est arrêté et un message le dit.
 
+**Livré en 18a** (ADR-53) : ANI-04 et ANI-05 dans la colonne régie du 24". Chrono libre ou minuteur (1, 5, 10 min ou durée libre de 1 à 180 min) avec Départ / Pause et Zéro ; le minuteur décompte, passe en orange dans les 10 dernières secondes puis en rouge avec un temps négatif une fois écoulé, sans son. Bloc-notes d'émission : un texte unique et persistant (20 000 caractères au plus), enregistré une seconde après la dernière frappe.
+
 ## V1
 
 - **ANI-04** (Cx 1) **Chronomètre / minuteur** : Chrono libre et minuteur (ex : durée d'une interview).
