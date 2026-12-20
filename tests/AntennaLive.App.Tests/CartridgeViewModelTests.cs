@@ -338,8 +338,9 @@ public sealed class CartridgeViewModelTests : IDisposable
         model.PlayPause(slot);
         await RenderUntilAsync(model, () => slot.Title == "B" && slot.State.IsOnAir);
         await RenderUntilAsync(model, () => slot.IsEmpty);
+        // Le déchargement est une commande appliquée par le thread audio au prochain rendu : on l'attend.
+        await RenderUntilAsync(model, () => players[PlayerId.Cartridge1].Snapshot.State == PlayerState.Empty);
 
-        Assert.Equal(PlayerState.Empty, players[PlayerId.Cartridge1].Snapshot.State);
         Assert.Equal(string.Format(CartridgeText.QueueDone, 1), model.Status);
         Assert.True((await OpenAsync()).Slots[0].IsEmpty);
         Assert.True(slot.AutoNext); // le réglage reste à la cartouche vide
