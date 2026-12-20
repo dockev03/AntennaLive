@@ -11,6 +11,9 @@ public sealed class PlaylistTests : IDisposable
 {
     private readonly DirectoryInfo directory = Directory.CreateTempSubdirectory();
 
+    // Les chemins absolus prennent la lettre de lecteur sous Windows : on compare des chemins complets.
+    private static string[] Full(params string[] paths) => [.. paths.Select(Path.GetFullPath)];
+
     [Fact]
     public void M3uKeepsOrderResolvesRelativePathsAndIgnoresNetworkAddresses()
     {
@@ -18,7 +21,7 @@ public sealed class PlaylistTests : IDisposable
             "#EXTM3U\r\n#EXTINF:215,Artiste - Un\r\nmusic/un.mp3\r\n\r\n# commentaire\r\n/abs/deux.mp3\r\nhttp://radio.example/stream\r\n..\\autre\\trois.flac\r\n",
             isPls: false, "/studio/playlists");
 
-        Assert.Equal(["/studio/playlists/music/un.mp3", "/abs/deux.mp3", "/studio/autre/trois.flac"],
+        Assert.Equal(Full("/studio/playlists/music/un.mp3", "/abs/deux.mp3", "/studio/autre/trois.flac"),
             content.Entries.Select(entry => entry.Path));
         Assert.Equal("Artiste - Un", content.Entries[0].Title);
         Assert.Null(content.Entries[1].Title);
@@ -31,7 +34,7 @@ public sealed class PlaylistTests : IDisposable
         var content = PlaylistParser.Parse(
             "[playlist]\nNumberOfEntries=2\nFile2=/b.mp3\nTitle2=Deux\nFile1=/a.mp3\nLength1=-1\nVersion=2\n", isPls: true, "/x");
 
-        Assert.Equal(["/a.mp3", "/b.mp3"], content.Entries.Select(entry => entry.Path));
+        Assert.Equal(Full("/a.mp3", "/b.mp3"), content.Entries.Select(entry => entry.Path));
         Assert.Equal([null, "Deux"], content.Entries.Select(entry => entry.Title));
     }
 
@@ -40,7 +43,7 @@ public sealed class PlaylistTests : IDisposable
     {
         var content = PlaylistParser.Parse("file:///studio/un.mp3\n", false, "/x");
 
-        Assert.Equal("/studio/un.mp3", Assert.Single(content.Entries).Path);
+        Assert.Equal(Path.GetFullPath("/studio/un.mp3"), Assert.Single(content.Entries).Path);
     }
 
     [Theory]
