@@ -128,6 +128,21 @@
                 <ComboBox MinWidth="155" Margin="0,0,8,0" DisplayMemberPath="Label"
                           AutomationProperties.Name="{x:Static local:LibraryText.Decade}"
                           ItemsSource="{Binding DecadeChoices}" SelectedItem="{Binding DecadeFilter}"/>
+                <ComboBox MinWidth="170" Margin="0,0,8,0" DisplayMemberPath="Name"
+                          AutomationProperties.Name="{x:Static local:LibraryText.SavedFilters}"
+                          ToolTip="{x:Static local:LibraryText.SavedFilters}"
+                          ItemsSource="{Binding SavedFilters}" SelectedItem="{Binding SelectedFilter}"
+                          IsEnabled="{Binding CanManageFilters}"/>
+                <TextBox Width="72" Margin="0,0,8,0" Padding="6,4" VerticalContentAlignment="Center"
+                         AutomationProperties.Name="{x:Static local:LibraryText.BpmMin}" ToolTip="{x:Static local:LibraryText.BpmMin}"
+                         Text="{Binding BpmMin, UpdateSourceTrigger=PropertyChanged, TargetNullValue=''}"/>
+                <TextBox Width="72" Margin="0,0,8,0" Padding="6,4" VerticalContentAlignment="Center"
+                         AutomationProperties.Name="{x:Static local:LibraryText.BpmMax}" ToolTip="{x:Static local:LibraryText.BpmMax}"
+                         Text="{Binding BpmMax, UpdateSourceTrigger=PropertyChanged, TargetNullValue=''}"/>
+                <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:LibraryText.SaveFilter}" Click="SaveFilterClick"
+                        IsEnabled="{Binding CanManageFilters}"/>
+                <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:LibraryText.DeleteFilter}" Click="DeleteFilterClick"
+                        IsEnabled="{Binding HasSelectedFilter}"/>
                 <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:LibraryText.EditValidity}" Click="EditValidityClick" IsEnabled="{Binding IsReady}"/>
                 <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:LibraryText.EditTags}" Click="EditTagsClick"
                         IsEnabled="{Binding IsReady}"/>

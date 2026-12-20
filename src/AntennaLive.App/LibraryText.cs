@@ -153,6 +153,16 @@ public static class LibraryText
     public static string FileMissing => Resources.GetString(nameof(FileMissing))!;
     public static string FileInaccessible => Resources.GetString(nameof(FileInaccessible))!;
     public static string FileStatus => Resources.GetString(nameof(FileStatus))!;
+    public static string SavedFilters => Resources.GetString(nameof(SavedFilters))!;
+    public static string SaveFilter => Resources.GetString(nameof(SaveFilter))!;
+    public static string DeleteFilter => Resources.GetString(nameof(DeleteFilter))!;
+    public static string FilterName => Resources.GetString(nameof(FilterName))!;
+    public static string FilterNameHint => Resources.GetString(nameof(FilterNameHint))!;
+    public static string FilterSaved => Resources.GetString(nameof(FilterSaved))!;
+    public static string FilterDeleted => Resources.GetString(nameof(FilterDeleted))!;
+    public static string FilterPartlyApplied => Resources.GetString(nameof(FilterPartlyApplied))!;
+    public static string BpmMin => Resources.GetString(nameof(BpmMin))!;
+    public static string BpmMax => Resources.GetString(nameof(BpmMax))!;
     public static string MissingOnly => Resources.GetString(nameof(MissingOnly))!;
     public static string CheckFiles => Resources.GetString(nameof(CheckFiles))!;
     public static string CheckingFiles => Resources.GetString(nameof(CheckingFiles))!;

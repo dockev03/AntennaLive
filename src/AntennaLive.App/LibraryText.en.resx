@@ -131,6 +131,16 @@ Enter times from the start of the file, in 00:00:00.000 format. Leave empty to c
   <data name="FileMissing" xml:space="preserve"><value>Missing</value></data>
   <data name="FileInaccessible" xml:space="preserve"><value>Inaccessible</value></data>
   <data name="FileStatus" xml:space="preserve"><value>File status</value></data>
+  <data name="SavedFilters" xml:space="preserve"><value>Saved filters</value></data>
+  <data name="SaveFilter" xml:space="preserve"><value>Save filter…</value></data>
+  <data name="DeleteFilter" xml:space="preserve"><value>Delete filter</value></data>
+  <data name="FilterName" xml:space="preserve"><value>Filter name</value></data>
+  <data name="FilterNameHint" xml:space="preserve"><value>Saves the current search, tag, decade, missing files and tempo. An existing name is replaced.</value></data>
+  <data name="FilterSaved" xml:space="preserve"><value>Filter “{0}” saved.</value></data>
+  <data name="FilterDeleted" xml:space="preserve"><value>Filter “{0}” deleted.</value></data>
+  <data name="FilterPartlyApplied" xml:space="preserve"><value>Filter recalled without its tag or decade, which no longer exist.</value></data>
+  <data name="BpmMin" xml:space="preserve"><value>BPM min</value></data>
+  <data name="BpmMax" xml:space="preserve"><value>BPM max</value></data>
   <data name="MissingOnly" xml:space="preserve"><value>Missing files</value></data>
   <data name="CheckFiles" xml:space="preserve"><value>Check the files</value></data>
   <data name="CheckingFiles" xml:space="preserve"><value>Checking the files…</value></data>
