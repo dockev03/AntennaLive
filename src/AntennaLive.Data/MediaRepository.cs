@@ -18,6 +18,9 @@ public sealed record PendingAnalysis(long Id, string Path, long Revision);
 /// <summary>Ce qu'une passe d'analyse relit du fichier en plus de l'audio (MED-21, MED-22).</summary>
 public sealed record EmbeddedMedia(string? Isrc, string? Label, byte[]? Cover);
 
+/// <summary>Chemin, artiste et titre d'un média déjà connu : de quoi repérer un doublon probable à l'import (MED-23).</summary>
+public sealed record MediaIdentityRow(string Path, string? Artist, string Title);
+
 public sealed class MediaRepository(StudioDatabase database)
 {
     private const string Select = """
@@ -35,12 +38,16 @@ public sealed class MediaRepository(StudioDatabase database)
                disc_number AS DiscNumber, disc_count AS DiscCount, album_artist AS AlbumArtist,
                composer AS Composer, bpm AS Bpm, comment AS Comment,
                isrc AS Isrc, label AS Label, bpm_manual AS BpmManual, bpm_detected AS BpmDetected,
-               valid_from AS ValidFrom, valid_to AS ValidTo
+               valid_from AS ValidFrom, valid_to AS ValidTo, work_id AS WorkId
         FROM media
         """;
 
     public Task<List<MediaItem>> ListAsync(CancellationToken token) =>
         QueryAsync(" ORDER BY title COLLATE NOCASE, id", null, token);
+
+    public Task<List<MediaIdentityRow>> ListIdentitiesAsync(CancellationToken token) =>
+        database.RunAsync(connection => connection.Query<MediaIdentityRow>(
+            "SELECT path, artist, title FROM media WHERE artist IS NOT NULL").AsList(), token);
 
     public Task<List<MediaItem>> ListByIdAsync(int limit, CancellationToken token) =>
         QueryAsync(" ORDER BY id LIMIT @limit", new { limit }, token);
@@ -82,6 +89,7 @@ public sealed class MediaRepository(StudioDatabase database)
                 Label = tags.Label,
                 BpmManual = tags.BpmManual,
                 BpmDetected = tags.BpmDetected,
+                WorkId = tags.WorkId,
                 Tags = tags.Names
             }, parameters, splitOn: "MediaId,AnalysisId,TagMediaId").AsList(), token);
 
@@ -142,6 +150,7 @@ public sealed class MediaRepository(StudioDatabase database)
         public string? Label { get; set; }
         public long? BpmManual { get; set; }
         public long? BpmDetected { get; set; }
+        public long? WorkId { get; set; }
 
         public IReadOnlyList<string> Names => TagsJson is null or "[]"
             ? [] : Array.AsReadOnly(JsonSerializer.Deserialize<string[]>(TagsJson)!);

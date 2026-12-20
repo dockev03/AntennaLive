@@ -14,7 +14,9 @@ public enum ImportFinding
     Truncated,
     UnsupportedPlayback,
     LowSampleRate,
-    LowBitrate
+    LowBitrate,
+    /// <summary>Même artiste et même titre qu'un média déjà présent (MED-23) : avertissement, jamais un refus.</summary>
+    PossibleDuplicate
 }
 
 public sealed record ImportIssue(string Path, ImportFinding Finding, bool IsWarning = false);

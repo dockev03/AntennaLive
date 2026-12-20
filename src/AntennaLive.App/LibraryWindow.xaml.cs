@@ -26,6 +26,8 @@ public partial class LibraryWindow : Window
     internal event Action<IReadOnlyList<MediaRow>>? AddToRundownRequested;
     internal event Action<MediaRow, Point>? TrackTouchDropped;
 
+    private readonly Func<DuplicatesWindow>? duplicates;
+    private DuplicatesWindow? duplicatesWindow;
     private readonly Func<AzuraCastLibraryWindow>? azuraCast;
     private AzuraCastLibraryWindow? azuraCastWindow;
 
@@ -35,6 +37,8 @@ public partial class LibraryWindow : Window
         InitializeComponent();
         azuraCast = services?.GetService(typeof(Func<AzuraCastLibraryWindow>)) as Func<AzuraCastLibraryWindow>;
         AzuraCastButton.Visibility = SimplifiedView.Resolve(azuraCast is not null, AzuraCastButton);
+        duplicates = services?.GetService(typeof(Func<DuplicatesWindow>)) as Func<DuplicatesWindow>;
+        DuplicatesButton.Visibility = SimplifiedView.Resolve(duplicates is not null, DuplicatesButton);
         this.loudness = loudness;
         this.output = output;
         this.watchedFolders = watchedFolders;
@@ -167,6 +171,31 @@ public partial class LibraryWindow : Window
         await model.DetectBpmAsync(selected);
     }
 
+    private void DuplicatesClick(object sender, RoutedEventArgs e)
+    {
+        if (duplicatesWindow is { IsLoaded: true })
+        {
+            duplicatesWindow.Activate();
+            return;
+        }
+        if (duplicates is null)
+            return;
+        duplicatesWindow = duplicates();
+        duplicatesWindow.Owner = this;
+        duplicatesWindow.Closed += async (_, _) =>
+        {
+            duplicatesWindow = null;
+            await model.RefreshCatalogAsync();
+        };
+        duplicatesWindow.Show();
+    }
+
+    private async void GroupVersionsClick(object sender, RoutedEventArgs e) =>
+        await model.GroupVersionsAsync(Tracks.SelectedItems.Cast<MediaRow>().Select(row => row.Track.Id).ToArray());
+
+    private async void UngroupVersionsClick(object sender, RoutedEventArgs e) =>
+        await model.UngroupVersionsAsync(Tracks.SelectedItems.Cast<MediaRow>().Select(row => row.Track.Id).ToArray());
+
     private async void PreviewStartClick(object sender, RoutedEventArgs e) => await PreviewAsync(PreviewPoint.Start);
 
     private async void PreviewIntroClick(object sender, RoutedEventArgs e) => await PreviewAsync(PreviewPoint.IntroEnd);
@@ -202,7 +231,11 @@ public partial class LibraryWindow : Window
             (LibraryText.Label, track.Label),
             (LibraryText.Comment, track.Comment)
         ];
-        var lines = tags.Where(tag => tag.Value is not null).Select(tag => $"{tag.Label} : {tag.Value}");
+        var lines = tags.Where(tag => tag.Value is not null).Select(tag => $"{tag.Label} : {tag.Value}").ToList();
+        var others = model.OtherVersions(track);
+        if (others.Count > 0)
+            lines.Add($"{DuplicatesText.OtherVersions} : " + string.Join(" ; ",
+                others.Select(other => $"{other.Title} ({other.Duration:mm\\:ss})")));
         MessageBox.Show(this, string.Join(Environment.NewLine, lines), LibraryText.Metadata, MessageBoxButton.OK);
     }
 

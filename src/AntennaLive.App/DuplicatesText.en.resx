@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="WindowTitle" xml:space="preserve"><value>Duplicates and versions</value></data>
+  <data name="Open" xml:space="preserve"><value>Duplicates and versions…</value></data>
+  <data name="OpenTip" xml:space="preserve"><value>Find duplicate tracks and group versions of the same track.</value></data>
+  <data name="Duplicates" xml:space="preserve"><value>Duplicates</value></data>
+  <data name="Versions" xml:space="preserve"><value>Versions</value></data>
+  <data name="Refresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="Close" xml:space="preserve"><value>Close</value></data>
+  <data name="DuplicatesHint" xml:space="preserve"><value>Tracks with the same artist and title, or the same recording (same duration and waveform). Nothing is deleted: remove the extra copies in the file explorer, then check the files.</value></data>
+  <data name="VersionsHint" xml:space="preserve"><value>Tracks by the same artist whose title only differs by a version mark (radio edit, extended, remix...).</value></data>
+  <data name="NotDuplicate" xml:space="preserve"><value>Not a duplicate</value></data>
+  <data name="GroupAsVersions" xml:space="preserve"><value>Group as versions</value></data>
+  <data name="Loading" xml:space="preserve"><value>Searching...</value></data>
+  <data name="NothingFound" xml:space="preserve"><value>Nothing to report.</value></data>
+  <data name="Found" xml:space="preserve"><value>{0} group(s) to check.</value></data>
+  <data name="Error" xml:space="preserve"><value>Search failed, try again.</value></data>
+  <data name="ReasonMetadata" xml:space="preserve"><value>Same artist and title</value></data>
+  <data name="ReasonAudio" xml:space="preserve"><value>Same recording (duration and waveform)</value></data>
+  <data name="ReasonBoth" xml:space="preserve"><value>Same artist, title and recording</value></data>
+  <data name="SuggestionHeader" xml:space="preserve"><value>{0}: {1} versions</value></data>
+  <data name="MemberLine" xml:space="preserve"><value>{0} · {1} · {2:mm\:ss} · {3}</value></data>
+  <data name="NoArtist" xml:space="preserve"><value>(no artist)</value></data>
+  <data name="NotDuplicateSaved" xml:space="preserve"><value>This group will no longer be reported.</value></data>
+  <data name="Grouped" xml:space="preserve"><value>Tracks grouped as versions.</value></data>
+  <data name="GroupFailed" xml:space="preserve"><value>Cannot group: tracks not found.</value></data>
+  <data name="VersionsColumn" xml:space="preserve"><value>Version</value></data>
+  <data name="OriginalVersion" xml:space="preserve"><value>Original</value></data>
+  <data name="VersionDisplay" xml:space="preserve"><value>{0} ×{1}</value></data>
+  <data name="GroupVersions" xml:space="preserve"><value>Group as versions</value></data>
+  <data name="UngroupVersions" xml:space="preserve"><value>Ungroup</value></data>
+  <data name="SelectTwoTracks" xml:space="preserve"><value>Select at least two tracks.</value></data>
+  <data name="Ungrouped" xml:space="preserve"><value>Tracks removed from their version group.</value></data>
+  <data name="OtherVersions" xml:space="preserve"><value>Other versions</value></data>
+  <data name="PossibleDuplicate" xml:space="preserve"><value>Probable duplicate: same artist and title as a track already in the library.</value></data>
+</root>
