@@ -1,6 +1,6 @@
 # Roadmap
 
-Le MVP permet de faire un direct complet au studio (60 fonctionnalités, 121 points de complexité). La V1 couvre le confort, la fiabilité et les 50 fonctionnalités avancées initialement prévues en V2 (114 fonctionnalités au total, 266 points). Complexité : 1 = quelques heures, 3 = quelques soirées, 5 = plusieurs semaines.
+Le MVP permet de faire un direct complet au studio (60 fonctionnalités, 121 points de complexité). La V1 couvre le confort, la fiabilité et les 50 fonctionnalités avancées initialement prévues en V2 (121 fonctionnalités au total, 279 points). Complexité : 1 = quelques heures, 3 = quelques soirées, 5 = plusieurs semaines.
 
 ## Estimation de l'ensemble du périmètre
 
@@ -9,8 +9,8 @@ Base : complexité convertie en heures (1 = 3 h, 2 = 6 h, 3 = 10 h, 4 = 20 h, 5 
 | Version | Fonctionnalités | Charge brute | Développeur seul | Temps humain avec assistance | Sessions planifiées |
 |---|---|---|---|---|---|
 | MVP | 60 | ~390 h | ~545 h | ~185 h | 25 |
-| V1 | 114 | ~930 h | ~1 300 h | ~465 h | 69 |
-| Total | 174 | ~1 320 h | ~1 845 h | ~650 h | 94 |
+| V1 | 121 | ~930 h | ~1 300 h | ~465 h | 72 |
+| Total | 181 | ~1 320 h | ~1 845 h | ~650 h | 97 |
 
 Durée indicative à partir du démarrage de chaque lot, au rythme indiqué :
 
@@ -92,6 +92,9 @@ Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différé
 | [ ] | 18c | Disposition des écrans réglable, thème clair et taille de police (reliquat de 07d) | PER-05 PER-04 |
 | [ ] | 19a ⏳ | Touches User Assign, déclenchement par touche ON de tranche | X32-06 X32-07 |
 | [ ] | 19b 🧠 ⏳ | Enregistrement de l'émission depuis la sortie programme X32 | ANI-06 |
+| [ ] | 19c ⏳ | Adaptation X32 Compact, lecture et synchronisation des Scribble Strips | X32-20 X32-14 X32-15 |
+| [ ] | 19d ⏳ | Retour d'état en direct et profils de Scribble Strips par émission / animateur | X32-16 X32-17 |
+| [ ] | 19e 🧠 ⏳ | Envoi de presets / configuration et sauvegarde / restauration de la X32 | X32-18 X32-19 |
 | [ ] | 20a | Assistant de premier lancement | PER-06 |
 | [ ] | 20b | Installeur Windows, publication à chaque tag de version | INS-06 INS-10 |
 | [ ] | 20c | Guide animateur, guide d'installation et d'administration | INS-09 |
@@ -136,7 +139,7 @@ Raisons de l'ordre :
 - **10a d'abord** : sans X-USB, seul le lecteur A était audible (ADR-10). Le mixage interne (ADR-29) permet d'essayer à l'oreille les étapes suivantes avant l'arrivée de la X32.
 - **11a avant 11b à 11d** : le conducteur n'était pas enregistré en base, et le verrouillage, les heures fixes et l'avance / retard s'appuient sur ces données.
 - **11d avant 16b** (heures réelles), **12a avant 17b** (gain à la lecture), **13b avant 16a** (signal direct), **15a avant 16c** (recherche par étiquette).
-- **17b avant 21a**, puis **21a avant 24e** : pages par animateur, droits définitifs et accès à la télécommande.
+- **17b avant 19d et 21a**, puis **21a avant 24e** : pages par animateur, profils de Scribble Strips, droits définitifs et accès à la télécommande.
 - **21e et 22b avant 22c** : filtres de médiathèque et horloges disponibles pour la génération automatique. **11b et 22a avant 22d** : heures fixes et annulation des ajustements. **19b avant 23d** : réutiliser la capture audio.
 - **11d avant 24d, 25a et 26a** (journal de diffusion), **21c avant 26c** (métadonnées de droits), **24d et 26b avant 26d** (incidents et temps de parole).
 - **16a à 16c avant 25c à 25e** : contrats et identifiants communs, puis essais de bout en bout. **13c avant 25b** : s'appuyer sur le lien entre les deux médiathèques.
