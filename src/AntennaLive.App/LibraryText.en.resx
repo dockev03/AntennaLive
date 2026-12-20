@@ -1,0 +1,156 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+    <data name="Library" xml:space="preserve"><value>Library</value></data>
+  <data name="Files" xml:space="preserve"><value>Files…</value></data>
+  <data name="Folders" xml:space="preserve"><value>Folders…</value></data>
+  <data name="Filter" xml:space="preserve"><value>Audio files|*.mp3;*.wav;*.flac;*.aac;*.m4a;*.ogg</value></data>
+  <data name="Drop" xml:space="preserve"><value>Drop files or folders here</value></data>
+  <data name="DropHint" xml:space="preserve"><value>MP3, WAV, FLAC, AAC, M4A and OGG · Files stay where they are.</value></data>
+  <data name="Categories" xml:space="preserve"><value>Target category</value></data>
+  <data name="CategoryHint" xml:space="preserve"><value>For new imports and for filing the selection.</value></data>
+  <data name="Unclassified" xml:space="preserve"><value>No category</value></data>
+  <data name="Add" xml:space="preserve"><value>Add</value></data>
+  <data name="AddChild" xml:space="preserve"><value>+ Subcategory</value></data>
+  <data name="Edit" xml:space="preserve"><value>Edit</value></data>
+  <data name="Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="ConfirmDelete" xml:space="preserve"><value>Delete "{0}"? Tracks will be kept without a category.</value></data>
+  <data name="HasChildren" xml:space="preserve"><value>Delete the subcategories first.</value></data>
+  <data name="Assign" xml:space="preserve"><value>File the selection</value></data>
+  <data name="SelectTracks" xml:space="preserve"><value>Select at least one track to file.</value></data>
+  <data name="Assigned" xml:space="preserve"><value>Filing saved.</value></data>
+  <data name="Name" xml:space="preserve"><value>Name</value></data>
+  <data name="Color" xml:space="preserve"><value>Colour (#RRGGBB)</value></data>
+  <data name="Create" xml:space="preserve"><value>New category</value></data>
+  <data name="Child" xml:space="preserve"><value>Subcategory of {0}</value></data>
+  <data name="Save" xml:space="preserve"><value>Save</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="StopImport" xml:space="preserve"><value>Cancel the import</value></data>
+  <data name="Invalid" xml:space="preserve"><value>Enter a name that is unique at this level and a colour in #RRGGBB format.</value></data>
+  <data name="Saved" xml:space="preserve"><value>Category saved.</value></data>
+  <data name="Deleted" xml:space="preserve"><value>Category deleted.</value></data>
+  <data name="Title" xml:space="preserve"><value>Title</value></data>
+  <data name="Artist" xml:space="preserve"><value>Artist</value></data>
+  <data name="Album" xml:space="preserve"><value>Album</value></data>
+  <data name="Year" xml:space="preserve"><value>Year</value></data>
+  <data name="Genre" xml:space="preserve"><value>Genre</value></data>
+  <data name="Duration" xml:space="preserve"><value>Duration</value></data>
+  <data name="Category" xml:space="preserve"><value>Category</value></data>
+  <data name="Path" xml:space="preserve"><value>File</value></data>
+  <data name="Count" xml:space="preserve"><value>Tracks in the database · {0:N0}</value></data>
+  <data name="Importing" xml:space="preserve"><value>Import in progress…</value></data>
+  <data name="Summary" xml:space="preserve"><value>Tracks added or updated · {0}     Skipped · {1}     Errors · {2}</value></data>
+  <data name="Cancelled" xml:space="preserve"><value>Import cancelled. Batches already saved are kept.</value></data>
+  <data name="Error" xml:space="preserve"><value>Operation interrupted. Check access to the database, then reopen the library.</value></data>
+  <data name="Hierarchy" xml:space="preserve"><value>{0}  /  {1}</value></data>
+  <data name="ChildIndent" xml:space="preserve"><value>    ↳  {0}</value></data>
+  <data name="WindowTitle" xml:space="preserve"><value>AntennaLive · Library</value></data>
+  <data name="Search" xml:space="preserve"><value>Search by title, artist, category, year or tag</value></data>
+  <data name="PreviewStart" xml:space="preserve"><value>PFL · Start</value></data>
+  <data name="PreviewEnd" xml:space="preserve"><value>PFL · End</value></data>
+  <data name="PreviewStop" xml:space="preserve"><value>Stop the PFL</value></data>
+  <data name="PreviewUnavailable" xml:space="preserve"><value>Pre-listen requires the X-USB output or a sound card for the headphones ("Internal mix sound cards" setting).</value></data>
+  <data name="PreviewError" xml:space="preserve"><value>Unable to control the pre-listen.</value></data>
+  <data name="DropToPreload" xml:space="preserve"><value>Drop a library track to preload it on the selected player.</value></data>
+  <data name="CueIn" xml:space="preserve"><value>Cue in</value></data>
+  <data name="IntroEnd" xml:space="preserve"><value>Intro end</value></data>
+  <data name="Segue" xml:space="preserve"><value>Segue point</value></data>
+  <data name="OutroStart" xml:space="preserve"><value>Outro start</value></data>
+  <data name="FadeOut" xml:space="preserve"><value>Fade-out start</value></data>
+  <data name="CueOut" xml:space="preserve"><value>Cue out</value></data>
+  <data name="PreviewIntro" xml:space="preserve"><value>PFL · Intro end</value></data>
+  <data name="EditMarkers" xml:space="preserve"><value>Markers…</value></data>
+  <data name="MarkerFormat" xml:space="preserve"><value>File duration · {0:c}
+Enter times from the start of the file, in 00:00:00.000 format. Leave empty to clear a marker.</value></data>
+  <data name="MarkerInvalidTime" xml:space="preserve"><value>Check the time format. Example · 00:01:23.450.</value></data>
+  <data name="MarkerInvalidRange" xml:space="preserve"><value>The cue out must follow the cue in and cannot exceed the file duration. The other markers must lie within that range, before the cue out.</value></data>
+  <data name="SelectOneTrack" xml:space="preserve"><value>Select a single track to edit its markers.</value></data>
+  <data name="MarkersChanged" xml:space="preserve"><value>The media duration has changed. Reopen the markers to check the times.</value></data>
+  <data name="TagCueIn" xml:space="preserve"><value>IN</value></data>
+  <data name="TagIntroEnd" xml:space="preserve"><value>INTRO</value></data>
+  <data name="TagSegue" xml:space="preserve"><value>SEGUE</value></data>
+  <data name="TagOutroStart" xml:space="preserve"><value>OUTRO</value></data>
+  <data name="TagFadeOut" xml:space="preserve"><value>FADE</value></data>
+  <data name="TagCueOut" xml:space="preserve"><value>OUT</value></data>
+  <data name="TagAuto" xml:space="preserve"><value> auto</value></data>
+  <data name="WaveformLoading" xml:space="preserve"><value>Computing the waveform…</value></data>
+  <data name="WaveformError" xml:space="preserve"><value>Waveform unavailable: the file could not be read. Times can still be entered.</value></data>
+  <data name="WaveformNone" xml:space="preserve"><value>Not analysed yet</value></data>
+  <data name="EditorHint" xml:space="preserve"><value>Wheel: zoom. Shift + wheel or drag: scroll. Two fingers: pinch. A press places the cursor; dragging a handle moves the marker (it snaps to the others). Arrows: 10 ms, Shift 1 ms, Ctrl 100 ms.</value></data>
+  <data name="PlayFromCursor" xml:space="preserve"><value>Listen from the cursor</value></data>
+  <data name="StopPreview" xml:space="preserve"><value>Stop</value></data>
+  <data name="PlaceHere" xml:space="preserve"><value>Here</value></data>
+  <data name="PlaceHereTip" xml:space="preserve"><value>Places this marker at the playhead while listening, otherwise at the cursor.</value></data>
+  <data name="ZoomIn" xml:space="preserve"><value>Zoom +</value></data>
+  <data name="ZoomOut" xml:space="preserve"><value>Zoom -</value></data>
+  <data name="ZoomFit" xml:space="preserve"><value>Show all</value></data>
+  <data name="LogScale" xml:space="preserve"><value>dB scale</value></data>
+  <data name="LogScaleTip" xml:space="preserve"><value>Makes very quiet passages visible: intros, silences, note tails.</value></data>
+  <data name="AdoptAuto" xml:space="preserve"><value>Adopt the suggested cues</value></data>
+  <data name="AdoptAutoTip" xml:space="preserve"><value>Copies the cue in and cue out suggested by the analysis into the fields.</value></data>
+  <data name="CursorAt" xml:space="preserve"><value>Cursor {0} · Playback {1} · Window {2}</value></data>
+  <data name="NoPosition" xml:space="preserve"><value>none</value></data>
+  <data name="NoPlacePosition" xml:space="preserve"><value>Place the cursor on the waveform first, or start listening.</value></data>
+  <data name="MarkersOutOfOrder" xml:space="preserve"><value>These markers do not hold yet: the cue out must follow the cue in, the other markers between the two.</value></data>
+  <data name="Metadata" xml:space="preserve"><value>Metadata…</value></data>
+  <data name="TrackNumber" xml:space="preserve"><value>Track</value></data>
+  <data name="TrackCount" xml:space="preserve"><value>Number of tracks</value></data>
+  <data name="DiscNumber" xml:space="preserve"><value>Disc</value></data>
+  <data name="DiscCount" xml:space="preserve"><value>Number of discs</value></data>
+  <data name="AlbumArtist" xml:space="preserve"><value>Album artist</value></data>
+  <data name="Composer" xml:space="preserve"><value>Composer</value></data>
+  <data name="Bpm" xml:space="preserve"><value>BPM</value></data>
+  <data name="Comment" xml:space="preserve"><value>Comment</value></data>
+  <data name="Tags" xml:space="preserve"><value>Tags</value></data>
+  <data name="EditTags" xml:space="preserve"><value>Tags…</value></data>
+  <data name="EditNote" xml:space="preserve"><value>Presenter note…</value></data>
+  <data name="NoteHint" xml:space="preserve"><value>Anecdote, artist info, pronunciation: shown in the control-room column when the track plays.</value></data>
+  <data name="NoteSaved" xml:space="preserve"><value>Note saved.</value></data>
+  <data name="TagsHint" xml:space="preserve"><value>Enter one tag per line. Delete a line to remove its tag.</value></data>
+  <data name="AllTags" xml:space="preserve"><value>All tags</value></data>
+  <data name="AllDecades" xml:space="preserve"><value>All decades</value></data>
+  <data name="Decade" xml:space="preserve"><value>Decade</value></data>
+  <data name="DecadeFormat" xml:space="preserve"><value>{0:00}s</value></data>
+  <data name="MediaUnavailable" xml:space="preserve"><value>This media is no longer in the library.</value></data>
+  <data name="WatchFolders" xml:space="preserve"><value>Watched folders…</value></data>
+  <data name="WatchCategory" xml:space="preserve"><value>Category of new files</value></data>
+  <data name="WatchRemove" xml:space="preserve"><value>Remove this folder</value></data>
+  <data name="WatchScanning" xml:space="preserve"><value>Scanning</value></data>
+  <data name="WatchActive" xml:space="preserve"><value>Watched</value></data>
+  <data name="WatchUnavailable" xml:space="preserve"><value>Folder unavailable</value></data>
+  <data name="WatchFailed" xml:space="preserve"><value>Unreadable file, retry scheduled</value></data>
+  <data name="Validity" xml:space="preserve"><value>Validity</value></data>
+  <data name="EditValidity" xml:space="preserve"><value>Validity dates…</value></data>
+  <data name="ValidityFrom" xml:space="preserve"><value>First day of broadcast</value></data>
+  <data name="ValidityTo" xml:space="preserve"><value>Last day of broadcast</value></data>
+  <data name="ValidityHint" xml:space="preserve"><value>DD/MM/YYYY. An empty field leaves the date open.</value></data>
+  <data name="ValidityError" xml:space="preserve"><value>Check the dates and their order.</value></data>
+  <data name="OutsideValidity" xml:space="preserve"><value>Outside the broadcast period</value></data>
+  <data name="DropFileError" xml:space="preserve"><value>Drop an audio file that a cartridge can play.</value></data>
+  <data name="DropSummary" xml:space="preserve"><value>{0} track(s) added, {1} file(s) skipped.</value></data>
+  <data name="FileMissing" xml:space="preserve"><value>Missing</value></data>
+  <data name="FileInaccessible" xml:space="preserve"><value>Inaccessible</value></data>
+  <data name="FileStatus" xml:space="preserve"><value>File status</value></data>
+  <data name="MissingOnly" xml:space="preserve"><value>Missing files</value></data>
+  <data name="CheckFiles" xml:space="preserve"><value>Check the files</value></data>
+  <data name="CheckingFiles" xml:space="preserve"><value>Checking the files…</value></data>
+  <data name="FilesChecked" xml:space="preserve"><value>Missing files · {0}     Inaccessible · {1}</value></data>
+  <data name="Relink" xml:space="preserve"><value>Relink…</value></data>
+  <data name="CheckingReplacement" xml:space="preserve"><value>Checking the replacement file…</value></data>
+  <data name="RelinkSaved" xml:space="preserve"><value>File relinked.</value></data>
+  <data name="RelinkPathInUse" xml:space="preserve"><value>This file is already linked to a library track.</value></data>
+  <data name="RelinkMarkersOutsideFile" xml:space="preserve"><value>The replacement file is too short to keep the markers.</value></data>
+  <data name="RelinkChanged" xml:space="preserve"><value>The original file is accessible again or the media has changed. Check the list.</value></data>
+  <data name="ImportReport" xml:space="preserve"><value>Last import report</value></data>
+  <data name="NoImportReport" xml:space="preserve"><value>No import report available.</value></data>
+  <data name="Finding" xml:space="preserve"><value>Reason</value></data>
+  <data name="Severity" xml:space="preserve"><value>Result</value></data>
+  <data name="Rejected" xml:space="preserve"><value>Rejected</value></data>
+  <data name="Warning" xml:space="preserve"><value>Warning</value></data>
+  <data name="WarningCount" xml:space="preserve"><value>Warnings · {0}</value></data>
+  <data name="FileUnreadable" xml:space="preserve"><value>Unreadable, empty or corrupted file.</value></data>
+  <data name="FileTruncated" xml:space="preserve"><value>Truncated file.</value></data>
+  <data name="PlaybackUnsupported" xml:space="preserve"><value>Audio format not supported by the studio player.</value></data>
+  <data name="LowSampleRate" xml:space="preserve"><value>Sample rate below 32 kHz.</value></data>
+  <data name="LowBitrate" xml:space="preserve"><value>Average bitrate below 48 kbit/s in mono or 96 kbit/s in stereo.</value></data>
+</root>

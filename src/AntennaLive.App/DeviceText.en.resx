@@ -1,0 +1,27 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+    <data name="Title" xml:space="preserve"><value>Internal mix sound cards</value></data>
+  <data name="Help" xml:space="preserve"><value>Without a console. Each setting must point to a different output. The programme card changes on the next activation, the headphones immediately.</value></data>
+  <data name="Program" xml:space="preserve"><value>Programme (air)</value></data>
+  <data name="Headphones" xml:space="preserve"><value>Headphones (PFL pre-listen)</value></data>
+  <data name="Backup" xml:space="preserve"><value>Backup headphones (optional)</value></data>
+  <data name="WindowsDefault" xml:space="preserve"><value>Windows default</value></data>
+  <data name="None" xml:space="preserve"><value>None</value></data>
+  <data name="Absent" xml:space="preserve"><value>{0} (missing)</value></data>
+  <data name="Refresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="ListError" xml:space="preserve"><value>Unable to list the Windows sound cards.</value></data>
+  <data name="LoadError" xml:space="preserve"><value>Unreadable sound card setting: programme on the Windows default output, no headphones. Choose the cards and save.</value></data>
+  <data name="Duplicate" xml:space="preserve"><value>The same output is chosen twice. The headphones cannot share the programme card.</value></data>
+  <data name="DuplicateDefault" xml:space="preserve"><value>The Windows default output is currently the headphones or backup card. Choose a specific card for the programme.</value></data>
+  <data name="BackupAlone" xml:space="preserve"><value>Choose the headphones card first, then the backup one.</value></data>
+  <data name="SharedAdapter" xml:space="preserve"><value>Saved. Warning: the headphones and the programme are two outputs of the same physical card. Check off air that the pre-listen does not go out on the programme.</value></data>
+  <data name="ProgramMissing" xml:space="preserve"><value>Programme card missing: {0}. Plug it back in or choose another one in "Internal mix sound cards".</value></data>
+  <data name="ProgramActive" xml:space="preserve"><value>PROGRAMME · {0}</value></data>
+  <data name="HeadphonesMain" xml:space="preserve"><value>HEADPHONES · {0}</value></data>
+  <data name="HeadphonesBackup" xml:space="preserve"><value>HEADPHONES: BACKUP · {0}</value></data>
+  <data name="HeadphonesMissing" xml:space="preserve"><value>HEADPHONES MISSING</value></data>
+  <data name="HeadphonesRefused" xml:space="preserve"><value>HEADPHONES REFUSED: SAME CARD AS THE PROGRAMME</value></data>
+  <data name="PreviewMissing" xml:space="preserve"><value>Pre-listen off: headphones card missing.</value></data>
+  <data name="PreviewRefused" xml:space="preserve"><value>Pre-listen refused: the headphones card is the programme card.</value></data>
+</root>

@@ -20,7 +20,7 @@ public partial class MainWindow
             {
                 var warning = service.Dropped > 0 ? AsRunText.Dropped : service.HasWriteError ? AsRunText.WriteError : "";
                 AsRunWarning.Text = warning;
-                AsRunWarning.Visibility = warning.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+                AsRunWarning.Visibility = SimplifiedView.Resolve(warning.Length != 0, AsRunWarning);
             };
     }
 

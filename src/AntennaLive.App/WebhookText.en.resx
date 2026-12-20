@@ -1,0 +1,36 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+    <data name="Title" xml:space="preserve"><value>Webhooks</value></data>
+  <data name="Open" xml:space="preserve"><value>Webhooks…</value></data>
+  <data name="Intro" xml:space="preserve"><value>A webhook calls an address on the internal network when a studio event occurs. An outage of the target has no effect on the air.</value></data>
+  <data name="Add" xml:space="preserve"><value>Add</value></data>
+  <data name="Remove" xml:space="preserve"><value>Delete</value></data>
+  <data name="NewRule" xml:space="preserve"><value>New webhook</value></data>
+  <data name="Empty" xml:space="preserve"><value>No webhooks. Use Add.</value></data>
+  <data name="Name" xml:space="preserve"><value>Name</value></data>
+  <data name="Enabled" xml:space="preserve"><value>Active</value></data>
+  <data name="Event" xml:space="preserve"><value>Event</value></data>
+  <data name="EventMicOn" xml:space="preserve"><value>Microphone open</value></data>
+  <data name="EventMicOff" xml:space="preserve"><value>Microphone closed</value></data>
+  <data name="EventLiveChanged" xml:space="preserve"><value>Taking or handing back the air</value></data>
+  <data name="EventTrackStarted" xml:space="preserve"><value>Track started (rundown)</value></data>
+  <data name="Method" xml:space="preserve"><value>Method</value></data>
+  <data name="Url" xml:space="preserve"><value>Address (http or https, internal network only)</value></data>
+  <data name="Body" xml:space="preserve"><value>Body (template)</value></data>
+  <data name="BodyHelp" xml:space="preserve"><value>Variables: {{event}}, {{title}}, {{artist}}, {{time}}, {{live}} (true or false for taking or handing back the air). Values are escaped for a JSON string. Not applicable to GET.</value></data>
+  <data name="Headers" xml:space="preserve"><value>Headers</value></data>
+  <data name="HeaderName" xml:space="preserve"><value>Header name</value></data>
+  <data name="HeaderValue" xml:space="preserve"><value>Value (encrypted when saved)</value></data>
+  <data name="HeaderValueSaved" xml:space="preserve"><value>Value saved: leave empty to keep it</value></data>
+  <data name="AddHeader" xml:space="preserve"><value>Add a header</value></data>
+  <data name="RemoveHeader" xml:space="preserve"><value>Remove</value></data>
+  <data name="SaveAndTest" xml:space="preserve"><value>Save and test</value></data>
+  <data name="InvalidInput" xml:space="preserve"><value>Check the fields: name, internal network address, valid headers (a value is required for a new header). Twenty webhooks at most.</value></data>
+  <data name="LoadError" xml:space="preserve"><value>The saved webhooks are unreadable. Save a new list.</value></data>
+  <data name="TestOk" xml:space="preserve"><value>Sent successfully: HTTP {0}.</value></data>
+  <data name="TestFailed" xml:space="preserve"><value>Sending failed: {0}.</value></data>
+  <data name="SelectFirst" xml:space="preserve"><value>Select a webhook to test.</value></data>
+  <data name="SampleTitle" xml:space="preserve"><value>Test title</value></data>
+  <data name="SampleArtist" xml:space="preserve"><value>Test artist</value></data>
+</root>

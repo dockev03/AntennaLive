@@ -58,6 +58,15 @@ public partial class App : Application
             if (!await appearance.LoadAsync(CancellationToken.None))
                 Log.Warning("Réglage d'apparence illisible : thème sombre, police à 100 %");
             ThemeApplier.Apply(Resources, charter.Identity, appearance.Current);
+            // Langue et mode simplifié, lus au même endroit : les textes et le marquage se figent au chargement des fenêtres (PER-09, PER-10).
+            var language = new LanguagePreferences(host.Services.GetRequiredService<SettingRepository>());
+            if (!await language.LoadAsync(CancellationToken.None))
+                Log.Warning("Réglage de langue illisible : interface en français");
+            UiLanguages.Apply(language.Current);
+            var simplified = new SimplifiedPreferences(host.Services.GetRequiredService<SettingRepository>());
+            if (!await simplified.LoadAsync(CancellationToken.None))
+                Log.Warning("Réglage du mode simplifié illisible : mode complet");
+            SimplifiedView.Enabled = simplified.Enabled;
             // Qui ouvre le studio (PER-08) : avant toute fenêtre d'antenne. Fermer ce dialogue ne doit pas arrêter l'application.
             var access = host.Services.GetRequiredService<AccessService>();
             await access.LoadAsync(CancellationToken.None);

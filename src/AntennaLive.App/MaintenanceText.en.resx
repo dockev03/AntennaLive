@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+    <data name="StartWithWindows" xml:space="preserve"><value>Start with Windows</value></data>
+  <data name="BackUp" xml:space="preserve"><value>Back up now</value></data>
+  <data name="Restore" xml:space="preserve"><value>Restore a backup</value></data>
+  <data name="ZipFilter" xml:space="preserve"><value>AntennaLive backup (*.zip)|*.zip</value></data>
+  <data name="StartupFailed" xml:space="preserve"><value>The start-with-Windows setting is inaccessible.</value></data>
+  <data name="BackupBusy" xml:space="preserve"><value>Backup in progress…</value></data>
+  <data name="BackupDone" xml:space="preserve"><value>Backup complete.</value></data>
+  <data name="BackupFailed" xml:space="preserve"><value>The backup failed. See the studio log.</value></data>
+  <data name="RestoreBusy" xml:space="preserve"><value>Checking the backup…</value></data>
+  <data name="RestoreFailed" xml:space="preserve"><value>The restore failed. See the studio log.</value></data>
+  <data name="RestoreBlocked" xml:space="preserve"><value>Leave the live show, close the microphone and stop the rescue before restoring.</value></data>
+  <data name="RestoreConfirm" xml:space="preserve"><value>Restore this backup and restart AntennaLive? The current data will be replaced.</value></data>
+  <data name="RestoreRolledBack" xml:space="preserve"><value>The restore failed. The previous data has been put back.</value></data>
+</root>

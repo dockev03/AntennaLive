@@ -1,0 +1,95 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+    <data name="BadgeStop" xml:space="preserve"><value>STOP</value></data>
+  <data name="BadgeMicrophone" xml:space="preserve"><value>MIC</value></data>
+  <data name="BadgeNote" xml:space="preserve"><value>NOTE</value></data>
+  <data name="BadgeComment" xml:space="preserve"><value>PREP</value></data>
+  <data name="BadgeMissing" xml:space="preserve"><value>MISSING</value></data>
+  <data name="MissingNext" xml:space="preserve"><value>The next track is no longer in the library. Remove the line or put another track first.</value></data>
+  <data name="AddStop" xml:space="preserve"><value>+ Stop</value></data>
+  <data name="AddMicrophone" xml:space="preserve"><value>+ Mic</value></data>
+  <data name="AddNote" xml:space="preserve"><value>+ Note</value></data>
+  <data name="AddComment" xml:space="preserve"><value>+ Comment</value></data>
+  <data name="Edit" xml:space="preserve"><value>Edit</value></data>
+  <data name="ShowComments" xml:space="preserve"><value>Comments</value></data>
+  <data name="Manage" xml:space="preserve"><value>Rundowns…</value></data>
+  <data name="ItemStop" xml:space="preserve"><value>Stop line</value></data>
+  <data name="ItemMicrophone" xml:space="preserve"><value>Speaking slot</value></data>
+  <data name="ItemNote" xml:space="preserve"><value>Note</value></data>
+  <data name="ItemComment" xml:space="preserve"><value>Preparation comment</value></data>
+  <data name="ItemText" xml:space="preserve"><value>Text</value></data>
+  <data name="ItemTextOptional" xml:space="preserve"><value>Text (optional)</value></data>
+  <data name="ItemDuration" xml:space="preserve"><value>Planned duration (minutes:seconds)</value></data>
+  <data name="ItemTextMissing" xml:space="preserve"><value>Enter a text.</value></data>
+  <data name="ItemDurationInvalid" xml:space="preserve"><value>Duration expected between 0:01 and 59:59, for example 1:30.</value></data>
+  <data name="Default" xml:space="preserve"><value>Rundown of {0}</value></data>
+  <data name="Copy" xml:space="preserve"><value>{0} (copy)</value></data>
+  <data name="NameAndDate" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="SaveFailed" xml:space="preserve"><value>Rundown not saved, retrying. Playback continues.</value></data>
+  <data name="LoadFailed" xml:space="preserve"><value>Saved rundowns are inaccessible: this rundown will not be saved. Restart while off air.</value></data>
+  <data name="OpenFailed" xml:space="preserve"><value>Unable to open this rundown. The current rundown is kept.</value></data>
+  <data name="ConfirmOpen" xml:space="preserve"><value>A track is on air. It will play to its end, then nothing will start without your action. Open this rundown?</value></data>
+  <data name="ListTitle" xml:space="preserve"><value>Saved rundowns</value></data>
+  <data name="Name" xml:space="preserve"><value>Name</value></data>
+  <data name="Date" xml:space="preserve"><value>Air date</value></data>
+  <data name="Items" xml:space="preserve"><value>Lines</value></data>
+  <data name="New" xml:space="preserve"><value>New</value></data>
+  <data name="Open" xml:space="preserve"><value>Open</value></data>
+  <data name="Duplicate" xml:space="preserve"><value>Duplicate</value></data>
+  <data name="Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="Save" xml:space="preserve"><value>Save</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Current" xml:space="preserve"><value>OPEN</value></data>
+  <data name="NoDate" xml:space="preserve"><value>No date</value></data>
+  <data name="Saved" xml:space="preserve"><value>Saved.</value></data>
+  <data name="Created" xml:space="preserve"><value>Rundown created.</value></data>
+  <data name="Duplicated" xml:space="preserve"><value>Rundown duplicated, all lines are to be played.</value></data>
+  <data name="Deleted" xml:space="preserve"><value>Rundown deleted.</value></data>
+  <data name="NameInvalid" xml:space="preserve"><value>Enter a name of 80 characters at most.</value></data>
+  <data name="CurrentNotDeletable" xml:space="preserve"><value>This rundown is open. Open another one before deleting it.</value></data>
+  <data name="ConfirmDelete" xml:space="preserve"><value>Permanently delete "{0}" and its lines? The tracks stay in the library.</value></data>
+  <data name="Failed" xml:space="preserve"><value>The operation failed. Try again.</value></data>
+  <data name="Gone" xml:space="preserve"><value>This rundown no longer exists.</value></data>
+  <data name="BadgeSkipped" xml:space="preserve"><value>SKIPPED</value></data>
+  <data name="BadgeHard" xml:space="preserve"><value>FIXED {0}</value></data>
+  <data name="BadgeSoft" xml:space="preserve"><value>SOFT {0}</value></data>
+  <data name="WillSkip" xml:space="preserve"><value>skip expected</value></data>
+  <data name="SetFixed" xml:space="preserve"><value>Fixed time…</value></data>
+  <data name="FixedTitle" xml:space="preserve"><value>Fixed time</value></data>
+  <data name="FixedHour" xml:space="preserve"><value>Start time (HH:MM or HH:MM:SS)</value></data>
+  <data name="FixedMode" xml:space="preserve"><value>At the planned time</value></data>
+  <data name="FixedHardChoice" xml:space="preserve"><value>Hard: cuts what is playing</value></data>
+  <data name="FixedSoftChoice" xml:space="preserve"><value>Soft: waits for the end of the track</value></data>
+  <data name="FixedRemove" xml:space="preserve"><value>Remove the time</value></data>
+  <data name="FixedInvalid" xml:space="preserve"><value>Time expected between 00:00 and 23:59:59, for example 18:00.</value></data>
+  <data name="FixedOutOfOrder" xml:space="preserve"><value>A fixed time comes after a later one: check the order of the lines.</value></data>
+  <data name="FixedFailed" xml:space="preserve"><value>"{0}", set for {1}, is unreadable or missing: it will not start.</value></data>
+  <data name="ImportFile" xml:space="preserve"><value>Import…</value></data>
+  <data name="ExportFile" xml:space="preserve"><value>Export…</value></data>
+  <data name="ExchangeFilter" xml:space="preserve"><value>AntennaLive rundown (*.json)|*.json</value></data>
+  <data name="LocateMedia" xml:space="preserve"><value>Choose the audio file for "{0}" or cancel to leave it missing</value></data>
+  <data name="Exported" xml:space="preserve"><value>Rundown exported.</value></data>
+  <data name="Imported" xml:space="preserve"><value>Rundown imported. Select Open to load it.</value></data>
+  <data name="ImportedWithMissing" xml:space="preserve"><value>Rundown imported. Missing media: {0}.</value></data>
+  <data name="InvalidFile" xml:space="preserve"><value>Invalid rundown file or unsupported version.</value></data>
+  <data name="Required" xml:space="preserve"><value>LOCKED</value></data>
+  <data name="CutCandidate" xml:space="preserve"><value>TO CUT</value></data>
+  <data name="Lock" xml:space="preserve"><value>Lock</value></data>
+  <data name="Unlock" xml:space="preserve"><value>Unlock</value></data>
+  <data name="MarkCut" xml:space="preserve"><value>Mark to cut</value></data>
+  <data name="UnmarkCut" xml:space="preserve"><value>Remove the mark</value></data>
+  <data name="OnAirDeskImport" xml:space="preserve"><value>Load OnAir-Desk rundown</value></data>
+  <data name="OnAirDeskImporting" xml:space="preserve"><value>Loading the OnAir-Desk rundown…</value></data>
+  <data name="OnAirDeskOpened" xml:space="preserve"><value>OnAir-Desk rundown loaded.</value></data>
+  <data name="OnAirDeskSavedWithMissing" xml:space="preserve"><value>Rundown imported. Missing media: {0}. Open it from Rundowns…</value></data>
+  <data name="OnAirDeskNoRundown" xml:space="preserve"><value>No rundown sent to the OnAir-Desk studio screen.</value></data>
+  <data name="OnAirDeskImportFailed" xml:space="preserve"><value>OnAir-Desk import impossible. Check the link and the server version.</value></data>
+  <data name="OnAirDeskEndGoal" xml:space="preserve"><value>End target: {0:dd/MM HH:mm:ss}</value></data>
+  <data name="OnAirDeskName" xml:space="preserve"><value>OnAir-Desk rundown</value></data>
+  <data name="OnAirDeskPlayRejected" xml:space="preserve"><value>OnAir-Desk refused at least one play time. See the studio log.</value></data>
+  <data name="OnAirDeskPlayPending" xml:space="preserve"><value>Play times waiting to be sent to OnAir-Desk.</value></data>
+  <data name="OnAirDeskLink" xml:space="preserve"><value>Link the media…</value></data>
+  <data name="OnAirDeskLinkFailed" xml:space="preserve"><value>Unable to link this audio file to the line.</value></data>
+</root>

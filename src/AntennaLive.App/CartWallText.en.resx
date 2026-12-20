@@ -1,0 +1,77 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+    <data name="Title" xml:space="preserve"><value>AntennaLive · Cart wall</value></data>
+  <data name="CartWall" xml:space="preserve"><value>Cart wall</value></data>
+  <data name="PageLabel" xml:space="preserve"><value>Page {0}/{1}</value></data>
+  <data name="DefaultPageName" xml:space="preserve"><value>Page {0}</value></data>
+  <data name="Stop" xml:space="preserve"><value>Stop all</value></data>
+  <data name="Ready" xml:space="preserve"><value>READY</value></data>
+  <data name="Playing" xml:space="preserve"><value>PLAYING</value></data>
+  <data name="EmptyHint" xml:space="preserve"><value>Empty pad</value></data>
+  <data name="Offline" xml:space="preserve"><value>Audio output inactive: playback is unavailable.</value></data>
+  <data name="PagesAndGrid" xml:space="preserve"><value>Pages and grid</value></data>
+  <data name="PageName" xml:space="preserve"><value>Page name</value></data>
+  <data name="AddPage" xml:space="preserve"><value>+ Page</value></data>
+  <data name="RenamePage" xml:space="preserve"><value>Rename</value></data>
+  <data name="DeletePage" xml:space="preserve"><value>Delete the page</value></data>
+  <data name="ConfirmDelete" xml:space="preserve"><value>Delete the page "{0}"? The assignments of its pads will be lost.</value></data>
+  <data name="Columns" xml:space="preserve"><value>Columns</value></data>
+  <data name="Rows" xml:space="preserve"><value>Rows</value></data>
+  <data name="ApplyGrid" xml:space="preserve"><value>Apply the grid</value></data>
+  <data name="InvalidName" xml:space="preserve"><value>Invalid page name (1 to 40 characters).</value></data>
+  <data name="InvalidGrid" xml:space="preserve"><value>Invalid grid (1 to 8 columns and 1 to 8 rows).</value></data>
+  <data name="LastPage" xml:space="preserve"><value>The last page cannot be deleted.</value></data>
+  <data name="Assigned" xml:space="preserve"><value>"{0}" assigned to pad {1}.</value></data>
+  <data name="FileError" xml:space="preserve"><value>Cannot play: file not found or unreadable.</value></data>
+  <data name="Busy" xml:space="preserve"><value>Audio command refused, please try again.</value></data>
+  <data name="SaveError" xml:space="preserve"><value>Could not save.</value></data>
+  <data name="LoadError" xml:space="preserve"><value>Could not load the cart wall.</value></data>
+  <data name="Loop" xml:space="preserve"><value>LOOP</value></data>
+  <data name="ModeMenu" xml:space="preserve"><value>Pad mode</value></data>
+  <data name="ModeOneShot" xml:space="preserve"><value>One-shot</value></data>
+  <data name="ModeLoop" xml:space="preserve"><value>Loop</value></data>
+  <data name="ModeToggle" xml:space="preserve"><value>Toggle (a press stops it)</value></data>
+  <data name="ModeRestart" xml:space="preserve"><value>Restart from the beginning</value></data>
+  <data name="ClearCell" xml:space="preserve"><value>Clear the pad</value></data>
+  <data name="Cleared" xml:space="preserve"><value>Pad {0} cleared.</value></data>
+  <data name="CellPlaying" xml:space="preserve"><value>Pad playing: stop it before editing it.</value></data>
+  <data name="StopFade" xml:space="preserve"><value>Fade on stop (ms)</value></data>
+  <data name="ApplyStopFade" xml:space="preserve"><value>Apply the fade</value></data>
+  <data name="InvalidFade" xml:space="preserve"><value>Invalid fade (0 to 5000 ms).</value></data>
+  <data name="EditCells" xml:space="preserve"><value>Modes and pads</value></data>
+  <data name="EditCellsHint" xml:space="preserve"><value>Pad mode: a press opens the pad menu (mode, lane, group, gain, colour, clear). Nothing is played.</value></data>
+  <data name="LaneOutput" xml:space="preserve"><value>Lane {0} · USB {1}/{2}</value></data>
+  <data name="LaneMix" xml:space="preserve"><value>Lane {0} · Internal mix</value></data>
+  <data name="LaneAndGroupBadge" xml:space="preserve"><value>{0} · G{1}</value></data>
+  <data name="LaneMenu" xml:space="preserve"><value>Playback lane</value></data>
+  <data name="LaneItem" xml:space="preserve"><value>Lane {0}</value></data>
+  <data name="GroupMenu" xml:space="preserve"><value>Exclusive group</value></data>
+  <data name="GroupNone" xml:space="preserve"><value>No group</value></data>
+  <data name="GroupItem" xml:space="preserve"><value>Group {0}</value></data>
+  <data name="StopLane" xml:space="preserve"><value>Stop {0}</value></data>
+  <data name="ProfileLabel" xml:space="preserve"><value>Profile</value></data>
+  <data name="ProfileName" xml:space="preserve"><value>Profile name</value></data>
+  <data name="AddProfile" xml:space="preserve"><value>+ Profile</value></data>
+  <data name="RenameProfile" xml:space="preserve"><value>Rename the profile</value></data>
+  <data name="DeleteProfile" xml:space="preserve"><value>Delete the profile</value></data>
+  <data name="ConfirmDeleteProfile" xml:space="preserve"><value>Delete the profile "{0}"? All its pages and their assignments will be lost.</value></data>
+  <data name="InvalidProfileName" xml:space="preserve"><value>Invalid or already used profile name (1 to 40 characters).</value></data>
+  <data name="LastProfile" xml:space="preserve"><value>The last profile cannot be deleted.</value></data>
+  <data name="LockPages" xml:space="preserve"><value>Lock</value></data>
+  <data name="LockedOn" xml:space="preserve"><value>Pages locked: pads, pages and profiles can no longer be edited. Sounds play normally.</value></data>
+  <data name="Locked" xml:space="preserve"><value>Pages locked: unlock to edit.</value></data>
+  <data name="GainMenu" xml:space="preserve"><value>Pad gain</value></data>
+  <data name="GainItem" xml:space="preserve"><value>{0:+0;-0;0} dB</value></data>
+  <data name="GainBadge" xml:space="preserve"><value>{0} · {1:+0.#;-0.#} dB</value></data>
+  <data name="ColorMenu" xml:space="preserve"><value>Pad colour</value></data>
+  <data name="ColorCategory" xml:space="preserve"><value>Category colour</value></data>
+  <data name="ColorRed" xml:space="preserve"><value>Red</value></data>
+  <data name="ColorOrange" xml:space="preserve"><value>Orange</value></data>
+  <data name="ColorYellow" xml:space="preserve"><value>Yellow</value></data>
+  <data name="ColorGreen" xml:space="preserve"><value>Green</value></data>
+  <data name="ColorTeal" xml:space="preserve"><value>Teal</value></data>
+  <data name="ColorBlue" xml:space="preserve"><value>Blue</value></data>
+  <data name="ColorViolet" xml:space="preserve"><value>Violet</value></data>
+  <data name="ColorPink" xml:space="preserve"><value>Pink</value></data>
+</root>

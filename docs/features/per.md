@@ -27,8 +27,11 @@ Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité : description.
 - **PER-08** (Cx 3) **Profils animateurs et droits** : Comptes Admin / Animateur : l'animateur ne peut pas modifier la configuration ni supprimer des médias.
   - **Livré en 21a** (ADR-56) : choix du profil et code à 6 chiffres à l'ouverture (un profil sans code s'ouvre d'un tap), mode administrateur par code à 6 chiffres (retombée après 10 minutes sans action), codes réglés dans Outils, Codes d'accès, temporisation après des codes faux, oubli du code Admin réglé par le fichier `reset-admin.flag`. L'animateur ne modifie ni la configuration ni les profils du cart wall ; aucun droit n'est demandé pour l'antenne. La suppression de médias n'existe pas encore dans l'application : `DeleteMedia` attend cette fonction.
 - **PER-09** (Cx 2) **Interface bilingue FR / EN** : Textes de l'interface traduisibles (utile pour diffusion à d'autres radios).
+  - **Livré en 21b** (ADR-57) : choix **Français / English** dans **Apparence**, pris en compte au démarrage suivant (`language.v1`). Chaque `XxxText.resx` a son `XxxText.en.resx` (environ 1 000 textes) ; un test vérifie les mêmes clés et les mêmes paramètres `{0}` des deux côtés. Les journaux techniques et le message du superviseur restent en français.
 - **PER-10** (Cx 3) **Mode simplifié** : Masque les fonctions avancées pour les animateurs débutants.
+  - **Livré en 21b** (ADR-57) : case **Mode simplifié** dans **Apparence** (réglage du poste, `simplified.v1`, pris en compte au démarrage suivant). Masque la colonne des réglages (fondus, alertes, routage), le panneau Outils, le journal de diffusion, l'éditeur de disposition, les repères Verrouiller / À couper / Heure fixe du conducteur, l'import OnAir-Desk, et dans la médiathèque les marqueurs, métadonnées, étiquettes, validité, vérification et réassociation des fichiers, catégories, dossiers surveillés, AzuraCast et loudness. L'antenne reste complète.
 - **PER-11** (Cx 1) **Thème haut contraste** : Couleurs adaptées aux daltoniens et aux studios très lumineux.
+  - **Livré en 21b** (ADR-57) : troisième thème dans **Apparence** (`Theme.HighContrast.xaml`, mêmes clés que le thème sombre). Fond noir, texte blanc, accent jaune ; un test calcule un contraste d'au moins 7 pour 1 entre chaque texte et son fond.
 
 ## Hors périmètre et décisions ouvertes
 

@@ -1,0 +1,37 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+    <data name="LoadError" xml:space="preserve"><value>Unreadable window layout: the default layout is used.</value></data>
+  <data name="SaveError" xml:space="preserve"><value>The layout could not be saved.</value></data>
+  <data name="Saved" xml:space="preserve"><value>Layout remembered.</value></data>
+  <data name="SavedPartial" xml:space="preserve"><value>Layout remembered, except {0} window(s) placed as a fallback.</value></data>
+  <data name="ScreenMissing" xml:space="preserve"><value>Screen missing: {0} window(s) moved to the main screen as a fallback. Plug the screen back in, then choose Reposition windows.</value></data>
+  <data name="ScreenBack" xml:space="preserve"><value>Screen found again. Choose Reposition windows when the air allows it.</value></data>
+  <data name="Menu" xml:space="preserve"><value>Layout</value></data>
+  <data name="EnterFullscreen" xml:space="preserve"><value>Go full screen</value></data>
+  <data name="ExitFullscreen" xml:space="preserve"><value>Leave full screen</value></data>
+  <data name="Replace" xml:space="preserve"><value>Reposition windows</value></data>
+  <data name="Remember" xml:space="preserve"><value>Remember the layout</value></data>
+  <data name="ShowSettings" xml:space="preserve"><value>Settings and routing</value></data>
+  <data name="HideSettings" xml:space="preserve"><value>Hide the settings</value></data>
+  <data name="QuitApp" xml:space="preserve"><value>Quit the application</value></data>
+  <data name="ConfirmQuit" xml:space="preserve"><value>The audio output is active: quitting the application cuts the air. Quit?</value></data>
+  <data name="ConfirmQuitTitle" xml:space="preserve"><value>Quit AntennaLive</value></data>
+  <data name="EditorMenu" xml:space="preserve"><value>Screen layout</value></data>
+  <data name="EditorTitle" xml:space="preserve"><value>Screen layout</value></data>
+  <data name="EditorIntro" xml:space="preserve"><value>Choose the screen of each module. Apply repositions the open windows; Apply and remember also saves the layout. Opening at startup only takes effect at the next start.</value></data>
+  <data name="EditorSplit" xml:space="preserve"><value>Rundown share</value></data>
+  <data name="EditorSplitValue" xml:space="preserve"><value>Shared screen: rundown {0}%, cart wall {1}%</value></data>
+  <data name="EditorApply" xml:space="preserve"><value>Apply</value></data>
+  <data name="EditorApplyRemember" xml:space="preserve"><value>Apply and remember</value></data>
+  <data name="EditorClose" xml:space="preserve"><value>Close</value></data>
+  <data name="EditorApplied" xml:space="preserve"><value>Layout applied, not remembered.</value></data>
+  <data name="EditorNoScreen" xml:space="preserve"><value>No screen detected: the layout cannot be set.</value></data>
+  <data name="ModuleRundown" xml:space="preserve"><value>Rundown</value></data>
+  <data name="ModuleCartWall" xml:space="preserve"><value>Cart wall</value></data>
+  <data name="ModuleCartridges" xml:space="preserve"><value>Cartridge player</value></data>
+  <data name="ModuleLibrary" xml:space="preserve"><value>Library</value></data>
+  <data name="MonitorFormat" xml:space="preserve"><value>Screen {0}: {1} × {2}</value></data>
+  <data name="MonitorPrimary" xml:space="preserve"><value> (primary)</value></data>
+  <data name="OpenAtStartup" xml:space="preserve"><value>Open at startup</value></data>
+</root>

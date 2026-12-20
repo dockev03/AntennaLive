@@ -6,7 +6,8 @@ namespace AntennaLive.App;
 public enum AppTheme
 {
     Dark,
-    Light
+    Light,
+    HighContrast
 }
 
 /// <summary>Apparence de l'interface (PER-04) : thème et taille de police, pris en compte au démarrage suivant.</summary>

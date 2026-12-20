@@ -34,12 +34,12 @@ public partial class LibraryWindow : Window
     {
         InitializeComponent();
         azuraCast = services?.GetService(typeof(Func<AzuraCastLibraryWindow>)) as Func<AzuraCastLibraryWindow>;
-        AzuraCastButton.Visibility = azuraCast is null ? Visibility.Collapsed : Visibility.Visible;
+        AzuraCastButton.Visibility = SimplifiedView.Resolve(azuraCast is not null, AzuraCastButton);
         this.loudness = loudness;
         this.output = output;
         this.watchedFolders = watchedFolders;
-        WatchFoldersButton.Visibility = watchedFolders is null ? Visibility.Collapsed : Visibility.Visible;
-        LoudnessButton.Visibility = loudness is null ? Visibility.Collapsed : Visibility.Visible;
+        WatchFoldersButton.Visibility = SimplifiedView.Resolve(watchedFolders is not null, WatchFoldersButton);
+        LoudnessButton.Visibility = SimplifiedView.Resolve(loudness is not null, LoudnessButton);
         Preview = new StudioPreview(output);
         DataContext = this.model = model;
         GridDrag.EnableTouch(Tracks, source => GridDrag.Cell(Tracks, source)?.DataContext as MediaRow, (row, screen) =>

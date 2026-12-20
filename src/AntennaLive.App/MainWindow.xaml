@@ -19,8 +19,8 @@
             <!-- Accès aux écrans et à la console : une seule rangée, qui passe à la ligne si la fenêtre est étroite. -->
             <WrapPanel Margin="0,0,0,8">
                 <Button Content="{x:Static local:LibraryText.Library}" Click="LibraryClick"/>
-                <Button x:Name="AsRunButton" Content="{x:Static local:AsRunText.Journal}" Click="AsRunClick"/>
-                <TextBlock x:Name="AsRunWarning" Foreground="{StaticResource WarningBrush}" VerticalAlignment="Center"
+                <Button local:SimplifiedView.IsAdvanced="True" x:Name="AsRunButton" Content="{x:Static local:AsRunText.Journal}" Click="AsRunClick"/>
+                <TextBlock local:SimplifiedView.IsAdvanced="True" x:Name="AsRunWarning" Foreground="{StaticResource WarningBrush}" VerticalAlignment="Center"
                            TextWrapping="Wrap" Margin="4,0,8,0" Visibility="Collapsed"/>
                 <Button Content="{x:Static local:CartWallText.CartWall}" Click="CartWallClick"/>
                 <Button Content="{x:Static local:CartridgeText.Cartridges}" Click="CartridgeClick"/>
@@ -60,9 +60,9 @@
                             <Button x:Name="FullscreenToggle" Click="FullscreenClick" MinHeight="56" HorizontalContentAlignment="Left"/>
                             <Button Content="{x:Static local:LayoutText.Replace}" Click="ReplaceWindowsClick" MinHeight="56"/>
                             <Button Content="{x:Static local:LayoutText.Remember}" Click="RememberLayoutClick" MinHeight="56"/>
-                            <Button Content="{x:Static local:LayoutText.EditorMenu}" Click="LayoutEditorClick" MinHeight="56"/>
+                            <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:LayoutText.EditorMenu}" Click="LayoutEditorClick" MinHeight="56"/>
                             <Button Content="{x:Static local:AppearanceText.Menu}" Click="AppearanceClick" MinHeight="56"/>
-                            <Button x:Name="SettingsToggle" Click="SettingsToggleClick" MinHeight="56"/>
+                            <Button local:SimplifiedView.IsAdvanced="True" x:Name="SettingsToggle" Click="SettingsToggleClick" MinHeight="56"/>
                             <Button x:Name="SessionButton" Click="SessionClick" MinHeight="56" HorizontalContentAlignment="Left"
                                     Margin="4,16,4,4"/>
                             <Button x:Name="AdminModeButton" Click="AdminModeClick" MinHeight="56" HorizontalContentAlignment="Left"/>
@@ -349,9 +349,9 @@
                         <Button x:Name="RundownAddMicrophone" Content="{x:Static local:RundownText.AddMicrophone}" Click="RundownAddMicrophoneClick"/>
                         <Button x:Name="RundownAddNote" Content="{x:Static local:RundownText.AddNote}" Click="RundownAddNoteClick"/>
                         <Button x:Name="RundownAddComment" Content="{x:Static local:RundownText.AddComment}" Click="RundownAddCommentClick"/>
-                        <Button x:Name="ImportOnAirDesk" IsEnabled="False" Content="{x:Static local:RundownText.OnAirDeskImport}"
+                        <Button local:SimplifiedView.IsAdvanced="True" x:Name="ImportOnAirDesk" IsEnabled="False" Content="{x:Static local:RundownText.OnAirDeskImport}"
                                 Click="ImportOnAirDeskClick"/>
-                        <CheckBox x:Name="RundownShowComments" Content="{x:Static local:RundownText.ShowComments}" IsChecked="True"
+                        <CheckBox local:SimplifiedView.IsAdvanced="True" x:Name="RundownShowComments" Content="{x:Static local:RundownText.ShowComments}" IsChecked="True"
                                   Click="RundownShowCommentsClick" Margin="12,0,0,0" Foreground="{StaticResource TextBrush}"/>
                     </WrapPanel>
                     <StackPanel>
@@ -374,15 +374,15 @@
                                 IsEnabled="False" Click="RundownFirstClick"/>
                         <Button x:Name="RundownRemove" Content="{x:Static local:Strings.RundownRemove}"
                                 IsEnabled="False" Click="RundownRemoveClick"/>
-                        <Button x:Name="RundownRequired" Content="{x:Static local:RundownText.Lock}"
+                        <Button local:SimplifiedView.IsAdvanced="True" x:Name="RundownRequired" Content="{x:Static local:RundownText.Lock}"
                                 IsEnabled="False" Click="RundownRequiredClick"/>
-                        <Button x:Name="RundownCutCandidate" Content="{x:Static local:RundownText.MarkCut}"
+                        <Button local:SimplifiedView.IsAdvanced="True" x:Name="RundownCutCandidate" Content="{x:Static local:RundownText.MarkCut}"
                                 IsEnabled="False" Click="RundownCutCandidateClick"/>
-                        <Button x:Name="RundownFixed" Content="{x:Static local:RundownText.SetFixed}"
+                        <Button local:SimplifiedView.IsAdvanced="True" x:Name="RundownFixed" Content="{x:Static local:RundownText.SetFixed}"
                                 IsEnabled="False" Click="RundownFixedClick"/>
                         <Button x:Name="RundownEdit" Content="{x:Static local:RundownText.Edit}"
                                 IsEnabled="False" Click="RundownEditClick"/>
-                        <Button x:Name="LinkRundownMedia" Content="{x:Static local:RundownText.OnAirDeskLink}"
+                        <Button local:SimplifiedView.IsAdvanced="True" x:Name="LinkRundownMedia" Content="{x:Static local:RundownText.OnAirDeskLink}"
                                 Visibility="Collapsed" Click="LinkRundownMediaClick"/>
                         <Button x:Name="RundownPfl" Content="{x:Static local:Strings.RundownPfl}"
                                 IsEnabled="False" Click="RundownPflClick"
@@ -393,7 +393,7 @@
                                    TextWrapping="Wrap" Margin="6,0"/>
                     </WrapPanel>
                     <!-- Réglages et outils : hors de l'écran d'antenne, repliés par défaut. -->
-                    <Expander x:Name="ToolsExpander" Foreground="{StaticResource TextBrush}" Header="{x:Static local:BannerText.Tools}" Margin="0,0,4,10">
+                    <Expander local:SimplifiedView.IsAdvanced="True" x:Name="ToolsExpander" Foreground="{StaticResource TextBrush}" Header="{x:Static local:BannerText.Tools}" Margin="0,0,4,10">
                         <StackPanel Margin="0,8,0,0">
                             <Button x:Name="IntegrationSettingsButton" Content="{x:Static local:IntegrationText.Title}"
                                     Click="IntegrationSettingsClick" HorizontalAlignment="Left" Margin="0,0,0,10"
@@ -430,7 +430,7 @@
                                 <Button x:Name="StartNext" Content="{x:Static local:Strings.StartNext}" Click="StartNextClick"
                                         Style="{StaticResource Primary}"/>
                             </WrapPanel>
-                            <Border x:Name="FadeEditor" Background="{StaticResource SurfaceBrush}" CornerRadius="12" Padding="14" Margin="0,10,0,10">
+                            <Border local:SimplifiedView.IsAdvanced="True" x:Name="FadeEditor" Background="{StaticResource SurfaceBrush}" CornerRadius="12" Padding="14" Margin="0,10,0,10">
                                 <StackPanel>
                                     <TextBlock Text="{x:Static local:Strings.FadeTitle}" FontWeight="SemiBold" FontSize="{StaticResource FontSizeSection}"/>
                                     <TextBlock Text="{x:Static local:Strings.FadeHelp}" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"
@@ -469,7 +469,7 @@
                                     <TextBlock x:Name="FadeStatus" Foreground="{StaticResource ErrorTextBrush}" TextWrapping="Wrap" TextAlignment="Center"/>
                                 </StackPanel>
                             </Border>
-                            <Expander x:Name="AlertSettings" Foreground="{StaticResource TextBrush}" Header="{x:Static local:Strings.RundownAlertSettings}" Margin="0,0,0,10">
+                            <Expander local:SimplifiedView.IsAdvanced="True" x:Name="AlertSettings" Foreground="{StaticResource TextBrush}" Header="{x:Static local:Strings.RundownAlertSettings}" Margin="0,0,0,10">
                                 <StackPanel x:Name="RundownAlertEditor" Margin="12,6,0,0">
                                     <UniformGrid Columns="2">
                                         <StackPanel Margin="0,0,6,0">
@@ -494,7 +494,7 @@
                 </StackPanel>
             </StackPanel>
         </ScrollViewer>
-        <Border x:Name="SettingsPanel" Grid.Row="1" Grid.Column="1" Background="{StaticResource SurfaceBrush}" CornerRadius="12" Padding="18">
+        <Border local:SimplifiedView.IsAdvanced="True" x:Name="SettingsPanel" Grid.Row="1" Grid.Column="1" Background="{StaticResource SurfaceBrush}" CornerRadius="12" Padding="18">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Top">
                     <Expander x:Name="DeviceSettings" Foreground="{StaticResource TextBrush}" Header="{x:Static local:DeviceText.Title}" Margin="0,0,0,14">

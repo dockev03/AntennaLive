@@ -1,0 +1,31 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+    <data name="Chrono" xml:space="preserve"><value>STOPWATCH</value></data>
+  <data name="Timer" xml:space="preserve"><value>TIMER</value></data>
+  <data name="Start" xml:space="preserve"><value>Start</value></data>
+  <data name="Pause" xml:space="preserve"><value>Pause</value></data>
+  <data name="Reset" xml:space="preserve"><value>Zero</value></data>
+  <data name="Stopwatch" xml:space="preserve"><value>Free stopwatch</value></data>
+  <data name="TimerMinutes" xml:space="preserve"><value>{0} min</value></data>
+  <data name="CustomMinutes" xml:space="preserve"><value>Minutes</value></data>
+  <data name="SetTimer" xml:space="preserve"><value>Set</value></data>
+  <data name="TimerInvalid" xml:space="preserve"><value>Duration from 1 to 180 minutes.</value></data>
+  <data name="TimerOver" xml:space="preserve"><value>TIME'S UP</value></data>
+  <data name="ShowNotes" xml:space="preserve"><value>SHOW NOTES</value></data>
+  <data name="ShowNotesHint" xml:space="preserve"><value>Running order, intros, guest info</value></data>
+  <data name="TitleNote" xml:space="preserve"><value>CURRENT TRACK NOTE</value></data>
+  <data name="NoTitle" xml:space="preserve"><value>No track started on A / B</value></data>
+  <data name="TitleNoteHint" xml:space="preserve"><value>Anecdote, artist info, pronunciation</value></data>
+  <data name="SaveFailed" xml:space="preserve"><value>Notes not saved, retrying.</value></data>
+  <data name="SequenceHeading" xml:space="preserve"><value>SEQUENCE</value></data>
+  <data name="SequenceLeft" xml:space="preserve"><value>{0} left</value></data>
+  <data name="SequenceRunning" xml:space="preserve"><value>running {0}</value></data>
+  <data name="EndHeading" xml:space="preserve"><value>END OF SHOW</value></data>
+  <data name="EndAt" xml:space="preserve"><value>Ends {0}</value></data>
+  <data name="EndLeft" xml:space="preserve"><value>{0} left</value></data>
+  <data name="EndPassed" xml:space="preserve"><value>exceeded by {0}</value></data>
+  <data name="Fill" xml:space="preserve"><value>to fill {0}</value></data>
+  <data name="Cut" xml:space="preserve"><value>to cut {0}</value></data>
+  <data name="CutSuffices" xml:space="preserve"><value>cutting the marked lines is enough</value></data>
+</root>
