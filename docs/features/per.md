@@ -5,7 +5,7 @@ Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité : description.
 ## MVP
 
 - **PER-01** (Cx 3) **Interface multi-écrans** : Chaque module affecté à un écran (34" coupé en 2 + 24"), plein écran, positions mémorisées.
-  - **Livré en 07a** : un module par zone (conducteur et cart wall en moitiés du 34", cartoucheur sur le 24", médiathèque en fenêtre), plein écran sur la zone de travail, position mémorisée et rouverte au démarrage, cart wall et cartoucheur ouverts automatiquement. Voir ADR-24. Reste pour PER-05 (V1) : choix module vers écran et ratio du 34" réglables à l'écran.
+  - **Livré en 07a** : un module par zone (conducteur et cart wall en moitiés du 34", cartoucheur sur le 24", médiathèque en fenêtre), plein écran sur la zone de travail, position mémorisée et rouverte au démarrage, cart wall et cartoucheur ouverts automatiquement. Voir ADR-24. Le choix module vers écran et le ratio du 34" réglables à l'écran sont livrés en 18c (PER-05).
 - **PER-02** (Cx 2) **Interface tactile** : Grandes zones cliquables, aucune action cachée au survol, défilement au doigt.
   - **Livré en 07a** : cibles d'au moins 48 (56 en antenne), aucune action au survol seul, défilement au doigt, glisser après appui maintenu, mode Modes et cases du cart wall.
 - **PER-03** (Cx 2) **Charte de la radio** : Nom, logo, couleurs principales définis dans un fichier de configuration / écran admin. Aucun nom de radio codé en dur.
@@ -14,11 +14,13 @@ Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité : description.
 - **PER-04** (Cx 2) **Thèmes et lisibilité** : Thème sombre (par défaut, comme la vidéo) / clair, taille de police réglable.
   - **Étape 07c** (avancé de V1) : un dictionnaire de thème unique (couleurs, polices, tailles) utilisé par toutes les fenêtres, thème sombre broadcast, taille de police réglable. Le thème clair reste en V1.
   - **Livré en 07c** : `Theme.xaml` (couleurs, polices, tailles), thème sombre seul, utilisé par la fenêtre principale, le bandeau, les vues des lecteurs et les styles de contrôles ; un test interdit toute couleur en dur dans ces fichiers.
-  - **Livré en 07d** : cart wall, cartoucheur, médiathèque, fenêtre X32 et dialogues raccordés au dictionnaire. Le pied du cart wall indique la sortie USB de la voie A (voies supplémentaires en CW-07). Le contrôle des couleurs XAML couvre toutes les fenêtres. **Reporté** : taille de police réglable et thème clair (V1).
+  - **Livré en 18c** (ADR-55) : thème clair (`Theme.Light.xaml`) et taille de police de 90 à 130 %, réglés dans **Apparence** (menu Disposition), pris en compte au démarrage suivant (`appearance.v1`). Un accent de charte trop clair est ignoré sur le thème clair.
+  - **Livré en 07d** : cart wall, cartoucheur, médiathèque, fenêtre X32 et dialogues raccordés au dictionnaire. Le pied du cart wall indique la sortie USB de la voie A (voies supplémentaires en CW-07). Le contrôle des couleurs XAML couvre toutes les fenêtres. **Reporté** : taille de police réglable et thème clair (livrés en 18c).
 
 ## V1
 
 - **PER-05** (Cx 3) **Disposition des écrans configurable** : Choisir quel module va sur quel écran, ratio de découpage du 34".
+  - **Livré en 18c** (ADR-55) : écran **Disposition des écrans** (menu Disposition) : écran de chaque module, ouverture au démarrage, part du conducteur de 30 à 70 % sur l'écran partagé. **Appliquer** replace les fenêtres, **Appliquer et mémoriser** enregistre `layout.v1`.
 - **PER-06** (Cx 3) **Assistant de premier lancement** : Nom et logo de la radio, carte son, X32, dossiers médias, AzuraCast, OnAir-Desk.
 - **PER-07** (Cx 2) **Raccourcis clavier configurables** : Chaque action importante a un raccourci modifiable. *Livré en 17d (ADR-52) : écran Outils → Raccourcis clavier, une touche par action, conflits et touches réservées refusés, panique en appui long.*
 
