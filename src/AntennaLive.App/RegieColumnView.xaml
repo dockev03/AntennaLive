@@ -4,6 +4,7 @@
  xmlns:local="clr-namespace:AntennaLive.App"
  Foreground="{StaticResource TextBrush}" FontSize="{StaticResource FontSizeBody}">
     <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility"/>
         <Style x:Key="Small" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
             <Setter Property="MinHeight" Value="48"/>
             <Setter Property="MinWidth" Value="0"/>
@@ -39,6 +40,47 @@
                 </DataTrigger>
             </Style.Triggers>
         </Style>
+        <!-- ANI-07 / ANI-08 : mêmes couleurs que le chrono, orange = bientôt, rouge = maintenant, fixes, jamais de son. -->
+        <Style x:Key="LevelText" TargetType="TextBlock">
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Padding" Value="6,2"/>
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+        </Style>
+        <Style x:Key="SequenceValue" TargetType="TextBlock" BasedOn="{StaticResource LevelText}">
+            <Setter Property="FontSize" Value="{StaticResource FontSizeRemaining}"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsSequenceSoon}" Value="True">
+                    <Setter Property="Background" Value="{StaticResource OrangeBrush}"/>
+                    <Setter Property="Foreground" Value="{StaticResource OnAccentBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsSequenceOver}" Value="True">
+                    <Setter Property="Background" Value="{StaticResource AlertRedBrush}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="EndValue" TargetType="TextBlock" BasedOn="{StaticResource LevelText}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsEndSoon}" Value="True">
+                    <Setter Property="Background" Value="{StaticResource OrangeBrush}"/>
+                    <Setter Property="Foreground" Value="{StaticResource OnAccentBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsEndNow}" Value="True">
+                    <Setter Property="Background" Value="{StaticResource AlertRedBrush}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="BalanceValue" TargetType="TextBlock" BasedOn="{StaticResource LevelText}">
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsBalanceSoon}" Value="True">
+                    <Setter Property="Background" Value="{StaticResource OrangeBrush}"/>
+                    <Setter Property="Foreground" Value="{StaticResource OnAccentBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsBalanceNow}" Value="True">
+                    <Setter Property="Background" Value="{StaticResource AlertRedBrush}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
         <Style x:Key="NoteBox" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
             <Setter Property="AcceptsReturn" Value="True"/>
             <Setter Property="TextWrapping" Value="Wrap"/>
@@ -49,6 +91,7 @@
     </UserControl.Resources>
     <Grid>
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="3*"/>
             <RowDefinition Height="2*"/>
@@ -85,19 +128,44 @@
             </StackPanel>
         </Border>
 
-        <DockPanel Grid.Row="1" Margin="0,0,0,8">
+        <Border Grid.Row="1" x:Name="TimingBlock" Background="{StaticResource SurfaceBrush}" CornerRadius="8" Padding="10" Margin="0,0,0,8">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding HasSequence}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+                        <DataTrigger Binding="{Binding HasEnd}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <StackPanel>
+                <StackPanel x:Name="SequenceBlock" Visibility="{Binding HasSequence, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="{x:Static local:RegieText.SequenceHeading}" Style="{StaticResource Heading}"/>
+                    <TextBlock x:Name="SequenceValue" Text="{Binding SequenceText}" Style="{StaticResource SequenceValue}"
+                               HorizontalAlignment="Center" AutomationProperties.Name="{x:Static local:RegieText.SequenceHeading}"/>
+                </StackPanel>
+                <StackPanel x:Name="EndBlock" Margin="0,6,0,0" Visibility="{Binding HasEnd, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="{x:Static local:RegieText.EndHeading}" Style="{StaticResource Heading}"/>
+                    <TextBlock x:Name="EndLabel" Text="{Binding EndLabel}" Foreground="{StaticResource MutedBrush}"/>
+                    <TextBlock x:Name="EndValue" Text="{Binding EndText}" Style="{StaticResource EndValue}"/>
+                    <TextBlock x:Name="BalanceValue" Text="{Binding BalanceText}" Style="{StaticResource BalanceValue}" Margin="0,3,0,0"/>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <DockPanel Grid.Row="2" Margin="0,0,0,8">
             <TextBlock DockPanel.Dock="Top" Text="{x:Static local:RegieText.ShowNotes}" Style="{StaticResource Heading}"/>
             <TextBox x:Name="ShowNotesBox" Text="{Binding ShowNotes, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource NoteBox}"
                      MaxLength="20000" AutomationProperties.Name="{x:Static local:RegieText.ShowNotes}"/>
         </DockPanel>
 
-        <DockPanel Grid.Row="2">
+        <DockPanel Grid.Row="3">
             <TextBlock DockPanel.Dock="Top" Text="{x:Static local:RegieText.TitleNote}" Style="{StaticResource Heading}"/>
             <TextBlock DockPanel.Dock="Top" x:Name="TitleName" Text="{Binding CurrentTitle}" TextTrimming="CharacterEllipsis" FontWeight="Bold" Margin="0,0,0,4"/>
             <TextBox x:Name="TitleNoteBox" Text="{Binding TitleNote, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource NoteBox}"
                      IsEnabled="{Binding HasTitle}" MaxLength="4000" AutomationProperties.Name="{x:Static local:RegieText.TitleNote}"/>
         </DockPanel>
 
-        <TextBlock Grid.Row="3" Text="{Binding SaveStatus}" Foreground="{StaticResource WarningBrush}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+        <TextBlock Grid.Row="4" Text="{Binding SaveStatus}" Foreground="{StaticResource WarningBrush}" TextWrapping="Wrap" Margin="0,6,0,0"/>
     </Grid>
 </UserControl>

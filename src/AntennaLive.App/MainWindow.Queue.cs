@@ -392,6 +392,7 @@ public partial class MainWindow
             bannerModel.SetRundownDrift(rundownReference.Compare(rundownRows, rundownNext, schedule with { End = end }));
 
         ShowFixedTime();
+        PublishRegieTiming(playback, schedule, end, now);
 
         static string Describe(RundownEstimate estimate)
         {

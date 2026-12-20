@@ -22,5 +22,15 @@ public static class RegieText
     public static string TitleNote => Resources.GetString(nameof(TitleNote))!;
     public static string NoTitle => Resources.GetString(nameof(NoTitle))!;
     public static string TitleNoteHint => Resources.GetString(nameof(TitleNoteHint))!;
+    public static string SequenceHeading => Resources.GetString(nameof(SequenceHeading))!;
+    public static string SequenceLeft => Resources.GetString(nameof(SequenceLeft))!;
+    public static string SequenceRunning => Resources.GetString(nameof(SequenceRunning))!;
+    public static string EndHeading => Resources.GetString(nameof(EndHeading))!;
+    public static string EndAt => Resources.GetString(nameof(EndAt))!;
+    public static string EndLeft => Resources.GetString(nameof(EndLeft))!;
+    public static string EndPassed => Resources.GetString(nameof(EndPassed))!;
+    public static string Fill => Resources.GetString(nameof(Fill))!;
+    public static string Cut => Resources.GetString(nameof(Cut))!;
+    public static string CutSuffices => Resources.GetString(nameof(CutSuffices))!;
     public static string SaveFailed => Resources.GetString(nameof(SaveFailed))!;
 }
