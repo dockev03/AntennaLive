@@ -144,6 +144,29 @@ public partial class LibraryWindow : Window
         }
     }
 
+    private async void EditRightsClick(object sender, RoutedEventArgs e)
+    {
+        if (Tracks.SelectedItems.Count != 1 || Tracks.SelectedItem is not MediaRow row)
+        {
+            model.Status = LibraryText.SelectOneTrack;
+            return;
+        }
+        var dialog = new MediaRightsDialog(row.Track) { Owner = this };
+        if (dialog.ShowDialog() == true && await model.SaveRightsAsync(row.Track.Id, dialog.Value) is { } updated)
+            Tracks.SelectedItem = updated;
+    }
+
+    private async void DetectBpmClick(object sender, RoutedEventArgs e)
+    {
+        var selected = Tracks.SelectedItems.Cast<MediaRow>().Select(row => row.Track).ToArray();
+        if (selected.Length == 0)
+        {
+            model.Status = LibraryText.SelectTracks;
+            return;
+        }
+        await model.DetectBpmAsync(selected);
+    }
+
     private async void PreviewStartClick(object sender, RoutedEventArgs e) => await PreviewAsync(PreviewPoint.Start);
 
     private async void PreviewIntroClick(object sender, RoutedEventArgs e) => await PreviewAsync(PreviewPoint.IntroEnd);
@@ -174,12 +197,22 @@ public partial class LibraryWindow : Window
             (LibraryText.DiscCount, track.DiscCount),
             (LibraryText.AlbumArtist, track.AlbumArtist),
             (LibraryText.Composer, track.Composer),
-            (LibraryText.Bpm, track.Bpm),
+            (LibraryText.Bpm, BpmLine(track.BpmValue)),
+            (LibraryText.Isrc, track.Isrc is { } isrc ? Isrc.Format(isrc) : null),
+            (LibraryText.Label, track.Label),
             (LibraryText.Comment, track.Comment)
         ];
         var lines = tags.Where(tag => tag.Value is not null).Select(tag => $"{tag.Label} : {tag.Value}");
         MessageBox.Show(this, string.Join(Environment.NewLine, lines), LibraryText.Metadata, MessageBoxButton.OK);
     }
+
+    private static string? BpmLine(BpmChoice choice) => choice.Source switch
+    {
+        BpmSource.Manual => string.Format(LibraryText.BpmFromManual, choice.Value),
+        BpmSource.Tag => string.Format(LibraryText.BpmFromTag, choice.Value),
+        BpmSource.Detected => string.Format(LibraryText.BpmFromDetection, choice.Value),
+        _ => null
+    };
 
     private void AddToRundownClick(object sender, RoutedEventArgs e)
     {

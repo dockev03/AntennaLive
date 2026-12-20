@@ -21,6 +21,32 @@ public static class AudioAnalyzer
         return Task.Run(() => Analyze(path, threshold, token), token);
     }
 
+    /// <summary>Tempo seul (MED-20), à la demande : une passe de décodage, sans loudness ni forme d'onde.</summary>
+    public static Task<int?> DetectBpmAsync(string path, CancellationToken token) =>
+        Task.Run(() =>
+        {
+            using var reader = DecodedTrack.OpenReader(path);
+            var source = reader.ToSampleProvider();
+            int channels = source.WaveFormat.Channels;
+            if (channels is not (1 or 2))
+                throw new NotSupportedException("Analysis expects mono or stereo.");
+            if (source.WaveFormat.SampleRate != Player.SampleRate)
+                source = new WdlResamplingSampleProvider(source, Player.SampleRate);
+
+            var tempo = new BpmDetector();
+            var samples = new float[FramesPerStep * channels];
+            while (true)
+            {
+                token.ThrowIfCancellationRequested();
+                int read = source.Read(samples);
+                if (read == 0)
+                    break;
+                for (int i = 0; i + channels <= read; i += channels)
+                    tempo.Add(channels == 1 ? samples[i] : (samples[i] + samples[i + 1]) / 2);
+            }
+            return tempo.Estimate();
+        }, token);
+
     private static AudioAnalysis Analyze(string path, float silenceThreshold, CancellationToken token)
     {
         using var reader = DecodedTrack.OpenReader(path);
@@ -31,6 +57,7 @@ public static class AudioAnalyzer
         if (source.WaveFormat.SampleRate != Player.SampleRate)
             source = new WdlResamplingSampleProvider(source, Player.SampleRate);
 
+        var tempo = new BpmDetector();
         var samples = new float[FramesPerStep * channels];
         var filters = new KWeighting[channels];
         var waveform = new List<byte>();
@@ -62,11 +89,13 @@ public static class AudioAnalyzer
             double energy = 0;
             for (int i = 0; i < read; i += channels, frames++)
             {
+                float mixed = 0;
                 for (int channel = 0; channel < channels; channel++)
                 {
                     float sample = samples[i + channel];
                     if (!float.IsFinite(sample))
                         throw new InvalidDataException("Non-finite audio sample.");
+                    mixed += sample;
                     float magnitude = Math.Abs(sample);
                     peak = Math.Max(peak, magnitude);
                     if (magnitude >= silenceThreshold)
@@ -79,6 +108,7 @@ public static class AudioAnalyzer
                     double filtered = filters[channel].Process(sample);
                     energy += filtered * filtered;
                 }
+                tempo.Add(mixed / channels);
             }
 
             filePeak = Math.Max(filePeak, peak);
@@ -107,7 +137,7 @@ public static class AudioAnalyzer
 
         return new(lufs, Ticks(frames), Ticks(first < 0 ? frames : first),
             Ticks(last < 0 ? frames : frames - last - 1), waveform.ToArray(),
-            filePeak > 0 ? 20 * Math.Log10(filePeak) : null);
+            filePeak > 0 ? 20 * Math.Log10(filePeak) : null, tempo.Estimate());
     }
 
     private static long Ticks(long frames) => TimeSpan.FromSeconds((double)frames / Player.SampleRate).Ticks;

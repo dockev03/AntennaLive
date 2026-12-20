@@ -15,6 +15,9 @@ public enum MediaRelinkResult
 
 public sealed record PendingAnalysis(long Id, string Path, long Revision);
 
+/// <summary>Ce qu'une passe d'analyse relit du fichier en plus de l'audio (MED-21, MED-22).</summary>
+public sealed record EmbeddedMedia(string? Isrc, string? Label, byte[]? Cover);
+
 public sealed class MediaRepository(StudioDatabase database)
 {
     private const string Select = """
@@ -31,6 +34,7 @@ public sealed class MediaRepository(StudioDatabase database)
                track_number AS TrackNumber, track_count AS TrackCount,
                disc_number AS DiscNumber, disc_count AS DiscCount, album_artist AS AlbumArtist,
                composer AS Composer, bpm AS Bpm, comment AS Comment,
+               isrc AS Isrc, label AS Label, bpm_manual AS BpmManual, bpm_detected AS BpmDetected,
                valid_from AS ValidFrom, valid_to AS ValidTo
         FROM media
         """;
@@ -74,6 +78,10 @@ public sealed class MediaRepository(StudioDatabase database)
                 Composer = tags.Composer,
                 Bpm = tags.Bpm,
                 Comment = tags.Comment,
+                Isrc = tags.Isrc,
+                Label = tags.Label,
+                BpmManual = tags.BpmManual,
+                BpmDetected = tags.BpmDetected,
                 Tags = tags.Names
             }, parameters, splitOn: "MediaId,AnalysisId,TagMediaId").AsList(), token);
 
@@ -130,6 +138,10 @@ public sealed class MediaRepository(StudioDatabase database)
         public string? Composer { get; set; }
         public long? Bpm { get; set; }
         public string? Comment { get; set; }
+        public string? Isrc { get; set; }
+        public string? Label { get; set; }
+        public long? BpmManual { get; set; }
+        public long? BpmDetected { get; set; }
 
         public IReadOnlyList<string> Names => TagsJson is null or "[]"
             ? [] : Array.AsReadOnly(JsonSerializer.Deserialize<string[]>(TagsJson)!);
@@ -255,9 +267,9 @@ public sealed class MediaRepository(StudioDatabase database)
                 // Re-reading tags must never undo a manual classification.
                 saved += connection.Execute("""
                     INSERT INTO media(path, path_key, title, artist, album, year, genre, duration_ticks, category_id,
-                        track_number, track_count, disc_number, disc_count, album_artist, composer, bpm, comment)
+                        track_number, track_count, disc_number, disc_count, album_artist, composer, bpm, comment, isrc, label)
                     VALUES (@Path, @Key, @Title, @Artist, @Album, @Year, @Genre, @DurationTicks, @CategoryId,
-                        @TrackNumber, @TrackCount, @DiscNumber, @DiscCount, @AlbumArtist, @Composer, @Bpm, @Comment)
+                        @TrackNumber, @TrackCount, @DiscNumber, @DiscCount, @AlbumArtist, @Composer, @Bpm, @Comment, @Isrc, @Label)
                     """ + (newOnly ? " ON CONFLICT(path_key) DO NOTHING" : """
                      ON CONFLICT(path_key) DO UPDATE SET
                         path=excluded.path, title=excluded.title, artist=excluded.artist, album=excluded.album,
@@ -265,7 +277,7 @@ public sealed class MediaRepository(StudioDatabase database)
                         track_number=excluded.track_number, track_count=excluded.track_count,
                         disc_number=excluded.disc_number, disc_count=excluded.disc_count,
                         album_artist=excluded.album_artist, composer=excluded.composer, bpm=excluded.bpm,
-                        comment=excluded.comment,
+                        comment=excluded.comment, isrc=excluded.isrc, label=excluded.label,
                         cue_in_ticks=CASE WHEN cue_in_ticks < excluded.duration_ticks THEN cue_in_ticks END,
                         intro_end_ticks=CASE WHEN intro_end_ticks < excluded.duration_ticks THEN intro_end_ticks END,
                         segue_ticks=CASE WHEN segue_ticks < excluded.duration_ticks THEN segue_ticks END,
@@ -291,6 +303,8 @@ public sealed class MediaRepository(StudioDatabase database)
                     item.Composer,
                     item.Bpm,
                     item.Comment,
+                    item.Isrc,
+                    item.Label,
                     item.CategoryId
                 }, transaction);
             }
@@ -306,24 +320,73 @@ public sealed class MediaRepository(StudioDatabase database)
             """).AsList(), token);
 
     public Task SaveAnalysisAsync(PendingAnalysis item, AudioAnalysis? analysis, CancellationToken token) =>
-        database.RunAsync(connection => connection.Execute("""
-            UPDATE media SET analyzed_revision = @Revision, analysis_failed = @Failed,
-                loudness_lufs = @LoudnessLufs, analyzed_duration_ticks = @DurationTicks,
-                leading_silence_ticks = @LeadingSilenceTicks, trailing_silence_ticks = @TrailingSilenceTicks,
-                waveform = @Waveform, peak_dbfs = @PeakDbfs
-            WHERE id = @Id AND revision = @Revision AND analyzed_revision <> @Revision
-            """, new
+        SaveAnalysisAsync(item, analysis, null, token);
+
+    /// <summary>
+    /// Enregistre l'analyse d'une révision, puis ce que la même passe a relu du fichier (MED-21, MED-22) : la pochette
+    /// remplace la précédente, l'ISRC et le label ne comblent que les champs vides (une saisie manuelle n'est jamais
+    /// écrasée). Rien n'est écrit si la révision a changé entre-temps.
+    /// </summary>
+    public Task SaveAnalysisAsync(PendingAnalysis item, AudioAnalysis? analysis, EmbeddedMedia? embedded,
+        CancellationToken token) =>
+        database.RunAsync(connection =>
         {
-            item.Id,
-            item.Revision,
-            Failed = analysis is null,
-            LoudnessLufs = analysis?.LoudnessLufs,
-            DurationTicks = analysis?.DurationTicks,
-            LeadingSilenceTicks = analysis?.LeadingSilenceTicks,
-            TrailingSilenceTicks = analysis?.TrailingSilenceTicks,
-            Waveform = analysis?.Waveform,
-            PeakDbfs = analysis?.PeakDbfs
-        }), token);
+            using var transaction = connection.BeginTransaction();
+            int saved = connection.Execute("""
+                UPDATE media SET analyzed_revision = @Revision, analysis_failed = @Failed,
+                    loudness_lufs = @LoudnessLufs, analyzed_duration_ticks = @DurationTicks,
+                    leading_silence_ticks = @LeadingSilenceTicks, trailing_silence_ticks = @TrailingSilenceTicks,
+                    waveform = @Waveform, peak_dbfs = @PeakDbfs, bpm_detected = @Bpm,
+                    isrc = COALESCE(isrc, @Isrc), label = COALESCE(label, @Label)
+                WHERE id = @Id AND revision = @Revision AND analyzed_revision <> @Revision
+                """, new
+            {
+                item.Id,
+                item.Revision,
+                Failed = analysis is null,
+                LoudnessLufs = analysis?.LoudnessLufs,
+                DurationTicks = analysis?.DurationTicks,
+                LeadingSilenceTicks = analysis?.LeadingSilenceTicks,
+                TrailingSilenceTicks = analysis?.TrailingSilenceTicks,
+                Waveform = analysis?.Waveform,
+                PeakDbfs = analysis?.PeakDbfs,
+                Bpm = analysis?.Bpm,
+                Isrc = embedded?.Isrc,
+                Label = embedded?.Label
+            }, transaction);
+            if (saved == 1 && embedded is not null)
+            {
+                connection.Execute("DELETE FROM media_cover WHERE media_id = @Id", new { item.Id }, transaction);
+                if (embedded.Cover is { Length: > 0 } cover)
+                    connection.Execute("INSERT INTO media_cover(media_id, image) VALUES (@Id, @cover)",
+                        new { item.Id, cover }, transaction);
+            }
+            token.ThrowIfCancellationRequested();
+            transaction.Commit();
+            return saved;
+        }, token);
+
+    /// <summary>Miniature de pochette (MED-21), lue à la demande : jamais dans la liste.</summary>
+    public Task<byte[]?> CoverAsync(long id, CancellationToken token) =>
+        database.RunAsync(connection => connection.QuerySingleOrDefault<byte[]?>(
+            "SELECT image FROM media_cover WHERE media_id = @id", new { id }), token);
+
+    /// <summary>ISRC, label et compositeur saisis à la main (MED-22). Faux si le média n'existe plus.</summary>
+    public Task<bool> SaveRightsAsync(long id, string? isrc, string? label, string? composer, CancellationToken token) =>
+        database.RunAsync(connection => connection.Execute("""
+            UPDATE media SET isrc = @isrc, label = @label, composer = @composer WHERE id = @id
+            """, new { id, isrc = Blank(isrc), label = Blank(label), composer = Blank(composer) }) == 1, token);
+
+    /// <summary>Tempo saisi ou détecté à la demande (MED-20) ; <c>null</c> le retire et rend la main au tag.</summary>
+    public Task<bool> SaveBpmAsync(long id, long? bpm, CancellationToken token)
+    {
+        if (bpm is <= 0 or > 999)
+            throw new ArgumentOutOfRangeException(nameof(bpm));
+        return database.RunAsync(connection => connection.Execute(
+            "UPDATE media SET bpm_manual = @bpm WHERE id = @id", new { id, bpm }) == 1, token);
+    }
+
+    private static string? Blank(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 
     /// <summary>
     /// Relance l'analyse de toute la médiathèque (seuil de silence changé). Une analyse en cours au mauvais seuil ne

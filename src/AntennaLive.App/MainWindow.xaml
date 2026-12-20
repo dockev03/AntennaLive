@@ -130,10 +130,12 @@
                             BorderThickness="6,0,0,0" CornerRadius="8" Padding="16,10" Margin="0,0,4,8">
                         <Grid>
                             <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <StackPanel VerticalAlignment="Center">
+                            <local:MediaCornerView x:Name="OnAirCover" Part="Cover" VerticalAlignment="Center" Margin="0,0,16,0" CoverSize="110"/>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                 <TextBlock x:Name="OnAirTitle" FontSize="{StaticResource FontSizeTitle}" FontWeight="SemiBold"
                                            TextTrimming="CharacterEllipsis"/>
                                 <TextBlock x:Name="OnAirArtist" Foreground="{StaticResource MutedBrush}"
@@ -145,7 +147,8 @@
                                              Background="{StaticResource ControlBrush}" BorderThickness="0"
                                              AutomationProperties.Name="{x:Static local:Strings.PlaybackProgress}"/>
                             </StackPanel>
-                            <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="20,0,0,0">
+                            <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="20,0,0,0">
+                                <local:MediaCornerView x:Name="OnAirBpm" Part="Bpm" HorizontalAlignment="Right"/>
                                 <TextBlock x:Name="OnAirTime" FontFamily="{StaticResource DigitsFont}" FontWeight="Bold"
                                            FontSize="{StaticResource FontSizeRemaining}" HorizontalAlignment="Right"/>
                                 <TextBlock x:Name="OnAirIntro" Foreground="{StaticResource WarningBrush}" FontFamily="{StaticResource DigitsFont}"

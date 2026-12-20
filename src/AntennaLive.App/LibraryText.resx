@@ -152,4 +152,21 @@
   <data name="PlaybackUnsupported" xml:space="preserve"><value>Format audio non pris en charge par le lecteur studio.</value></data>
   <data name="LowSampleRate" xml:space="preserve"><value>Fréquence d’échantillonnage sous 32 kHz.</value></data>
   <data name="LowBitrate" xml:space="preserve"><value>Débit moyen sous 48 kbit/s en mono ou 96 kbit/s en stéréo.</value></data>
+  <data name="Rights" xml:space="preserve"><value>Droits…</value></data>
+  <data name="RightsHint" xml:space="preserve"><value>Droits d'auteur et voisins pour les déclarations SACEM, SCPP et SPPF. Un champ vide retire la valeur.</value></data>
+  <data name="Isrc" xml:space="preserve"><value>ISRC</value></data>
+  <data name="IsrcHint" xml:space="preserve"><value>12 caractères, par exemple FR-Z03-14-00012</value></data>
+  <data name="Label" xml:space="preserve"><value>Label</value></data>
+  <data name="IsrcInvalid" xml:space="preserve"><value>ISRC invalide : 2 lettres, 3 lettres ou chiffres, 2 chiffres, 5 chiffres.</value></data>
+  <data name="BpmManual" xml:space="preserve"><value>BPM (imposé)</value></data>
+  <data name="BpmHint" xml:space="preserve"><value>Vide : le BPM du fichier, puis la détection automatique.</value></data>
+  <data name="BpmInvalid" xml:space="preserve"><value>BPM invalide : un entier de 1 à 999.</value></data>
+  <data name="DetectBpm" xml:space="preserve"><value>Détecter le BPM</value></data>
+  <data name="DetectingBpm" xml:space="preserve"><value>Détection du BPM : titre {0} sur {1}…</value></data>
+  <data name="BpmDetected" xml:space="preserve"><value>BPM trouvé pour {0} titre(s) sur {1}.</value></data>
+  <data name="BpmFromTag" xml:space="preserve"><value>{0} (tag du fichier)</value></data>
+  <data name="BpmFromDetection" xml:space="preserve"><value>{0} (détecté)</value></data>
+  <data name="BpmFromManual" xml:space="preserve"><value>{0} (imposé)</value></data>
+  <data name="Cover" xml:space="preserve"><value>Pochette</value></data>
+  <data name="BpmCorner" xml:space="preserve"><value>{0} BPM</value></data>
 </root>
