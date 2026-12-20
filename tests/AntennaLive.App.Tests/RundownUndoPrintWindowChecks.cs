@@ -73,13 +73,13 @@ internal static class RundownUndoPrintWindowChecks
         // Ligne spéciale ajoutée puis modifiée : deux annulations, deux retours.
         session.Window.AskRundownItem = (kind, row) => (row is null ? "Première" : "Seconde", TimeSpan.Zero);
         session.Click("RundownAddNote");
-        var note = session.Rows[^1];
+        var note = session.Rows.Single(row => row.Kind == RundownItemKind.Note);
         session.Find<DataGrid>("RundownList").SelectedItem = note;
         session.Click("RundownEdit");
-        Assert.Equal("NOTE Seconde", session.Rows[^1].Title);
+        Assert.Equal("NOTE Seconde", session.Rows.Single(row => row.Kind == RundownItemKind.Note).Title);
         session.Click("RundownUndo");
-        Assert.Same(note, session.Rows[^1]);
-        Assert.Equal("NOTE Première", session.Rows[^1].Title);
+        Assert.Same(note, session.Rows.Single(row => row.Kind == RundownItemKind.Note));
+        Assert.Equal("NOTE Première", note.Title);
         session.Click("RundownUndo");
         Assert.Equal(["A", "B", "C"], Titles(session));
 
