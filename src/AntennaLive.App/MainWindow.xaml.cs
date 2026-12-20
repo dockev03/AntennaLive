@@ -58,6 +58,8 @@ public partial class MainWindow : Window
         ConfirmRundown = ShowConfirmation;
         AskRundownItem = ShowItemDialog;
         AskFixedTime = ShowFixedTimeDialog;
+        AskPdfPath = ShowPdfDialog;
+        PrintRundownPages = PrintPages;
         InitializeLayout(layout);
         this.faderStart = faderStart;
         this.micOnAir = micOnAir;

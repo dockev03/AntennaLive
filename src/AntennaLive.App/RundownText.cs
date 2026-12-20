@@ -97,4 +97,22 @@ public static class RundownText
     public static string Unlock => Resources.GetString(nameof(Unlock))!;
     public static string MarkCut => Resources.GetString(nameof(MarkCut))!;
     public static string UnmarkCut => Resources.GetString(nameof(UnmarkCut))!;
+    public static string Undo => Resources.GetString(nameof(Undo))!;
+    public static string Redo => Resources.GetString(nameof(Redo))!;
+    public static string UndoRefused => Resources.GetString(nameof(UndoRefused))!;
+    public static string Print => Resources.GetString(nameof(Print))!;
+    public static string ExportPdf => Resources.GetString(nameof(ExportPdf))!;
+    public static string PrintTitle => Resources.GetString(nameof(PrintTitle))!;
+    public static string PrintSubtitle => Resources.GetString(nameof(PrintSubtitle))!;
+    public static string PrintLabelTime => Resources.GetString(nameof(PrintLabelTime))!;
+    public static string PrintLabelItem => Resources.GetString(nameof(PrintLabelItem))!;
+    public static string PrintLabelDuration => Resources.GetString(nameof(PrintLabelDuration))!;
+    public static string PrintLabelNext => Resources.GetString(nameof(PrintLabelNext))!;
+    public static string PrintPlayedLegend => Resources.GetString(nameof(PrintPlayedLegend))!;
+    public static string PrintPage => Resources.GetString(nameof(PrintPage))!;
+    public static string PrintJob => Resources.GetString(nameof(PrintJob))!;
+    public static string PrintFailed => Resources.GetString(nameof(PrintFailed))!;
+    public static string PdfSaved => Resources.GetString(nameof(PdfSaved))!;
+    public static string PdfFailed => Resources.GetString(nameof(PdfFailed))!;
+    public static string PdfFilter => Resources.GetString(nameof(PdfFilter))!;
 }

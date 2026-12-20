@@ -43,6 +43,7 @@ public partial class MainWindow
         ObserveRundownStarts(); // La lecture a pu avancer pendant la saisie.
         if (rundownRows.IndexOf(row) < rundownNext)
             return;
+        RecordRundownUndo();
         row.Fixed = answer.Value;
         FinishRundownEdit(row);
     }

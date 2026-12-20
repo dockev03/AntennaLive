@@ -92,4 +92,22 @@
   <data name="OnAirDeskPlayPending" xml:space="preserve"><value>Play times waiting to be sent to OnAir-Desk.</value></data>
   <data name="OnAirDeskLink" xml:space="preserve"><value>Link the media…</value></data>
   <data name="OnAirDeskLinkFailed" xml:space="preserve"><value>Unable to link this audio file to the line.</value></data>
+  <data name="Undo" xml:space="preserve"><value>Undo</value></data>
+  <data name="Redo" xml:space="preserve"><value>Redo</value></data>
+  <data name="UndoRefused" xml:space="preserve"><value>Nothing to undo on the upcoming lines: the track has already started or the line is locked.</value></data>
+  <data name="Print" xml:space="preserve"><value>Print…</value></data>
+  <data name="ExportPdf" xml:space="preserve"><value>Export to PDF…</value></data>
+  <data name="PrintTitle" xml:space="preserve"><value>Rundown: {0}</value></data>
+  <data name="PrintSubtitle" xml:space="preserve"><value>Printed on {0:dd/MM/yyyy} at {0:HH:mm}</value></data>
+  <data name="PrintLabelTime" xml:space="preserve"><value>Time</value></data>
+  <data name="PrintLabelItem" xml:space="preserve"><value>Item</value></data>
+  <data name="PrintLabelDuration" xml:space="preserve"><value>Length</value></data>
+  <data name="PrintLabelNext" xml:space="preserve"><value>Next</value></data>
+  <data name="PrintPlayedLegend" xml:space="preserve"><value>- : already played</value></data>
+  <data name="PrintPage" xml:space="preserve"><value>Page {0}/{1}</value></data>
+  <data name="PrintJob" xml:space="preserve"><value>Rundown {0}</value></data>
+  <data name="PrintFailed" xml:space="preserve"><value>Printing failed.</value></data>
+  <data name="PdfSaved" xml:space="preserve"><value>PDF saved: {0}</value></data>
+  <data name="PdfFailed" xml:space="preserve"><value>PDF export failed.</value></data>
+  <data name="PdfFilter" xml:space="preserve"><value>PDF document (*.pdf)|*.pdf</value></data>
 </root>

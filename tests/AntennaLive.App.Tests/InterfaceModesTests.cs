@@ -150,7 +150,7 @@ public sealed partial class SimplifiedModeTests
     {
         Assert.Equal(
             ["AlertSettings", "AsRunButton", "AsRunWarning", "FadeEditor", "ImportOnAirDesk", "LayoutEditorClick", "LinkRundownMedia",
-             "RundownCutCandidate", "RundownFixed", "RundownRequired", "RundownShowComments", "SettingsPanel", "SettingsToggle",
+             "RundownCutCandidate", "RundownExportPdf", "RundownFixed", "RundownPrint", "RundownRequired", "RundownShowComments", "SettingsPanel", "SettingsToggle",
              "ToolsExpander"],
             HiddenIdentifiers("MainWindow.xaml"));
         Assert.Equal(

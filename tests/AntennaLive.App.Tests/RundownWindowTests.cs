@@ -238,6 +238,8 @@ public sealed class RundownWindowTests
             await InternalMixWindowChecks.VerifyAsync(HideFromDesktop);
             Enter("conducteur enregistré");
             await RundownFileWindowChecks.VerifyAsync(HideFromDesktop);
+            Enter("annuler et papier de secours");
+            await RundownUndoPrintWindowChecks.VerifyAsync(HideFromDesktop);
             Enter("heures fixes dures");
             await FixedTimeWindowChecks.VerifyHardAsync(HideFromDesktop);
             Enter("heures fixes souples");

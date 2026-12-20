@@ -110,6 +110,7 @@ public partial class MainWindow
             }
 
             var linked = RundownRow.Restore(row.ToItem() with { SourcePath = media.Track.Path }, media);
+            RecordRundownUndo();
             BeginRundownEdit(index);
             rundownRows[index] = linked;
             FinishRundownEdit(linked);

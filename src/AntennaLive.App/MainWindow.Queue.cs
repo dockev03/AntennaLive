@@ -77,6 +77,7 @@ public partial class MainWindow
 
     private void AddToRundown(IReadOnlyList<MediaRow> tracks)
     {
+        RecordRundownUndo();
         foreach (var track in tracks)
             rundownRows.Add(new RundownRow(track));
         RefreshRundownEstimates();
