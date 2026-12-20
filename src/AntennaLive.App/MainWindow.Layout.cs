@@ -84,6 +84,44 @@ public partial class MainWindow
             await layout.SaveCurrentAsync(lifetime.Token);
     }
 
+    private LayoutEditorWindow? layoutEditor;
+    private AppearanceWindow? appearanceWindow;
+    private AppearancePreferences? appearancePreferences;
+    private bool appearanceLoadFailed;
+
+    private void LayoutEditorClick(object sender, RoutedEventArgs e)
+    {
+        LayoutMenu.IsOpen = false;
+        if (layout is null)
+            return;
+        if (layoutEditor is not null)
+        {
+            layoutEditor.Activate();
+            return;
+        }
+        layoutEditor = new LayoutEditorWindow(layout) { Owner = this };
+        layoutEditor.Closed += (_, _) => layoutEditor = null;
+        layoutEditor.Show();
+    }
+
+    private async void AppearanceClick(object sender, RoutedEventArgs e)
+    {
+        LayoutMenu.IsOpen = false;
+        if (appearanceWindow is not null)
+        {
+            appearanceWindow.Activate();
+            return;
+        }
+        if (appearancePreferences is null)
+        {
+            appearancePreferences = new AppearancePreferences(rundownSettings);
+            appearanceLoadFailed = !await appearancePreferences.LoadAsync(lifetime.Token);
+        }
+        appearanceWindow = new AppearanceWindow(appearancePreferences, appearanceLoadFailed) { Owner = this };
+        appearanceWindow.Closed += (_, _) => appearanceWindow = null;
+        appearanceWindow.Show();
+    }
+
     private void SettingsToggleClick(object sender, RoutedEventArgs e)
     {
         LayoutMenu.IsOpen = false;

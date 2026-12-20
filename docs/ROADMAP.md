@@ -89,7 +89,7 @@ Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différé
 | [x] | 17d | Raccourcis clavier configurables, déclenchement clavier / Stream Deck | PER-07 CW-08 |
 | [x] | 18a | Colonne régie du 24" : chrono / minuteur, bloc-notes, notes par titre | ANI-04 ANI-05 MED-14 |
 | [x] | 18b | Minuteur de séquence, backtiming de fin d'émission | ANI-07 ANI-08 |
-| [ ] | 18c | Disposition des écrans réglable, thème clair et taille de police (reliquat de 07d) | PER-05 PER-04 |
+| [x] | 18c | Disposition des écrans réglable, thème clair et taille de police (reliquat de 07d) | PER-05 PER-04 |
 | [ ] | 19a ⏳ | Touches User Assign, déclenchement par touche ON de tranche | X32-06 X32-07 |
 | [ ] | 19b 🧠 ⏳ | Enregistrement de l'émission depuis la sortie programme X32 | ANI-06 |
 | [ ] | 19c ⏳ | Adaptation X32 Compact, lecture et synchronisation des Scribble Strips | X32-20 X32-14 X32-15 |

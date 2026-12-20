@@ -79,7 +79,7 @@
                     </UniformGrid>
                 </StackPanel>
                 <ListBox SelectionChanged="TargetChanged" ItemsSource="{Binding Choices}" SelectedItem="{Binding Target, Mode=TwoWay}"
-                         Background="Transparent" BorderThickness="0" Foreground="{StaticResource OnStrongBrush}"
+                         Background="Transparent" BorderThickness="0" Foreground="{StaticResource TextBrush}"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                     <ListBox.ItemContainerStyle>
                         <Style TargetType="ListBoxItem">

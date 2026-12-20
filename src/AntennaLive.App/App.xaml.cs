@@ -48,12 +48,16 @@ public partial class App : Application
             if (!await Task.Run(() => StudioRestore.ApplyPending(directory)))
                 MessageBox.Show(MaintenanceText.RestoreRolledBack, Strings.Title, MessageBoxButton.OK, MessageBoxImage.Warning);
             var charter = await StationCharter.LoadAsync(directory, Strings.Title, CancellationToken.None);
-            ThemeApplier.Apply(Resources, charter.Identity); // Avant toute fenêtre : les ressources statiques se figent au chargement.
             host = BuildHost(Path.Combine(directory, "logs"), Path.Combine(directory, StudioBackup.DatabaseName),
                 charter.Identity, directory);
             foreach (var field in charter.Ignored)
                 Log.Warning("Charte de la station : champ {Field} ignoré", field);
             await host.Services.GetRequiredService<StudioDatabase>().InitializeAsync(CancellationToken.None);
+            // Avant toute fenêtre : les ressources statiques se figent au chargement. L'apparence vient de la base (PER-04).
+            var appearance = new AppearancePreferences(host.Services.GetRequiredService<SettingRepository>());
+            if (!await appearance.LoadAsync(CancellationToken.None))
+                Log.Warning("Réglage d'apparence illisible : thème sombre, police à 100 %");
+            ThemeApplier.Apply(Resources, charter.Identity, appearance.Current);
             host.Services.GetRequiredService<StudioPlayers>().SetMediaValidity(
                 await host.Services.GetRequiredService<MediaRepository>().ListValidityAsync(CancellationToken.None));
             var integrations = host.Services.GetRequiredService<IntegrationPreferences>();

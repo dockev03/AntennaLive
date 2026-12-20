@@ -100,4 +100,4 @@ Cible :
 ## Principes
 - Infos critiques (restant, ON AIR, heure fixe) lisibles à 2 m ; alertes de fin par couleur/clignotement (CAR-05).
 - Glisser-déposer depuis la médiathèque vers le conducteur, les boutons du cart wall et les cartouches. Depuis l'Explorateur, déposer des fichiers dans le conducteur ou un fichier sur une cartouche (15b, MED-18).
-- Disposition fenêtre/écran sauvegardée (PER-01 : positions mémorisées ; PER-05 : choix du module par écran et ratio du 34" réglables, V1).
+- Disposition fenêtre/écran sauvegardée (PER-01 : positions mémorisées ; PER-05, livré en 18c : choix du module par écran et ratio du 34" réglables dans **Disposition des écrans**). Apparence (PER-04, 18c) : thème sombre ou clair et police de 90 à 130 % dans **Apparence**, au démarrage suivant.

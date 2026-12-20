@@ -1,0 +1,55 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!--
+        Palette du thème clair (PER-04). Mêmes clés de pinceaux que Theme.xaml (un test le vérifie) : au démarrage, si le thème
+        clair est choisi, ces pinceaux remplacent ceux du thème sombre, avant la création des fenêtres.
+        Les boutons, onglets et sélections restent des aplats foncés à texte blanc (OnStrongBrush) : seuls les fonds, les
+        surfaces et les textes s'inversent. Les couleurs d'état gardent leur sens.
+    -->
+
+    <!-- Surfaces -->
+    <SolidColorBrush x:Key="BackgroundBrush" Color="#EEF2F7"/>
+    <SolidColorBrush x:Key="BannerBrush" Color="#DCE3ED"/>
+    <SolidColorBrush x:Key="SurfaceBrush" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="SurfaceRaisedBrush" Color="#E6ECF4"/>
+    <SolidColorBrush x:Key="ControlBrush" Color="#46576F"/>
+    <SolidColorBrush x:Key="LineBrush" Color="#AEBBCC"/>
+    <SolidColorBrush x:Key="SelectionBrush" Color="#2F5C99"/>
+
+    <!-- Texte -->
+    <SolidColorBrush x:Key="TextBrush" Color="#111A27"/>
+    <SolidColorBrush x:Key="MutedBrush" Color="#3A495C"/>
+    <SolidColorBrush x:Key="DimBrush" Color="#5C6B7E"/>
+    <SolidColorBrush x:Key="OnStrongBrush" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="OnAccentBrush" Color="#101721"/>
+
+    <!-- Accent de la station (charte) -->
+    <SolidColorBrush x:Key="AccentBrush" Color="#12A383"/>
+    <SolidColorBrush x:Key="AccentDimBrush" Color="#0B6B57"/>
+
+    <!-- États et alertes -->
+    <SolidColorBrush x:Key="OkBrush" Color="#0E8F6F"/>
+    <SolidColorBrush x:Key="WarningBrush" Color="#B26A00"/>
+    <SolidColorBrush x:Key="WarningSurfaceBrush" Color="#FFF0CC"/>
+    <SolidColorBrush x:Key="WarningTextBrush" Color="#6B4300"/>
+    <SolidColorBrush x:Key="OrangeBrush" Color="#E07B00"/>
+    <SolidColorBrush x:Key="ErrorBrush" Color="#C62828"/>
+    <SolidColorBrush x:Key="ErrorTextBrush" Color="#8E1B12"/>
+    <SolidColorBrush x:Key="ErrorSurfaceBrush" Color="#FDE3E0"/>
+    <SolidColorBrush x:Key="DangerBrush" Color="#B3283A"/>
+
+    <SolidColorBrush x:Key="ReadyBrush" Color="#1F7A63"/>
+    <SolidColorBrush x:Key="AlertRedBrush" Color="#B3122B"/>
+    <SolidColorBrush x:Key="OnAirBorderBrush" Color="#E0566B"/>
+    <SolidColorBrush x:Key="OnAirEndingBrush" Color="#DA2441"/>
+
+    <!-- Antenne : ON AIR et panique -->
+    <SolidColorBrush x:Key="OnAirBrush" Color="#C4281C"/>
+    <SolidColorBrush x:Key="PanicBrush" Color="#7A1F26"/>
+    <SolidColorBrush x:Key="PanicProgressBrush" Color="#E5483B"/>
+
+    <!-- Lignes du conducteur selon leur état -->
+    <SolidColorBrush x:Key="RowPlayedBrush" Color="#D9DEE5"/>
+    <SolidColorBrush x:Key="RowOnAirBrush" Color="#BDE9D9"/>
+    <SolidColorBrush x:Key="RowNextBrush" Color="#CBDDF5"/>
+    <SolidColorBrush x:Key="RowFixedBrush" Color="#F5C8CF"/>
+</ResourceDictionary>

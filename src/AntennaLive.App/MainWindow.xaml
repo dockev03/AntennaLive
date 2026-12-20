@@ -60,6 +60,8 @@
                             <Button x:Name="FullscreenToggle" Click="FullscreenClick" MinHeight="56" HorizontalContentAlignment="Left"/>
                             <Button Content="{x:Static local:LayoutText.Replace}" Click="ReplaceWindowsClick" MinHeight="56"/>
                             <Button Content="{x:Static local:LayoutText.Remember}" Click="RememberLayoutClick" MinHeight="56"/>
+                            <Button Content="{x:Static local:LayoutText.EditorMenu}" Click="LayoutEditorClick" MinHeight="56"/>
+                            <Button Content="{x:Static local:AppearanceText.Menu}" Click="AppearanceClick" MinHeight="56"/>
                             <Button x:Name="SettingsToggle" Click="SettingsToggleClick" MinHeight="56"/>
                             <Button Content="{x:Static local:LayoutText.QuitApp}" Click="QuitClick" MinHeight="56"
                                     Background="{StaticResource DangerBrush}" Margin="4,16,4,4"/>
