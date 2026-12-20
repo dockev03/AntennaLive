@@ -1,6 +1,8 @@
+using System.Data;
 using System.Text.Json;
 using AntennaLive.Core;
 using Dapper;
+using Microsoft.Data.Sqlite;
 
 namespace AntennaLive.Data;
 
@@ -160,27 +162,67 @@ public sealed class MediaRepository(StudioDatabase database)
         database.RunAsync(connection =>
         {
             using var transaction = connection.BeginTransaction();
-            if (connection.ExecuteScalar<long?>("SELECT id FROM media WHERE id = @id", new { id }, transaction) is null)
+            if (!ReplaceTags(connection, transaction, id, names, token))
                 return false;
 
-            connection.Execute("DELETE FROM media_tag WHERE media_id = @id", new { id }, transaction);
-            var tags = names.Select(name => name.Trim().Normalize())
-                .Where(name => name.Length > 0)
-                .Select(name => new { id, name, key = name.ToUpperInvariant() })
-                .DistinctBy(tag => tag.key);
-            foreach (var tag in tags)
-            {
-                token.ThrowIfCancellationRequested();
-                connection.Execute("""
-                    INSERT INTO tag(name, name_key) VALUES (@name, @key) ON CONFLICT(name_key) DO NOTHING;
-                    INSERT INTO media_tag(media_id, tag_id) SELECT @id, id FROM tag WHERE name_key = @key;
-                    """, tag, transaction);
-            }
-            connection.Execute("DELETE FROM tag WHERE NOT EXISTS (SELECT 1 FROM media_tag WHERE tag_id = tag.id)",
-                transaction: transaction);
             token.ThrowIfCancellationRequested();
             transaction.Commit();
             return true;
+        }, token);
+
+    private static bool ReplaceTags(SqliteConnection connection, IDbTransaction transaction, long id,
+        IEnumerable<string> names, CancellationToken token)
+    {
+        if (connection.ExecuteScalar<long?>("SELECT id FROM media WHERE id = @id", new { id }, transaction) is null)
+            return false;
+
+        connection.Execute("DELETE FROM media_tag WHERE media_id = @id", new { id }, transaction);
+        var tags = names.Select(name => name.Trim().Normalize())
+            .Where(name => name.Length > 0)
+            .Select(name => new { id, name, key = name.ToUpperInvariant() })
+            .DistinctBy(tag => tag.key);
+        foreach (var tag in tags)
+        {
+            token.ThrowIfCancellationRequested();
+            connection.Execute("""
+                INSERT INTO tag(name, name_key) VALUES (@name, @key) ON CONFLICT(name_key) DO NOTHING;
+                INSERT INTO media_tag(media_id, tag_id) SELECT @id, id FROM tag WHERE name_key = @key;
+                """, tag, transaction);
+        }
+        connection.Execute("DELETE FROM tag WHERE NOT EXISTS (SELECT 1 FROM media_tag WHERE tag_id = tag.id)",
+            transaction: transaction);
+        return true;
+    }
+
+    /// <summary>
+    /// Applique les changements d'un CSV (MED-24) en une seule transaction : tout ou rien. Renvoie les identifiants
+    /// modifiés ; un média supprimé entre l'aperçu et l'application est simplement ignoré.
+    /// </summary>
+    public Task<IReadOnlyList<long>> ApplyCsvAsync(IReadOnlyList<MediaCsvUpdate> updates, CancellationToken token) =>
+        database.RunAsync(connection =>
+        {
+            using var transaction = connection.BeginTransaction();
+            var applied = new List<long>();
+            foreach (var update in updates)
+            {
+                token.ThrowIfCancellationRequested();
+                bool changed = connection.Execute("""
+                    UPDATE media SET title = COALESCE(@Title, title), artist = COALESCE(@Artist, artist),
+                        album = COALESCE(@Album, album), album_artist = COALESCE(@AlbumArtist, album_artist),
+                        composer = COALESCE(@Composer, composer), year = COALESCE(@Year, year),
+                        genre = COALESCE(@Genre, genre), category_id = COALESCE(@CategoryId, category_id),
+                        isrc = COALESCE(@Isrc, isrc), label = COALESCE(@Label, label),
+                        bpm_manual = COALESCE(@Bpm, bpm_manual)
+                    WHERE id = @Id
+                    """, update, transaction) == 1;
+                if (changed && update.Tags is not null)
+                    ReplaceTags(connection, transaction, update.Id, update.Tags, token);
+                if (changed)
+                    applied.Add(update.Id);
+            }
+            token.ThrowIfCancellationRequested();
+            transaction.Commit();
+            return (IReadOnlyList<long>)applied;
         }, token);
 
     public Task<bool> SaveMarkersAsync(MediaItem item, PlaybackMarkers markers, CancellationToken token) =>
