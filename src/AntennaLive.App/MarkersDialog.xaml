@@ -2,13 +2,14 @@
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  xmlns:local="clr-namespace:AntennaLive.App"
- Title="{x:Static local:LibraryText.EditMarkers}" Width="1000" Height="740" MinWidth="820" MinHeight="640"
+ Title="{x:Static local:LibraryText.EditMarkers}" Width="1000" Height="780" MinWidth="860" MinHeight="680"
  WindowStartupLocation="CenterOwner" ResizeMode="CanResize"
  Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextBrush}" FontSize="{StaticResource FontSizeBody}">
     <Grid Margin="24">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*" MinHeight="200"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -41,7 +42,24 @@
         </DockPanel>
         <TextBlock x:Name="Position" Grid.Row="3" Margin="0,6,0,0" Foreground="{StaticResource MutedBrush}"/>
 
-        <Grid Grid.Row="4" Margin="0,10,0,0">
+        <DockPanel Grid.Row="4" Margin="0,8,0,0">
+            <CheckBox x:Name="ShowGrid" DockPanel.Dock="Right" IsChecked="True" Content="{x:Static local:LibraryText.GridShow}"
+                      Margin="12,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource TextBrush}" Click="ShowGridClick"/>
+            <StackPanel Orientation="Horizontal">
+                <Label Target="{Binding ElementName=GridBpm}" Content="{x:Static local:LibraryText.GridLabel}" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center"/>
+                <TextBox x:Name="GridBpm" Width="72" Margin="0,3" Padding="6,4" ToolTip="{x:Static local:LibraryText.GridBpmTip}"
+                         AutomationProperties.Name="{x:Static local:LibraryText.GridBpmTip}"/>
+                <Button x:Name="GridDownbeatButton" Content="{x:Static local:LibraryText.GridDownbeatHere}" ToolTip="{x:Static local:LibraryText.GridDownbeatHereTip}" Click="GridDownbeatClick"/>
+                <Button Content="{x:Static local:LibraryText.GridEarlier}" ToolTip="{x:Static local:LibraryText.GridShiftTip}" Tag="-1" Click="GridShiftClick"/>
+                <Button x:Name="GridLaterButton" Content="{x:Static local:LibraryText.GridLater}" ToolTip="{x:Static local:LibraryText.GridShiftTip}" Tag="1" Click="GridShiftClick"/>
+                <Button x:Name="GridDoubleButton" Content="{x:Static local:LibraryText.GridDouble}" ToolTip="{x:Static local:LibraryText.GridDoubleTip}" Click="GridDoubleClick"/>
+                <Button x:Name="GridHalveButton" Content="{x:Static local:LibraryText.GridHalve}" ToolTip="{x:Static local:LibraryText.GridHalveTip}" Click="GridHalveClick"/>
+                <Button x:Name="GridResetButton" Content="{x:Static local:LibraryText.GridReset}" ToolTip="{x:Static local:LibraryText.GridResetTip}" Click="GridResetClick"/>
+                <TextBlock x:Name="GridState" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+        </DockPanel>
+
+        <Grid Grid.Row="5" Margin="0,10,0,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="*"/>
@@ -83,7 +101,7 @@
             </DockPanel>
         </Grid>
 
-        <StackPanel Grid.Row="5">
+        <StackPanel Grid.Row="6">
             <DockPanel Margin="0,10,0,0">
                 <Button x:Name="AdoptButton" DockPanel.Dock="Right" Content="{x:Static local:LibraryText.AdoptAuto}"
                         ToolTip="{x:Static local:LibraryText.AdoptAutoTip}" Click="AdoptClick"/>

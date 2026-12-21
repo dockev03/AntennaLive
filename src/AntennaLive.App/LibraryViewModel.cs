@@ -19,6 +19,9 @@ public sealed record DecadeChoice(string Label, long? Year);
 /// <summary>Droits et tempo saisis dans la fenêtre Droits (MED-22, MED-20) ; les textes vides retirent la valeur.</summary>
 public sealed record MediaRights(string? Isrc, string? Label, string? Composer, long? Bpm);
 
+/// <summary>Grille réglée à la main dans l'éditeur (AUD-17) ; nulle, retour à la grille détectée.</summary>
+public sealed record GridEdit(BeatGrid? Grid);
+
 public sealed record MediaRow(MediaItem Track, CategoryChoice Category)
 {
     public bool IsOutsideValidity { get; init; }
@@ -552,12 +555,17 @@ public sealed partial class LibraryViewModel(MediaRepository media, CategoryRepo
         Status = LibraryText.Assigned;
     });
 
-    public async Task<MediaRow?> SaveMarkersAsync(MediaItem item, PlaybackMarkers markers, bool? introLoop = null)
+    /// <param name="grid">Grille réglée à la main (AUD-17), si elle a changé ; une grille nulle revient à la détection.</param>
+    public async Task<MediaRow?> SaveMarkersAsync(MediaItem item, PlaybackMarkers markers, bool? introLoop = null,
+        GridEdit? grid = null)
     {
         MediaRow? updated = null;
         await RunAsync(async token =>
         {
             bool saved = await media.SaveMarkersAsync(item, markers, introLoop ?? item.IntroLoop, token);
+            if (grid is { } edit)
+                saved &= await media.SaveBeatGridAsync(item.Id, edit.Grid,
+                    BeatGrid.ImposedBpm(item.Grid, edit.Grid), token);
             await ReloadAsync(Target?.Value?.Id, token);
             Status = saved ? LibraryText.Saved : LibraryText.MarkersChanged;
             updated = Rows.FirstOrDefault(row => row.Track.Id == item.Id);
