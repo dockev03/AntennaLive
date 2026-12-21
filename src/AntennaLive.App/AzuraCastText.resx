@@ -43,7 +43,7 @@
   <data name="MetadataNone" xml:space="preserve"><value>Aucun envoi</value></data>
   <data name="MetadataAzuraCast" xml:space="preserve"><value>API AzuraCast (clé API ci-dessus, droit Diffusion)</value></data>
   <data name="MetadataIcecast" xml:space="preserve"><value>Icecast (/admin/metadata)</value></data>
-  <data name="MetadataHelp" xml:space="preserve"><value>Ces deux chemins ne sont pas encore validés sur une vraie instance. Avec AzuraCast, Liquidsoap peut écraser un titre envoyé à Icecast.</value></data>
+  <data name="MetadataHelp" xml:space="preserve"><value>Seul le mode API AzuraCast alimente l’historique et les statistiques d’AzuraCast ; si l’encodeur envoie aussi ses titres, désactivez cet envoi. Ces chemins ne sont pas encore validés sur une vraie instance, et Liquidsoap peut écraser un titre envoyé à Icecast.</value></data>
   <data name="IcecastAddress" xml:space="preserve"><value>Adresse HTTPS interne d’Icecast</value></data>
   <data name="IcecastMount" xml:space="preserve"><value>Point de montage (par exemple /radio.mp3)</value></data>
   <data name="IcecastUser" xml:space="preserve"><value>Utilisateur Icecast (admin ou source)</value></data>
@@ -56,4 +56,18 @@
   <data name="LiveReceived" xml:space="preserve"><value>DIRECT REÇU</value></data>
   <data name="LiveMissing" xml:space="preserve"><value>DIRECT NON REÇU PAR AZURACAST</value></data>
   <data name="LiveUnverified" xml:space="preserve"><value>DIRECT NON VÉRIFIÉ : AZURACAST INJOIGNABLE</value></data>
+  <data name="MetadataNotTakenUp" xml:space="preserve"><value>TITRE NON REPRIS</value></data>
+  <data name="GridFooter" xml:space="preserve"><value>Grille : {0}</value></data>
+  <data name="GridNext" xml:space="preserve"><value>puis {0}</value></data>
+  <data name="GridEmpty" xml:space="preserve"><value>aucun créneau programmé</value></data>
+  <data name="GridUnavailable" xml:space="preserve"><value>Grille indisponible</value></data>
+  <data name="GridPending" xml:space="preserve"><value>Grille pas encore lue</value></data>
+  <data name="GridRead" xml:space="preserve"><value>Grille lue à {0}</value></data>
+  <data name="GridStale" xml:space="preserve"><value>AzuraCast injoignable : grille lue à {0}</value></data>
+  <data name="GridDj" xml:space="preserve"><value>DJ</value></data>
+  <data name="GridPlaylist" xml:space="preserve"><value>Playlist</value></data>
+  <data name="GridOpen" xml:space="preserve"><value>Grille H24…</value></data>
+  <data name="GridTitle" xml:space="preserve"><value>Grille H24 AzuraCast</value></data>
+  <data name="GridHelp" xml:space="preserve"><value>Aujourd’hui et demain, 20 créneaux au plus. AzuraCast n’y met que les playlists programmées et les DJ : ni jingles, ni rotation sans horaire.</value></data>
+  <data name="GridClose" xml:space="preserve"><value>Fermer</value></data>
 </root>

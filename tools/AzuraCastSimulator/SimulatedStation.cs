@@ -38,6 +38,10 @@ public sealed partial class SimulatedStation(string shortcode, string? apiKey = 
     private (DateTimeOffset Start, DateTimeOffset End)? liveSlot;
     private (string Via, string Text)? lastMetadata;
     private bool metadataFailure;
+    private bool historyFailure;
+    private bool fullSchedule;
+    private (string Artist, string Title)? liveTitle;
+    private readonly List<(DateTimeOffset At, string Text)> history = [];
 
     public string Shortcode { get; } = shortcode;
     public long Requests => Interlocked.Read(ref requests);
@@ -53,6 +57,8 @@ public sealed partial class SimulatedStation(string shortcode, string? apiKey = 
         {
             live = value;
             liveSince = value ? now : null;
+            if (!value)
+                liveTitle = null;
         }
     }
 
@@ -62,6 +68,7 @@ public sealed partial class SimulatedStation(string shortcode, string? apiKey = 
         {
             position = (position + 1) % Playlist.Length;
             playedAt = now;
+            liveTitle = null;
         }
     }
 
@@ -73,6 +80,15 @@ public sealed partial class SimulatedStation(string shortcode, string? apiKey = 
     public (string Via, string Text)? LastMetadata { get { lock (gate) return lastMetadata; } }
 
     public bool MetadataFailure { get { lock (gate) return metadataFailure; } set { lock (gate) metadataFailure = value; } }
+
+    /// <summary>Titres inscrits à l'historique : ceux reçus par l'API et repris, comme le ferait Liquidsoap (AZC-08).</summary>
+    public IReadOnlyList<(DateTimeOffset At, string Text)> History { get { lock (gate) return [.. history]; } }
+
+    /// <summary>Titre accepté par l'API mais jamais repris : ni Now Playing, ni historique.</summary>
+    public bool HistoryFailure { get { lock (gate) return historyFailure; } set { lock (gate) historyFailure = value; } }
+
+    /// <summary>Grille d'une journée (AZC-11) : playlists programmées après le créneau en cours.</summary>
+    public bool FullSchedule { get { lock (gate) return fullSchedule; } set { lock (gate) fullSchedule = value; } }
 
     /// <summary>Créneau de DJ qui commence maintenant (à la minute) et finit à la prochaine occurrence de <paramref name="end"/>.</summary>
     public void SetLiveSlot(TimeOnly? end, DateTimeOffset now, TimeZoneInfo zone)
@@ -112,6 +128,13 @@ public sealed partial class SimulatedStation(string shortcode, string? apiKey = 
                     WriteEntry(json, 1, "streamer", "Studio AntennaLive", "Émission du soir", slot.Start, slot.End, now);
                     WriteEntry(json, 2, "playlist", "default", "H24", slot.End, slot.End.AddHours(6), now);
                 }
+                if (fullSchedule)
+                {
+                    var from = liveSlot?.End.AddHours(6) ?? now.AddHours(-1);
+                    string[] names = ["Matinale", "Rock", "Découvertes", "Nuit"];
+                    for (int i = 0; i < names.Length; i++)
+                        WriteEntry(json, 3 + i, "playlist", names[i], "Playlist", from.AddHours(3 * i), from.AddHours(3 * i + 3), now);
+                }
                 json.WriteEndArray();
             }
             return new(200, Encoding.UTF8.GetString(buffer.ToArray()));
@@ -122,7 +145,8 @@ public sealed partial class SimulatedStation(string shortcode, string? apiKey = 
     /// <c>POST /api/station/{station}/nowplaying/update</c> : clé exigée (droit Diffusion chez AzuraCast), champs
     /// <c>title</c> et <c>artist</c> en formulaire.
     /// </summary>
-    public SimulatedResponse RespondMetadata(string station, string? presentedKey, string? title, string? artist)
+    public SimulatedResponse RespondMetadata(string station, string? presentedKey, string? title, string? artist,
+        DateTimeOffset? now = null)
     {
         Interlocked.Increment(ref requests);
         lock (gate)
@@ -135,6 +159,12 @@ public sealed partial class SimulatedStation(string shortcode, string? apiKey = 
                 return new(404, """{"code":404,"message":"Station not found.","success":false}""");
             string text = string.IsNullOrEmpty(artist) ? title ?? "" : $"{artist} - {title}";
             lastMetadata = ("API AzuraCast", text);
+            // Comme AzuraCast : un titre identique au précédent n'ajoute pas de ligne.
+            if (!historyFailure && liveTitle != (artist ?? "", title ?? ""))
+            {
+                liveTitle = (artist ?? "", title ?? "");
+                history.Add((now ?? DateTimeOffset.UtcNow, text));
+            }
             return new(200, """{"success":true,"message":"Metadata updated successfully"}""");
         }
     }
@@ -234,6 +264,7 @@ public sealed partial class SimulatedStation(string shortcode, string? apiKey = 
     private string Write(DateTimeOffset now)
     {
         var current = Playlist[position];
+        var (artist, title) = liveTitle ?? (current.Artist, current.Title);
         var next = Playlist[(position + 1) % Playlist.Length];
         long started = playedAt!.Value.ToUnixTimeSeconds();
         long elapsed = Math.Clamp(now.ToUnixTimeSeconds() - started, 0, current.Seconds);
@@ -273,7 +304,7 @@ public sealed partial class SimulatedStation(string shortcode, string? apiKey = 
             json.WriteString("playlist", "default");
             json.WriteString("streamer", live ? "Studio AntennaLive" : "");
             json.WriteBoolean("is_request", false);
-            WriteSong(json, current.Artist, current.Title);
+            WriteSong(json, artist, title);
             json.WriteNumber("elapsed", elapsed);
             json.WriteNumber("remaining", current.Seconds - elapsed);
             json.WriteEndObject();

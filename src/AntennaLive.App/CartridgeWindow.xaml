@@ -149,6 +149,25 @@
                                MaxWidth="420" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
                     <TextBlock x:Name="AzuraListeners" Text="{Binding Listeners}" Foreground="{StaticResource TextBrush}" Margin="0,0,18,0"
                                VerticalAlignment="Center"/>
+                    <!-- Grille H24 (AZC-11) : créneaux en cours et suivant ; grisée quand la grille n'est plus relue. -->
+                    <TextBlock x:Name="AzuraGrid" Text="{Binding Grid}" Foreground="{StaticResource TextBrush}" Margin="0,0,12,0"
+                               MaxWidth="620" TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Grid}" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding IsGridStale}" Value="True">
+                                        <Setter Property="Opacity" Value="0.55"/>
+                                        <Setter Property="ToolTip" Value="{Binding GridNote}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <Button x:Name="AzuraGridOpen" Content="{x:Static local:AzuraCastText.GridOpen}" Click="ScheduleClick"
+                            Margin="0,0,18,0" VerticalAlignment="Center"/>
                     <TextBlock x:Name="AzuraStale" Text="{Binding Stale}" Foreground="{StaticResource WarningBrush}" VerticalAlignment="Center">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">

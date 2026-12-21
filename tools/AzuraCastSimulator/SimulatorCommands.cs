@@ -22,11 +22,22 @@ public static class SimulatorCommands
                 return Describe(station);
             case ["grille", "aucune" or "aucun"]:
                 station.SetLiveSlot(null, now, zone ?? TimeZoneInfo.Local);
+                station.FullSchedule = false;
                 return DescribeSlot(station, zone);
             case ["grille", var text] when TimeOnly.TryParseExact(text, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None,
                 out var end):
                 station.SetLiveSlot(end, now, zone ?? TimeZoneInfo.Local);
                 return DescribeSlot(station, zone);
+            case ["grille", "journée" or "journee"]:
+                station.FullSchedule = true;
+                return SimulatorText.FullSchedule;
+            case ["historique"]:
+                return station.History.Count == 0 ? SimulatorText.NoHistory : string.Join(Environment.NewLine,
+                    station.History.Select(row => TimeZoneInfo.ConvertTime(row.At, zone ?? TimeZoneInfo.Local)
+                        .ToString("HH:mm:ss", CultureInfo.InvariantCulture) + " " + row.Text));
+            case ["panne", "historique"]:
+                station.HistoryFailure = true;
+                return string.Format(SimulatorText.Outage, words[1]);
             case ["métadonnées" or "metadonnees"]:
                 return station.LastMetadata is { } received
                     ? string.Format(SimulatorText.Metadata, received.Via, received.Text)
@@ -50,6 +61,7 @@ public static class SimulatorCommands
                 station.Failure = SimulatedFailure.None;
                 station.MediaFailure = false;
                 station.MetadataFailure = false;
+                station.HistoryFailure = false;
                 return SimulatorText.Restored;
             case ["etat" or "état"]:
                 return Describe(station);

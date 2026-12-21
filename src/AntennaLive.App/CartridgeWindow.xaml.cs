@@ -33,6 +33,23 @@ public partial class CartridgeWindow : Window
         // fermer cette fenêtre la masque, les cartouches restent chargées pour le fader start.
     }
 
+    private H24ScheduleWindow? scheduleWindow;
+
+    // Grille H24 (AZC-11) : une seule fenêtre, en lecture seule.
+    private void ScheduleClick(object sender, RoutedEventArgs e)
+    {
+        if (AzuraFooter.DataContext is not AzuraCastPanel panel)
+            return;
+        if (scheduleWindow is not null)
+        {
+            scheduleWindow.Activate();
+            return;
+        }
+        scheduleWindow = new H24ScheduleWindow(panel) { Owner = this };
+        scheduleWindow.Closed += (_, _) => scheduleWindow = null;
+        scheduleWindow.Show();
+    }
+
     /// <summary>Dépôt tactile d'un titre de la médiathèque : vrai si le point écran tombe dans cette fenêtre.</summary>
     internal bool TryDropTouch(MediaRow track, Point screen)
     {

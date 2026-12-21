@@ -43,7 +43,7 @@
   <data name="MetadataNone" xml:space="preserve"><value>No sending</value></data>
   <data name="MetadataAzuraCast" xml:space="preserve"><value>AzuraCast API (API key above, Broadcasting permission)</value></data>
   <data name="MetadataIcecast" xml:space="preserve"><value>Icecast (/admin/metadata)</value></data>
-  <data name="MetadataHelp" xml:space="preserve"><value>These two paths have not yet been validated on a real instance. With AzuraCast, Liquidsoap may overwrite a title sent to Icecast.</value></data>
+  <data name="MetadataHelp" xml:space="preserve"><value>Only the AzuraCast API mode feeds AzuraCast history and statistics; if the encoder also sends titles, turn that off. These paths have not yet been validated on a real instance, and Liquidsoap may overwrite a title sent to Icecast.</value></data>
   <data name="IcecastAddress" xml:space="preserve"><value>Internal HTTPS address of Icecast</value></data>
   <data name="IcecastMount" xml:space="preserve"><value>Mount point (for example /radio.mp3)</value></data>
   <data name="IcecastUser" xml:space="preserve"><value>Icecast user (admin or source)</value></data>
@@ -56,4 +56,18 @@
   <data name="LiveReceived" xml:space="preserve"><value>LIVE RECEIVED</value></data>
   <data name="LiveMissing" xml:space="preserve"><value>LIVE NOT RECEIVED BY AZURACAST</value></data>
   <data name="LiveUnverified" xml:space="preserve"><value>LIVE NOT VERIFIED: AZURACAST UNREACHABLE</value></data>
+  <data name="MetadataNotTakenUp" xml:space="preserve"><value>TITLE NOT TAKEN UP</value></data>
+  <data name="GridFooter" xml:space="preserve"><value>Schedule: {0}</value></data>
+  <data name="GridNext" xml:space="preserve"><value>then {0}</value></data>
+  <data name="GridEmpty" xml:space="preserve"><value>nothing scheduled</value></data>
+  <data name="GridUnavailable" xml:space="preserve"><value>Schedule unavailable</value></data>
+  <data name="GridPending" xml:space="preserve"><value>Schedule not read yet</value></data>
+  <data name="GridRead" xml:space="preserve"><value>Schedule read at {0}</value></data>
+  <data name="GridStale" xml:space="preserve"><value>AzuraCast unreachable: schedule read at {0}</value></data>
+  <data name="GridDj" xml:space="preserve"><value>DJ</value></data>
+  <data name="GridPlaylist" xml:space="preserve"><value>Playlist</value></data>
+  <data name="GridOpen" xml:space="preserve"><value>24/7 schedule…</value></data>
+  <data name="GridTitle" xml:space="preserve"><value>AzuraCast 24/7 schedule</value></data>
+  <data name="GridHelp" xml:space="preserve"><value>Today and tomorrow, 20 slots at most. AzuraCast only lists scheduled playlists and DJs: no jingles, no unscheduled rotation.</value></data>
+  <data name="GridClose" xml:space="preserve"><value>Close</value></data>
 </root>

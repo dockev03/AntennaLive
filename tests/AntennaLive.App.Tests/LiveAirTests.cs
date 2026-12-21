@@ -214,7 +214,7 @@ public sealed class LiveAirTests
         Assert.Equal(LiveMetadataStatus.Failed, sender.Status);
 
         simulator.MetadataFailure = AzuraCastFetchStatus.Ok;
-        await sender.SendPendingAsync(default);          // même titre : pas de nouvel essai
+        await sender.SendPendingAsync(default);          // même titre : pas de nouvel essai avant 5 s
         Assert.Empty(simulator.Sent);
         Assert.Equal(LiveMetadataStatus.Failed, sender.Status);
 
@@ -290,6 +290,167 @@ public sealed class LiveAirTests
         sender.Publish(Second);
         await sender.SendPendingAsync(default);
         Assert.Equal(("icecast", Second, password), simulator.Sent.Single());
+    }
+
+    // Nouvel essai et reprise du titre dans le Now Playing (AZC-08, ADR-77).
+
+    private static AzuraCastNowPlaying Playing(LiveMetadata track) =>
+        AzuraCastSimulator.Sample(live: true) with { Current = new AzuraCastSong(track.Title, track.Artist) };
+
+    // Antenne prise et première lecture faite à t0, puis premier titre envoyé ; lecture suivante toutes les 15 s.
+    private static async Task<(FaderStudio Studio, ManualTime Time, AzuraCastSimulator Simulator, AzuraCastMonitor Monitor,
+        LiveMetadataSender Sender)> OnAirAsync(AzuraCastFetchStatus sending = AzuraCastFetchStatus.Ok)
+    {
+        var (studio, preferences) = await ConfigureAsync(key: "cle", metadata: LiveMetadataMode.AzuraCast);
+        var time = new ManualTime(Now);
+        var simulator = new AzuraCastSimulator { MetadataFailure = sending };
+        var monitor = Monitor(preferences, time, simulator);
+        monitor.SetLiveExpected(true);
+        await monitor.TickAsync(default);
+        var sender = Sender(preferences, monitor, time, simulator);
+        sender.Publish(First);
+        await sender.SendPendingAsync(default);
+        return (studio, time, simulator, monitor, sender);
+    }
+
+    private static async Task ReadAsync(ManualTime time, AzuraCastMonitor monitor, LiveMetadataSender sender, double seconds)
+    {
+        await AdvanceAndTick(monitor, time, seconds);
+        await sender.SendPendingAsync(default);
+    }
+
+    [Theory]
+    [InlineData(4, 0)]
+    [InlineData(5, 1)]
+    public async Task AFailedSendIsTriedAgainFiveSecondsLater(int seconds, int expected)
+    {
+        var (studio, time, simulator, monitor, sender) = await OnAirAsync(AzuraCastFetchStatus.ServerError);
+        await using var _ = studio;
+        using var __ = monitor;
+        using var ___ = sender;
+        simulator.MetadataFailure = AzuraCastFetchStatus.Ok;
+        time.Advance(seconds);
+        await sender.SendPendingAsync(default);
+        Assert.Equal(expected, simulator.Sent.Count);
+    }
+
+    [Theory]
+    [InlineData(AzuraCastFetchStatus.ServerError)]
+    [InlineData(AzuraCastFetchStatus.Unauthorized)]
+    public async Task ThereIsAtMostOneNewAttemptAndNoneAfterARefusal(AzuraCastFetchStatus failure)
+    {
+        var (studio, time, simulator, monitor, sender) = await OnAirAsync(failure);
+        await using var _ = studio;
+        using var __ = monitor;
+        using var ___ = sender;
+        if (failure == AzuraCastFetchStatus.ServerError)
+        {
+            time.Advance(5);
+            await sender.SendPendingAsync(default);      // le seul nouvel essai échoue aussi
+        }
+        simulator.MetadataFailure = AzuraCastFetchStatus.Ok;
+        time.Advance(60);
+        await sender.SendPendingAsync(default);
+        Assert.Empty(simulator.Sent);
+    }
+
+    [Fact]
+    public async Task ATitleSeenInNowPlayingIsNeverReported()
+    {
+        var (studio, time, simulator, monitor, sender) = await OnAirAsync();
+        await using var _ = studio;
+        using var __ = monitor;
+        using var ___ = sender;
+        simulator.NowPlaying = Playing(First);
+        await ReadAsync(time, monitor, sender, 15);
+        simulator.NowPlaying = AzuraCastSimulator.Sample(live: true);   // confirmé une fois, plus rien à contrôler
+        await ReadAsync(time, monitor, sender, 15);
+        await ReadAsync(time, monitor, sender, 15);
+        Assert.Equal(LiveMetadataStatus.Sent, sender.Status);
+    }
+
+    [Fact]
+    public async Task ATitleMissingFromNowPlayingIsReportedAfterTwoReadsAndThirtySeconds()
+    {
+        var (studio, time, simulator, monitor, sender) = await OnAirAsync();
+        await using var _ = studio;
+        using var __ = monitor;
+        using var ___ = sender;
+        await ReadAsync(time, monitor, sender, 15);
+        Assert.Equal(LiveMetadataStatus.Sent, sender.Status);
+        await ReadAsync(time, monitor, sender, 15);
+        Assert.Equal(LiveMetadataStatus.NotTakenUp, sender.Status);
+
+        simulator.NowPlaying = Playing(First);           // repris avec du retard : l'alerte tombe
+        await ReadAsync(time, monitor, sender, 15);
+        Assert.Equal(LiveMetadataStatus.Sent, sender.Status);
+    }
+
+    [Fact]
+    public async Task NoAlertWithoutANowPlayingRead()
+    {
+        var (studio, time, simulator, monitor, sender) = await OnAirAsync();
+        await using var _ = studio;
+        using var __ = monitor;
+        using var ___ = sender;
+        simulator.Failure = AzuraCastFetchStatus.Unreachable;
+        for (int i = 0; i < 4; i++)
+            await ReadAsync(time, monitor, sender, 60);
+        Assert.Equal(LiveMetadataStatus.Sent, sender.Status);
+    }
+
+    // Grille H24 (AZC-11).
+
+    private static readonly TimeZoneInfo PlusOne = TimeZoneInfo.CreateCustomTimeZone("UTC+1", TimeSpan.FromHours(1), "UTC+1", "UTC+1");
+
+    [Fact]
+    public void GridKeepsUnfinishedSlotsInOrderWithTheOngoingOnesMarked()
+    {
+        var rows = H24Grid.Rows([Playlist(60, 120), Streamer(-30, 60), Playlist(-90, 0), Playlist(-30, 60)], Now, PlusOne);
+        Assert.Equal(3, rows.Count);
+        Assert.Equal([true, true, false], rows.Select(row => row.IsNow));
+        Assert.Equal(AzuraCastText.GridDj, rows[0].Kind);
+        Assert.Empty(H24Grid.Rows(null, Now, PlusOne));
+    }
+
+    [Fact]
+    public void GridDatesASlotOfAnotherDay()
+    {
+        var row = Assert.Single(H24Grid.Rows([Playlist(1440, 1500)], Now, PlusOne));
+        var start = TimeZoneInfo.ConvertTime(Now.AddMinutes(1440), PlusOne);
+        Assert.StartsWith(start.ToString("dd/MM HH:mm", System.Globalization.CultureInfo.InvariantCulture), row.Time, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GridFooterSaysEmptyOrUnavailable()
+    {
+        Assert.Equal("", H24Grid.Summary(null, false));
+        Assert.Equal(AzuraCastText.GridUnavailable, H24Grid.Summary(null, true));
+        Assert.Equal(string.Format(AzuraCastText.GridFooter, AzuraCastText.GridEmpty), H24Grid.Summary([], false));
+    }
+
+    [Fact]
+    public async Task AGridOutageKeepsTheLastGridGreyedWithItsReadTime()
+    {
+        var (studio, preferences) = await ConfigureAsync();
+        await using var _ = studio;
+        var time = new ManualTime(Now);
+        var simulator = new AzuraCastSimulator { Schedule = [Playlist(-30, 90)] };
+        using var monitor = Monitor(preferences, time, simulator);
+        var panel = new AzuraCastPanel();
+        await monitor.TickAsync(default);
+        simulator.ScheduleFailure = AzuraCastFetchStatus.Unreachable;
+        await AdvanceAndTick(monitor, time, 60);
+
+        panel.Apply(monitor.Snapshot, TimeZoneInfo.Utc);
+        Assert.True(panel.IsGridStale);
+        Assert.Single(panel.GridRows);
+        Assert.Equal(string.Format(AzuraCastText.GridStale, Now.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)),
+            panel.GridNote);
+
+        await AdvanceAndTick(monitor, time, 90 * 60);    // le créneau est fini : il sort sans nouvelle lecture réussie
+        panel.Apply(monitor.Snapshot, TimeZoneInfo.Utc);
+        Assert.Empty(panel.GridRows);
     }
 
     // Réglages Icecast.
