@@ -66,6 +66,30 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
         set => Volatile.Write(ref loudness, value ?? throw new ArgumentNullException(nameof(value)));
     }
 
+    private ITrackProcessingSource? processingSource;
+
+    /// <summary>Traitement par catégorie (AUD-14), demandé à l'ouverture de chaque fichier de la médiathèque.</summary>
+    public ITrackProcessingSource? ProcessingSource
+    {
+        get => Volatile.Read(ref processingSource);
+        set => Volatile.Write(ref processingSource, value);
+    }
+
+    // Hors du rendu, avant le décodage. Une panne ne doit jamais empêcher la lecture : le titre part sans traitement.
+    private async Task<ProcessingParameters?> ProcessingAsync(long? mediaId, CancellationToken token)
+    {
+        if (mediaId is not { } id || ProcessingSource is not { } source)
+            return null;
+        try
+        {
+            return await source.ResolveAsync(id, token).ConfigureAwait(false) is { IsValid: true } valid ? valid : null;
+        }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>Boucle d'intro de ce lecteur (MED-09).</summary>
     public IntroHold IntroHold { get; } = new();
 
@@ -120,14 +144,17 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
             hold: IntroHold, micLoop: introLoop);
 
     internal Task PlayPreviewAsync(string path, PlaybackMarkers markers, PreviewPoint point,
-        Func<bool> canPlay, CancellationToken token, MediaLoudness loudness = default) =>
-        OpenAsync(path, false, FadeSettings.None, token, markers, point, canPlay, gain: Loudness.Gain(loudness));
+        Func<bool> canPlay, CancellationToken token, MediaLoudness loudness = default, long? mediaId = null) =>
+        OpenAsync(path, false, FadeSettings.None, token, markers, point, canPlay, gain: Loudness.Gain(loudness),
+            mediaId: mediaId);
 
     internal async Task<DecodedTrack> PrepareRundownAsync(MediaItem media, PlaybackDisplay display,
         CancellationToken token)
     {
+        var processing = await ProcessingAsync(media.Id, token).ConfigureAwait(false);
         var next = await DecodedTrack.OpenAsync(media.Path, DefaultFades, token, media.PlayMarkers, null, display,
-            gain: Loudness.Gain(media.Loudness), hold: IntroHold, micLoop: media.IntroLoop).ConfigureAwait(false);
+            gain: Loudness.Gain(media.Loudness), hold: IntroHold, micLoop: media.IntroLoop, processing: processing)
+            .ConfigureAwait(false);
         try
         {
             lock (control)
@@ -148,10 +175,12 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
 
     private async Task OpenAsync(string path, bool preload, FadeSettings? fades, CancellationToken token,
         PlaybackMarkers markers = default, PreviewPoint? preview = null, Func<bool>? canPlay = null,
-        PlaybackDisplay? display = null, float gain = 1, IntroHold? hold = null, bool micLoop = false)
+        PlaybackDisplay? display = null, float gain = 1, IntroHold? hold = null, bool micLoop = false,
+        long? mediaId = null)
     {
+        var processing = await ProcessingAsync(mediaId ?? display?.MediaId, token).ConfigureAwait(false);
         var next = await DecodedTrack.OpenAsync(path, fades ?? DefaultFades, token, markers, preview, display,
-            gain: gain, hold: hold, micLoop: micLoop).ConfigureAwait(false);
+            gain: gain, hold: hold, micLoop: micLoop, processing: processing).ConfigureAwait(false);
         DecodedTrack[] previous;
         try
         {
@@ -231,16 +260,20 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
     /// Cart wall start: opens the file off the render thread, then plays it at full gain at once while any
     /// current sound fades out over <paramref name="fadeOut"/> (zero = hard cut). Also starts an idle lane.
     /// <paramref name="gainDb"/> is the button's own gain (CW-11), applied on top of the loudness normalisation.
+    /// <paramref name="ducks"/> lowers the A/B decks and cartridges while this sound plays (CW-13).
     /// </summary>
     public async Task PlayReplacingAsync(string path, TimeSpan fadeOut, PlaybackDisplay? display, bool loop,
-        CancellationToken token, MediaLoudness loudness = default, Func<bool>? canPlay = null, double gainDb = 0)
+        CancellationToken token, MediaLoudness loudness = default, Func<bool>? canPlay = null, double gainDb = 0,
+        bool ducks = false)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(fadeOut, TimeSpan.Zero);
         if (!CanStartMedia(display?.MediaId))
             throw new InvalidOperationException("The media is outside its broadcast dates.");
         var fades = new FadeSettings(TimeSpan.Zero, TimeSpan.Zero, TimeSpan.Zero, DefaultFades.Curve);
+        var processing = await ProcessingAsync(display?.MediaId, token).ConfigureAwait(false);
         var next = await DecodedTrack.OpenAsync(path, fades, token, default, null, display, loop,
-            Loudness.Gain(loudness) * CartButtonGain.Linear(gainDb)).ConfigureAwait(false);
+            Loudness.Gain(loudness) * CartButtonGain.Linear(gainDb), processing: processing, ducks: ducks)
+            .ConfigureAwait(false);
         try
         {
             lock (control)
@@ -356,6 +389,9 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
 
     internal bool IsCurrent(DecodedTrack candidate) => ReferenceEquals(track, candidate);
     internal PlayerState RenderState => state;
+
+    /// <summary>Thread du rendu : ce lecteur joue une case qui atténue les autres (CW-13).</summary>
+    internal bool RenderDucks => IsRendering && track?.Ducks == true;
     internal long RenderPosition => frames;
     internal bool IsRundownTail { get; private set; }
 

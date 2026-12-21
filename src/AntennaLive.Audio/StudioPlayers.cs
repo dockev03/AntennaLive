@@ -137,6 +137,35 @@ public sealed class StudioPlayers : IWaveProvider, IAsyncDisposable
         }
     }
 
+    /// <summary>Traitement par catégorie (AUD-14) de tous les lecteurs, appliqué aux fichiers ouverts ensuite.</summary>
+    public ITrackProcessingSource? ProcessingSource
+    {
+        get => players[0].ProcessingSource;
+        set
+        {
+            foreach (var player in players)
+                player.ProcessingSource = value;
+        }
+    }
+
+    // Atténuation (CW-13) : gain actuel de chaque lecteur, lu et écrit par le seul thread de rendu.
+    private readonly float[] duckGains = Enumerable.Repeat(1f, RoutingMatrix.PlayerCount).ToArray();
+    private DuckSettings duck = DuckSettings.Default;
+
+    /// <summary>Profondeur de l'atténuation par jingle (CW-13), prise par le rendu au bloc suivant.</summary>
+    public DuckSettings Duck
+    {
+        get => Volatile.Read(ref duck);
+        set => Volatile.Write(ref duck, value is { IsValid: true } ? value : throw new ArgumentOutOfRangeException(nameof(value)));
+    }
+
+    /// <summary>Lecteurs baissés par une case qui atténue : A/B et cartouches, jamais le cart wall ni la pré-écoute.</summary>
+    internal static bool IsDuckable(PlayerId id) => id is PlayerId.DeckA or PlayerId.DeckB ||
+        id is >= PlayerId.Cartridge1 and <= PlayerId.Cartridge8;
+
+    /// <summary>Gain d'atténuation actuel d'un lecteur, 1 = aucune (lu par les tests et l'interface).</summary>
+    public float DuckGain(PlayerId id) => Volatile.Read(ref duckGains[(int)id]);
+
     /// <summary>
     /// Micro ouvert (X32-04), pour la boucle d'intro (MED-09). Appelable depuis le thread réseau : seul un drapeau change.
     /// </summary>
@@ -180,6 +209,7 @@ public sealed class StudioPlayers : IWaveProvider, IAsyncDisposable
         var test = routes is null ? null : outputTest;
         var launch = rundown.Request;
         long untilFixed = rundown.FramesToFixed(time);
+        var duckSettings = Duck;
         while (output.Length >= stride)
         {
             if (untilFixed <= 0)
@@ -191,12 +221,18 @@ public sealed class StudioPlayers : IWaveProvider, IAsyncDisposable
             frames = rundown.LimitFrames(ref launch, frames);
             var stereo = scratch.AsSpan(0, frames * 2);
             bool busy = test is not null && !ReferenceEquals(test.Routes, routes);
+            // Décidé avant le rendu du bloc : un jingle lancé par une commande de ce callback baisse déjà ce bloc.
+            bool ducking = false;
+            for (int i = (int)PlayerId.WallA; i <= (int)PlayerId.WallD; i++)
+                ducking |= players[i].RenderDucks;
             for (int i = 0; i < mixed; i++)
             {
                 bool running = test is not null && players[i].RenderState is PlayerState.Playing or PlayerState.Ending;
                 bool rendered = players[i].Render(MemoryMarshal.AsBytes(stereo),
                     i == (int)PlayerId.Preview ? null : Starts, (PlayerId)i, clock, time);
                 busy |= running || rendered;
+                if (IsDuckable((PlayerId)i))
+                    ApplyDuck(i, stereo, ducking ? duckSettings.Gain : 1f, duckSettings.Gain);
                 int offset = routes is null ? 0 : routes[(PlayerId)i] - 1;
                 for (int sample = 0; sample < stereo.Length; sample += 2, offset += stride)
                 {
@@ -217,6 +253,30 @@ public sealed class StudioPlayers : IWaveProvider, IAsyncDisposable
             output = output[(frames * stride)..];
             untilFixed -= frames;
         }
+    }
+
+    // Rampe linéaire en gain : l'attaque va de 1 au plancher en DuckSettings.Attack, le relâchement en DuckSettings.Release.
+    private void ApplyDuck(int player, Span<float> stereo, float target, float floor)
+    {
+        float gain = duckGains[player];
+        if (gain == target)
+        {
+            if (gain != 1f)
+                foreach (ref float sample in stereo)
+                    sample *= gain;
+            return;
+        }
+        float span = Math.Max(1f - floor, 1e-3f);
+        float step = target < gain
+            ? span / (float)(DuckSettings.Attack.TotalSeconds * Player.SampleRate)
+            : span / (float)(DuckSettings.Release.TotalSeconds * Player.SampleRate);
+        for (int sample = 0; sample + 1 < stereo.Length; sample += 2)
+        {
+            gain = target < gain ? Math.Max(target, gain - step) : Math.Min(target, gain + step);
+            stereo[sample] *= gain;
+            stereo[sample + 1] *= gain;
+        }
+        Volatile.Write(ref duckGains[player], gain);
     }
 
     /// <summary>
@@ -253,6 +313,7 @@ public sealed class StudioPlayers : IWaveProvider, IAsyncDisposable
             player.TryPause();
             player.Read([]);
         }
+        Array.Fill(duckGains, 1f);
         // Le son retardé de la session précédente ne doit pas repartir à la prochaine activation.
         consoleLimiter.Reset();
         programLimiter.Reset();

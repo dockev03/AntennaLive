@@ -28,6 +28,7 @@ internal sealed class DecodedTrack : IAsyncDisposable
     private readonly float gain;
     private readonly IntroHold? hold;
     private readonly bool micLoop;
+    private readonly TrackProcessor? processor;
     // Worker thread only: samples read since the last seek, to stop on an empty file.
     private long readSinceSeek;
     // Worker thread only: intro loop state (MED-09).
@@ -39,7 +40,8 @@ internal sealed class DecodedTrack : IAsyncDisposable
     private long loopFrames;
 
     private DecodedTrack(string path, FadeSettings fades, PlaybackMarkers markers, PreviewPoint? preview,
-        PlaybackDisplay? display, bool loop, float gain, IntroHold? hold, bool micLoop)
+        PlaybackDisplay? display, bool loop, float gain, IntroHold? hold, bool micLoop, ProcessingParameters? processing,
+        bool ducks)
     {
         Fades = fades;
         Display = display;
@@ -47,6 +49,9 @@ internal sealed class DecodedTrack : IAsyncDisposable
         this.gain = float.IsFinite(gain) && gain >= 0 ? gain : 1;
         this.hold = loop || preview.HasValue ? null : hold;
         this.micLoop = micLoop;
+        Ducks = ducks;
+        if (processing is not null)
+            processor = new TrackProcessor(processing);
         worker = Task.Factory.StartNew(() => Decode(path, markers, preview), CancellationToken.None,
             TaskCreationOptions.LongRunning, TaskScheduler.Default);
     }
@@ -70,6 +75,12 @@ internal sealed class DecodedTrack : IAsyncDisposable
     public bool MicLoop => micLoop;
     public float Gain => gain;
 
+    /// <summary>Case du cart wall qui baisse les lecteurs A/B et les cartouches tant qu'elle joue (CW-13).</summary>
+    public bool Ducks { get; }
+
+    /// <summary>Un traitement par catégorie (AUD-14) est appliqué au décodage.</summary>
+    public bool IsProcessed => processor is not null;
+
     private long LoopFrames => Interlocked.Read(ref loopFrames);
     private TimeSpan LoopTime => TimeSpan.FromSeconds((double)LoopFrames / Player.SampleRate);
 
@@ -81,10 +92,10 @@ internal sealed class DecodedTrack : IAsyncDisposable
 
     public static async Task<DecodedTrack> OpenAsync(string path, FadeSettings fades, CancellationToken cancellationToken,
         PlaybackMarkers markers, PreviewPoint? preview, PlaybackDisplay? display, bool loop = false, float gain = 1,
-        IntroHold? hold = null, bool micLoop = false)
+        IntroHold? hold = null, bool micLoop = false, ProcessingParameters? processing = null, bool ducks = false)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var track = new DecodedTrack(path, fades, markers, preview, display, loop, gain, hold, micLoop);
+        var track = new DecodedTrack(path, fades, markers, preview, display, loop, gain, hold, micLoop, processing, ducks);
         try
         {
             await track.ready.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -136,6 +147,7 @@ internal sealed class DecodedTrack : IAsyncDisposable
                 readSinceSeek = sourceFrames = 0;
                 introPassed = atLoopPoint = false;
                 Interlocked.Exchange(ref loopFrames, 0);
+                processor?.Reset();
                 long frameLimit = baseLimit;
                 var pcm = new PcmBuffer(Capacity);
                 Fill(pcm, ref source, reader, startByte, block, ref frameLimit);
@@ -235,6 +247,7 @@ internal sealed class DecodedTrack : IAsyncDisposable
                 foreach (ref float sample in written)
                     sample *= gain;
             }
+            processor?.Process(written);
             pcm.Write(written);
             sourceFrames += read / 2;
             remaining -= read / 2;
