@@ -103,10 +103,40 @@ public sealed class CartWallViewModel(CartWallRepository wall, StudioPlayers pla
         CancelPending();
     }
 
-    public Task LoadAsync() => GuardAsync(async token =>
+    /// <summary>
+    /// La fenêtre se ferme mais le modèle reste (télécommande, ANI-10) : tout ce qui est affiché s'efface, verrou compris
+    /// (il n'est jamais mémorisé). Les sons en cours continuent.
+    /// </summary>
+    internal void Leave()
+    {
+        CancelPending();
+        presenterVersion++;
+        IsLocked = false;
+        SelectedPage = null;
+        Pages.Clear();
+        loading = true;
+        try
+        {
+            SelectedPresenter = null;
+            Presenters.Clear();
+        }
+        finally
+        {
+            loading = false;
+        }
+        Status = "";
+    }
+
+    /// <summary>Lit le fondu d'arrêt, seul réglage utile à un appui sans fenêtre.</summary>
+    internal async Task LoadFadeAsync(CancellationToken token)
     {
         await preferences.LoadAsync(token);
         StopFadeMilliseconds = preferences.StopFadeMilliseconds;
+    }
+
+    public Task LoadAsync() => GuardAsync(async token =>
+    {
+        await LoadFadeAsync(token);
         var presenters = await wall.ListPresentersAsync(token);
         loading = true;
         try
@@ -175,14 +205,16 @@ public sealed class CartWallViewModel(CartWallRepository wall, StudioPlayers pla
     /// avec fondu ; les autres voies continuent (CW-07), sauf les sons du même groupe exclusif, arrêtés avec le fondu
     /// d'arrêt une fois le nouveau son parti (CW-12).
     /// </summary>
-    public async Task PressAsync(CartButtonViewModel button)
+    /// <param name="token">Annulé avant le départ du son, il l'abandonne (délai d'un appui à distance, ANI-10).</param>
+    /// <returns>Faux si l'appui est refusé ou abandonné ; <see cref="Status"/> dit pourquoi.</returns>
+    public async Task<bool> PressAsync(CartButtonViewModel button, CancellationToken token = default)
     {
         if (button.Slot is not { } slot)
-            return;
+            return false;
         if (!canPlay())
         {
             Status = CartWallText.Offline;
-            return;
+            return false;
         }
 
         var lane = slot.Lane;
@@ -193,24 +225,25 @@ public sealed class CartWallViewModel(CartWallRepository wall, StudioPlayers pla
             switch (slot.Mode)
             {
                 case CartButtonMode.OneShot:
-                    return;
+                    return true;
                 case CartButtonMode.Toggle:
                 case CartButtonMode.Loop:
                     CancelPendingPress(lane);
-                    Status = player.TryFadeStop(fade) ? "" : CartWallText.Busy;
-                    return;
+                    bool stopped = player.TryFadeStop(fade);
+                    Status = stopped ? "" : CartWallText.Busy;
+                    return stopped;
             }
         }
 
         if (!player.CanStartMedia(slot.MediaId))
         {
             Status = LibraryText.OutsideValidity;
-            return;
+            return false;
         }
 
         // Un appui plus récent sur la voie ou dans le groupe, ou un Stop, annule celui qui ouvre encore son fichier.
         button.PrepareDisplay();
-        var mine = StartPress(lane, slot.ExclusiveGroup);
+        var mine = StartPress(lane, slot.ExclusiveGroup, token);
         var watch = Stopwatch.StartNew();
         try
         {
@@ -219,10 +252,12 @@ public sealed class CartWallViewModel(CartWallRepository wall, StudioPlayers pla
             LastStartLatency = watch.Elapsed;
             Debug.WriteLine($"CartWall: démarrage en {LastStartLatency.TotalMilliseconds:F0} ms");
             Status = StopGroup(lane, slot.ExclusiveGroup, fade) ? "" : CartWallText.Busy;
+            return true;
         }
         catch (OperationCanceledException) { }
         catch (InvalidOperationException) when (!player.CanStartMedia(slot.MediaId)) { Status = LibraryText.OutsideValidity; }
         catch (Exception) { Status = CartWallText.FileError; }
+        return false;
     }
 
     /// <summary>Arrête les quatre voies avec le fondu d'arrêt.</summary>
@@ -235,7 +270,14 @@ public sealed class CartWallViewModel(CartWallRepository wall, StudioPlayers pla
     }
 
     /// <summary>Arrête une seule voie avec le fondu d'arrêt ; les autres continuent (CW-07).</summary>
-    public void StopLane(CartLane lane) => Status = StopLaneCore(lane) ? "" : CartWallText.Busy;
+    public void StopLane(CartLane lane) => TryStopLane(lane);
+
+    internal bool TryStopLane(CartLane lane)
+    {
+        bool sent = StopLaneCore(lane);
+        Status = sent ? "" : CartWallText.Busy;
+        return sent;
+    }
 
     private bool StopLaneCore(CartLane lane)
     {
@@ -364,9 +406,9 @@ public sealed class CartWallViewModel(CartWallRepository wall, StudioPlayers pla
 
     private PlayerSnapshot LaneSnapshot(CartButtonViewModel button) => players[CartLanes.Player(button.Lane)].Snapshot;
 
-    private CancellationTokenSource StartPress(CartLane lane, int group)
+    private CancellationTokenSource StartPress(CartLane lane, int group, CancellationToken token)
     {
-        var next = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
+        var next = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token, token);
         Interlocked.Exchange(ref presses[(int)lane], new PendingPress(next, group))?.Source.Cancel();
         if (group != CartExclusiveGroup.None)
         {

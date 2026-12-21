@@ -12,7 +12,8 @@ public partial class CartWallWindow : Window
     private readonly CartWallViewModel model;
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(1.0 / 30) };
 
-    public CartWallWindow(CartWallViewModel model, StudioBannerModel? banner = null)
+    /// <param name="keepModel">Le modèle survit à la fenêtre (télécommande) : il est remis à neuf au lieu d'être fermé.</param>
+    public CartWallWindow(CartWallViewModel model, StudioBannerModel? banner = null, bool keepModel = false)
     {
         InitializeComponent();
         DataContext = this.model = model;
@@ -29,7 +30,10 @@ public partial class CartWallWindow : Window
         Closed += (_, _) =>
         {
             timer.Stop();
-            model.Close();
+            if (keepModel)
+                model.Leave();
+            else
+                model.Close();
         };
     }
 

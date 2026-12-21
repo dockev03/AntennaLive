@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve"><value>Remote control</value></data>
+  <data name="Intro" xml:space="preserve"><value>A tablet on the local network sees the rundown and starts the buttons of a single cart wall page. It can do nothing else. When off, no port is open.</value></data>
+  <data name="Enabled" xml:space="preserve"><value>Enable the remote control</value></data>
+  <data name="Port" xml:space="preserve"><value>Port</value></data>
+  <data name="PortInvalid" xml:space="preserve"><value>The port must be a number from {0} to {1}.</value></data>
+  <data name="Address" xml:space="preserve"><value>Address to open on the tablet</value></data>
+  <data name="Fingerprint" xml:space="preserve"><value>On first connection the tablet reports an unknown certificate. Check that its SHA-256 fingerprint is the one below before accepting.</value></data>
+  <data name="Firewall" xml:space="preserve"><value>Windows firewall</value></data>
+  <data name="FirewallReady" xml:space="preserve"><value>Port allowed on the private network. If the tablet cannot connect, check that Windows lists this computer's network as "Private".</value></data>
+  <data name="FirewallMissing" xml:space="preserve"><value>Port not allowed by AntennaLive: the tablet probably cannot connect. Command to run as administrator:</value></data>
+  <data name="FirewallAllow" xml:space="preserve"><value>Allow in the firewall</value></data>
+  <data name="FirewallRefused" xml:space="preserve"><value>Firewall rule not created. Run the command below as administrator, or pass it on to the IT department.</value></data>
+  <data name="Pair" xml:space="preserve"><value>Pair a tablet</value></data>
+  <data name="PairHelp" xml:space="preserve"><value>The code works once, within 5 minutes. Access lasts 12 hours unless an administrator agrees otherwise.</value></data>
+  <data name="DeviceName" xml:space="preserve"><value>Tablet name</value></data>
+  <data name="DefaultDevice" xml:space="preserve"><value>Guest</value></data>
+  <data name="Page" xml:space="preserve"><value>Allowed cart wall page</value></data>
+  <data name="Permanent" xml:space="preserve"><value>No end date (administrator mode)</value></data>
+  <data name="PairIncomplete" xml:space="preserve"><value>Enter a name and choose a page.</value></data>
+  <data name="ShowCode" xml:space="preserve"><value>Show a code</value></data>
+  <data name="CodeLeft" xml:space="preserve"><value>Valid for another {0}.</value></data>
+  <data name="CodeUsed" xml:space="preserve"><value>Tablet paired, or code cancelled.</value></data>
+  <data name="CodeExpired" xml:space="preserve"><value>Code expired.</value></data>
+  <data name="Devices" xml:space="preserve"><value>Paired tablets</value></data>
+  <data name="NoDevice" xml:space="preserve"><value>No tablet.</value></data>
+  <data name="Device" xml:space="preserve"><value>{0} · {1} · {2}</value></data>
+  <data name="Until" xml:space="preserve"><value>until {0}</value></data>
+  <data name="NoEnd" xml:space="preserve"><value>no end date</value></data>
+  <data name="Revoke" xml:space="preserve"><value>Revoke access</value></data>
+  <data name="Error" xml:space="preserve"><value>Operation failed, try again.</value></data>
+  <data name="Light" xml:space="preserve"><value>REMOTE</value></data>
+  <data name="Off" xml:space="preserve"><value>OFF</value></data>
+  <data name="OffDetail" xml:space="preserve"><value>No open port.</value></data>
+  <data name="Starting" xml:space="preserve"><value>STARTING…</value></data>
+  <data name="StartingDetail" xml:space="preserve"><value>Opening the port.</value></data>
+  <data name="On" xml:space="preserve"><value>ON</value></data>
+  <data name="OnDetail" xml:space="preserve"><value>Paired tablets can connect.</value></data>
+  <data name="PortBusy" xml:space="preserve"><value>PORT IN USE</value></data>
+  <data name="PortBusyDetail" xml:space="preserve"><value>Another program uses this port: choose another one in Tools, Remote control. No effect on air.</value></data>
+  <data name="Failed" xml:space="preserve"><value>FAILED</value></data>
+  <data name="FailedDetail" xml:space="preserve"><value>Retrying every 30 seconds. No effect on air.</value></data>
+  <data name="Invalid" xml:space="preserve"><value>INVALID SETTINGS</value></data>
+  <data name="InvalidDetail" xml:space="preserve"><value>Save the settings again in Tools, Remote control.</value></data>
+</root>

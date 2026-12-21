@@ -26,7 +26,8 @@ public sealed class StudioBannerModel : ObservableObject
         Audio.Set(LightState.Off, BannerText.AudioStopped, BannerText.AudioStoppedDetail);
         SetIntegrations(AzuraCastSnapshot.Off, OnAirDeskStatus.Disabled);
         SetSilence(ProgramSilence.Off, false);
-        Lights = [Audio, X32, AzuraCast, OnAirDesk, Silence];
+        SetRemote(RemoteStatus.Disabled);
+        Lights = [Audio, X32, AzuraCast, OnAirDesk, Silence, Remote];
         this.x32 = x32;
         RefreshX32();
         if (x32 is not null)
@@ -63,7 +64,24 @@ public sealed class StudioBannerModel : ObservableObject
     public StatusLight AzuraCast { get; } = new("azuracast", BannerText.AzuraCastLabel);
     public StatusLight OnAirDesk { get; } = new("onairdesk", BannerText.OnAirDeskLabel);
     public StatusLight Silence { get; } = new("silence", SilenceText.Label);
+    public StatusLight Remote { get; } = new("remote", RemoteText.Light);
     public IReadOnlyList<StatusLight> Lights { get; }
+
+    internal void SetRemote(RemoteStatus status)
+    {
+        var (light, label, detail) = RemoteLight(status);
+        Remote.Set(light, label, detail);
+    }
+
+    internal static (LightState Light, string Label, string Detail) RemoteLight(RemoteStatus status) => status switch
+    {
+        RemoteStatus.Listening => (LightState.Ok, RemoteText.On, RemoteText.OnDetail),
+        RemoteStatus.Starting => (LightState.Warning, RemoteText.Starting, RemoteText.StartingDetail),
+        RemoteStatus.PortBusy => (LightState.Error, RemoteText.PortBusy, RemoteText.PortBusyDetail),
+        RemoteStatus.Failed => (LightState.Error, RemoteText.Failed, RemoteText.FailedDetail),
+        RemoteStatus.InvalidSettings => (LightState.Error, RemoteText.Invalid, RemoteText.InvalidDetail),
+        _ => (LightState.Off, RemoteText.Off, RemoteText.OffDetail)
+    };
 
     internal void SetSilence(ProgramSilence state, bool automaticBackup)
     {

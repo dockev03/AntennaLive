@@ -242,6 +242,8 @@ public sealed class RundownWindowTests
             await RundownUndoPrintWindowChecks.VerifyAsync(HideFromDesktop);
             Enter("répétition hors antenne");
             await RehearsalWindowChecks.VerifyAsync(HideFromDesktop);
+            Enter("télécommande web");
+            await RemoteWindowChecks.VerifyAsync(HideFromDesktop);
             Enter("remplacement rapide et ajustement à l'heure fixe");
             await RundownFitWindowChecks.VerifyAsync(HideFromDesktop);
             Enter("heures fixes dures");

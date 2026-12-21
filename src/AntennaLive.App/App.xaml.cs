@@ -7,6 +7,7 @@ using AntennaLive.Integrations.AzuraCast;
 using AntennaLive.Integrations.OnAirDesk;
 using AntennaLive.Integrations.X32;
 using AntennaLive.Library;
+using AntennaLive.Remote;
 using AntennaLive.Supervisor;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -90,6 +91,7 @@ public partial class App : Application
             await webhookPreferences.LoadAsync(CancellationToken.None);
             if (!await host.Services.GetRequiredService<H24ReturnPreferences>().LoadAsync(CancellationToken.None))
                 Log.Warning("Réglage du retour H24 illisible : retour coupé");
+            await host.Services.GetRequiredService<RemotePreferences>().LoadAsync(CancellationToken.None);
             // Avant l'analyse de fond, qui lit le seuil de silence (MED-09), et avant le premier fichier ouvert (MED-10).
             if (!await host.Services.GetRequiredService<LoudnessPreferences>().LoadAsync(CancellationToken.None))
                 Log.Warning("Réglages de loudness illisibles : valeurs par défaut appliquées");
@@ -117,6 +119,9 @@ public partial class App : Application
             window.InitializeH24Return(host.Services.GetRequiredService<H24ReturnService>(),
                 host.Services.GetRequiredService<H24ReturnPreferences>(), host.Services.GetRequiredService<X32Preferences>());
             window.InitializeAccess(access, wallPreferences);
+            window.InitializeRemote(host.Services.GetRequiredService<RemoteControlService>(),
+                host.Services.GetRequiredService<RemoteStudioBridge>(), host.Services.GetRequiredService<RemotePreferences>(),
+                host.Services.GetRequiredService<RemoteAccess>());
             window.SupportArchive = host.Services.GetRequiredService<SupportArchive>();
             window.InitializeMaintenance(host.Services.GetRequiredService<StudioBackup>());
             await window.LoadSettingsAsync(CancellationToken.None);
@@ -214,6 +219,12 @@ public partial class App : Application
         builder.Services.AddSingleton<IAzuraCastClient, AzuraCastHttpClient>();
         builder.Services.AddSingleton<AzuraCastMonitor>();
         builder.Services.AddHostedService(services => services.GetRequiredService<AzuraCastMonitor>());
+        builder.Services.AddSingleton<RemoteDeviceRepository>();
+        builder.Services.AddSingleton<RemoteAccess>();
+        builder.Services.AddSingleton<RemotePreferences>();
+        builder.Services.AddSingleton<RemoteStudioBridge>();
+        builder.Services.AddSingleton<RemoteControlService>();
+        builder.Services.AddHostedService(services => services.GetRequiredService<RemoteControlService>());
         builder.Services.AddSingleton<StudioAir>();
         builder.Services.AddSingleton<AzuraCastMediaRepository>();
         builder.Services.AddSingleton<AzuraCastLibraryPreferences>();
