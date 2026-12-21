@@ -603,6 +603,18 @@
                                     <TextBox x:Name="BeatMixReturn" AutomationProperties.Name="{x:Static local:BeatMixText.ReturnRate}"/>
                                 </StackPanel>
                             </WrapPanel>
+                            <!-- Échange des basses (AUD-18, 23h). -->
+                            <CheckBox x:Name="BeatMixBassSwap" Content="{x:Static local:BeatMixText.BassSwap}" Margin="0,4,0,0"/>
+                            <WrapPanel Margin="0,6,0,0">
+                                <StackPanel Margin="0,0,8,4">
+                                    <TextBlock Text="{x:Static local:BeatMixText.BassCutoff}"/>
+                                    <TextBox x:Name="BeatMixCutoff" AutomationProperties.Name="{x:Static local:BeatMixText.BassCutoff}"/>
+                                </StackPanel>
+                                <StackPanel Margin="0,0,0,4">
+                                    <TextBlock Text="{x:Static local:BeatMixText.BassSwapBeats}"/>
+                                    <TextBox x:Name="BeatMixSwapBeats" AutomationProperties.Name="{x:Static local:BeatMixText.BassSwapBeats}"/>
+                                </StackPanel>
+                            </WrapPanel>
                             <Button x:Name="SaveBeatMix" HorizontalAlignment="Left" Content="{x:Static local:Strings.Apply}" Click="SaveBeatMixClick"/>
                             <TextBlock x:Name="BeatMixStatus" TextWrapping="Wrap" Margin="3,4"/>
                         </StackPanel>

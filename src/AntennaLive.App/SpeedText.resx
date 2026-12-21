@@ -9,4 +9,6 @@
   <data name="Reset" xml:space="preserve"><value>0 %</value></data>
   <data name="ResetTip" xml:space="preserve"><value>Revenir à la vitesse d'origine.</value></data>
   <data name="Value" xml:space="preserve"><value>{0} %</value></data>
+  <data name="MasterTempo" xml:space="preserve"><value>MT</value></data>
+  <data name="MasterTempoTip" xml:space="preserve"><value>Master tempo : la vitesse change le tempo sans changer la hauteur (corrigée après 0,5 s au plus). Actif à chaque nouveau titre.</value></data>
 </root>

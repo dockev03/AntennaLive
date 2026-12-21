@@ -12,4 +12,6 @@ public static class SpeedText
     public static string Reset => Resources.GetString(nameof(Reset))!;
     public static string ResetTip => Resources.GetString(nameof(ResetTip))!;
     public static string Value => Resources.GetString(nameof(Value))!;
+    public static string MasterTempo => Resources.GetString(nameof(MasterTempo))!;
+    public static string MasterTempoTip => Resources.GetString(nameof(MasterTempoTip))!;
 }

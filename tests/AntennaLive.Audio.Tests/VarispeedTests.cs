@@ -42,6 +42,7 @@ public sealed class VarispeedTests : IAsyncDisposable
     [InlineData(0.92, 405)]
     public async Task PitchMovesWithTheSpeed(double speed, int expected)
     {
+        player.MasterTempoByDefault = false; // Varispeed seul ; le master tempo (AUD-19) a ses propres tests.
         await LoadAsync(2);
         player.Speed = speed;
         Assert.True(player.TryPlay());
@@ -87,6 +88,7 @@ public sealed class VarispeedTests : IAsyncDisposable
     [Fact]
     public async Task BackToZeroTheOutputIsTheExactFileAgain()
     {
+        player.MasterTempoByDefault = false;
         await LoadAsync(3);
         Assert.True(player.TryPlay());
         player.Speed = 1.037;

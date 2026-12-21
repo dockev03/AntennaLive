@@ -74,6 +74,9 @@ internal sealed class RundownPlayback(Player[] players, PlaybackValidity validit
     }
 
     /// <summary>Durée de sortie de ce qu'une heure dure coupe : assez courte pour l'heure, assez longue pour éviter un clic.</summary>
+    /// <summary>Le début décodé du suivant se refait seulement s'il reste plus d'une seconde avant son départ.</summary>
+    private const long PrimeLead = Player.SampleRate;
+
     private static readonly long FixedRelease = FadeSettings.Frames(TimeSpan.FromMilliseconds(300));
 
     public void PublishFixed(FixedLaunch? launch) => Volatile.Write(ref fixedLaunch, launch);
@@ -181,6 +184,10 @@ internal sealed class RundownPlayback(Player[] players, PlaybackValidity validit
             }
             // Positions en trames du titre ; le bloc se découpe en trames de sortie, à la vitesse du lecteur (AUD-16).
             long distance = source.OutputFrames(FadeSettings.Frames(trigger) - position);
+            // Master tempo (AUD-19) : le début du suivant se décode déjà corrigé pour sa vitesse de départ, tant qu'il reste
+            // le temps de le refaire.
+            if (distance > PrimeLead)
+                next.Track.Prime(target.PrimeSpeed(plan is { Matched: true } primed ? primed.Speed : 1));
             if (distance > 0)
                 return (int)Math.Min(frames, distance);
         }
@@ -200,11 +207,19 @@ internal sealed class RundownPlayback(Player[] players, PlaybackValidity validit
                 return frames;
             // Le fondu dure le temps réel prévu ; l'entrant le compte en trames de son titre, à sa vitesse de départ.
             long fade = FadeSettings.Frames(matched.Fade);
+            var settings = BeatMixSettings;
             target.StartMatched(next.Track, (long)Math.Round(fade * matched.Speed), matched.Speed, fade,
-                BeatMixSettings.ReturnRate);
+                settings.ReturnRate);
             fixedStart = null;
             source.HoldSpeed();
             source.EndRundown(launch.Transition, (long)Math.Round(fade * speed), next.Track.Fades);
+            if (BeatMix.BassSwap(settings, matched) is { } swap)
+            {
+                long swapStart = FadeSettings.Frames(swap.Start);
+                long swapLength = FadeSettings.Frames(swap.Length);
+                target.StartBassSwap(true, settings.BassCutoff, swapStart, swapLength, fade);
+                source.StartBassSwap(false, settings.BassCutoff, swapStart, swapLength, fade);
+            }
             return frames;
         }
         bool started = sameDeck

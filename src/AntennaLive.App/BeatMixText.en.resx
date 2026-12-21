@@ -6,6 +6,9 @@
   <data name="Help" xml:space="preserve"><value>The next track starts on a beat of the current one, preferably at the end of a phrase (16 or 8 bars), takes its tempo during the fade, then returns to its original speed. Otherwise, a regular crossfade. The mix point moves at most 15 s earlier.</value></data>
   <data name="Tolerance" xml:space="preserve"><value>Accepted tempo gap (%, 0 to 8)</value></data>
   <data name="ReturnRate" xml:space="preserve"><value>Return to original tempo (% per second, 0.1 to 2)</value></data>
-  <data name="Invalid" xml:space="preserve"><value>Gap from 0 to 8 % and return from 0.1 to 2 % per second.</value></data>
+  <data name="Invalid" xml:space="preserve"><value>Gap from 0 to 8 %, return from 0.1 to 2 % per second, cutoff from 80 to 300 Hz, swap from 0 to 4 beats.</value></data>
+  <data name="BassSwap" xml:space="preserve"><value>Swap the bass during the matched fade (the next track enters without its bass and takes it back on a downbeat)</value></data>
+  <data name="BassCutoff" xml:space="preserve"><value>Bass cutoff (Hz, 80 to 300)</value></data>
+  <data name="BassSwapBeats" xml:space="preserve"><value>Swap length (beats, 0 to 4)</value></data>
   <data name="InvalidStored" xml:space="preserve"><value>Unreadable beat-matched segue setting: defaults applied.</value></data>
 </root>

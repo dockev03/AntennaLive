@@ -9,4 +9,6 @@
   <data name="Reset" xml:space="preserve"><value>0%</value></data>
   <data name="ResetTip" xml:space="preserve"><value>Back to the original speed.</value></data>
   <data name="Value" xml:space="preserve"><value>{0}%</value></data>
+  <data name="MasterTempo" xml:space="preserve"><value>MT</value></data>
+  <data name="MasterTempoTip" xml:space="preserve"><value>Master tempo: speed changes the tempo without changing the pitch (corrected within 0.5 s). On for each new track.</value></data>
 </root>
