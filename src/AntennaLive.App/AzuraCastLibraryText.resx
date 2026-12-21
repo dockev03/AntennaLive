@@ -23,7 +23,7 @@
   <data name="Times" xml:space="preserve"><value>Heures (ex. 06:00, 18:30)</value></data>
   <data name="Save" xml:space="preserve"><value>Enregistrer les réglages</value></data>
   <data name="SettingsSaved" xml:space="preserve"><value>Réglages enregistrés.</value></data>
-  <data name="SettingsInvalid" xml:space="preserve"><value>Réglages refusés : dossier en chemin complet, heures au format HH:mm (8 au plus), au moins un jour et une heure pour le planning.</value></data>
+  <data name="SettingsInvalid" xml:space="preserve"><value>Réglages refusés : dossier en chemin complet, dossier d’envoi sans accent ni espace, heures au format HH:mm (8 au plus), au moins un jour et une heure pour le planning.</value></data>
   <data name="Search" xml:space="preserve"><value>Rechercher (titre, artiste, chemin)</value></data>
   <data name="StateFilterLabel" xml:space="preserve"><value>État</value></data>
   <data name="Title" xml:space="preserve"><value>Titre</value></data>
@@ -62,4 +62,5 @@
   <data name="StationNotFound" xml:space="preserve"><value>Station inconnue d’AzuraCast.</value></data>
   <data name="Unreachable" xml:space="preserve"><value>AzuraCast ne répond pas : la dernière liste reste affichée.</value></data>
   <data name="Failed" xml:space="preserve"><value>Échec de l’opération : voir le journal.</value></data>
+  <data name="UploadFolder" xml:space="preserve"><value>Dossier d’envoi dans AzuraCast (lettres sans accent, chiffres, _ et -)</value></data>
 </root>

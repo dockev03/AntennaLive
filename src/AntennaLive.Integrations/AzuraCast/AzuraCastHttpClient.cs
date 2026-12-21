@@ -1,5 +1,7 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
+using System.Text.Json;
 using AntennaLive.Integrations.OnAirDesk;
 
 namespace AntennaLive.Integrations.AzuraCast;
@@ -145,6 +147,89 @@ public sealed class AzuraCastHttpClient : IAzuraCastClient, IDisposable
         catch (HttpRequestException)
         {
             return AzuraCastFetchStatus.Unreachable;
+        }
+    }
+
+    internal static Uri UploadUri(Uri endpoint, string station) =>
+        new(endpoint, "/api/station/" + Uri.EscapeDataString(station) + "/files/upload");
+
+    internal static Uri FileUri(Uri endpoint, string station, long remoteId) =>
+        new(endpoint, "/api/station/" + Uri.EscapeDataString(station) + "/file/" + remoteId);
+
+    /// <summary>
+    /// Formulaire multipart au protocole Flow.js (<c>FlowUploadAction</c> et <c>Service/Flow</c> d'AzuraCast, branche main,
+    /// relevés le 2026-12-21). Un fichier refusé répond 200 avec <c>success</c> à faux ; 204 = morceaux manquants.
+    /// </summary>
+    public async Task<AzuraCastUploadStatus> UploadChunkAsync(Uri endpoint, string station, string apiKey,
+        AzuraCastUploadChunk chunk, CancellationToken cancellationToken)
+    {
+        if (!OnAirDeskNetwork.IsEndpoint(endpoint) || !IsStation(station) || string.IsNullOrEmpty(apiKey) ||
+            chunk.Number < 1 || chunk.Number > chunk.Total || chunk.Data.IsEmpty)
+            return AzuraCastUploadStatus.InvalidResponse;
+        using var request = Request(HttpMethod.Post, UploadUri(endpoint, station), apiKey);
+        var form = new MultipartFormDataContent();
+        request.Content = form;
+        Field(form, "currentDirectory", chunk.Directory);
+        Field(form, "flowChunkNumber", chunk.Number);
+        Field(form, "flowTotalChunks", chunk.Total);
+        Field(form, "flowChunkSize", chunk.ChunkSize);
+        Field(form, "flowCurrentChunkSize", chunk.Data.Length);
+        Field(form, "flowTotalSize", chunk.TotalSize);
+        Field(form, "flowIdentifier", chunk.Identifier);
+        Field(form, "flowFilename", chunk.FileName);
+        Field(form, "flowRelativePath", chunk.FileName);
+        var data = new ReadOnlyMemoryContent(chunk.Data);
+        data.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
+        form.Add(data, "file", chunk.FileName);
+
+        var (status, body) = await SendAsync(endpoint, request, cancellationToken).ConfigureAwait(false);
+        if (status != AzuraCastFetchStatus.Ok)
+            return UploadStatusOf(status);
+        return body is not null && IsRefusal(body) ? AzuraCastUploadStatus.Rejected : AzuraCastUploadStatus.Ok;
+    }
+
+    public async Task<AzuraCastFetchStatus> UpdateMediaTagsAsync(Uri endpoint, string station, string apiKey, long remoteId,
+        AzuraCastTags tags, CancellationToken cancellationToken)
+    {
+        if (!OnAirDeskNetwork.IsEndpoint(endpoint) || !IsStation(station) || string.IsNullOrEmpty(apiKey) || remoteId <= 0)
+            return AzuraCastFetchStatus.InvalidResponse;
+        using var request = Request(HttpMethod.Put, FileUri(endpoint, station, remoteId), apiKey);
+        var fields = new Dictionary<string, string> { ["title"] = tags.Title };
+        if (tags.Artist is { Length: > 0 } artist)
+            fields["artist"] = artist;
+        if (tags.Album is { Length: > 0 } album)
+            fields["album"] = album;
+        if (tags.Genre is { Length: > 0 } genre)
+            fields["genre"] = genre;
+        request.Content = new ByteArrayContent(JsonSerializer.SerializeToUtf8Bytes(fields));
+        request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
+        return (await SendAsync(endpoint, request, cancellationToken).ConfigureAwait(false)).Status;
+    }
+
+    private static void Field(MultipartFormDataContent form, string name, object value) =>
+        form.Add(new StringContent(Convert.ToString(value, CultureInfo.InvariantCulture)!), name);
+
+    private static AzuraCastUploadStatus UploadStatusOf(AzuraCastFetchStatus status) => status switch
+    {
+        AzuraCastFetchStatus.Unauthorized => AzuraCastUploadStatus.Unauthorized,
+        AzuraCastFetchStatus.NotFound => AzuraCastUploadStatus.NotFound,
+        AzuraCastFetchStatus.ServerError => AzuraCastUploadStatus.ServerError,
+        AzuraCastFetchStatus.Unreachable => AzuraCastUploadStatus.Unreachable,
+        _ => AzuraCastUploadStatus.InvalidResponse
+    };
+
+    // Un morceau intermédiaire répond sans corps : seul un « success » explicitement faux est un refus.
+    private static bool IsRefusal(byte[] body)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(body);
+            return document.RootElement.ValueKind == JsonValueKind.Object &&
+                document.RootElement.TryGetProperty("success", out var success) && success.ValueKind == JsonValueKind.False;
+        }
+        catch (JsonException)
+        {
+            return false;
         }
     }
 

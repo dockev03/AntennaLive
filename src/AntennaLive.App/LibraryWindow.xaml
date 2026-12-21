@@ -42,6 +42,8 @@
                         Click="WatchFoldersClick" Visibility="Collapsed"/>
                 <Button local:SimplifiedView.IsAdvanced="True" x:Name="AzuraCastButton" Content="{x:Static local:AzuraCastLibraryText.Open}"
                         ToolTip="{x:Static local:AzuraCastLibraryText.OpenTip}" Click="AzuraCastClick" Visibility="Collapsed"/>
+                <Button local:SimplifiedView.IsAdvanced="True" x:Name="AzuraCastSendButton" Content="{x:Static local:AzuraCastSendText.Open}"
+                        ToolTip="{x:Static local:AzuraCastSendText.OpenTip}" Click="AzuraCastSendClick" Visibility="Collapsed"/>
                 <Button local:SimplifiedView.IsAdvanced="True" x:Name="DuplicatesButton" Content="{x:Static local:DuplicatesText.Open}"
                         ToolTip="{x:Static local:DuplicatesText.OpenTip}" Click="DuplicatesClick" Visibility="Collapsed"/>
                 <Button local:SimplifiedView.IsAdvanced="True" x:Name="LoudnessButton" Content="{x:Static local:LoudnessText.Settings}"

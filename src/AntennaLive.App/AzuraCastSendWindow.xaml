@@ -1,0 +1,34 @@
+<Window x:Class="AntennaLive.App.AzuraCastSendWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:local="clr-namespace:AntennaLive.App"
+ x:ClassModifier="internal"
+ Title="{x:Static local:AzuraCastSendText.WindowTitle}" Width="860" Height="560" MinWidth="640" MinHeight="380"
+ WindowStartupLocation="CenterOwner" Background="{StaticResource BackgroundBrush}" Foreground="{StaticResource TextBrush}"
+ FontSize="{StaticResource FontSizeBody}">
+    <DockPanel Margin="22">
+        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+            <TextBlock Text="{x:Static local:AzuraCastSendText.WindowTitle}" FontWeight="SemiBold" FontSize="{StaticResource FontSizeTitle}"/>
+            <TextBlock Text="{Binding Intro, Mode=OneWay}" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,6,0,0"/>
+        </StackPanel>
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Style="{StaticResource Primary}" Content="{x:Static local:AzuraCastSendText.Send}" Click="SendClick"
+                        IsEnabled="{Binding CanSend}"/>
+                <Button Content="{x:Static local:AzuraCastSendText.Close}" Click="CloseClick" IsCancel="True"/>
+            </StackPanel>
+            <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Foreground="{StaticResource WarningBrush}" VerticalAlignment="Center"/>
+        </DockPanel>
+        <DataGrid ItemsSource="{Binding Rows}" AutoGenerateColumns="False" IsReadOnly="True"
+                  Background="{StaticResource SurfaceBrush}" RowBackground="{StaticResource SurfaceBrush}"
+                  AlternatingRowBackground="{StaticResource SurfaceRaisedBrush}" Foreground="{StaticResource TextBrush}"
+                  BorderThickness="0" GridLinesVisibility="None" HeadersVisibility="Column" RowHeight="40"
+                  CanUserAddRows="False" EnableRowVirtualization="True">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="{x:Static local:AzuraCastSendText.Title}" Binding="{Binding Title}" Width="2*"/>
+                <DataGridTextColumn Header="{x:Static local:AzuraCastSendText.Artist}" Binding="{Binding Artist}" Width="*"/>
+                <DataGridTextColumn Header="{x:Static local:AzuraCastSendText.State}" Binding="{Binding StateText}" Width="2*"/>
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</Window>

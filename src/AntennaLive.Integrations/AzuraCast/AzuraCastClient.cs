@@ -71,6 +71,15 @@ public sealed record LiveMetadata
     }
 }
 
+/// <summary><see cref="Rejected"/> : reçu mais refusé par AzuraCast (fichier illisible), il reste stocké sur le serveur.</summary>
+public enum AzuraCastUploadStatus { Ok, Unauthorized, NotFound, ServerError, InvalidResponse, Unreachable, Rejected }
+
+/// <summary>Morceau numéro <see cref="Number"/> (à partir de 1) sur <see cref="Total"/> d'un fichier à envoyer.</summary>
+public sealed record AzuraCastUploadChunk(string Identifier, string Directory, string FileName, int Number, int Total,
+    int ChunkSize, long TotalSize, ReadOnlyMemory<byte> Data);
+
+public sealed record AzuraCastTags(string Title, string? Artist, string? Album, string? Genre);
+
 /// <summary>
 /// Échanges REST avec AzuraCast. Une annulation (arrêt ou délai dépassé) remonte en <see cref="OperationCanceledException"/> ;
 /// toute autre panne est rendue comme un statut, jamais comme une exception. La clé API, facultative pour la lecture,
@@ -100,6 +109,17 @@ public interface IAzuraCastClient
     /// </summary>
     Task<AzuraCastFetchStatus> DownloadMediaAsync(Uri endpoint, string station, string? apiKey, long remoteId,
         Stream destination, long maxBytes, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Un morceau d'un envoi (AZC-10) par <c>POST /api/station/{station}/files/upload</c> (protocole Flow.js). Le fichier
+    /// n'est créé qu'à réception du dernier morceau. La clé doit porter le droit <i>Media</i> d'AzuraCast.
+    /// </summary>
+    Task<AzuraCastUploadStatus> UploadChunkAsync(Uri endpoint, string station, string apiKey, AzuraCastUploadChunk chunk,
+        CancellationToken cancellationToken);
+
+    /// <summary>Titre, artiste, album et genre d'un titre (<c>PUT /api/station/{station}/file/{id}</c>) ; un champ nul reste.</summary>
+    Task<AzuraCastFetchStatus> UpdateMediaTagsAsync(Uri endpoint, string station, string apiKey, long remoteId,
+        AzuraCastTags tags, CancellationToken cancellationToken);
 }
 
 /// <summary>Envoi du titre du direct à Icecast (<c>/admin/metadata</c>, AZC-04). Mêmes conventions que <see cref="IAzuraCastClient"/>.</summary>
@@ -257,6 +277,62 @@ internal sealed class AzuraCastSimulator : IAzuraCastClient, IIcecastMetadataCli
             return AzuraCastFetchStatus.InvalidResponse;
         await destination.WriteAsync(bytes, cancellationToken).ConfigureAwait(false);
         return AzuraCastFetchStatus.Ok;
+    }
+
+    private readonly MemoryStream uploading = new();
+    private readonly List<(string Path, byte[] Content)> uploads = [];
+    private readonly List<(long RemoteId, AzuraCastTags Tags)> tagged = [];
+
+    /// <summary>Envois complets (AZC-10) et tags reçus.</summary>
+    public IReadOnlyList<(string Path, byte[] Content)> Uploads { get { lock (gate) return [.. uploads]; } }
+    public IReadOnlyList<(long RemoteId, AzuraCastTags Tags)> Tagged { get { lock (gate) return [.. tagged]; } }
+    public AzuraCastUploadStatus UploadFailure { get; set; }
+    public AzuraCastFetchStatus TagsFailure { get; set; }
+
+    /// <summary>Durée annoncée par AzuraCast pour un fichier reçu ; nulle par défaut (inconnue).</summary>
+    public Func<byte[], TimeSpan?> UploadedLength { get; set; } = _ => null;
+
+    public Task<AzuraCastUploadStatus> UploadChunkAsync(Uri endpoint, string station, string apiKey,
+        AzuraCastUploadChunk chunk, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        Volatile.Write(ref lastApiKey, apiKey);
+        if (UploadFailure != AzuraCastUploadStatus.Ok)
+            return Task.FromResult(UploadFailure);
+        lock (gate)
+        {
+            if (chunk.Number == 1)
+                uploading.SetLength(0);
+            uploading.Write(chunk.Data.Span);
+            if (chunk.Number == chunk.Total)
+            {
+                var content = uploading.ToArray();
+                string path = chunk.Directory.Length == 0 ? chunk.FileName : chunk.Directory + "/" + chunk.FileName;
+                uploads.Add((path, content));
+                long id = Media.Count == 0 ? 1 : Media.Max(item => item.RemoteId) + 1;
+                Media = [.. Media, new AzuraCastMediaItem(id, "up" + id, path, chunk.FileName, null, null, null,
+                    UploadedLength(content), default)];
+            }
+        }
+        return Task.FromResult(AzuraCastUploadStatus.Ok);
+    }
+
+    public Task<AzuraCastFetchStatus> UpdateMediaTagsAsync(Uri endpoint, string station, string apiKey, long remoteId,
+        AzuraCastTags tags, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (TagsFailure != AzuraCastFetchStatus.Ok)
+            return Task.FromResult(TagsFailure);
+        lock (gate)
+        {
+            tagged.Add((remoteId, tags));
+            Media = [.. Media.Select(item => item.RemoteId != remoteId ? item : item with
+            {
+                Title = tags.Title, Artist = tags.Artist ?? item.Artist, Album = tags.Album ?? item.Album,
+                Genre = tags.Genre ?? item.Genre
+            })];
+        }
+        return Task.FromResult(AzuraCastFetchStatus.Ok);
     }
 
     internal static AzuraCastNowPlaying Sample(bool live) =>

@@ -20,6 +20,7 @@ Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité : description.
 
 - **AZC-08** (Cx 3) **Remontée de l'historique du direct** : Les titres joués en direct apparaissent dans l'historique et les statistiques AzuraCast.
 - **AZC-10** (Cx 3) **Envoi des nouveaux médias vers AzuraCast** : Un média importé dans AntennaLive peut être envoyé dans la médiathèque AzuraCast (H24).
+  - **Livré en 25b** (ADR-78) : médiathèque → sélection → **Envoyer vers AzuraCast…** (mode Admin, jamais en direct). Lier le dossier `antennalive` à une playlist dans AzuraCast pour la diffusion. ⚠️ À valider sur une vraie instance.
 - **AZC-11** (Cx 2) **Grille H24 visible** : Affichage des playlists programmées dans AzuraCast autour de l'émission.
 
 ## Hors périmètre et décisions ouvertes
