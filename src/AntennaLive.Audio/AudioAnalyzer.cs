@@ -14,11 +14,16 @@ public static class AudioAnalyzer
         AnalyzeAsync(path, DefaultSilenceThresholdDb, token);
 
     /// <summary>Silences de bord sous <paramref name="silenceThresholdDb"/> dBFS (MED-09) et crête du fichier (MED-10).</summary>
-    public static Task<AudioAnalysis> AnalyzeAsync(string path, double silenceThresholdDb, CancellationToken token)
+    public static Task<AudioAnalysis> AnalyzeAsync(string path, double silenceThresholdDb, CancellationToken token) =>
+        AnalyzeAsync(path, silenceThresholdDb, null, token);
+
+    /// <param name="bpmHint">Tempo connu (saisie ou tag), qui tranche seulement l'octave de la grille (AUD-17).</param>
+    public static Task<AudioAnalysis> AnalyzeAsync(string path, double silenceThresholdDb, double? bpmHint,
+        CancellationToken token)
     {
         ArgumentOutOfRangeException.ThrowIfGreaterThan(silenceThresholdDb, 0);
         float threshold = (float)Math.Pow(10, silenceThresholdDb / 20);
-        return Task.Run(() => Analyze(path, threshold, token), token);
+        return Task.Run(() => Analyze(path, threshold, bpmHint, token), token);
     }
 
     /// <summary>Tempo seul (MED-20), à la demande : une passe de décodage, sans loudness ni forme d'onde.</summary>
@@ -47,7 +52,7 @@ public static class AudioAnalyzer
             return tempo.Estimate();
         }, token);
 
-    private static AudioAnalysis Analyze(string path, float silenceThreshold, CancellationToken token)
+    private static AudioAnalysis Analyze(string path, float silenceThreshold, double? bpmHint, CancellationToken token)
     {
         using var reader = DecodedTrack.OpenReader(path);
         var source = reader.ToSampleProvider();
@@ -135,9 +140,11 @@ public static class AudioAnalyzer
             lufs = -0.691 + 10 * Math.Log10(energies.Where(energy => energy > gate).Average());
         }
 
+        var beats = tempo.Analyze(bpmHint);
         return new(lufs, Ticks(frames), Ticks(first < 0 ? frames : first),
             Ticks(last < 0 ? frames : frames - last - 1), waveform.ToArray(),
-            filePeak > 0 ? 20 * Math.Log10(filePeak) : null, tempo.Estimate());
+            filePeak > 0 ? 20 * Math.Log10(filePeak) : null,
+            beats is null ? null : (int)Math.Round(beats.Grid.Bpm), beats);
     }
 
     private static long Ticks(long frames) => TimeSpan.FromSeconds((double)frames / Player.SampleRate).Ticks;
