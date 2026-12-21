@@ -159,6 +159,7 @@ public sealed partial class SimplifiedModeTests
              "SaveFilterClick", "UngroupVersionsClick", "WatchFoldersButton"],
             HiddenIdentifiers("LibraryWindow.xaml"));
         Assert.Equal(["ExportPageClick", "ImportPageClick"], HiddenIdentifiers("CartWallWindow.xaml"));
+        Assert.Equal(["SpeedPanel"], HiddenIdentifiers("DeckView.xaml"));
     }
 
     [Theory]

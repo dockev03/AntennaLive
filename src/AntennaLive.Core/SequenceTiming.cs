@@ -30,12 +30,17 @@ public static class SequenceTiming
     public static readonly TimeSpan EndNow = TimeSpan.FromMinutes(1);
 
     /// <summary>Un élément sans durée prévue (zéro) n'a que son temps écoulé, jamais d'alerte.</summary>
-    public static SequenceState Sequence(TimeSpan planned, TimeSpan position)
+    /// <param name="speed">
+    /// Vitesse de lecture (AUD-16) : durée prévue et position sont en temps du titre, écoulé et reste en temps réel
+    /// à la vitesse en cours (leur somme est la durée prévue à cette vitesse).
+    /// </param>
+    public static SequenceState Sequence(TimeSpan planned, TimeSpan position, double speed = 1)
     {
-        var elapsed = position < TimeSpan.Zero ? TimeSpan.Zero : position;
+        double rate = speed > 0 ? speed : 1;
+        var elapsed = (position < TimeSpan.Zero ? TimeSpan.Zero : position) / rate;
         if (planned <= TimeSpan.Zero)
             return new(elapsed, null, TimingLevel.None);
-        var remaining = planned - elapsed;
+        var remaining = planned / rate - elapsed;
         return new(elapsed, remaining, remaining < TimeSpan.Zero ? TimingLevel.Now
             : remaining <= SequenceSoon ? TimingLevel.Soon : TimingLevel.None);
     }

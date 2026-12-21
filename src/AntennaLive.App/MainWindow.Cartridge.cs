@@ -60,7 +60,7 @@ public partial class MainWindow
         if (regieModel is not { } regie)
             return;
         regie.ShowSequence(playback is { Position: { } position } current
-            ? SequenceTiming.Sequence(current.Entry.Duration, position) : null);
+            ? SequenceTiming.Sequence(current.Entry.Duration, position, current.Speed) : null);
         if (openRundown?.TargetEndAt is not { } target)
         {
             regie.ShowEnd(null);

@@ -68,6 +68,9 @@ internal sealed class Transition
         releaseCurve = curve;
     }
 
+    /// <summary>Gain du fondu de sortie à cette trame du titre (1 sans fondu de sortie).</summary>
+    public float ReleaseGainAt(long position) => ReleaseGain(position);
+
     private float ReleaseGain(long position) => releaseCurve is { } curve
         ? releaseGain * curve.Gain(position - releaseStart, releaseLength, false) : 1;
 

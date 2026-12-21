@@ -104,7 +104,7 @@ Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différé
 | [x] | 23a 🧠 | Limiteurs de sortie, mesure de latence | AUD-13 AUD-15 |
 | [x] | 23b 🧠 | Traitement par catégorie, atténuation par déclenchement de jingle | AUD-14 CW-13 |
 | [x] | 23c | Import / export de pages du cart wall | CW-14 |
-| [ ] | 23e 🧠 | Varispeed ±8 % sur les lecteurs A/B, même en cours de lecture, durées et heures estimées recalculées | AUD-16 |
+| [x] | 23e 🧠 | Varispeed ±8 % sur les lecteurs A/B, même en cours de lecture, durées et heures estimées recalculées | AUD-16 |
 | [ ] | 23f 🧠 | Grille de temps dans l'analyse de fond, correction d'octave du BPM, indice de fiabilité, affichage et réglage sur la forme d'onde | AUD-17 |
 | [ ] | 23g 🧠 | Enchaînement calé sur le temps et la phrase, alignement de tempo par varispeed puis retour au tempo d'origine, repli sur le fondu classique | AUD-18 |
 | [ ] | 23h 🧠 | Master tempo (time-stretch hors du callback), selon la question ouverte 7 | AUD-19 |
@@ -174,7 +174,7 @@ Sans modification d'OnAir-Desk : 13b (la bascule suit déjà AzuraCast), 11c et 
 - ~~**17b** : profil animateur minimal, sans comptes ni droits~~ : comptes et droits livrés en 21a (ADR-56).
 - **17d** : décision dans l'ADR-52. Le Stream Deck est un clavier (aucun paquet), pas de touche globale, panique en appui long.
 - ~~**18b** : séquence = élément en cours comparé à sa durée prévue~~ : tranché, comme dans OnAir-Desk, seuils repris (ADR-54).
-- **23e** : vitesse mémorisée par titre ou seulement pour le passage en cours ; effet sur le journal de diffusion et les relevés (durée réelle).
+- ~~**23e** : vitesse mémorisée par titre ou seulement pour le passage en cours ; effet sur le journal de diffusion et les relevés (durée réelle)~~ : passage en cours, journal inchangé (il ne garde aucune durée) (ADR-71).
 - **23g** : écart de tempo maximal accepté par défaut ; vitesse du retour au tempo d'origine ; échange des basses inclus ou reporté.
 - **23h** : algorithme et paquet (question ouverte 7 de `DECISIONS.md`).
 - **20b** : Inno Setup ou MSIX ; licence (`INS-12`) avant toute diffusion hors de la station.

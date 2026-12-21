@@ -34,6 +34,26 @@ public sealed class RundownSequenceTests
         RundownPlayback? current = null) =>
         RundownSequence.Schedule(entries, next, current, Now, mode, armed, Crossfade);
 
+    [Theory]
+    [InlineData(1.0, 40)]
+    [InlineData(1.08, 36.888889)]
+    [InlineData(0.92, 43.652174)]
+    public void TheCurrentTrackSpeedSetsTheRealTimeBeforeTheNextLine(double speed, double expected)
+    {
+        // 60 s de titre lus jusqu'à 18 s, fondu de 2 s réelles : il reste (42 - 2 x vitesse) s du titre avant le
+        // départ du suivant, jouées à la vitesse choisie.
+        Entry[] entries = [Track(60, transition: RundownTransition.Fade), Track(30)];
+        var schedule = Schedule(entries, RundownMode.Auto, next: 1,
+            current: new RundownPlayback(entries[0], TimeSpan.FromSeconds(18), true) { Speed = speed });
+        var offsets = Offsets(schedule);
+        Assert.Equal(expected, offsets[0], 5);
+        Assert.Equal(expected + 30, offsets[1], 5); // Les lignes à venir gardent leur vitesse d'origine.
+    }
+
+    [Fact]
+    public void APlaybackWithoutSpeedIsAtTheOriginalSpeed() =>
+        Assert.Equal(1, default(RundownPlayback).Speed);
+
     [Fact]
     public void NextTrackSkipsEverySpecialLine()
     {

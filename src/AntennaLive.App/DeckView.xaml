@@ -20,6 +20,19 @@
                 </StackPanel>
             </DockPanel>
             <local:WaveformControl x:Name="Wave" Height="34" Margin="0,5,0,0" IsHitTestVisible="False" Compact="True"/>
+            <Border x:Name="SpeedPanel" local:SimplifiedView.IsAdvanced="True" Margin="0,4,0,0">
+                <DockPanel>
+                    <TextBlock Text="{x:Static local:SpeedText.Label}" VerticalAlignment="Center" Margin="0,0,6,0"
+                               FontSize="{StaticResource FontSizeSmall}" Foreground="{DynamicResource MutedBrush}"/>
+                    <Button x:Name="SpeedReset" DockPanel.Dock="Right" Content="{x:Static local:SpeedText.Reset}"
+                            ToolTip="{x:Static local:SpeedText.ResetTip}"/>
+                    <TextBlock x:Name="SpeedValue" DockPanel.Dock="Right" MinWidth="52" TextAlignment="Right"
+                               VerticalAlignment="Center" Margin="6,0"/>
+                    <Slider x:Name="SpeedSlider" Minimum="-8" Maximum="8" SmallChange="0.1" LargeChange="1"
+                            TickFrequency="0.1" IsSnapToTickEnabled="True" VerticalAlignment="Center"
+                            ToolTip="{x:Static local:SpeedText.SliderTip}"/>
+                </DockPanel>
+            </Border>
             <TextBlock x:Name="Next" Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis"/>
             <WrapPanel Margin="0,4,0,0">
                 <Button x:Name="LoadButton" AllowDrop="True" Content="{x:Static local:Strings.Preload}"

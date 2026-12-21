@@ -90,13 +90,16 @@ public partial class MainWindow
     {
         RundownRow? current = null;
         StudioPlayback? playback = null;
+        double speed = 1;
         if (output.Mode != OutputMode.Offline && rundownSource is { } source && rundownNext > 0)
         {
             var snapshot = SnapshotFor(source);
             if (snapshot.State is PlayerState.Playing or PlayerState.Ending or PlayerState.Paused)
             {
                 current = rundownRows[rundownNext - 1];
-                playback = new(snapshot.Position, time.GetTimestamp(), snapshot.State == PlayerState.Paused);
+                // Position en temps réel à la vitesse du lecteur (AUD-16) : OnAir-Desk la fait avancer à l'horloge.
+                speed = snapshot.Speed;
+                playback = new(snapshot.Position / speed, time.GetTimestamp(), snapshot.State == PlayerState.Paused);
             }
         }
         // Titre en cours sur A/B : la synchronisation de la médiathèque AzuraCast attend (ADR-39).
@@ -106,7 +109,7 @@ public partial class MainWindow
             return;
         var (next, cutAt) = ForecastNext();
         studioSync.Publish(StudioStateBuilder.Build(current, next, players.DefaultFades.Crossfade,
-            micOnAir.State, RundownHeld, cutAt, playback, bannerModel.AzuraCastPanel.LiveExpected));
+            micOnAir.State, RundownHeld, cutAt, playback, bannerModel.AzuraCastPanel.LiveExpected, speed));
         // Titre du direct (AZC-04) : le service n'envoie qu'entre la prise et le rendu d'antenne, et seulement au changement.
         liveMetadata?.Publish(current is { IsTrack: true } ? new LiveMetadata(current.Display.Title, current.Display.Artist) : null);
     }
