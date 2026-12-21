@@ -11,7 +11,9 @@ internal enum AzuraCastStatus { Disabled, NotConfigured, InvalidSettings, Connec
 /// <see cref="LiveExpected"/>) et l'heure de reprise du H24 tirée de la grille, grisée si la grille ne répond plus.
 /// </summary>
 internal sealed record AzuraCastSnapshot(AzuraCastStatus Status, AzuraCastNowPlaying? NowPlaying, DateTimeOffset? Received,
-    LiveCheck Live, bool LiveExpected, DateTimeOffset? ResumeAt = null, bool ResumeStale = false)
+    LiveCheck Live, bool LiveExpected, DateTimeOffset? ResumeAt = null, bool ResumeStale = false,
+    IReadOnlyList<AzuraCastScheduleEntry>? Schedule = null, DateTimeOffset? ScheduleReceived = null,
+    bool ScheduleStale = false, DateTimeOffset? ScheduleMinute = null)
 {
     public static readonly AzuraCastSnapshot Off = new(AzuraCastStatus.Disabled, null, null, LiveCheck.None, false);
 }
@@ -41,6 +43,8 @@ internal sealed class AzuraCastMonitor(IntegrationPreferences preferences, TimeP
     private int failures;
     private IReadOnlyList<AzuraCastScheduleEntry>? schedule;
     private bool scheduleFresh;
+    private bool scheduleFailed;
+    private DateTimeOffset? scheduleReceived;
     private AzuraCastSnapshot snapshot = AzuraCastSnapshot.Off;
 
     public AzuraCastSnapshot Snapshot => Volatile.Read(ref snapshot);
@@ -75,7 +79,8 @@ internal sealed class AzuraCastMonitor(IntegrationPreferences preferences, TimeP
                 healthySince = now;
                 failures = 0;
                 schedule = null;
-                scheduleFresh = false;
+                scheduleReceived = null;
+                scheduleFresh = scheduleFailed = false;
                 live.Observe(null, now);
                 Publish(AzuraCastStatus.Connecting, null, null);
             }
@@ -153,13 +158,16 @@ internal sealed class AzuraCastMonitor(IntegrationPreferences preferences, TimeP
         if (result is { Status: AzuraCastFetchStatus.Ok, Entries: { } entries })
         {
             schedule = entries;
+            scheduleReceived = now;
             scheduleFresh = true;
+            scheduleFailed = false;
         }
         else
         {
             if (scheduleFresh || schedule is null)
                 logger.LogInformation("AzuraCast : grille indisponible ({Status})", result.Status);
             scheduleFresh = false;
+            scheduleFailed = true;
         }
         Publish(Snapshot.Status, Snapshot.NowPlaying, Snapshot.Received);
     }
@@ -210,7 +218,10 @@ internal sealed class AzuraCastMonitor(IntegrationPreferences preferences, TimeP
         var check = active ? live.Evaluate(now, grace) : LiveCheck.None;
         var resume = active ? H24Resume.Find(schedule, now) : null;
         var updated = new AzuraCastSnapshot(status, nowPlaying, received, check, live.Expected, resume,
-            resume is not null && !scheduleFresh);
+            resume is not null && !scheduleFresh, active ? schedule : null, active ? scheduleReceived : null,
+            active && scheduleFailed,
+            // La minute en cours, tant qu'une grille est en mémoire : l'affichage avance même quand rien d'autre ne change.
+            active && schedule is not null ? new DateTimeOffset(now.Ticks - now.Ticks % TimeSpan.TicksPerMinute, now.Offset) : null);
         if (Interlocked.Exchange(ref snapshot, updated) != updated)
             Changed?.Invoke();
     }

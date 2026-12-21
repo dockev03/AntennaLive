@@ -45,6 +45,13 @@ public sealed class AzuraCastPanel : ObservableObject
     public string AirLabel { get; private set => SetProperty(ref field, value); } = AzuraCastText.AirTake;
     public string Resume { get; private set => SetProperty(ref field, value); } = "";
     public bool IsResumeStale { get; private set => SetProperty(ref field, value); }
+    /// <summary>Grille H24 au pied (AZC-11) : créneaux en cours et suivant, ou « indisponible ».</summary>
+    public string Grid { get; private set => SetProperty(ref field, value); } = "";
+    public bool IsGridStale { get; private set => SetProperty(ref field, value); }
+    /// <summary>Note de la fenêtre de la grille : heure de la dernière lecture, ou grille indisponible.</summary>
+    public string GridNote { get; private set => SetProperty(ref field, value); } = "";
+    public IReadOnlyList<H24GridRow> GridRows { get; private set => SetProperty(ref field, value); } = [];
+
     public string MetadataAlert { get; private set => SetProperty(ref field, value); } = "";
     public LightState MetadataAlertLevel { get; private set => SetProperty(ref field, value); }
 
@@ -82,6 +89,15 @@ public sealed class AzuraCastPanel : ObservableObject
         Stale = snapshot.Received is { } received
             ? string.Format(AzuraCastText.Stale, TimeZoneInfo.ConvertTime(received, zone).ToString("HH:mm:ss", CultureInfo.InvariantCulture))
             : "";
+        var rows = H24Grid.Rows(snapshot.Schedule, snapshot.ScheduleMinute ?? default, zone);
+        if (!rows.SequenceEqual(GridRows))
+            GridRows = rows;
+        Grid = H24Grid.Summary(snapshot.Schedule is null ? null : rows, snapshot.ScheduleStale);
+        IsGridStale = snapshot.ScheduleStale;
+        GridNote = snapshot.ScheduleReceived is { } read
+            ? string.Format(snapshot.ScheduleStale ? AzuraCastText.GridStale : AzuraCastText.GridRead,
+                TimeZoneInfo.ConvertTime(read, zone).ToString("HH:mm", CultureInfo.InvariantCulture))
+            : snapshot.ScheduleStale ? AzuraCastText.GridUnavailable : AzuraCastText.GridPending;
         (LiveAlertLevel, LiveAlert) = snapshot.Live switch
         {
             LiveCheck.Waiting => (LightState.Warning, AzuraCastText.LiveWaiting),
@@ -99,6 +115,7 @@ public sealed class AzuraCastPanel : ObservableObject
             LiveMetadataStatus.Failed => (LightState.Error, AzuraCastText.MetadataFailed),
             LiveMetadataStatus.Refused => (LightState.Error, AzuraCastText.MetadataRefused),
             LiveMetadataStatus.NotConfigured => (LightState.Warning, AzuraCastText.MetadataNotConfigured),
+            LiveMetadataStatus.NotTakenUp => (LightState.Warning, AzuraCastText.MetadataNotTakenUp),
             _ => (LightState.Off, "")
         };
 

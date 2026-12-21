@@ -29,6 +29,8 @@ internal static class SimulatorText
     public static string NoSlot => Resources.GetString(nameof(NoSlot))!;
     public static string Metadata => Resources.GetString(nameof(Metadata))!;
     public static string NoMetadata => Resources.GetString(nameof(NoMetadata))!;
+    public static string FullSchedule => Resources.GetString(nameof(FullSchedule))!;
+    public static string NoHistory => Resources.GetString(nameof(NoHistory))!;
     public static string Media => Resources.GetString(nameof(Media))!;
     public static string IcecastPasswordRequired => Resources.GetString(nameof(IcecastPasswordRequired))!;
 }

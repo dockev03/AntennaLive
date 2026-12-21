@@ -61,5 +61,20 @@ public static class AzuraCastText
     public static string LiveMissing => Get(nameof(LiveMissing));
     public static string LiveUnverified => Get(nameof(LiveUnverified));
 
+    public static string MetadataNotTakenUp => Get(nameof(MetadataNotTakenUp));
+    public static string GridFooter => Get(nameof(GridFooter));
+    public static string GridNext => Get(nameof(GridNext));
+    public static string GridEmpty => Get(nameof(GridEmpty));
+    public static string GridUnavailable => Get(nameof(GridUnavailable));
+    public static string GridPending => Get(nameof(GridPending));
+    public static string GridRead => Get(nameof(GridRead));
+    public static string GridStale => Get(nameof(GridStale));
+    public static string GridDj => Get(nameof(GridDj));
+    public static string GridPlaylist => Get(nameof(GridPlaylist));
+    public static string GridOpen => Get(nameof(GridOpen));
+    public static string GridTitle => Get(nameof(GridTitle));
+    public static string GridHelp => Get(nameof(GridHelp));
+    public static string GridClose => Get(nameof(GridClose));
+
     private static string Get(string name) => Resources.GetString(name)!;
 }

@@ -170,6 +170,30 @@ public sealed class AzuraCastLiveTests
     }
 
     [Fact]
+    public void SimulatorTakesAcceptedTitlesIntoNowPlayingAndHistory()
+    {
+        var station = new SimulatedStation("radio");
+        var now = DateTimeOffset.UnixEpoch.AddDays(1);
+        station.RespondMetadata("radio", "cle", "Titre", "Artiste", now);
+        station.RespondMetadata("radio", "cle", "Titre", "Artiste", now);   // identique : une seule ligne
+        Assert.Equal("Artiste - Titre", Assert.Single(station.History).Text);
+        Assert.Contains("\"title\":\"Titre\"", station.Respond("radio", null, now).Body, StringComparison.Ordinal);
+
+        station.HistoryFailure = true;
+        Assert.Equal(200, station.RespondMetadata("radio", "cle", "Perdu", "Artiste", now).Status);
+        Assert.Single(station.History);
+        Assert.DoesNotContain("Perdu", station.Respond("radio", null, now).Body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void SimulatorServesAFullDaySchedule()
+    {
+        var station = new SimulatedStation("radio") { FullSchedule = true };
+        var body = station.RespondSchedule("radio", DateTimeOffset.UnixEpoch.AddDays(1)).Body!;
+        Assert.Equal(4, AzuraCastScheduleParser.Parse(Encoding.UTF8.GetBytes(body))!.Count);
+    }
+
+    [Fact]
     public void LiveMetadataIsCleanedAndCut()
     {
         var metadata = new LiveMetadata("  Titre\r\navec\tretour  ", null);

@@ -16,6 +16,9 @@
   auditeurs 42     fixe le nombre d'auditeurs
   direct 1         un DJ se connecte (0 : il se déconnecte)
   grille 23:00     créneau de DJ de maintenant à 23:00 (grille aucune : plus de créneau)
+  grille journée   quatre playlists programmées à la suite
+  historique       titres du direct repris à l'historique (API AzuraCast)
+  panne historique titre accepté mais jamais repris
   métadonnées      dernier titre du direct reçu (API AzuraCast ou Icecast)
   panne délai      ne répond plus (aussi : panne 401, panne 500, panne json, panne 404)
   panne métadonnées  l'envoi du titre du direct échoue (500)
@@ -28,6 +31,8 @@
   reprise          fin de la panne
   état             résumé
   quitter          ferme le simulateur</value></data>
+  <data name="FullSchedule" xml:space="preserve"><value>Grille : quatre playlists programmées à la suite.</value></data>
+  <data name="NoHistory" xml:space="preserve"><value>Historique vide.</value></data>
   <data name="Media" xml:space="preserve"><value>Médiathèque simulée : {0} titres.</value></data>
   <data name="Outage" xml:space="preserve"><value>Panne simulée : {0}.</value></data>
   <data name="Restored" xml:space="preserve"><value>Fonctionnement normal rétabli.</value></data>
