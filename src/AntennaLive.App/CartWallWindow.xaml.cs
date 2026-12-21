@@ -161,6 +161,12 @@ public partial class CartWallWindow : Window
             await model.SetGainAsync(button, gain);
     }
 
+    private async void DuckClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem { DataContext: CartButtonViewModel button })
+            await model.SetDucksAsync(button, !button.Ducks);
+    }
+
     private async void ColorClick(object sender, RoutedEventArgs e)
     {
         if (sender is MenuItem { DataContext: CartButtonViewModel button, Tag: string color })

@@ -594,15 +594,36 @@ public sealed partial class LibraryViewModel(MediaRepository media, CategoryRepo
         return updated;
     }
 
-    public Task SaveCategoryAsync(long? id, long? parentId, string name, string color) => RunAsync(async token =>
+    /// <summary>
+    /// Enregistre la catégorie et son traitement audio (AUD-14) ; <paramref name="processing"/> nul = hérité de la
+    /// parente (Aucun pour une catégorie racine). Vaut pour les fichiers ouverts ensuite.
+    /// </summary>
+    public Task SaveCategoryAsync(long? id, long? parentId, string name, string color,
+        ProcessingProfile? processing = null) => RunAsync(async token =>
     {
         if (id.HasValue)
             await categories.UpdateAsync(id.Value, name, color, token);
         else
             id = await categories.AddAsync(name, parentId, color, token);
+        await categories.SetProcessingAsync(id.Value, processing, token);
         await ReloadAsync(id, token);
         Status = LibraryText.Saved;
     });
+
+    /// <summary>Profil propre de la catégorie (AUD-14), nul = hérité ; nul aussi si la base ne répond pas.</summary>
+    public async Task<ProcessingProfile?> ProcessingOfAsync(long categoryId)
+    {
+        try
+        {
+            return (await categories.ListProcessingAsync(lifetime.Token))
+                .FirstOrDefault(row => row.Id == categoryId).Profile;
+        }
+        catch (Exception)
+        {
+            Status = LibraryText.Error;
+            return null;
+        }
+    }
 
     public Task DeleteAsync(Category category) => RunAsync(async token =>
     {

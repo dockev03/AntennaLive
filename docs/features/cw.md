@@ -20,5 +20,5 @@ Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité : description.
 - **CW-11** (Cx 1) **Gain et couleur par bouton** : Volume et couleur réglables case par case. *Livré en 17b (ADR-50) : gain de -24 à +6 dB appliqué après la normalisation, huit couleurs.*
 - **CW-12** (Cx 2) **Groupes exclusifs** : Un seul élément d'un groupe à la fois (ex : lancer un bed arrête l'autre bed). *Livré en 17a (ADR-49) : groupes 1 à 8 par case, arrêt avec le fondu d'arrêt sur les autres voies, toutes pages confondues.*
 
-- **CW-13** (Cx 3) **Atténuation automatique** : Un jingle lancé baisse temporairement le bed ou le titre en cours.
+- **CW-13** (Cx 3) **Atténuation automatique** : Un jingle lancé baisse temporairement le bed ou le titre en cours. *Livré en 23b (ADR-69) : option « Atténue les autres » par case ; les lecteurs A/B et les cartouches baissent de 12 dB (réglable de -24 à -3) tant qu'elle joue.*
 - **CW-14** (Cx 2) **Import / export de pages** : Partager une page de jingles entre animateurs ou entre radios.

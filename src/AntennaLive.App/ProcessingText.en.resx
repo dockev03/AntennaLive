@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve"><value>Audio processing</value></data>
+  <data name="Settings" xml:space="preserve"><value>Audio processing</value></data>
+  <data name="SettingsTip" xml:space="preserve"><value>EQ and compression per category, cart wall jingle ducking (Admin mode).</value></data>
+  <data name="Enabled" xml:space="preserve"><value>Process tracks according to their category</value></data>
+  <data name="Profile" xml:space="preserve"><value>Profile</value></data>
+  <data name="HighPass" xml:space="preserve"><value>High-pass (Hz, 0 = off)</value></data>
+  <data name="Presence" xml:space="preserve"><value>Presence (dB, 0 = off)</value></data>
+  <data name="PresenceFrequency" xml:space="preserve"><value>Presence frequency (Hz)</value></data>
+  <data name="Threshold" xml:space="preserve"><value>Compressor threshold (dBFS)</value></data>
+  <data name="Ratio" xml:space="preserve"><value>Compression ratio (1 = off)</value></data>
+  <data name="Attack" xml:space="preserve"><value>Attack (ms)</value></data>
+  <data name="Release" xml:space="preserve"><value>Release (ms)</value></data>
+  <data name="ResetProfile" xml:space="preserve"><value>Restore profile defaults</value></data>
+  <data name="Hint" xml:space="preserve"><value>Each category's profile is chosen in the category. Changes apply to files opened afterwards. High-pass 20 to 200 Hz, presence -6 to +6 dB between 1000 and 8000 Hz, threshold -40 to 0 dBFS, ratio 1 to 8, attack 1 to 100 ms, release 20 to 1000 ms.</value></data>
+  <data name="DuckTitle" xml:space="preserve"><value>Jingle ducking (cart wall)</value></data>
+  <data name="DuckDepth" xml:space="preserve"><value>Depth (dB, -24 to -3)</value></data>
+  <data name="DuckHint" xml:space="preserve"><value>A « Ducks the others » pad lowers the A/B decks and cartridges while it plays (attack 100 ms, release 600 ms).</value></data>
+  <data name="Invalid" xml:space="preserve"><value>Unreadable or out-of-range value.</value></data>
+  <data name="SaveError" xml:space="preserve"><value>Could not save.</value></data>
+  <data name="Saved" xml:space="preserve"><value>Audio processing saved: it applies to files opened afterwards.</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Save" xml:space="preserve"><value>Save</value></data>
+  <data name="CategoryProfile" xml:space="preserve"><value>Audio processing</value></data>
+  <data name="CategoryProfileHelp" xml:space="preserve"><value>EQ and compression applied to the category's tracks, set in Audio processing.</value></data>
+  <data name="Inherit" xml:space="preserve"><value>Same as the parent category</value></data>
+  <data name="ProfileNone" xml:space="preserve"><value>None</value></data>
+  <data name="ProfileVoice" xml:space="preserve"><value>Voice</value></data>
+  <data name="ProfileMusic" xml:space="preserve"><value>Music</value></data>
+  <data name="ProfileAdvert" xml:space="preserve"><value>Advert</value></data>
+</root>

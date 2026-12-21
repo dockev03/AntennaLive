@@ -57,6 +57,9 @@ public sealed class CartButtonViewModel(int number, int row, int column) : Obser
     public int ExclusiveGroup => Slot?.ExclusiveGroup ?? CartExclusiveGroup.None;
     public double GainDb => Slot?.GainDb ?? CartButtonGain.Default;
 
+    /// <summary>La case baisse les lecteurs A/B et les cartouches tant qu'elle joue (CW-13).</summary>
+    public bool Ducks => Slot?.Ducks == true;
+
     /// <summary>Couleur choisie pour la case (CW-11), <c>null</c> = couleur de la catégorie.</summary>
     public string? ChosenColor => Slot?.Color;
 
@@ -76,7 +79,8 @@ public sealed class CartButtonViewModel(int number, int row, int column) : Obser
             string text = ExclusiveGroup == CartExclusiveGroup.None
                 ? Lane.ToString()
                 : string.Format(CartWallText.LaneAndGroupBadge, Lane, ExclusiveGroup);
-            return GainDb == 0 ? text : string.Format(CartWallText.GainBadge, text, GainDb);
+            text = GainDb == 0 ? text : string.Format(CartWallText.GainBadge, text, GainDb);
+            return Ducks ? string.Format(CartWallText.DuckBadge, text) : text;
         }
     }
 
@@ -133,6 +137,15 @@ public sealed class CartButtonViewModel(int number, int row, int column) : Obser
         RaiseLaneChanged();
     }
 
+    /// <summary>Atténuation (CW-13). Le vue-modèle la refuse pendant la lecture : elle est fixée à l'ouverture.</summary>
+    public void SetDucks(bool ducks)
+    {
+        if (Slot is null)
+            return;
+        Slot = Slot with { Ducks = ducks };
+        RaiseLaneChanged();
+    }
+
     /// <summary>Change la couleur de la case (CW-11) ; <c>null</c> reprend celle de la catégorie.</summary>
     public void SetColor(string? color)
     {
@@ -182,6 +195,7 @@ public sealed class CartButtonViewModel(int number, int row, int column) : Obser
         OnPropertyChanged(nameof(Lane));
         OnPropertyChanged(nameof(ExclusiveGroup));
         OnPropertyChanged(nameof(GainDb));
+        OnPropertyChanged(nameof(Ducks));
         OnPropertyChanged(nameof(ChosenColor));
         OnPropertyChanged(nameof(Badge));
     }

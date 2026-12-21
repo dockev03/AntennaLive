@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve"><value>Traitement audio</value></data>
+  <data name="Settings" xml:space="preserve"><value>Traitement audio</value></data>
+  <data name="SettingsTip" xml:space="preserve"><value>Égaliseur et compression par catégorie, atténuation par jingle du cart wall (mode Admin).</value></data>
+  <data name="Enabled" xml:space="preserve"><value>Traiter les titres selon leur catégorie</value></data>
+  <data name="Profile" xml:space="preserve"><value>Profil</value></data>
+  <data name="HighPass" xml:space="preserve"><value>Coupe-bas (Hz, 0 = coupé)</value></data>
+  <data name="Presence" xml:space="preserve"><value>Présence (dB, 0 = coupée)</value></data>
+  <data name="PresenceFrequency" xml:space="preserve"><value>Fréquence de présence (Hz)</value></data>
+  <data name="Threshold" xml:space="preserve"><value>Seuil du compresseur (dBFS)</value></data>
+  <data name="Ratio" xml:space="preserve"><value>Taux de compression (1 = coupé)</value></data>
+  <data name="Attack" xml:space="preserve"><value>Attaque (ms)</value></data>
+  <data name="Release" xml:space="preserve"><value>Relâchement (ms)</value></data>
+  <data name="ResetProfile" xml:space="preserve"><value>Valeurs d'origine du profil</value></data>
+  <data name="Hint" xml:space="preserve"><value>Le profil de chaque catégorie se choisit dans la catégorie. Les changements valent pour les fichiers ouverts ensuite. Coupe-bas de 20 à 200 Hz, présence de -6 à +6 dB entre 1000 et 8000 Hz, seuil de -40 à 0 dBFS, taux de 1 à 8, attaque de 1 à 100 ms, relâchement de 20 à 1000 ms.</value></data>
+  <data name="DuckTitle" xml:space="preserve"><value>Atténuation par jingle (cart wall)</value></data>
+  <data name="DuckDepth" xml:space="preserve"><value>Profondeur (dB, de -24 à -3)</value></data>
+  <data name="DuckHint" xml:space="preserve"><value>Une case « Atténue les autres » baisse les lecteurs A/B et les cartouches tant qu'elle joue (attaque 100 ms, relâchement 600 ms).</value></data>
+  <data name="Invalid" xml:space="preserve"><value>Valeur illisible ou hors limites.</value></data>
+  <data name="SaveError" xml:space="preserve"><value>Enregistrement impossible.</value></data>
+  <data name="Saved" xml:space="preserve"><value>Traitement audio enregistré : il vaut pour les fichiers ouverts ensuite.</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Annuler</value></data>
+  <data name="Save" xml:space="preserve"><value>Enregistrer</value></data>
+  <data name="CategoryProfile" xml:space="preserve"><value>Traitement audio</value></data>
+  <data name="CategoryProfileHelp" xml:space="preserve"><value>Égaliseur et compression appliqués aux titres de la catégorie, réglés dans Traitement audio.</value></data>
+  <data name="Inherit" xml:space="preserve"><value>Comme la catégorie parente</value></data>
+  <data name="ProfileNone" xml:space="preserve"><value>Aucun</value></data>
+  <data name="ProfileVoice" xml:space="preserve"><value>Voix</value></data>
+  <data name="ProfileMusic" xml:space="preserve"><value>Musique</value></data>
+  <data name="ProfileAdvert" xml:space="preserve"><value>Pub</value></data>
+</root>

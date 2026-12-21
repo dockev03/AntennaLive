@@ -46,6 +46,8 @@
                         ToolTip="{x:Static local:DuplicatesText.OpenTip}" Click="DuplicatesClick" Visibility="Collapsed"/>
                 <Button local:SimplifiedView.IsAdvanced="True" x:Name="LoudnessButton" Content="{x:Static local:LoudnessText.Settings}"
                         ToolTip="{x:Static local:LoudnessText.SettingsTip}" Click="LoudnessClick" Visibility="Collapsed"/>
+                <Button local:SimplifiedView.IsAdvanced="True" x:Name="ProcessingButton" Content="{x:Static local:ProcessingText.Settings}"
+                        ToolTip="{x:Static local:ProcessingText.SettingsTip}" Click="ProcessingClick" Visibility="Collapsed"/>
             </StackPanel>
             <StackPanel>
                 <TextBlock Text="{x:Static local:LibraryText.Library}" FontWeight="SemiBold" FontSize="{StaticResource FontSizeTitle}"/>

@@ -74,4 +74,7 @@
   <data name="ColorBlue" xml:space="preserve"><value>Bleu</value></data>
   <data name="ColorViolet" xml:space="preserve"><value>Violet</value></data>
   <data name="ColorPink" xml:space="preserve"><value>Rose</value></data>
+  <data name="DuckMenu" xml:space="preserve"><value>Atténue les autres</value></data>
+  <data name="DuckHelp" xml:space="preserve"><value>Tant que la case joue, les lecteurs A/B et les cartouches baissent (réglage de la profondeur dans Traitement audio).</value></data>
+  <data name="DuckBadge" xml:space="preserve"><value>{0} · ↓</value></data>
 </root>

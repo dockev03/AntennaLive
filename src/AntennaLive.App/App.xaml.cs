@@ -93,6 +93,9 @@ public partial class App : Application
             // Avant l'analyse de fond, qui lit le seuil de silence (MED-09), et avant le premier fichier ouvert (MED-10).
             if (!await host.Services.GetRequiredService<LoudnessPreferences>().LoadAsync(CancellationToken.None))
                 Log.Warning("Réglages de loudness illisibles : valeurs par défaut appliquées");
+            // Avant le premier fichier ouvert : le traitement par catégorie (AUD-14) se décide à l'ouverture.
+            if (!await host.Services.GetRequiredService<ProcessingPreferences>().LoadAsync(CancellationToken.None))
+                Log.Warning("Réglages de traitement audio illisibles : valeurs par défaut appliquées");
             MediaDecorations.Shared = host.Services.GetRequiredService<MediaDecorations>();
             host.Services.GetRequiredService<MicIntroLoop>();
             try
@@ -192,6 +195,7 @@ public partial class App : Application
         builder.Services.AddSingleton<RoutingSettings>();
         builder.Services.AddSingleton<FadePreferences>();
         builder.Services.AddSingleton<LoudnessPreferences>();
+        builder.Services.AddSingleton<ProcessingPreferences>();
         builder.Services.AddSingleton<IX32Console, X32Client>();
         builder.Services.AddSingleton<X32Preferences>();
         builder.Services.AddSingleton<IntegrationPreferences>();

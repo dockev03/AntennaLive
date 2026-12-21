@@ -14,6 +14,11 @@
                      TextChanged="ColorChanged" Padding="8"/>
         </DockPanel>
         <UniformGrid x:Name="Palette" Columns="8"/>
+        <TextBlock Text="{x:Static local:ProcessingText.CategoryProfile}" Margin="0,14,0,0"/>
+        <ComboBox x:Name="Processing" AutomationProperties.Name="{x:Static local:ProcessingText.CategoryProfile}"
+                  DisplayMemberPath="Label" Margin="0,6,0,0" Padding="8"/>
+        <TextBlock Text="{x:Static local:ProcessingText.CategoryProfileHelp}" TextWrapping="Wrap"
+                   Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0"/>
         <TextBlock x:Name="Error" TextWrapping="Wrap" Foreground="{StaticResource ErrorTextBrush}" Margin="0,8"/>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
             <Button Content="{x:Static local:LibraryText.Cancel}" IsCancel="True"/>

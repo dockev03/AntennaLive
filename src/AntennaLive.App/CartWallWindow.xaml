@@ -238,6 +238,8 @@
                                 <MenuItem Header="{x:Static local:CartWallText.GroupMenu}" Tag="Group" IsEnabled="{Binding CanEdit}"/>
                                 <MenuItem Header="{x:Static local:CartWallText.GainMenu}" Tag="Gain" IsEnabled="{Binding CanEdit}"/>
                                 <MenuItem Header="{x:Static local:CartWallText.ColorMenu}" Tag="Color" IsEnabled="{Binding CanEdit}"/>
+                                <MenuItem Header="{x:Static local:CartWallText.DuckMenu}" IsCheckable="True" IsChecked="{Binding Ducks, Mode=OneWay}"
+                                          ToolTip="{x:Static local:CartWallText.DuckHelp}" IsEnabled="{Binding CanEdit}" Click="DuckClick"/>
                                 <Separator/>
                                 <MenuItem Header="{x:Static local:CartWallText.ClearCell}" IsEnabled="{Binding CanEdit}" Click="ClearClick"/>
                             </ContextMenu>

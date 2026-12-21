@@ -1,0 +1,73 @@
+<Window x:Class="AntennaLive.App.ProcessingDialog"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:local="clr-namespace:AntennaLive.App"
+ Title="{x:Static local:ProcessingText.Title}" SizeToContent="Height" Width="560"
+ WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
+ Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextBrush}" FontSize="{StaticResource FontSizeBody}">
+    <StackPanel Margin="24">
+        <TextBlock Text="{x:Static local:ProcessingText.Title}" FontSize="{StaticResource FontSizeSection}" FontWeight="SemiBold"/>
+        <CheckBox x:Name="Enabled" Content="{x:Static local:ProcessingText.Enabled}" Margin="0,14,0,8"
+                  Foreground="{StaticResource TextBrush}" VerticalContentAlignment="Center"/>
+        <Grid x:Name="Fields">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="140"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <Label Target="{Binding ElementName=Profile}" Content="{x:Static local:ProcessingText.Profile}"
+                   Foreground="{StaticResource TextBrush}" VerticalAlignment="Center"/>
+            <ComboBox x:Name="Profile" Grid.Column="1" Margin="0,3" Padding="6,4" DisplayMemberPath="Label"
+                      SelectionChanged="ProfileChanged"/>
+            <Label Grid.Row="1" Target="{Binding ElementName=HighPass}" Content="{x:Static local:ProcessingText.HighPass}"
+                   Foreground="{StaticResource TextBrush}" VerticalAlignment="Center"/>
+            <TextBox x:Name="HighPass" Grid.Row="1" Grid.Column="1" Margin="0,3" Padding="6,4"/>
+            <Label Grid.Row="2" Target="{Binding ElementName=Presence}" Content="{x:Static local:ProcessingText.Presence}"
+                   Foreground="{StaticResource TextBrush}" VerticalAlignment="Center"/>
+            <TextBox x:Name="Presence" Grid.Row="2" Grid.Column="1" Margin="0,3" Padding="6,4"/>
+            <Label Grid.Row="3" Target="{Binding ElementName=PresenceFrequency}" Content="{x:Static local:ProcessingText.PresenceFrequency}"
+                   Foreground="{StaticResource TextBrush}" VerticalAlignment="Center"/>
+            <TextBox x:Name="PresenceFrequency" Grid.Row="3" Grid.Column="1" Margin="0,3" Padding="6,4"/>
+            <Label Grid.Row="4" Target="{Binding ElementName=Threshold}" Content="{x:Static local:ProcessingText.Threshold}"
+                   Foreground="{StaticResource TextBrush}" VerticalAlignment="Center"/>
+            <TextBox x:Name="Threshold" Grid.Row="4" Grid.Column="1" Margin="0,3" Padding="6,4"/>
+            <Label Grid.Row="5" Target="{Binding ElementName=Ratio}" Content="{x:Static local:ProcessingText.Ratio}"
+                   Foreground="{StaticResource TextBrush}" VerticalAlignment="Center"/>
+            <TextBox x:Name="Ratio" Grid.Row="5" Grid.Column="1" Margin="0,3" Padding="6,4"/>
+            <Label Grid.Row="6" Target="{Binding ElementName=Attack}" Content="{x:Static local:ProcessingText.Attack}"
+                   Foreground="{StaticResource TextBrush}" VerticalAlignment="Center"/>
+            <TextBox x:Name="Attack" Grid.Row="6" Grid.Column="1" Margin="0,3" Padding="6,4"/>
+            <Label Grid.Row="7" Target="{Binding ElementName=Release}" Content="{x:Static local:ProcessingText.Release}"
+                   Foreground="{StaticResource TextBrush}" VerticalAlignment="Center"/>
+            <TextBox x:Name="Release" Grid.Row="7" Grid.Column="1" Margin="0,3" Padding="6,4"/>
+        </Grid>
+        <Button HorizontalAlignment="Left" Content="{x:Static local:ProcessingText.ResetProfile}" Click="ResetProfileClick" Margin="0,8,0,0"/>
+        <TextBlock Text="{x:Static local:ProcessingText.Hint}" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,10,0,0"/>
+        <TextBlock Text="{x:Static local:ProcessingText.DuckTitle}" FontWeight="SemiBold" Margin="0,18,0,4"/>
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="140"/>
+            </Grid.ColumnDefinitions>
+            <Label Target="{Binding ElementName=DuckDepth}" Content="{x:Static local:ProcessingText.DuckDepth}"
+                   Foreground="{StaticResource TextBrush}" VerticalAlignment="Center"/>
+            <TextBox x:Name="DuckDepth" Grid.Column="1" Margin="0,3" Padding="6,4"/>
+        </Grid>
+        <TextBlock Text="{x:Static local:ProcessingText.DuckHint}" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,6,0,0"/>
+        <TextBlock x:Name="Error" TextWrapping="Wrap" Foreground="{StaticResource ErrorTextBrush}" Margin="0,8"/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Content="{x:Static local:ProcessingText.Cancel}" IsCancel="True"/>
+            <Button x:Name="SaveButton" Content="{x:Static local:ProcessingText.Save}" Style="{StaticResource Primary}"
+                    IsDefault="True" Click="SaveClick"/>
+        </StackPanel>
+    </StackPanel>
+</Window>

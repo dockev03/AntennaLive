@@ -213,7 +213,7 @@ public sealed class CartWallViewModel(CartWallRepository wall, StudioPlayers pla
         try
         {
             await player.PlayReplacingAsync(slot.Path, fade, button.Display, slot.Mode == CartButtonMode.Loop, mine.Token,
-                slot.Loudness, gainDb: slot.GainDb);
+                slot.Loudness, gainDb: slot.GainDb, ducks: slot.Ducks);
             LastStartLatency = watch.Elapsed;
             Debug.WriteLine($"CartWall: démarrage en {LastStartLatency.TotalMilliseconds:F0} ms");
             Status = StopGroup(lane, slot.ExclusiveGroup, fade) ? "" : CartWallText.Busy;
@@ -328,6 +328,18 @@ public sealed class CartWallViewModel(CartWallRepository wall, StudioPlayers pla
             return;
         if (await wall.SetGainAsync(page.Id, button.Row, button.Column, gainDb, token))
             button.SetGain(gainDb);
+    }, CartWallText.SaveError);
+
+    /// <summary>
+    /// Atténuation (CW-13) : la case baisse les lecteurs A/B et les cartouches tant qu'elle joue. Refusée pendant la
+    /// lecture de la case : l'option est fixée à l'ouverture du fichier.
+    /// </summary>
+    public Task SetDucksAsync(CartButtonViewModel button, bool ducks) => GuardAsync(async token =>
+    {
+        if (SelectedPage is not { } page || button.Slot is null || RefuseIfLocked() || RefuseIfPlaying(button))
+            return;
+        if (await wall.SetDucksAsync(page.Id, button.Row, button.Column, ducks, token))
+            button.SetDucks(ducks);
     }, CartWallText.SaveError);
 
     /// <summary>Couleur de la case (CW-11) : une couleur de la palette, ou <c>null</c> pour celle de la catégorie.</summary>
