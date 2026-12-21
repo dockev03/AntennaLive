@@ -10,7 +10,7 @@ Lire **uniquement** le fichier du module concerné.
 | CW | Cart wall | [cw.md](cw.md) | 6 | 8 |
 | CAR | Cartoucheur | [car.md](car.md) | 6 | 4 |
 | AUD | Moteur audio | [aud.md](aud.md) | 6 | 13 |
-| X32 | Intégration X32 | [x32.md](x32.md) | 5 | 15 |
+| X32 | Intégration X32 | [x32.md](x32.md) | 5 | 16 |
 | ANI | Outils direct / animateur | [ani.md](ani.md) | 3 | 7 |
 | AZC | AzuraCast | [azc.md](azc.md) | 1 | 9 |
 | OAD | Intégration OnAir-Desk | [oad.md](oad.md) | 5 | 10 |

@@ -44,6 +44,8 @@ public partial class LibraryWindow : Window
         this.watchedFolders = watchedFolders;
         WatchFoldersButton.Visibility = SimplifiedView.Resolve(watchedFolders is not null, WatchFoldersButton);
         LoudnessButton.Visibility = SimplifiedView.Resolve(loudness is not null, LoudnessButton);
+        processing = services?.GetService(typeof(ProcessingPreferences)) as ProcessingPreferences;
+        ProcessingButton.Visibility = SimplifiedView.Resolve(processing is not null, ProcessingButton);
         Preview = new StudioPreview(output);
         DataContext = this.model = model;
         GridDrag.EnableTouch(Tracks, source => GridDrag.Cell(Tracks, source)?.DataContext as MediaRow, (row, screen) =>
@@ -435,6 +437,16 @@ public partial class LibraryWindow : Window
         azuraCastWindow.Show();
     }
 
+    private readonly ProcessingPreferences? processing;
+
+    private void ProcessingClick(object sender, RoutedEventArgs e)
+    {
+        if (!AccessService.Require(this, Permission.ChangeConfiguration))
+            return;
+        if (processing is not null && new ProcessingDialog(processing) { Owner = this }.ShowDialog() == true)
+            model.Status = ProcessingText.Saved;
+    }
+
     private void LoudnessClick(object sender, RoutedEventArgs e)
     {
         if (!AccessService.Require(this, Permission.ChangeConfiguration))
@@ -506,9 +518,11 @@ public partial class LibraryWindow : Window
         var current = model.Target?.Value;
         var edit = sender == Edit ? current : null;
         var parent = sender == NewChild ? current : null;
-        var dialog = new CategoryDialog(edit, parent) { Owner = this };
+        var profile = edit is null ? null : await model.ProcessingOfAsync(edit.Id);
+        var dialog = new CategoryDialog(edit, parent, profile) { Owner = this };
         if (dialog.ShowDialog() == true)
-            await model.SaveCategoryAsync(edit?.Id, parent?.Id, dialog.CategoryName.Text, dialog.Hex.Text);
+            await model.SaveCategoryAsync(edit?.Id, parent?.Id, dialog.CategoryName.Text, dialog.Hex.Text,
+                dialog.SelectedProcessing);
     }
 
     private async void DeleteClick(object sender, RoutedEventArgs e)

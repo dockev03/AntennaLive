@@ -623,6 +623,7 @@ public sealed class CartWallViewModelTests : IDisposable
             () => model.SetLaneAsync(model.Buttons[0], CartLane.C),
             () => model.SetExclusiveGroupAsync(model.Buttons[0], 2),
             () => model.SetGainAsync(model.Buttons[0], 3),
+            () => model.SetDucksAsync(model.Buttons[0], true),
             () => model.SetColorAsync(model.Buttons[0], "#E5484D"),
             () => model.AddPageAsync("Nouvelle"),
             () => model.RenamePageAsync("Autre"),
@@ -705,6 +706,28 @@ public sealed class CartWallViewModelTests : IDisposable
         var restarted = await OpenAsync();
         Assert.Equal(6, restarted.Buttons[0].GainDb);
         Assert.Equal(0, restarted.Buttons[1].GainDb);
+    }
+
+    [Fact]
+    public async Task ADuckingCellIsStoredShownAndLowersTheDecksWhileItPlays()
+    {
+        var model = await WithSoundsAsync(CartButtonMode.OneShot);
+        await model.SetDucksAsync(model.Buttons[0], true);
+        Assert.True(model.Buttons[0].Ducks);
+        Assert.Equal(string.Format(CartWallText.DuckBadge, "A"), model.Buttons[0].Badge);
+        Assert.False(model.Buttons[1].Ducks);
+
+        await model.PressAsync(model.Buttons[0]);
+        var block = new float[RoutingMatrix.ChannelCount * 7200]; // 150 ms : attaque passée
+        players.Read(MemoryMarshal.AsBytes(block.AsSpan()));
+        Assert.Equal(DuckSettings.Default.Gain, players.DuckGain(PlayerId.DeckA), 3);
+        await model.SetDucksAsync(model.Buttons[0], false);
+        Assert.Equal(CartWallText.CellPlaying, model.Status); // fixé à l'ouverture : refusé pendant la lecture
+        model.Stop();
+
+        var restarted = await OpenAsync();
+        Assert.True(restarted.Buttons[0].Ducks);
+        Assert.False(restarted.Buttons[1].Ducks);
     }
 
     [Fact]

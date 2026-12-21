@@ -250,7 +250,7 @@ public sealed class StudioOutput : IAsyncDisposable
         PreviewAsync(path, default, fromEnd ? PreviewPoint.End : PreviewPoint.Start, token);
 
     public async Task PreviewAsync(string path, PlaybackMarkers markers, PreviewPoint point, CancellationToken token,
-        MediaLoudness loudness = default)
+        MediaLoudness loudness = default, long? mediaId = null)
     {
         Func<bool> stillActive;
         if (driver is { IsOnline: true } activeDriver)
@@ -265,7 +265,7 @@ public sealed class StudioOutput : IAsyncDisposable
 
         if (!stillActive())
             throw new InvalidOperationException("PFL requires the X-USB output or a headphone device.");
-        await players[PlayerId.Preview].PlayPreviewAsync(path, markers, point, stillActive, token, loudness).ConfigureAwait(false);
+        await players[PlayerId.Preview].PlayPreviewAsync(path, markers, point, stillActive, token, loudness, mediaId).ConfigureAwait(false);
     }
 
     public ValueTask StopPreviewAsync() => players[PlayerId.Preview].UnloadAsync();

@@ -74,4 +74,7 @@ public static class CartWallText
 
     /// <summary>Libellé d'une couleur de la palette (<see cref="AntennaLive.Core.CartColor.Name"/>).</summary>
     public static string ColorName(string name) => Resources.GetString("Color" + name)!;
+    public static string DuckMenu => Resources.GetString(nameof(DuckMenu))!;
+    public static string DuckHelp => Resources.GetString(nameof(DuckHelp))!;
+    public static string DuckBadge => Resources.GetString(nameof(DuckBadge))!;
 }

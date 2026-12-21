@@ -74,4 +74,7 @@
   <data name="ColorBlue" xml:space="preserve"><value>Blue</value></data>
   <data name="ColorViolet" xml:space="preserve"><value>Violet</value></data>
   <data name="ColorPink" xml:space="preserve"><value>Pink</value></data>
+  <data name="DuckMenu" xml:space="preserve"><value>Ducks the others</value></data>
+  <data name="DuckHelp" xml:space="preserve"><value>While the pad plays, the A/B decks and cartridges are lowered (depth set in Audio processing).</value></data>
+  <data name="DuckBadge" xml:space="preserve"><value>{0} · ↓</value></data>
 </root>

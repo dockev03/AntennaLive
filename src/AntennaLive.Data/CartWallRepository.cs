@@ -25,6 +25,9 @@ public sealed record CartSlot(int Row, int Column, long MediaId, string Path, st
 
     /// <summary>Couleur choisie pour la case, <c>null</c> = couleur de la catégorie (CW-11).</summary>
     public string? Color { get; init; }
+
+    /// <summary>La case baisse les lecteurs A/B et les cartouches tant qu'elle joue (CW-13).</summary>
+    public bool Ducks { get; init; }
 }
 
 public sealed class CartWallRepository(StudioDatabase database)
@@ -74,6 +77,7 @@ public sealed class CartWallRepository(StudioDatabase database)
         public long ExclusiveGroup { get; set; }
         public double GainDb { get; set; }
         public string? Color { get; set; }
+        public long Ducks { get; set; }
 
         public CartSlot ToSlot() => new((int)GridRow, (int)GridColumn, MediaId, Path, Title, Artist,
             TimeSpan.FromTicks(DurationTicks), CategoryColor, (CartButtonMode)ButtonMode)
@@ -82,7 +86,8 @@ public sealed class CartWallRepository(StudioDatabase database)
             Lane = (CartLane)Lane,
             ExclusiveGroup = (int)ExclusiveGroup,
             GainDb = GainDb,
-            Color = Color
+            Color = Color,
+            Ducks = Ducks != 0
         };
     }
 
@@ -223,7 +228,8 @@ public sealed class CartWallRepository(StudioDatabase database)
             SELECT b.grid_row AS GridRow, b.grid_column AS GridColumn, m.id AS MediaId, m.path AS Path,
                    m.title AS Title, m.artist AS Artist, m.duration_ticks AS DurationTicks,
                    m.loudness_lufs AS LoudnessLufs, m.peak_dbfs AS PeakDbfs, c.color AS CategoryColor, b.button_mode AS ButtonMode,
-                   b.lane AS Lane, b.exclusive_group AS ExclusiveGroup, b.gain_db AS GainDb, b.color AS Color
+                   b.lane AS Lane, b.exclusive_group AS ExclusiveGroup, b.gain_db AS GainDb, b.color AS Color,
+                   b.ducks AS Ducks
             FROM cart_button b
             JOIN media m ON m.id = b.media_id
             LEFT JOIN category c ON c.id = m.category_id
@@ -294,6 +300,13 @@ public sealed class CartWallRepository(StudioDatabase database)
                 """, new { gainDb, pageId, row, column }) == 1;
         }, token);
 
+    /// <summary>La case atténue ou non les lecteurs A/B et les cartouches (CW-13). Faux si la case est vide.</summary>
+    public Task<bool> SetDucksAsync(long pageId, int row, int column, bool ducks, CancellationToken token) =>
+        database.RunAsync(connection => connection.Execute("""
+            UPDATE cart_button SET ducks = @ducks
+            WHERE page_id = @pageId AND grid_row = @row AND grid_column = @column
+            """, new { ducks = ducks ? 1 : 0, pageId, row, column }) == 1, token);
+
     /// <summary>
     /// Change la couleur d'une case déjà affectée (CW-11) : une couleur de <see cref="CartPalette"/>, ou <c>null</c>
     /// pour reprendre celle de la catégorie. Faux si la case est vide.
@@ -308,7 +321,7 @@ public sealed class CartWallRepository(StudioDatabase database)
                 """, new { stored, pageId, row, column }) == 1;
         }, token);
 
-    /// <summary>Vide la case : l'affectation, le mode, la voie, le groupe, le gain et la couleur sont supprimés. Faux si elle était déjà vide.</summary>
+    /// <summary>Vide la case : l'affectation, le mode, la voie, le groupe, le gain, la couleur et l'atténuation sont supprimés. Faux si elle était déjà vide.</summary>
     public Task<bool> ClearAsync(long pageId, int row, int column, CancellationToken token) =>
         database.RunAsync(connection => connection.Execute("""
             DELETE FROM cart_button WHERE page_id = @pageId AND grid_row = @row AND grid_column = @column
