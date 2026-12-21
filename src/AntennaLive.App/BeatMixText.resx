@@ -6,6 +6,9 @@
   <data name="Help" xml:space="preserve"><value>Le titre suivant part sur un temps du titre en cours, de préférence en fin de phrase (16 ou 8 mesures), prend son tempo pendant le fondu puis revient à sa vitesse d'origine. Sinon, fondu classique. Le point de mix avance de 15 s au plus.</value></data>
   <data name="Tolerance" xml:space="preserve"><value>Écart de tempo accepté (%, de 0 à 8)</value></data>
   <data name="ReturnRate" xml:space="preserve"><value>Retour au tempo d'origine (% par seconde, de 0,1 à 2)</value></data>
-  <data name="Invalid" xml:space="preserve"><value>Écart de 0 à 8 % et retour de 0,1 à 2 % par seconde.</value></data>
+  <data name="Invalid" xml:space="preserve"><value>Écart de 0 à 8 %, retour de 0,1 à 2 % par seconde, coupure de 80 à 300 Hz, bascule de 0 à 4 temps.</value></data>
+  <data name="BassSwap" xml:space="preserve"><value>Échanger les basses pendant le fondu calé (le suivant entre sans ses basses et les reprend sur un premier temps de mesure)</value></data>
+  <data name="BassCutoff" xml:space="preserve"><value>Coupure des basses (Hz, de 80 à 300)</value></data>
+  <data name="BassSwapBeats" xml:space="preserve"><value>Durée de la bascule (temps, de 0 à 4)</value></data>
   <data name="InvalidStored" xml:space="preserve"><value>Réglage de l'enchaînement calé illisible : valeurs par défaut appliquées.</value></data>
 </root>

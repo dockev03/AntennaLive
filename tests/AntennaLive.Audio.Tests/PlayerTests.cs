@@ -177,8 +177,10 @@ public sealed class PlayerTests : IAsyncDisposable
         Array.Fill(output, float.NaN);
         Render(output);
         Assert.Equal(1, player.Snapshot.Underruns);
-        Assert.Equal(Player.SampleRate / 2, player.Snapshot.Frames);
-        Assert.All(output.Skip(Player.SampleRate), sample => Assert.Equal(0, sample));
+        // Environ 0,5 s d'avance ; le master tempo (AUD-19) en garde une part dans son correcteur jusqu'à la suite.
+        long frames = player.Snapshot.Frames;
+        Assert.InRange(frames, Player.SampleRate * 2 / 5, Player.SampleRate * 11 / 20);
+        Assert.All(output.Skip(2 * (int)frames), sample => Assert.Equal(0, sample));
     }
 
     [Fact]

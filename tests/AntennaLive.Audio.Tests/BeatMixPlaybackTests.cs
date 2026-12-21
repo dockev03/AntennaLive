@@ -24,6 +24,8 @@ public sealed class BeatMixPlaybackTests : IAsyncDisposable
     {
         studio.DefaultFades = new(default, default, TimeSpan.FromSeconds(1), FadeCurve.Linear);
         studio.BeatMix = new BeatMixSettings(true, 0.06, 0.02);
+        // Phase mesurée à 2 trames près : sans master tempo (AUD-19), dont la précision a son propre test.
+        studio[PlayerId.DeckB].MasterTempoByDefault = false;
     }
 
     [Fact]
@@ -48,6 +50,46 @@ public sealed class BeatMixPlaybackTests : IAsyncDisposable
         }
         Assert.Equal(0, studio[PlayerId.DeckA].Snapshot.Underruns);
         Assert.Equal(0, studio[PlayerId.DeckB].Snapshot.Underruns);
+    }
+
+    [Fact]
+    public async Task WithMasterTempoTheNextStaysInPhaseWithinAFewMilliseconds()
+    {
+        studio[PlayerId.DeckB].MasterTempoByDefault = true;
+        var (first, next) = await PrepareAsync(reliable: true);
+        Start(first, next);
+        var (a, b) = ReadDecks(6 * Rate);
+
+        Assert.Equal(BeatMixOutcome.Matched, next.BeatMixOutcome);
+        Assert.True(studio[PlayerId.DeckB].Snapshot.MasterTempo);
+        // Les grains du WSOLA déplacent un clic de quelques millisecondes au plus, sans dérive.
+        foreach (double beat in new[] { 5.0, 5.25, 5.5, 5.75 })
+            Assert.InRange(Peak(b, beat) - Peak(a, beat), -Rate * 6 / 1000, Rate * 6 / 1000);
+        Assert.Equal(0, studio[PlayerId.DeckB].Snapshot.Underruns);
+    }
+
+    [Fact]
+    public async Task TheBassSwapRunsOnBothDecksDuringTheMatchedFadeOnly()
+    {
+        var (first, next) = await PrepareAsync(reliable: true);
+        Start(first, next);
+        ReadDecks((int)(5.2 * Rate));
+        Assert.True(studio[PlayerId.DeckA].BassSwapActive);
+        Assert.True(studio[PlayerId.DeckB].BassSwapActive);
+        ReadDecks(Rate); // Fondu fini vers 5,9 s, puis 20 ms de retour au son direct.
+        Assert.False(studio[PlayerId.DeckB].BassSwapActive);
+    }
+
+    [Fact]
+    public async Task WithoutBassSwapNoFilterRuns()
+    {
+        studio.BeatMix = new BeatMixSettings(true, 0.06, 0.02, bassSwap: false);
+        var (first, next) = await PrepareAsync(reliable: true);
+        Start(first, next);
+        ReadDecks((int)(5.2 * Rate));
+        Assert.Equal(BeatMixOutcome.Matched, next.BeatMixOutcome);
+        Assert.False(studio[PlayerId.DeckA].BassSwapActive);
+        Assert.False(studio[PlayerId.DeckB].BassSwapActive);
     }
 
     [Fact]

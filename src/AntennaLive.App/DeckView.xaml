@@ -24,6 +24,10 @@
                 <DockPanel>
                     <TextBlock Text="{x:Static local:SpeedText.Label}" VerticalAlignment="Center" Margin="0,0,6,0"
                                FontSize="{StaticResource FontSizeSmall}" Foreground="{DynamicResource MutedBrush}"/>
+                    <!-- Master tempo (AUD-19) : actif à chaque nouveau titre. -->
+                    <ToggleButton x:Name="MasterTempoButton" DockPanel.Dock="Right" Style="{StaticResource Toggle}"
+                                  Content="{x:Static local:SpeedText.MasterTempo}" ToolTip="{x:Static local:SpeedText.MasterTempoTip}"
+                                  AutomationProperties.Name="{x:Static local:SpeedText.MasterTempoTip}" Margin="4,0,0,0"/>
                     <Button x:Name="SpeedReset" DockPanel.Dock="Right" Content="{x:Static local:SpeedText.Reset}"
                             ToolTip="{x:Static local:SpeedText.ResetTip}"/>
                     <TextBlock x:Name="SpeedValue" DockPanel.Dock="Right" MinWidth="52" TextAlignment="Right"

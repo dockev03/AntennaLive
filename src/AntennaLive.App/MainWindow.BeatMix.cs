@@ -33,13 +33,17 @@ public partial class MainWindow
         BeatMixEnabled.IsChecked = settings.Enabled;
         BeatMixTolerance.Text = BeatMixEntry.Percent(settings.Tolerance);
         BeatMixReturn.Text = BeatMixEntry.Percent(settings.ReturnRate);
+        BeatMixBassSwap.IsChecked = settings.BassSwap;
+        BeatMixCutoff.Text = BeatMixEntry.Number(settings.BassCutoff);
+        BeatMixSwapBeats.Text = BeatMixEntry.Number(settings.BassSwapBeats);
     }
 
     private async void SaveBeatMixClick(object sender, RoutedEventArgs e)
     {
         if (!AccessService.Require(this, Permission.ChangeConfiguration))
             return;
-        if (BeatMixEntry.Parse(BeatMixEnabled.IsChecked == true, BeatMixTolerance.Text, BeatMixReturn.Text) is not { } selected)
+        if (BeatMixEntry.Parse(BeatMixEnabled.IsChecked == true, BeatMixTolerance.Text, BeatMixReturn.Text,
+                BeatMixBassSwap.IsChecked == true, BeatMixCutoff.Text, BeatMixSwapBeats.Text) is not { } selected)
         {
             BeatMixStatus.Text = BeatMixText.Invalid;
             return;

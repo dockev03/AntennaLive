@@ -31,11 +31,34 @@ public sealed class BeatMixSettingsTests
     public void OutOfRangeOrUnreadableValuesAreRefused(string tolerance, string returnRate) =>
         Assert.Null(BeatMixEntry.Parse(true, tolerance, returnRate));
 
+    [Theory]
+    [InlineData("200", "1", 200, 1)]
+    [InlineData(" 80 ", "0", 80, 0)]
+    [InlineData("150,4", "4", 150, 4)]
+    public void TheBassSwapIsReadInHertzAndBeats(string cutoff, string beats, double hertz, int count)
+    {
+        var parsed = BeatMixEntry.Parse(true, "6", "0,5", false, cutoff, beats);
+        Assert.NotNull(parsed);
+        Assert.False(parsed.BassSwap);
+        Assert.Equal(hertz, parsed.BassCutoff);
+        Assert.Equal(count, parsed.BassSwapBeats);
+    }
+
+    [Theory]
+    [InlineData("79", "1")]
+    [InlineData("301", "1")]
+    [InlineData("200", "5")]
+    [InlineData("200", "1,5")]
+    [InlineData("deux cents", "1")]
+    public void AnOutOfRangeBassSwapIsRefused(string cutoff, string beats) =>
+        Assert.Null(BeatMixEntry.Parse(true, "6", "0,5", true, cutoff, beats));
+
     [Fact]
     public void ShownPercentagesAreReadBackWhateverTheCulture()
     {
         var shown = BeatMixSettings.Default;
-        Assert.Equal(shown, BeatMixEntry.Parse(true, BeatMixEntry.Percent(shown.Tolerance), BeatMixEntry.Percent(shown.ReturnRate)));
+        Assert.Equal(shown, BeatMixEntry.Parse(true, BeatMixEntry.Percent(shown.Tolerance), BeatMixEntry.Percent(shown.ReturnRate),
+            shown.BassSwap, BeatMixEntry.Number(shown.BassCutoff), BeatMixEntry.Number(shown.BassSwapBeats)));
     }
 
     [Fact]

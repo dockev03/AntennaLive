@@ -33,6 +33,9 @@ public readonly record struct PlayerSnapshot(PlayerState State, long Frames, Tim
     /// <summary>Vitesse de lecture (AUD-16), 1 = vitesse d'origine. Position et durée restent en temps du titre.</summary>
     public double Speed { get => speed > 0 ? speed : 1; init => speed = value; }
 
+    /// <summary>Master tempo (AUD-19) : la vitesse change le tempo sans changer la hauteur.</summary>
+    public bool MasterTempo { get; init; }
+
     /// <summary>Temps réel avant la fin de l'intro, à la vitesse en cours.</summary>
     public TimeSpan? IntroRemaining => IntroLength is { } length && Position < length ? (length - Position) / Speed : null;
 
@@ -116,6 +119,24 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
     }
 
     private long speedGestures;
+    private volatile bool masterTempo = true;
+
+    /// <summary>
+    /// Master tempo (AUD-19), depuis n'importe quel thread : la vitesse change le tempo sans changer la hauteur, corrigée
+    /// au décodage (sensible après l'avance du décodeur, 0,5 s au plus). Vaut pour le passage en cours : chaque nouveau
+    /// titre repart avec <see cref="MasterTempoByDefault"/>.
+    /// </summary>
+    public bool MasterTempo
+    {
+        get => masterTempo;
+        set => masterTempo = value;
+    }
+
+    /// <summary>Master tempo de chaque nouveau passage : actif (décision de l'utilisateur, 23h) ; les tests de phase l'ôtent.</summary>
+    internal bool MasterTempoByDefault { get; set; } = true;
+
+    // Thread du rendu : échange des basses pendant un enchaînement calé (AUD-18).
+    private readonly BassSwap bassSwap = new();
     // Thread du rendu : retour progressif au tempo d'origine après un enchaînement calé (AUD-18).
     private bool ramping;
     private long rampHold;
@@ -190,7 +211,7 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
         var processing = await ProcessingAsync(media.Id, token).ConfigureAwait(false);
         var next = await DecodedTrack.OpenAsync(media.Path, DefaultFades, token, media.PlayMarkers, null, display,
             gain: Loudness.Gain(media.Loudness), hold: IntroHold, micLoop: media.IntroLoop, processing: processing,
-            grid: media.Grid, gridReliable: media.GridIsReliable).ConfigureAwait(false);
+            grid: media.Grid, gridReliable: media.GridIsReliable, tempo: true).ConfigureAwait(false);
         try
         {
             lock (control)
@@ -216,7 +237,7 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
     {
         var processing = await ProcessingAsync(mediaId ?? display?.MediaId, token).ConfigureAwait(false);
         var next = await DecodedTrack.OpenAsync(path, fades ?? DefaultFades, token, markers, preview, display,
-            gain: gain, hold: hold, micLoop: micLoop, processing: processing).ConfigureAwait(false);
+            gain: gain, hold: hold, micLoop: micLoop, processing: processing, tempo: true).ConfigureAwait(false);
         DecodedTrack[] previous;
         try
         {
@@ -374,6 +395,12 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
         if (ramping && state is PlayerState.Playing or PlayerState.Ending)
             StepRamp(buffer.Length / WaveFormat.BlockAlign);
         double speed = Volatile.Read(ref requestedSpeed);
+        bool corrected = masterTempo;
+        // Un titre chargé pas encore parti refait son début décodé si la vitesse choisie avant le départ a changé.
+        if (state == PlayerState.Loaded && frames == 0)
+            track?.Prime(corrected ? speed : 1);
+        else
+            track?.SetCorrection(corrected ? speed : 1);
         if (state is PlayerState.Playing or PlayerState.Ending && track?.Buffer is { } pcm)
         {
             long first = frames;
@@ -432,6 +459,8 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
             transition.RenderTail(MemoryMarshal.Cast<byte, float>(buffer.Slice(bytes,
                 tailBytes - tailBytes % WaveFormat.BlockAlign)));
         }
+        if (bassSwap.Active)
+            bassSwap.Process(MemoryMarshal.Cast<byte, float>(buffer[..(buffer.Length - buffer.Length % WaveFormat.BlockAlign)]));
         if (audible)
             Levels.Add(MemoryMarshal.Cast<byte, float>(buffer[..(buffer.Length - buffer.Length % WaveFormat.BlockAlign)]));
         Interlocked.Increment(ref version);
@@ -442,7 +471,8 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
             CanLoopIntro = track is { CanLoopIntro: true, IntroLength: { } intro } && frames < FadeSettings.Frames(intro),
             MicLoop = track?.MicLoop == true,
             StartOrder = startOrder,
-            Speed = speed
+            Speed = speed,
+            MasterTempo = corrected && track?.CanCorrectPitch == true
         };
         Volatile.Write(ref version, unchecked(version + 1));
         return audible;
@@ -483,6 +513,16 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
         ramping = Volatile.Read(ref requestedSpeed) != 1;
     }
 
+    /// <summary>
+    /// Thread du rendu, enchaînement calé : échange des basses (AUD-18). <paramref name="incoming"/> : ce lecteur part
+    /// sans ses basses et les retrouve ; sinon il les perd. Positions en trames de sortie depuis le départ du fondu.
+    /// </summary>
+    internal void StartBassSwap(bool incoming, double cutoff, long start, long length, long fade) =>
+        bassSwap.Configure(incoming, cutoff, start, length, fade);
+
+    /// <summary>Vitesse corrigée par le décodeur d'un titre qui partira sur ce lecteur (master tempo, AUD-19).</summary>
+    internal double PrimeSpeed(double speed) => MasterTempoByDefault ? speed : 1;
+
     /// <summary>Thread du rendu : le sortant d'un enchaînement calé garde sa vitesse, pour ne pas perdre la phase.</summary>
     internal void HoldSpeed() => ramping = false;
 
@@ -498,6 +538,8 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
     }
 
     internal double RenderSpeed => Volatile.Read(ref requestedSpeed);
+
+    internal bool BassSwapActive => bassSwap.Active;
 
     internal bool IsCurrent(DecodedTrack candidate) => ReferenceEquals(track, candidate);
     internal PlayerState RenderState => state;
@@ -620,6 +662,8 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
     // Chaque titre repart à sa vitesse d'origine (AUD-16 : la vitesse vaut pour le passage en cours).
     private void NewPassage()
     {
+        masterTempo = MasterTempoByDefault;
+        bassSwap.Reset();
         varispeed.Reset();
         Volatile.Write(ref requestedSpeed, 1);
         ramping = false;
@@ -629,6 +673,7 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
     private void Reset()
     {
         transition.Reset();
+        bassSwap.Reset();
         varispeed.Reset();
         lastLeft = lastRight = 0;
         if (frames > 0)

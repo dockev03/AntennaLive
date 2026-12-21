@@ -6,6 +6,9 @@ public sealed record BeatMixSettings
     public const double MaxTolerance = 0.08;
     public const double MinReturnRate = 0.001;
     public const double MaxReturnRate = 0.02;
+    public const double MinBassCutoff = 80;
+    public const double MaxBassCutoff = 300;
+    public const int MaxBassSwapBeats = 4;
 
     public static BeatMixSettings Default { get; } = new(true, 0.06, 0.005);
 
@@ -14,12 +17,23 @@ public sealed record BeatMixSettings
 
     /// <param name="tolerance">Écart de tempo accepté, de 0 à 0,08 (borne du varispeed).</param>
     /// <param name="returnRate">Retour au tempo d'origine, en vitesse par seconde (0,005 = 0,5 % par seconde).</param>
-    public BeatMixSettings(bool enabled, double tolerance, double returnRate)
+    /// <param name="bassSwap">Échange des basses pendant le fondu calé (23h).</param>
+    /// <param name="bassCutoff">Fréquence de coupure des basses, de 80 à 300 Hz.</param>
+    /// <param name="bassSwapBeats">Durée de la bascule en temps, de 0 (coupure nette) à 4.</param>
+    public BeatMixSettings(bool enabled, double tolerance, double returnRate, bool bassSwap = true,
+        double bassCutoff = 200, int bassSwapBeats = 1)
     {
         if (!double.IsFinite(tolerance) || tolerance < 0 || tolerance > MaxTolerance)
             throw new ArgumentOutOfRangeException(nameof(tolerance));
         if (!double.IsFinite(returnRate) || returnRate < MinReturnRate || returnRate > MaxReturnRate)
             throw new ArgumentOutOfRangeException(nameof(returnRate));
+        if (!double.IsFinite(bassCutoff) || bassCutoff < MinBassCutoff || bassCutoff > MaxBassCutoff)
+            throw new ArgumentOutOfRangeException(nameof(bassCutoff));
+        if (bassSwapBeats is < 0 or > MaxBassSwapBeats)
+            throw new ArgumentOutOfRangeException(nameof(bassSwapBeats));
+        BassSwap = bassSwap;
+        BassCutoff = bassCutoff;
+        BassSwapBeats = bassSwapBeats;
         Enabled = enabled;
         Tolerance = tolerance;
         ReturnRate = returnRate;
@@ -28,6 +42,9 @@ public sealed record BeatMixSettings
     public bool Enabled { get; }
     public double Tolerance { get; }
     public double ReturnRate { get; }
+    public bool BassSwap { get; }
+    public double BassCutoff { get; }
+    public int BassSwapBeats { get; }
 }
 
 /// <summary>
@@ -48,8 +65,11 @@ public enum BeatMixAlignment { Phrase16, Phrase8, Bar, Beat }
 /// <param name="Point">Temps du sortant où tombe le premier temps de mesure de l'entrant.</param>
 /// <param name="Speed">Vitesse de départ de l'entrant, tenue pendant tout le fondu.</param>
 /// <param name="Fade">Durée du fondu, au moins l'intro de l'entrant jusqu'à son premier temps de mesure plus un temps.</param>
+/// <param name="Preroll">Temps réel entre le départ et le premier temps de mesure de l'entrant.</param>
+/// <param name="Bar">Durée d'une mesure de l'entrant en temps réel, à sa vitesse de départ.</param>
 public readonly record struct BeatMixPlan(BeatMixOutcome Outcome, TimeSpan Start = default, TimeSpan Point = default,
-    double Speed = 1, TimeSpan Fade = default, BeatMixAlignment Alignment = BeatMixAlignment.Beat)
+    double Speed = 1, TimeSpan Fade = default, BeatMixAlignment Alignment = BeatMixAlignment.Beat,
+    TimeSpan Preroll = default, TimeSpan Bar = default)
 {
     public bool Matched => Outcome == BeatMixOutcome.Matched;
 }
@@ -137,7 +157,30 @@ public static class BeatMix
 
         double point = anchorA + best * a.BeatSeconds - offsetA;
         return new(BeatMixOutcome.Matched, TimeSpan.FromSeconds(point - prerollTrack), TimeSpan.FromSeconds(point),
-            speed, TimeSpan.FromSeconds(fade), alignment);
+            speed, TimeSpan.FromSeconds(fade), alignment, TimeSpan.FromSeconds(preroll),
+            TimeSpan.FromSeconds(barB / speed));
+    }
+
+    /// <summary>
+    /// Échange des basses d'un départ calé : début et durée en temps réel depuis le départ de l'entrant. La bascule commence
+    /// sur le premier temps de mesure de l'entrant le plus proche du milieu du fondu et se termine avant sa fin (durée
+    /// raccourcie s'il le faut) ; <c>null</c> sans calage ou sans échange.
+    /// </summary>
+    public static (TimeSpan Start, TimeSpan Length)? BassSwap(BeatMixSettings settings, BeatMixPlan plan)
+    {
+        if (!settings.BassSwap || !plan.Matched || plan.Bar <= TimeSpan.Zero)
+            return null;
+        double bar = plan.Bar.TotalSeconds;
+        double fade = plan.Fade.TotalSeconds;
+        double preroll = plan.Preroll.TotalSeconds;
+        double length = settings.BassSwapBeats * bar / BeatGrid.BeatsPerBar;
+        double best = preroll;
+        for (double start = preroll; start + 1e-9 < fade; start += bar)
+        {
+            if (start + length <= fade + 1e-9 && Math.Abs(start - fade / 2) < Math.Abs(best - fade / 2))
+                best = start;
+        }
+        return (TimeSpan.FromSeconds(best), TimeSpan.FromSeconds(Math.Max(0, Math.Min(length, fade - best))));
     }
 
     private static BeatMixAlignment Level(long index)

@@ -14,4 +14,7 @@ public static class BeatMixText
     public static string ReturnRate => Resources.GetString(nameof(ReturnRate))!;
     public static string Invalid => Resources.GetString(nameof(Invalid))!;
     public static string InvalidStored => Resources.GetString(nameof(InvalidStored))!;
+    public static string BassSwap => Resources.GetString(nameof(BassSwap))!;
+    public static string BassCutoff => Resources.GetString(nameof(BassCutoff))!;
+    public static string BassSwapBeats => Resources.GetString(nameof(BassSwapBeats))!;
 }

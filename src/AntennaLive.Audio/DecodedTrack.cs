@@ -29,6 +29,14 @@ internal sealed class DecodedTrack : IAsyncDisposable
     private readonly IntroHold? hold;
     private readonly bool micLoop;
     private readonly TrackProcessor? processor;
+    // Master tempo (AUD-19) : correction de hauteur au décodage, pour les titres des lecteurs A/B seulement.
+    private readonly PitchCorrector? corrector;
+    private readonly float[]? corrected;
+    private double correction = 1;
+    private double primed = 1;
+    // Worker thread only: input frames read in this pass, and the corrector still giving back its last frames.
+    private long inputFrames;
+    private bool draining;
     // Worker thread only: samples read since the last seek, to stop on an empty file.
     private long readSinceSeek;
     // Worker thread only: intro loop state (MED-09).
@@ -41,7 +49,7 @@ internal sealed class DecodedTrack : IAsyncDisposable
 
     private DecodedTrack(string path, FadeSettings fades, PlaybackMarkers markers, PreviewPoint? preview,
         PlaybackDisplay? display, bool loop, float gain, IntroHold? hold, bool micLoop, ProcessingParameters? processing,
-        bool ducks, BeatGrid? grid, bool gridReliable)
+        bool ducks, BeatGrid? grid, bool gridReliable, bool tempo)
     {
         Fades = fades;
         Grid = grid;
@@ -54,6 +62,11 @@ internal sealed class DecodedTrack : IAsyncDisposable
         Ducks = ducks;
         if (processing is not null)
             processor = new TrackProcessor(processing);
+        if (tempo && !loop && !preview.HasValue)
+        {
+            corrector = new PitchCorrector();
+            corrected = new float[BlockSamples + PitchCorrector.MaxExtraSamples];
+        }
         worker = Task.Factory.StartNew(() => Decode(path, markers, preview), CancellationToken.None,
             TaskCreationOptions.LongRunning, TaskScheduler.Default);
     }
@@ -92,6 +105,35 @@ internal sealed class DecodedTrack : IAsyncDisposable
 
     private TimeSpan cueIn;
 
+    /// <summary>Le titre peut corriger sa hauteur (master tempo, AUD-19).</summary>
+    public bool CanCorrectPitch => corrector is not null;
+
+    /// <summary>
+    /// Thread du rendu, à chaque bloc : vitesse à laquelle les trames à décoder seront jouées, 1 sans master tempo. Le
+    /// décodeur a jusqu'à 0,5 s d'avance : un changement s'entend corrigé après ce délai.
+    /// </summary>
+    internal void SetCorrection(double speed)
+    {
+        if (corrector is not null)
+            Volatile.Write(ref correction, speed);
+    }
+
+    /// <summary>
+    /// Thread du rendu, titre pas encore parti : sa vitesse de départ prévue (enchaînement calé, AUD-18). Si le début déjà
+    /// décodé a été corrigé pour une autre vitesse, le décodeur le refait.
+    /// </summary>
+    internal void Prime(double speed)
+    {
+        if (corrector is null)
+            return;
+        Volatile.Write(ref correction, speed);
+        if (Math.Abs(Volatile.Read(ref primed) - speed) > PrimeTolerance && buffer is not null)
+            buffer = null;
+    }
+
+    /// <summary>Écart de vitesse sous lequel le début décodé reste bon (environ 3 cents).</summary>
+    internal const double PrimeTolerance = 0.002;
+
     private long LoopFrames => Interlocked.Read(ref loopFrames);
     private TimeSpan LoopTime => TimeSpan.FromSeconds((double)LoopFrames / Player.SampleRate);
 
@@ -104,11 +146,11 @@ internal sealed class DecodedTrack : IAsyncDisposable
     public static async Task<DecodedTrack> OpenAsync(string path, FadeSettings fades, CancellationToken cancellationToken,
         PlaybackMarkers markers, PreviewPoint? preview, PlaybackDisplay? display, bool loop = false, float gain = 1,
         IntroHold? hold = null, bool micLoop = false, ProcessingParameters? processing = null, bool ducks = false,
-        BeatGrid? grid = null, bool gridReliable = false)
+        BeatGrid? grid = null, bool gridReliable = false, bool tempo = false)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var track = new DecodedTrack(path, fades, markers, preview, display, loop, gain, hold, micLoop, processing, ducks,
-            grid, gridReliable);
+            grid, gridReliable, tempo);
         try
         {
             await track.ready.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -162,8 +204,12 @@ internal sealed class DecodedTrack : IAsyncDisposable
                 introPassed = atLoopPoint = false;
                 Interlocked.Exchange(ref loopFrames, 0);
                 processor?.Reset();
+                corrector?.Reset();
+                inputFrames = 0;
+                draining = false;
+                Volatile.Write(ref primed, Volatile.Read(ref correction));
                 long frameLimit = baseLimit;
-                var pcm = new PcmBuffer(Capacity);
+                var pcm = new PcmBuffer(Capacity + (corrected?.Length ?? 0)); // La même avance qu'un titre sans correction.
                 Fill(pcm, ref source, reader, startByte, block, ref frameLimit);
                 if (pcm.Drained)
                     throw new InvalidDataException("Empty audio stream.");
@@ -228,8 +274,14 @@ internal sealed class DecodedTrack : IAsyncDisposable
     private void Fill(PcmBuffer pcm, ref ISampleProvider source, WaveStream reader, long startByte, float[] block,
         ref long frameLimit)
     {
-        long remaining = frameLimit - pcm.WrittenFrames;
-        while (remaining > 0 && pcm.Free >= block.Length && !retired)
+        if (draining)
+        {
+            Drain(pcm);
+            return;
+        }
+        long remaining = frameLimit - inputFrames;
+        int room = corrected?.Length ?? block.Length;
+        while (remaining > 0 && pcm.Free >= room && !retired)
         {
             long untilLoop = loopEnd > 0 && !introPassed ? loopEnd - sourceFrames : long.MaxValue;
             if (untilLoop <= 0)
@@ -249,8 +301,8 @@ internal sealed class DecodedTrack : IAsyncDisposable
                     readSinceSeek = 0;
                     continue;
                 }
-                pcm.Finish();
-                break;
+                EndInput(pcm);
+                return;
             }
             readSinceSeek += read;
             if ((read & 1) != 0)
@@ -262,12 +314,43 @@ internal sealed class DecodedTrack : IAsyncDisposable
                     sample *= gain;
             }
             processor?.Process(written);
-            pcm.Write(written);
+            if (corrector is null)
+                pcm.Write(written);
+            else
+                pcm.Write(corrected.AsSpan(0, corrector.Process(written, corrected, Volatile.Read(ref correction))));
             sourceFrames += read / 2;
+            inputFrames += read / 2;
             remaining -= read / 2;
         }
         if (remaining == 0)
+            EndInput(pcm);
+    }
+
+    private void EndInput(PcmBuffer pcm)
+    {
+        if (corrector is null)
+        {
             pcm.Finish();
+            return;
+        }
+        corrector.Finish();
+        draining = true;
+        Drain(pcm);
+    }
+
+    // Les dernières trames retenues par le correcteur (son avance de lecture), puis la fin.
+    private void Drain(PcmBuffer pcm)
+    {
+        while (!retired && pcm.Free >= corrected!.Length)
+        {
+            pcm.Write(corrected.AsSpan(0, corrector!.Flush(corrected, Volatile.Read(ref correction))));
+            if (corrector.Drained)
+            {
+                draining = false;
+                pcm.Finish();
+                return;
+            }
+        }
     }
 
     internal static WaveStream OpenReader(string path)

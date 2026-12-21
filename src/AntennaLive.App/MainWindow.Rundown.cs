@@ -58,6 +58,7 @@ public partial class MainWindow
             view.SpeedValue.Text = DeckSpeed.Format(player.Speed);
         };
         view.SpeedReset.Click += (_, _) => ResetSpeed(view, player);
+        view.MasterTempoButton.Click += (_, _) => player.MasterTempo = view.MasterTempoButton.IsChecked == true;
         view.SpeedSlider.MouseDoubleClick += (_, _) => ResetSpeed(view, player);
         ShowSpeed(view, player, PlayerState.Empty);
     }
@@ -83,6 +84,7 @@ public partial class MainWindow
         view.SpeedValue.Text = DeckSpeed.Format(player.Speed);
         view.SpeedPanel.IsEnabled = state != PlayerState.Empty;
         view.SpeedReset.IsEnabled = percent != 0;
+        view.MasterTempoButton.IsChecked = player.MasterTempo;
     }
 
     private void PlayCurrent(int index)
