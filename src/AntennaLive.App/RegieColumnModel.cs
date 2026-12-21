@@ -7,9 +7,12 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace AntennaLive.App;
 
+/// <summary>Ce qui est figé au clic sur « Incident… » : l'heure, le profil et le conducteur ouvert.</summary>
+public sealed record IncidentDraft(DateTimeOffset At, string Author, long? RundownId);
+
 /// <summary>
 /// Colonne régie du 24" (ADR-53) : chrono / minuteur (ANI-04), bloc-notes d'émission (ANI-05) et note du dernier titre
-/// lancé sur A/B (MED-14). Tout vit sur le thread de l'interface : une panne d'écriture des notes se signale ici et n'a
+/// lancé sur A/B (MED-14), main courante (ANI-11). Tout vit sur le thread de l'interface : une panne d'écriture des notes se signale ici et n'a
 /// aucun effet sur l'antenne. Rafraîchi par le minuteur à 30 Hz du cartoucheur.
 /// </summary>
 public sealed class RegieColumnModel : ObservableObject
@@ -24,6 +27,7 @@ public sealed class RegieColumnModel : ObservableObject
     private readonly SettingRepository settings;
     private readonly MediaNoteRepository mediaNotes;
     private readonly TimeProvider time;
+    private readonly IncidentNoteRepository? incidents;
     private readonly StudioChrono chrono;
     private long? showNotesDirtyAt;
     private long? titleNoteDirtyAt;
@@ -34,8 +38,10 @@ public sealed class RegieColumnModel : ObservableObject
     private string titleNote = "";
     private bool saveError;
 
-    public RegieColumnModel(SettingRepository settings, MediaNoteRepository mediaNotes, TimeProvider time)
+    public RegieColumnModel(SettingRepository settings, MediaNoteRepository mediaNotes, TimeProvider time,
+        IncidentNoteRepository? incidents = null)
     {
+        this.incidents = incidents;
         this.settings = settings;
         this.mediaNotes = mediaNotes;
         this.time = time;
@@ -127,6 +133,7 @@ public sealed class RegieColumnModel : ObservableObject
     /// <summary>Faux si le texte enregistré est illisible : le bloc-notes reste vide et rien n'est écrasé avant la première frappe.</summary>
     public async Task<bool> LoadAsync(CancellationToken token)
     {
+        await LoadIncidentsAsync(token).ConfigureAwait(true);
         var json = await settings.GetAsync(NotesKey, token).ConfigureAwait(true);
         if (json is null)
             return true;
@@ -249,6 +256,60 @@ public sealed class RegieColumnModel : ObservableObject
         IsEndNow = b.EndLevel == TimingLevel.Now;
         IsBalanceSoon = b.BalanceLevel == TimingLevel.Soon;
         IsBalanceNow = b.BalanceLevel == TimingLevel.Now;
+    }
+
+    // Main courante (ANI-11)
+
+    private const int RecentIncidentCount = 3;
+
+    internal Func<long?> CurrentRundown { get; set; } = () => null;
+    internal Func<bool> IsRehearsing { get; set; } = () => false;
+    internal Func<string> Author { get; set; } = () => AccessService.Current?.ProfileName ?? "";
+
+    public bool HasIncidentLog => incidents is not null;
+    public IReadOnlyList<string> RecentIncidents { get; private set => SetProperty(ref field, value); } = [];
+    public string IncidentStatus { get; private set => SetProperty(ref field, value); } = "";
+
+    /// <summary>L'heure est prise maintenant, pas à la validation. Nul en répétition : rien n'est alors enregistré.</summary>
+    public IncidentDraft? BeginIncident()
+    {
+        bool rehearsing = IsRehearsing();
+        IncidentStatus = rehearsing ? RegieText.IncidentRehearsal : "";
+        return incidents is null || rehearsing ? null : new(time.GetUtcNow(), Author(), CurrentRundown());
+    }
+
+    /// <summary>Faux si le texte est vide ou si l'écriture échoue : la saisie reste alors à l'écran pour réessayer.</summary>
+    public async Task<bool> SaveIncidentAsync(IncidentDraft draft, string text, CancellationToken token)
+    {
+        if (incidents is null || string.IsNullOrWhiteSpace(text))
+            return false;
+        try
+        {
+            await incidents.AddAsync(draft.At, draft.Author, draft.RundownId, Clip(text.Trim(), IncidentNoteRepository.MaxLength),
+                token).ConfigureAwait(true);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return false;
+        }
+        await LoadIncidentsAsync(token).ConfigureAwait(true);
+        return true;
+    }
+
+    private async Task LoadIncidentsAsync(CancellationToken token)
+    {
+        if (incidents is null)
+            return;
+        try
+        {
+            var recent = await incidents.RecentAsync(RecentIncidentCount, token).ConfigureAwait(true);
+            RecentIncidents = [.. recent.Select(note => string.Format(CultureInfo.CurrentCulture, "{0:HH:mm} · {1}",
+                TimeZoneInfo.ConvertTime(note.RecordedUtc, time.LocalTimeZone), note.Text))];
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            IncidentStatus = RegieText.IncidentReadFailed;
+        }
     }
 
     // Enregistrement différé

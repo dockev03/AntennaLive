@@ -96,6 +96,7 @@
             <RowDefinition Height="3*"/>
             <RowDefinition Height="2*"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
         <Border Grid.Row="0" Background="{StaticResource SurfaceBrush}" CornerRadius="8" Padding="10" Margin="0,0,0,8">
@@ -166,6 +167,20 @@
                      IsEnabled="{Binding HasTitle}" MaxLength="4000" AutomationProperties.Name="{x:Static local:RegieText.TitleNote}"/>
         </DockPanel>
 
-        <TextBlock Grid.Row="4" Text="{Binding SaveStatus}" Foreground="{StaticResource WarningBrush}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+        <StackPanel Grid.Row="4" x:Name="IncidentBlock" Margin="0,8,0,0"
+                    Visibility="{Binding HasIncidentLog, Converter={StaticResource BoolToVisibility}}">
+            <Button x:Name="IncidentButton" Content="{x:Static local:RegieText.Incident}" Click="IncidentClick" Style="{StaticResource Small}"/>
+            <TextBlock Text="{Binding IncidentStatus}" Foreground="{StaticResource WarningBrush}" TextWrapping="Wrap"/>
+            <ItemsControl x:Name="RecentIncidents" ItemsSource="{Binding RecentIncidents}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding}" ToolTip="{Binding}" TextTrimming="CharacterEllipsis"
+                                   Foreground="{StaticResource MutedBrush}"/>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+
+        <TextBlock Grid.Row="5" Text="{Binding SaveStatus}" Foreground="{StaticResource WarningBrush}" TextWrapping="Wrap" Margin="0,6,0,0"/>
     </Grid>
 </UserControl>

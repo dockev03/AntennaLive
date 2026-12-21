@@ -26,6 +26,14 @@ public static class RegieText
     public static string SequenceLeft => Resources.GetString(nameof(SequenceLeft))!;
     public static string SequenceRunning => Resources.GetString(nameof(SequenceRunning))!;
     public static string EndHeading => Resources.GetString(nameof(EndHeading))!;
+    public static string Incident => Resources.GetString(nameof(Incident))!;
+    public static string IncidentTitle => Resources.GetString(nameof(IncidentTitle))!;
+    public static string IncidentSave => Resources.GetString(nameof(IncidentSave))!;
+    public static string IncidentCancel => Resources.GetString(nameof(IncidentCancel))!;
+    public static string IncidentEmpty => Resources.GetString(nameof(IncidentEmpty))!;
+    public static string IncidentSaveFailed => Resources.GetString(nameof(IncidentSaveFailed))!;
+    public static string IncidentReadFailed => Resources.GetString(nameof(IncidentReadFailed))!;
+    public static string IncidentRehearsal => Resources.GetString(nameof(IncidentRehearsal))!;
     public static string EndAt => Resources.GetString(nameof(EndAt))!;
     public static string EndLeft => Resources.GetString(nameof(EndLeft))!;
     public static string EndPassed => Resources.GetString(nameof(EndPassed))!;

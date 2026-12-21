@@ -21,7 +21,11 @@
             <DataGrid.Columns>
                 <DataGridTextColumn Header="{x:Static local:AsRunText.Start}" Binding="{Binding StartedLocal, StringFormat=G}" Width="170"/>
                 <DataGridTextColumn Header="{x:Static local:AsRunText.Source}" Binding="{Binding Source}" Width="120"/>
-                <DataGridTextColumn Header="{x:Static local:AsRunText.Track}" Binding="{Binding Title}" Width="*"/>
+                <DataGridTextColumn Header="{x:Static local:AsRunText.Track}" Binding="{Binding Title}" Width="*">
+                    <DataGridTextColumn.ElementStyle>
+                        <Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/></Style>
+                    </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
                 <DataGridTextColumn Header="{x:Static local:AsRunText.Artist}" Binding="{Binding Artist}" Width="*"/>
             </DataGrid.Columns>
         </DataGrid>

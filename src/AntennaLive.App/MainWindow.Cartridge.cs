@@ -27,7 +27,11 @@ public partial class MainWindow
                 new CartridgePreferences(rundownSettings), faderStart.Describe, () => output.Mode == OutputMode.Mix, time);
             if (mediaNotes is not null)
             {
-                var regie = regieModel = new RegieColumnModel(rundownSettings, mediaNotes, time);
+                var regie = regieModel = new RegieColumnModel(rundownSettings, mediaNotes, time, incidents)
+                {
+                    CurrentRundown = () => openRundown?.Id,
+                    IsRehearsing = () => rehearsing
+                };
                 cartridgeTimer.Tick += (_, _) => regie.Refresh();
             }
             cartridgeTimer.Tick += (_, _) => model.Refresh();

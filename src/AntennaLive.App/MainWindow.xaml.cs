@@ -22,6 +22,7 @@ public partial class MainWindow : Window
     private readonly Func<LibraryWindow> createLibrary;
     private readonly MediaRepository? mediaRepository;
     private readonly MediaNoteRepository? mediaNotes;
+    private readonly IncidentNoteRepository? incidents;
     private readonly ExplorerMediaDrop? explorerDrop;
     private readonly CategoryRepository? categories;
     private readonly TimeProvider time;
@@ -46,11 +47,13 @@ public partial class MainWindow : Window
         ScreenLayoutService? layout = null, IBackupSource? backup = null, TimeProvider? time = null,
         StationIdentity? station = null, RundownStore? rundownStore = null, AsRunRepository? asRun = null,
         AsRunService? asRunService = null, MediaRepository? media = null, ExplorerMediaDrop? explorerDrop = null,
-        CategoryRepository? categories = null, MediaNoteRepository? mediaNotes = null)
+        CategoryRepository? categories = null, MediaNoteRepository? mediaNotes = null,
+        IncidentNoteRepository? incidents = null)
     {
         InitializeComponent();
         mediaRepository = media;
         this.mediaNotes = mediaNotes;
+        this.incidents = incidents;
         this.explorerDrop = explorerDrop;
         this.categories = categories;
         deckWaveforms = [new(DeckA.Wave, media, lifetime.Token), new(DeckB.Wave, media, lifetime.Token)];
