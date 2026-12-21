@@ -190,6 +190,8 @@
                     <Button Content="{x:Static local:CartWallText.AddPage}" Click="AddPageClick"/>
                     <Button Content="{x:Static local:CartWallText.RenamePage}" Click="RenamePageClick"/>
                     <Button Content="{x:Static local:CartWallText.DeletePage}" Click="DeletePageClick"/>
+                    <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:CartWallText.PageExport}" Click="ExportPageClick"/>
+                    <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:CartWallText.PageImport}" Click="ImportPageClick"/>
                     <TextBlock Text="{x:Static local:CartWallText.Columns}" VerticalAlignment="Center" Margin="16,0,6,0"/>
                     <TextBox x:Name="GridColumns" Width="42" Padding="6,4" Text="{Binding SelectedPage.Columns, Mode=OneWay}"
                              AutomationProperties.Name="{x:Static local:CartWallText.Columns}"/>

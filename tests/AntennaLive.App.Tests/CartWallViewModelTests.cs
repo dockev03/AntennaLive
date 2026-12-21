@@ -56,6 +56,52 @@ public sealed class CartWallViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task ExportingThenImportingAPageAddsANewPageAndLeavesTheOpenOneAlone()
+    {
+        var model = await OpenAsync();
+        await model.DropAsync(model.Buttons[0], await AddMediaAsync("A"));
+        await model.SetGainAsync(model.Buttons[0], -6);
+        string file = Path.Combine(directory.FullName, "page" + CartPageExchange.Extension);
+
+        await model.ExportPageAsync(file);
+        Assert.True(File.Exists(file));
+        var plan = await model.PreviewImportAsync(file);
+        Assert.NotNull(plan);
+        Assert.Single(plan!.Assignments);
+        await model.ApplyImportAsync(plan);
+
+        Assert.Equal(2, model.Pages.Count);
+        Assert.Equal("Jingles (2)", model.SelectedPage!.Name);
+        Assert.Equal("A", model.Buttons[0].Title);
+        Assert.Equal(-6, model.Buttons[0].Slot!.GainDb);
+        model.SelectedPage = model.Pages[0];
+        await model.PageTask;
+        Assert.Equal("A", model.Buttons[0].Title);
+    }
+
+    [Fact]
+    public async Task ImportIsRefusedWhileLockedAndAnUnreadableFileChangesNothing()
+    {
+        var model = await OpenAsync();
+        await model.DropAsync(model.Buttons[0], await AddMediaAsync("A"));
+        string file = Path.Combine(directory.FullName, "page" + CartPageExchange.Extension);
+        await model.ExportPageAsync(file);
+        var plan = await model.PreviewImportAsync(file);
+
+        model.SetLocked(true);
+        await model.ApplyImportAsync(plan!);
+        Assert.Single(model.Pages);
+        Assert.Null(await model.PreviewImportAsync(file));
+        model.SetLocked(false);
+
+        string broken = Path.Combine(directory.FullName, "broken.alpage");
+        await File.WriteAllTextAsync(broken, "pas une page");
+        Assert.Null(await model.PreviewImportAsync(broken));
+        Assert.Single(model.Pages);
+        Assert.NotEmpty(model.Status);
+    }
+
+    [Fact]
     public async Task OpeningShowsTheDefaultPageAsASixByFourGrid()
     {
         var model = await OpenAsync();

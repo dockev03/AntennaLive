@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
 using AntennaLive.Core;
+using Microsoft.Win32;
 
 namespace AntennaLive.App;
 
@@ -260,5 +261,41 @@ public partial class CartWallWindow : Window
             await model.ResizeAsync(columns, rows);
         else
             await model.ResizeAsync(0, 0);
+    }
+
+    private async void ExportPageClick(object sender, RoutedEventArgs e)
+    {
+        if (model.SelectedPage is not { } page)
+            return;
+        var dialog = new SaveFileDialog
+        {
+            Title = CartWallText.PageExportTitle,
+            Filter = CartWallText.PageFileFilter,
+            DefaultExt = CartPageExchange.Extension,
+            FileName = string.Concat(page.Name.Split(System.IO.Path.GetInvalidFileNameChars())) + CartPageExchange.Extension
+        };
+        if (dialog.ShowDialog(this) == true)
+            await model.ExportPageAsync(dialog.FileName);
+    }
+
+    private async void ImportPageClick(object sender, RoutedEventArgs e)
+    {
+        if (!AccessService.Require(this, Permission.ChangeConfiguration))
+            return;
+        var dialog = new OpenFileDialog { Title = CartWallText.PageImportTitle, Filter = CartWallText.PageFileFilter, CheckFileExists = true };
+        if (dialog.ShowDialog(this) != true || await model.PreviewImportAsync(dialog.FileName) is not { } plan)
+            return;
+
+        string summary = CartPageReports.Summary(plan);
+        var rows = CartPageReports.Rows(plan);
+        if (plan.Assignments.Count == 0)
+        {
+            await model.ApplyImportAsync(plan); // affiche le message « rien d'importé »
+            if (rows.Count > 0)
+                new ListReportWindow(CartWallText.PageReportTitle, summary, rows) { Owner = this }.ShowDialog();
+            return;
+        }
+        if (new ListReportWindow(CartWallText.PageReportTitle, summary, rows, confirm: true) { Owner = this }.ShowDialog() == true)
+            await model.ApplyImportAsync(plan);
     }
 }
