@@ -206,4 +206,26 @@ public static class LibraryText
         ImportFinding.PossibleDuplicate => DuplicatesText.PossibleDuplicate,
         _ => FileUnreadable
     };
+    public static string GridLabel => Resources.GetString(nameof(GridLabel))!;
+    public static string GridNone => Resources.GetString(nameof(GridNone))!;
+    public static string GridStatus => Resources.GetString(nameof(GridStatus))!;
+    public static string GridReliable => Resources.GetString(nameof(GridReliable))!;
+    public static string GridUnreliable => Resources.GetString(nameof(GridUnreliable))!;
+    public static string GridNotMeasured => Resources.GetString(nameof(GridNotMeasured))!;
+    public static string GridManualSuffix => Resources.GetString(nameof(GridManualSuffix))!;
+    public static string GridBpmTip => Resources.GetString(nameof(GridBpmTip))!;
+    public static string GridBpmInvalid => Resources.GetString(nameof(GridBpmInvalid))!;
+    public static string GridDownbeatHere => Resources.GetString(nameof(GridDownbeatHere))!;
+    public static string GridDownbeatHereTip => Resources.GetString(nameof(GridDownbeatHereTip))!;
+    public static string GridEarlier => Resources.GetString(nameof(GridEarlier))!;
+    public static string GridLater => Resources.GetString(nameof(GridLater))!;
+    public static string GridShiftTip => Resources.GetString(nameof(GridShiftTip))!;
+    public static string GridDouble => Resources.GetString(nameof(GridDouble))!;
+    public static string GridDoubleTip => Resources.GetString(nameof(GridDoubleTip))!;
+    public static string GridHalve => Resources.GetString(nameof(GridHalve))!;
+    public static string GridHalveTip => Resources.GetString(nameof(GridHalveTip))!;
+    public static string GridReset => Resources.GetString(nameof(GridReset))!;
+    public static string GridResetTip => Resources.GetString(nameof(GridResetTip))!;
+    public static string GridShow => Resources.GetString(nameof(GridShow))!;
+    public static string GridNeedsTempo => Resources.GetString(nameof(GridNeedsTempo))!;
 }

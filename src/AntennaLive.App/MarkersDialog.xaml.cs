@@ -22,8 +22,17 @@ public partial class MarkersDialog : Window
     private bool starting;
     private bool updating;
 
+    private BeatGrid? grid;
+    private bool gridManual;
+
     public PlaybackMarkers Markers { get; private set; }
     public bool IntroLoopEnabled { get; private set; }
+
+    /// <summary>Grille réglée à la main à l'enregistrement (AUD-17), nulle si l'on garde la détection.</summary>
+    public BeatGrid? ManualGrid { get; private set; }
+
+    /// <summary>Vrai si la grille réglée à la main a changé (réglage, ou retour à la détection).</summary>
+    public bool GridChanged { get; private set; }
 
     /// <param name="preview">Pré-écoute du studio ; sans elle, l'éditeur reste utilisable mais muet.</param>
     internal MarkersDialog(MediaItem track, StudioPreview? preview, StudioOutput? output) : this(track)
@@ -63,6 +72,19 @@ public partial class MarkersDialog : Window
             track.Loudness.Lufs is { } lufs ? string.Format(CultureInfo.CurrentCulture, LoudnessText.LufsValue, lufs) : LoudnessText.NotMeasured,
             autoCues.CueIn is { } cueIn ? Format(cueIn) : LoudnessText.NoCue,
             autoCues.CueOut is { } cueOut ? Format(cueOut) : LoudnessText.NoCue);
+
+        grid = track.Grid;
+        gridManual = track.ManualGrid is not null;
+        GridBpm.KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Enter)
+            {
+                e.Handled = true;
+                ApplyGridBpm();
+            }
+        };
+        GridBpm.LostKeyboardFocus += (_, _) => ApplyGridBpm();
+        ShowGridState();
 
         PlayButton.IsEnabled = false;
         Wave.Markers = markers;
@@ -276,6 +298,92 @@ public partial class MarkersDialog : Window
             CueOut.Text = Format(cueOut);
     }
 
+    // ---- Grille de temps (AUD-17) ----
+
+    private void SetGrid(BeatGrid? value, bool manual)
+    {
+        grid = value;
+        gridManual = manual;
+        ShowGridState();
+    }
+
+    private void ShowGridState()
+    {
+        if (!GridBpm.IsKeyboardFocused)
+            GridBpm.Text = grid is { } shown ? shown.Bpm.ToString("0.00", CultureInfo.CurrentCulture) : "";
+        GridResetButton.IsEnabled = gridManual;
+        Wave.Grid = grid;
+        Wave.GridReliable = BeatGrid.IsReliable(track.GridConfidence);
+        GridState.Text = grid is not { } current ? LibraryText.GridNone : string.Format(CultureInfo.CurrentCulture,
+            LibraryText.GridStatus, current.Bpm,
+            track.GridConfidence is not { } confidence ? LibraryText.GridNotMeasured
+            : string.Format(CultureInfo.CurrentCulture,
+                BeatGrid.IsReliable(confidence) ? LibraryText.GridReliable : LibraryText.GridUnreliable, confidence))
+            + (gridManual ? LibraryText.GridManualSuffix : "");
+    }
+
+    /// <summary>Tempo saisi, virgule ou point ; sans grille, il en crée une, premier temps au début du fichier.</summary>
+    private void ApplyGridBpm()
+    {
+        string text = GridBpm.Text.Trim().Replace(',', '.');
+        if (text.Length == 0 || grid is { } same && same.Bpm.ToString("0.00", CultureInfo.CurrentCulture) == GridBpm.Text.Trim())
+            return;
+        if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double bpm) ||
+            bpm is < BeatGrid.MinBpm or > BeatGrid.MaxBpm)
+        {
+            Error.Text = LibraryText.GridBpmInvalid;
+            return;
+        }
+        Error.Text = "";
+        SetGrid(grid is { } current ? current.WithBpm(bpm) : new BeatGrid(bpm, TimeSpan.Zero), true);
+    }
+
+    private bool HasGrid(out BeatGrid current)
+    {
+        current = grid.GetValueOrDefault();
+        if (grid is not null)
+            return true;
+        Error.Text = LibraryText.GridNeedsTempo;
+        return false;
+    }
+
+    private void GridDownbeatClick(object sender, RoutedEventArgs e)
+    {
+        if (!HasGrid(out var current))
+            return;
+        if ((Playing ? Wave.Playhead : Wave.EditCursor) is not { } time)
+        {
+            Error.Text = LibraryText.NoPlacePosition;
+            return;
+        }
+        Error.Text = "";
+        SetGrid(current.WithDownbeatAt(time), true);
+    }
+
+    private void GridShiftClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string sign } || !HasGrid(out var current))
+            return;
+        double milliseconds = (Keyboard.Modifiers & ModifierKeys.Shift) != 0 ? 1 : 10;
+        SetGrid(current.Shift(TimeSpan.FromMilliseconds(milliseconds * (sign == "-1" ? -1 : 1))), true);
+    }
+
+    private void GridDoubleClick(object sender, RoutedEventArgs e)
+    {
+        if (HasGrid(out var current) && current.Bpm * 2 <= BeatGrid.MaxBpm)
+            SetGrid(current.Doubled(), true);
+    }
+
+    private void GridHalveClick(object sender, RoutedEventArgs e)
+    {
+        if (HasGrid(out var current) && current.Bpm / 2 >= BeatGrid.MinBpm)
+            SetGrid(current.Halved(), true);
+    }
+
+    private void GridResetClick(object sender, RoutedEventArgs e) => SetGrid(track.DetectedGrid, false);
+
+    private void ShowGridClick(object sender, RoutedEventArgs e) => Wave.ShowGrid = ShowGrid.IsChecked == true;
+
     private void ZoomInClick(object sender, RoutedEventArgs e) => Wave.ZoomIn();
 
     private void ZoomOutClick(object sender, RoutedEventArgs e) => Wave.ZoomOut();
@@ -308,6 +416,8 @@ public partial class MarkersDialog : Window
 
         IntroLoopEnabled = introLoop;
         Markers = markers;
+        ManualGrid = gridManual ? grid : null;
+        GridChanged = ManualGrid != track.ManualGrid;
         DialogResult = true;
     }
 }

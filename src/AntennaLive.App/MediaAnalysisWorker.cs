@@ -23,7 +23,8 @@ internal sealed class MediaAnalysisWorker(MediaRepository media, TimeProvider cl
                     try
                     {
                         result = await AudioAnalyzer.AnalyzeAsync(item.Path,
-                            preferences?.Current.SilenceThresholdDb ?? LoudnessSettings.DefaultSilenceThreshold, stoppingToken).ConfigureAwait(false);
+                            preferences?.Current.SilenceThresholdDb ?? LoudnessSettings.DefaultSilenceThreshold,
+                            item.BpmHint, stoppingToken).ConfigureAwait(false);
                     }
                     catch (Exception error) when (error is not OperationCanceledException)
                     {

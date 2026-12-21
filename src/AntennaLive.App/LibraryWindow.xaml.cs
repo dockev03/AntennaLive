@@ -411,7 +411,8 @@ public partial class LibraryWindow : Window
             dialog.DiffusionHistory.Visibility = Visibility.Visible;
         };
         dialog.Closed += (_, _) => historyLifetime.Cancel();
-        if (dialog.ShowDialog() == true && await model.SaveMarkersAsync(row.Track, dialog.Markers, dialog.IntroLoopEnabled) is { } updated)
+        if (dialog.ShowDialog() == true && await model.SaveMarkersAsync(row.Track, dialog.Markers, dialog.IntroLoopEnabled,
+                dialog.GridChanged ? new GridEdit(dialog.ManualGrid) : null) is { } updated)
             Tracks.SelectedItem = updated;
     }
 

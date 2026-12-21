@@ -180,4 +180,26 @@ Enter times from the start of the file, in 00:00:00.000 format. Leave empty to c
   <data name="BpmFromManual" xml:space="preserve"><value>{0} (forced)</value></data>
   <data name="Cover" xml:space="preserve"><value>Cover</value></data>
   <data name="BpmCorner" xml:space="preserve"><value>{0} BPM</value></data>
+  <data name="GridLabel" xml:space="preserve"><value>Grid</value></data>
+  <data name="GridNone" xml:space="preserve"><value>none (enter a tempo, then place the first beat)</value></data>
+  <data name="GridStatus" xml:space="preserve"><value>{0:0.00} BPM · {1}</value></data>
+  <data name="GridReliable" xml:space="preserve"><value>reliable ({0:0.00})</value></data>
+  <data name="GridUnreliable" xml:space="preserve"><value>unreliable ({0:0.00}): the tempo drifts</value></data>
+  <data name="GridNotMeasured" xml:space="preserve"><value>reliability not measured</value></data>
+  <data name="GridManualSuffix" xml:space="preserve"><value> · set by hand</value></data>
+  <data name="GridBpmTip" xml:space="preserve"><value>Grid tempo in BPM, to the hundredth (comma or point). Press Enter to apply.</value></data>
+  <data name="GridBpmInvalid" xml:space="preserve"><value>Invalid grid tempo: 30 to 300 BPM.</value></data>
+  <data name="GridDownbeatHere" xml:space="preserve"><value>Downbeat here</value></data>
+  <data name="GridDownbeatHereTip" xml:space="preserve"><value>Places the first beat of a bar at the playhead while listening, otherwise at the cursor.</value></data>
+  <data name="GridEarlier" xml:space="preserve"><value>◀</value></data>
+  <data name="GridLater" xml:space="preserve"><value>▶</value></data>
+  <data name="GridShiftTip" xml:space="preserve"><value>Shifts the grid by 10 ms (Shift: 1 ms).</value></data>
+  <data name="GridDouble" xml:space="preserve"><value>×2</value></data>
+  <data name="GridDoubleTip" xml:space="preserve"><value>Double tempo (grid read at half the real tempo).</value></data>
+  <data name="GridHalve" xml:space="preserve"><value>÷2</value></data>
+  <data name="GridHalveTip" xml:space="preserve"><value>Half tempo (grid read at twice the real tempo).</value></data>
+  <data name="GridReset" xml:space="preserve"><value>Detected grid</value></data>
+  <data name="GridResetTip" xml:space="preserve"><value>Drops the manual setting and goes back to the analysed grid.</value></data>
+  <data name="GridShow" xml:space="preserve"><value>Show grid</value></data>
+  <data name="GridNeedsTempo" xml:space="preserve"><value>Enter a grid tempo first.</value></data>
 </root>

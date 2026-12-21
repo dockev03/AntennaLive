@@ -20,6 +20,7 @@ public sealed class WaveformControl : FrameworkElement
     private const double TouchGrab = 24;
     private const double DragThreshold = 4;
     private const int LabelRows = 3;
+    private const double MinGridSpacing = 6;
     private static readonly MarkerKind[] Kinds = Enum.GetValues<MarkerKind>();
     private static readonly double[] RulerSteps =
         [0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1800, 3600];
@@ -36,6 +37,9 @@ public sealed class WaveformControl : FrameworkElement
     private AutoCues autoCues;
     private TimeSpan? cursor;
     private TimeSpan? playhead;
+    private BeatGrid? grid;
+    private bool gridReliable;
+    private bool showGrid = true;
     private bool logScale;
     private string message = "";
     private MarkerKind? selected;
@@ -92,6 +96,15 @@ public sealed class WaveformControl : FrameworkElement
     }
 
     public bool LogScale { get => logScale; set { logScale = value; Invalidate(); } }
+
+    /// <summary>Grille de temps (AUD-17) : temps en traits fins, premiers temps de mesure plus marqués.</summary>
+    public BeatGrid? Grid { get => grid; set { grid = value; InvalidateVisual(); } }
+
+    /// <summary>Grille non fiable : dessinée en pointillés.</summary>
+    public bool GridReliable { get => gridReliable; set { gridReliable = value; InvalidateVisual(); } }
+
+    /// <summary>Grille dessinée et repères aimantés aux temps.</summary>
+    public bool ShowGrid { get => showGrid; set { showGrid = value; InvalidateVisual(); } }
 
     /// <summary>Texte affiché à la place de la forme d'onde : chargement, fichier illisible, pas d'analyse.</summary>
     public string Message { get => message; set { message = value; InvalidateVisual(); } }
@@ -187,6 +200,7 @@ public sealed class WaveformControl : FrameworkElement
         context.DrawLine(axis, new Point(0, wave.Top + wave.Height / 2), new Point(width, wave.Top + wave.Height / 2));
         DrawWave(context, wave);
         DrawOutsideShade(context, wave);
+        DrawGrid(context, wave);
         if (ShowRuler)
             DrawRuler(context, width);
         DrawAutoCues(context, wave);
@@ -252,6 +266,50 @@ public sealed class WaveformControl : FrameworkElement
             context.DrawRectangle(shade, null, new Rect(0, area.Top, from, area.Height));
         if (to < area.Width)
             context.DrawRectangle(shade, null, new Rect(to, area.Top, area.Width - to, area.Height));
+    }
+
+    /// <summary>
+    /// Temps dessinés s'ils sont à 6 px au moins les uns des autres, sinon les seuls premiers temps de mesure ; numéro
+    /// de mesure en bas, assez espacé pour rester lisible. Au plus une ligne pour 6 px : le dessin reste léger.
+    /// </summary>
+    private void DrawGrid(DrawingContext context, Rect area)
+    {
+        if (!showGrid || grid is not { } beats)
+            return;
+        double beatPixels = beats.BeatSeconds / viewport.PerPixel.TotalSeconds;
+        double barPixels = beatPixels * BeatGrid.BeatsPerBar;
+        if (barPixels < MinGridSpacing)
+            return;
+
+        bool everyBeat = beatPixels >= MinGridSpacing;
+        long step = everyBeat ? 1 : BeatGrid.BeatsPerBar;
+        long first = beats.IndexAt(viewport.TimeAt(0));
+        first -= ((first % step) + step) % step;
+        long last = beats.IndexAt(viewport.TimeAt(area.Width)) + 1;
+        long labelBars = 1;
+        while (barPixels * labelBars < 40)
+            labelBars *= 2;
+
+        var brush = Themed("TextBrush", Brushes.White);
+        var dash = gridReliable ? null : new DashStyle([2, 4], 0);
+        var downbeatPen = new Pen(brush, 1) { DashStyle = dash ?? DashStyles.Solid };
+        var beatPen = new Pen(brush, 1) { DashStyle = dash ?? DashStyles.Solid };
+        downbeatPen.Freeze();
+        beatPen.Freeze();
+        for (long index = first; index <= last; index += step)
+        {
+            var time = beats.BeatTime(index);
+            if (time < TimeSpan.Zero || time > duration)
+                continue;
+            double x = Math.Round(viewport.XAt(time)) + 0.5;
+            bool downbeat = BeatGrid.IsDownbeat(index);
+            context.PushOpacity(downbeat ? 0.55 : 0.22);
+            context.DrawLine(downbeat ? downbeatPen : beatPen, new Point(x, area.Top), new Point(x, area.Bottom));
+            context.Pop();
+            long bar = BeatGrid.BarNumber(index);
+            if (downbeat && !Compact && (bar - 1) % labelBars == 0)
+                Text(context, bar.ToString(CultureInfo.CurrentCulture), Themed("MutedBrush", Brushes.Gray), x + 2, area.Bottom - 32);
+        }
     }
 
     private void DrawRuler(DrawingContext context, double width)
@@ -570,6 +628,9 @@ public sealed class WaveformControl : FrameworkElement
             var candidates = Kinds.Where(k => k != kind).Select(Get).Where(t => t is not null).Select(t => t!.Value)
                 .Concat(new[] { autoCues.CueIn, autoCues.CueOut }.Where(t => t is not null).Select(t => t!.Value));
             var raw = viewport.TimeAt(x);
+            // Grille affichée (AUD-17) : le repère s'aimante aussi au temps le plus proche.
+            if (showGrid && grid is { } beats)
+                candidates = candidates.Append(beats.Nearest(raw));
             var time = viewport.Snap(raw, candidates, 6);
             // Posé librement, le repère tombe sur la milliseconde ; aimanté, il prend la valeur exacte de son voisin.
             Set(kind, ClampTime(time == raw ? RoundToMillisecond(raw) : time));

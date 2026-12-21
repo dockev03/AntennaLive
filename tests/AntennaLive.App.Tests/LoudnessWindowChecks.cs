@@ -64,7 +64,14 @@ internal static class LoudnessWindowChecks
             using (var writer = new NAudio.Wave.WaveFileWriter(wav, NAudio.Wave.WaveFormat.CreateIeeeFloatWaveFormat(48000, 1)))
                 for (int i = 0; i < 48000 * 3; i++)
                     writer.WriteSample(i % 48 < 24 ? 0.5f : -0.5f);
-            var editable = track with { Path = wav, Markers = default, IntroLoop = false };
+            var editable = track with
+            {
+                Path = wav,
+                Markers = default,
+                IntroLoop = false,
+                DetectedGrid = new BeatGrid(87, TimeSpan.FromMilliseconds(100)),
+                GridConfidence = 0.92
+            };
             var editor = new MarkersDialog(editable);
             hide(editor);
             editor.Show();
@@ -85,6 +92,28 @@ internal static class LoudnessWindowChecks
             Assert.Equal(LibraryText.MarkersOutOfOrder, error.Text);
             cueOut.Text = "00:00:02.500";
             Assert.Equal("", error.Text);
+
+            // Grille de temps (AUD-17) : affichée, fiable, réglable puis rendue à la détection.
+            void Click(string name) => ((Button)editor.FindName(name)).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            var reset = (Button)editor.FindName("GridResetButton");
+            Assert.Equal(editable.DetectedGrid, wave.Grid);
+            Assert.True(wave.GridReliable);
+            Assert.False(reset.IsEnabled);
+            Assert.Contains("87", ((TextBlock)editor.FindName("GridState")).Text);
+            Click("GridDoubleButton");
+            Assert.Equal(174, wave.Grid!.Value.Bpm);
+            Assert.Equal(TimeSpan.FromMilliseconds(100), wave.Grid.Value.Anchor);
+            Assert.True(reset.IsEnabled);
+            Assert.Equal(174.ToString("0.00", System.Globalization.CultureInfo.CurrentCulture),
+                ((TextBox)editor.FindName("GridBpm")).Text);
+            Click("GridLaterButton");
+            Assert.Equal(TimeSpan.FromMilliseconds(110), wave.Grid.Value.Anchor);
+            wave.EditCursor = TimeSpan.FromSeconds(2);
+            Click("GridDownbeatButton");
+            Assert.True(BeatGrid.IsDownbeat(wave.Grid.Value.IndexAt(TimeSpan.FromSeconds(2.0001))));
+            Click("GridResetButton");
+            Assert.Equal(editable.DetectedGrid, wave.Grid);
+            Assert.False(reset.IsEnabled);
             editor.Close();
         }
         finally

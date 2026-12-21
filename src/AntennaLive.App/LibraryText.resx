@@ -179,4 +179,26 @@
   <data name="BpmFromManual" xml:space="preserve"><value>{0} (imposé)</value></data>
   <data name="Cover" xml:space="preserve"><value>Pochette</value></data>
   <data name="BpmCorner" xml:space="preserve"><value>{0} BPM</value></data>
+  <data name="GridLabel" xml:space="preserve"><value>Grille</value></data>
+  <data name="GridNone" xml:space="preserve"><value>aucune (indiquez un tempo puis placez le 1er temps)</value></data>
+  <data name="GridStatus" xml:space="preserve"><value>{0:0.00} BPM · {1}</value></data>
+  <data name="GridReliable" xml:space="preserve"><value>fiable ({0:0.00})</value></data>
+  <data name="GridUnreliable" xml:space="preserve"><value>non fiable ({0:0.00}) : le tempo dérive</value></data>
+  <data name="GridNotMeasured" xml:space="preserve"><value>fiabilité non mesurée</value></data>
+  <data name="GridManualSuffix" xml:space="preserve"><value> · réglée à la main</value></data>
+  <data name="GridBpmTip" xml:space="preserve"><value>Tempo de la grille en BPM, au centième (virgule ou point). Valider par Entrée.</value></data>
+  <data name="GridBpmInvalid" xml:space="preserve"><value>Tempo de grille invalide : de 30 à 300 BPM.</value></data>
+  <data name="GridDownbeatHere" xml:space="preserve"><value>1er temps ici</value></data>
+  <data name="GridDownbeatHereTip" xml:space="preserve"><value>Place le premier temps d'une mesure à la tête de lecture pendant l'écoute, sinon au curseur.</value></data>
+  <data name="GridEarlier" xml:space="preserve"><value>◀</value></data>
+  <data name="GridLater" xml:space="preserve"><value>▶</value></data>
+  <data name="GridShiftTip" xml:space="preserve"><value>Décale la grille de 10 ms (Maj : 1 ms).</value></data>
+  <data name="GridDouble" xml:space="preserve"><value>×2</value></data>
+  <data name="GridDoubleTip" xml:space="preserve"><value>Tempo double (grille lue à moitié du vrai tempo).</value></data>
+  <data name="GridHalve" xml:space="preserve"><value>÷2</value></data>
+  <data name="GridHalveTip" xml:space="preserve"><value>Tempo moitié (grille lue au double du vrai tempo).</value></data>
+  <data name="GridReset" xml:space="preserve"><value>Grille détectée</value></data>
+  <data name="GridResetTip" xml:space="preserve"><value>Abandonne le réglage à la main et revient à la grille de l'analyse.</value></data>
+  <data name="GridShow" xml:space="preserve"><value>Afficher la grille</value></data>
+  <data name="GridNeedsTempo" xml:space="preserve"><value>Indiquez d'abord un tempo de grille.</value></data>
 </root>

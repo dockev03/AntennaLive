@@ -46,6 +46,30 @@ public sealed class AudioAnalyzerTests : IDisposable
     }
 
     [Fact]
+    public async Task TheAnalysisGivesTheBeatGridAndUsesTheKnownTempoForTheOctave()
+    {
+        // Claquement de 10 ms à 174 BPM, premier temps à 0,25 s (AUD-17).
+        double beat = 60.0 / 174;
+        string path = WriteWave(2, 48000 * 30, i =>
+        {
+            double t = i / 48000.0 - 0.25;
+            double into = t - Math.Floor(t / beat) * beat;
+            return t >= 0 && into < 0.01 ? (float)(0.7 * Math.Sin(2 * Math.PI * 2000 * into) * (1 - into / 0.01)) : 0;
+        });
+
+        var result = await AudioAnalyzer.AnalyzeAsync(path, default);
+        Assert.Equal(174, result.Bpm);
+        var beats = Assert.IsType<AntennaLive.Core.BeatAnalysis>(result.Beats);
+        Assert.True(beats.IsReliable);
+        var first = TimeSpan.FromSeconds(0.25);
+        Assert.InRange((beats.Grid.Nearest(first) - first).Duration(), TimeSpan.Zero, TimeSpan.FromMilliseconds(10));
+
+        var halved = await AudioAnalyzer.AnalyzeAsync(path, AudioAnalyzer.DefaultSilenceThresholdDb, 87, default);
+        Assert.Equal(87, halved.Bpm);
+        Assert.Equal(87, halved.Beats!.Grid.Bpm, 0.5);
+    }
+
+    [Fact]
     public async Task SilentFileHasNoPeak()
     {
         var result = await AudioAnalyzer.AnalyzeAsync(WriteWave(1, 4800, _ => 0), default);

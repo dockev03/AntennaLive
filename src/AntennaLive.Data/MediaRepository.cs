@@ -15,7 +15,8 @@ public enum MediaRelinkResult
     InvalidFile
 }
 
-public sealed record PendingAnalysis(long Id, string Path, long Revision);
+/// <param name="BpmHint">Tempo saisi, sinon celui du tag : il tranche l'octave de la grille (AUD-17).</param>
+public sealed record PendingAnalysis(long Id, string Path, long Revision, long? BpmHint = null);
 
 /// <summary>Ce qu'une passe d'analyse relit du fichier en plus de l'audio (MED-21, MED-22).</summary>
 public sealed record EmbeddedMedia(string? Isrc, string? Label, byte[]? Cover);
@@ -40,7 +41,9 @@ public sealed class MediaRepository(StudioDatabase database)
                disc_number AS DiscNumber, disc_count AS DiscCount, album_artist AS AlbumArtist,
                composer AS Composer, bpm AS Bpm, comment AS Comment,
                isrc AS Isrc, label AS Label, bpm_manual AS BpmManual, bpm_detected AS BpmDetected,
-               valid_from AS ValidFrom, valid_to AS ValidTo, work_id AS WorkId
+               valid_from AS ValidFrom, valid_to AS ValidTo, work_id AS WorkId,
+               beat_bpm AS BeatBpm, beat_anchor_ticks AS BeatAnchorTicks, beat_confidence AS BeatConfidence,
+               beat_manual_bpm AS BeatManualBpm, beat_manual_anchor_ticks AS BeatManualAnchorTicks
         FROM media
         """;
 
@@ -92,6 +95,9 @@ public sealed class MediaRepository(StudioDatabase database)
                 BpmManual = tags.BpmManual,
                 BpmDetected = tags.BpmDetected,
                 WorkId = tags.WorkId,
+                DetectedGrid = BeatGrid.FromStored(tags.BeatBpm, tags.BeatAnchorTicks),
+                GridConfidence = tags.BeatConfidence,
+                ManualGrid = BeatGrid.FromStored(tags.BeatManualBpm, tags.BeatManualAnchorTicks),
                 Tags = tags.Names
             }, parameters, splitOn: "MediaId,AnalysisId,TagMediaId").AsList(), token);
 
@@ -153,6 +159,11 @@ public sealed class MediaRepository(StudioDatabase database)
         public long? BpmManual { get; set; }
         public long? BpmDetected { get; set; }
         public long? WorkId { get; set; }
+        public double? BeatBpm { get; set; }
+        public long? BeatAnchorTicks { get; set; }
+        public double? BeatConfidence { get; set; }
+        public double? BeatManualBpm { get; set; }
+        public long? BeatManualAnchorTicks { get; set; }
 
         public IReadOnlyList<string> Names => TagsJson is null or "[]"
             ? [] : Array.AsReadOnly(JsonSerializer.Deserialize<string[]>(TagsJson)!);
@@ -365,10 +376,19 @@ public sealed class MediaRepository(StudioDatabase database)
         }, token);
 
     public Task<List<PendingAnalysis>> PendingAnalysisAsync(CancellationToken token) =>
-        database.RunAsync(connection => connection.Query<PendingAnalysis>("""
-            SELECT id, path, revision FROM media
+        database.RunAsync(connection => connection.Query<PendingRow>("""
+            SELECT id AS Id, path AS Path, revision AS Revision, COALESCE(bpm_manual, bpm) AS BpmHint FROM media
             WHERE revision <> analyzed_revision ORDER BY id LIMIT 32
-            """).AsList(), token);
+            """).Select(row => new PendingAnalysis(row.Id, row.Path, row.Revision, row.BpmHint)).ToList(), token);
+
+    // Une expression nulle n'a pas de type pour SQLite : le constructeur du record ne peut pas la recevoir.
+    private sealed class PendingRow
+    {
+        public long Id { get; set; }
+        public string Path { get; set; } = "";
+        public long Revision { get; set; }
+        public long? BpmHint { get; set; }
+    }
 
     public Task SaveAnalysisAsync(PendingAnalysis item, AudioAnalysis? analysis, CancellationToken token) =>
         SaveAnalysisAsync(item, analysis, null, token);
@@ -388,6 +408,7 @@ public sealed class MediaRepository(StudioDatabase database)
                     loudness_lufs = @LoudnessLufs, analyzed_duration_ticks = @DurationTicks,
                     leading_silence_ticks = @LeadingSilenceTicks, trailing_silence_ticks = @TrailingSilenceTicks,
                     waveform = @Waveform, peak_dbfs = @PeakDbfs, bpm_detected = @Bpm,
+                    beat_bpm = @BeatBpm, beat_anchor_ticks = @BeatAnchorTicks, beat_confidence = @BeatConfidence,
                     isrc = COALESCE(isrc, @Isrc), label = COALESCE(label, @Label)
                 WHERE id = @Id AND revision = @Revision AND analyzed_revision <> @Revision
                 """, new
@@ -402,6 +423,9 @@ public sealed class MediaRepository(StudioDatabase database)
                 Waveform = analysis?.Waveform,
                 PeakDbfs = analysis?.PeakDbfs,
                 Bpm = analysis?.Bpm,
+                BeatBpm = analysis?.Beats?.Grid.Bpm,
+                BeatAnchorTicks = analysis?.Beats?.Grid.Anchor.Ticks,
+                BeatConfidence = analysis?.Beats?.Confidence,
                 Isrc = embedded?.Isrc,
                 Label = embedded?.Label
             }, transaction);
@@ -435,6 +459,21 @@ public sealed class MediaRepository(StudioDatabase database)
             throw new ArgumentOutOfRangeException(nameof(bpm));
         return database.RunAsync(connection => connection.Execute(
             "UPDATE media SET bpm_manual = @bpm WHERE id = @id", new { id, bpm }) == 1, token);
+    }
+
+    /// <summary>
+    /// Grille réglée à la main (AUD-17) ; <c>null</c> rend la main à la grille détectée. <paramref name="imposedBpm"/>
+    /// devient le BPM imposé (MED-20) dans la même écriture, <c>null</c> le laisse tel quel. Faux si le média n'existe plus.
+    /// </summary>
+    public Task<bool> SaveBeatGridAsync(long id, BeatGrid? grid, long? imposedBpm, CancellationToken token)
+    {
+        if (imposedBpm is <= 0 or > 999)
+            throw new ArgumentOutOfRangeException(nameof(imposedBpm));
+        return database.RunAsync(connection => connection.Execute("""
+            UPDATE media SET beat_manual_bpm = @bpm, beat_manual_anchor_ticks = @anchor,
+                bpm_manual = COALESCE(@imposedBpm, bpm_manual)
+            WHERE id = @id
+            """, new { id, bpm = grid?.Bpm, anchor = grid?.Anchor.Ticks, imposedBpm }) == 1, token);
     }
 
     private static string? Blank(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
