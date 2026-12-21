@@ -16,6 +16,8 @@ Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité : description.
 
 **Livré en 24d** (ADR-75) : ANI-11. Bouton **Incident…** dans la colonne régie : l'heure est prise au clic, le texte (500 caractères au plus) est saisi ensuite. Les 3 dernières notes restent affichées sous le bouton. Elles apparaissent à leur heure dans le journal de diffusion et dans son export CSV (source `Incident`). Une note ne se modifie ni ne se supprime ; rien n'est enregistré en répétition.
 
+**Livré en 24e** (ADR-76) : ANI-10. **Outils → Télécommande** active un serveur HTTPS local (désactivé par défaut) et affiche un code à usage unique pour associer une tablette à une page du cart wall. La tablette voit le conducteur et lance ou arrête les cases de cette page seulement. Accès de 12 h, ou sans échéance avec l'accord d'un Admin ; il se coupe d'un appui.
+
 ## V1
 
 - **ANI-04** (Cx 1) **Chronomètre / minuteur** : Chrono libre et minuteur (ex : durée d'une interview).

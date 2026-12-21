@@ -64,3 +64,18 @@ Logiciel maison existant (écran studio/régie). AntennaLive devient une **sourc
 Config : liste `{événement, URL, méthode, corps template, en-têtes}` déclenchée par le bus d'événements (MicOn/Off, TrackStarted, LiveChanged). Timeout court, fire-and-forget, journalisé.
 
 Réalisé en 08b (ADR-28) : écran **Outils, Intégrations, Webhooks…**, événements MicOn, MicOff, TrackStarted et LiveChanged (OAD-07), réseau interne seulement, en-têtes chiffrés DPAPI, délai de 3 s, journal sans adresse ni secret. Pendant une répétition (CON-26, ADR-66), aucun événement ne part. Variables du corps : `{{event}}` (`mic.on`, `mic.off`, `track.started`), `{{title}}`, `{{artist}}`, `{{time}}` et `{{live}}` (`true` à la prise, `false` au rendu).
+
+## Télécommande web (ANI-10, ADR-76)
+
+Serveur HTTPS d'AntennaLive, port 8443 par défaut, réservé au réseau local. Contrat interne à la page fournie, sans garantie de stabilité pour un autre client.
+
+| Requête | Effet |
+|---|---|
+| `GET /`, `/app.js`, `/app.css`, `/texts.json` | Page et textes, sans authentification |
+| `POST /api/pair` `{code}` | 204 et cookie ; 401 code faux ou expiré ; 429 trop d'essais |
+| `GET /api/state` | Studio et page de la tablette ; 401 sans accès |
+| `POST /api/press`, `/api/stop` `{row, column, mediaId}` | `{result}` : `done`, `changed`, `late`, `panic`, `refused` ; 429 au-delà de 5 par seconde |
+
+Les `POST` exigent l'en-tête `Origin` du serveur et du JSON.
+
+**Recette au studio.** Activer dans **Outils → Télécommande**, accepter la demande Windows, vérifier que le réseau du poste est « Privé ». Sur la tablette, ouvrir l'adresse affichée, comparer l'empreinte, accepter, saisir le code. Lancer et arrêter une case cart wall ouvert puis fermé, couper le Wi-Fi (bandeau jaune, commandes bloquées), couper l'accès au studio (retour à l'écran de code), déclencher une panique (commande refusée).
