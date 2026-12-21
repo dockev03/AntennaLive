@@ -68,6 +68,44 @@ public sealed class RundownPlaybackTests : IAsyncDisposable
         }
     }
 
+    [Theory]
+    [InlineData(1.08)]
+    [InlineData(0.92)]
+    public async Task AVarispeedDeckStartsTheNextAtTheMixPointInRealTime(double speed)
+    {
+        var first = await PrepareAsync(PlayerId.DeckA, .5f, 4000);
+        var next = await PrepareAsync(PlayerId.DeckB, .25f, 4000);
+        Start(first, next, RundownTransition.Auto);
+        Read(100);
+        studio[PlayerId.DeckA].Speed = speed;
+        Read(100);
+        long position = studio[PlayerId.DeckA].Snapshot.Frames;
+
+        var (_, b) = ReadDecks(5000);
+        int expected = (int)Math.Ceiling((4000 - position) / speed);
+        Assert.InRange(Array.FindIndex(b, sample => sample != 0), expected - 1, expected + 1);
+        Assert.Equal(1, studio[PlayerId.DeckB].Snapshot.Speed);
+    }
+
+    [Fact]
+    public async Task AFadeFromAVarispeedDeckLastsTheSameRealTimeOnBothDecks()
+    {
+        studio.DefaultFades = new(default, default, Time(480), FadeCurve.Linear);
+        var first = await PrepareAsync(PlayerId.DeckA, .5f, 4000);
+        var next = await PrepareAsync(PlayerId.DeckB, .25f, 4000);
+        Start(first, next, RundownTransition.Fade);
+        Read(100);
+        studio[PlayerId.DeckA].Speed = 1.08;
+        var (a, b) = ReadDecks(5000);
+        int start = Array.FindIndex(b, sample => sample != 0);
+        int end = Array.FindLastIndex(a, sample => sample != 0);
+        Assert.InRange(end - start, 478, 482);
+        // Le sortant descend sans saut : les trames déjà lues d'avance prennent elles aussi le fondu (léger dépassement
+        // de l'interpolation cubique toléré à l'angle du début de fondu).
+        for (int i = start; i <= end; i++)
+            Assert.InRange(a[i - 1] - a[i], -0.001, 0.004);
+    }
+
     [Fact]
     public async Task PauseFreezesTheBoundaryUntilExplicitResume()
     {
@@ -350,6 +388,21 @@ public sealed class RundownPlaybackTests : IAsyncDisposable
         var output = new float[frames * RoutingMatrix.ChannelCount];
         studio.Read(MemoryMarshal.AsBytes(output.AsSpan()));
         return output;
+    }
+
+    // Par petits blocs : un seul grand tableau à 32 voies irait sur le tas des gros objets et ses GC fausseraient les
+    // tests d'allocation qui tournent en parallèle.
+    private (float[] A, float[] B) ReadDecks(int frames)
+    {
+        var a = new float[frames];
+        var b = new float[frames];
+        for (int done = 0; done < frames; done += 250)
+        {
+            var block = Read(Math.Min(250, frames - done));
+            Pair(block, PlayerId.DeckA).CopyTo(a, done);
+            Pair(block, PlayerId.DeckB).CopyTo(b, done);
+        }
+        return (a, b);
     }
 
     private float[] Pair(float[] output, PlayerId deck)

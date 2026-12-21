@@ -27,8 +27,17 @@ public readonly record struct PlayerSnapshot(PlayerState State, long Frames, Tim
     public bool CanLoopIntro { get; init; }
     /// <summary>Le titre boucle son intro tant que le micro est ouvert (option du titre).</summary>
     public bool MicLoop { get; init; }
-    public TimeSpan? IntroRemaining => IntroLength is { } length && Position < length ? length - Position : null;
-    public TimeSpan Remaining => Position < Duration ? Duration - Position : TimeSpan.Zero;
+
+    private readonly double speed;
+
+    /// <summary>Vitesse de lecture (AUD-16), 1 = vitesse d'origine. Position et durée restent en temps du titre.</summary>
+    public double Speed { get => speed > 0 ? speed : 1; init => speed = value; }
+
+    /// <summary>Temps réel avant la fin de l'intro, à la vitesse en cours.</summary>
+    public TimeSpan? IntroRemaining => IntroLength is { } length && Position < length ? (length - Position) / Speed : null;
+
+    /// <summary>Temps réel avant la fin du titre, à la vitesse en cours.</summary>
+    public TimeSpan Remaining => Position < Duration ? (Duration - Position) / Speed : TimeSpan.Zero;
 }
 
 public sealed class Player : IWaveProvider, IAsyncDisposable
@@ -90,6 +99,18 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
         }
     }
 
+    private double requestedSpeed = 1;
+
+    /// <summary>
+    /// Varispeed (AUD-16), de 0,92 à 1,08 par pas de 0,001, depuis n'importe quel thread : le rendu glisse vers la
+    /// nouvelle vitesse sur le bloc suivant. Vaut pour le passage en cours : chaque nouveau titre repart à 1.
+    /// </summary>
+    public double Speed
+    {
+        get => Volatile.Read(ref requestedSpeed);
+        set => Volatile.Write(ref requestedSpeed, Varispeed.Clamp(value));
+    }
+
     /// <summary>Boucle d'intro de ce lecteur (MED-09).</summary>
     public IntroHold IntroHold { get; } = new();
 
@@ -109,6 +130,10 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
     // Render-thread ownership starts here. Only the snapshot crosses back.
     private DecodedTrack? track;
     private readonly Transition transition = new();
+    private readonly Varispeed varispeed = new();
+    // Dernière trame rendue en direct : la trame précédente du varispeed quand il prend le relais.
+    private float lastLeft;
+    private float lastRight;
     private PlayerState state;
     private long frames;
     private long underruns;
@@ -335,23 +360,45 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
             transition.Reset();
             state = PlayerState.Empty;
         }
-        else if (state is PlayerState.Playing or PlayerState.Ending && track?.Buffer is { } pcm)
+        double speed = Volatile.Read(ref requestedSpeed);
+        if (state is PlayerState.Playing or PlayerState.Ending && track?.Buffer is { } pcm)
         {
+            long first = frames;
             int aligned = buffer.Length - buffer.Length % WaveFormat.BlockAlign;
             var output = MemoryMarshal.Cast<byte, float>(buffer[..aligned]);
-            int limit = (int)Math.Min(output.Length / 2, Math.Max(0, transition.RenderLimit - frames));
-            int samples = pcm.Read(output[..(2 * limit)]);
+            int samples;
+            bool supplied = true;
+            bool ended;
+            bool starved;
+            if (!varispeed.Active && speed == 1)
+            {
+                int limit = (int)Math.Min(output.Length / 2, Math.Max(0, transition.RenderLimit - frames));
+                samples = pcm.Read(output[..(2 * limit)]);
+                supplied = transition.Apply(track, frames, output[..samples]);
+                frames += samples / 2;
+                if (samples >= 2)
+                    (lastLeft, lastRight) = (output[samples - 2], output[samples - 1]);
+                ended = pcm.Drained || frames >= transition.RenderLimit;
+                starved = samples < 2 * limit && !pcm.Complete;
+            }
+            else
+            {
+                if (!varispeed.Active)
+                    varispeed.Begin(frames, lastLeft, lastRight, frames == 0 ? speed : 1);
+                samples = varispeed.Render(output, speed, ref frames, StopAt(pcm), pcm, transition, track,
+                    ref supplied, out bool empty);
+                ended = frames >= StopAt(pcm);
+                starved = empty && !pcm.Complete;
+            }
             if (starting && samples > 0)
             {
                 startOrder = Interlocked.Increment(ref playbackOrder);
                 starting = false;
-                if (frames == 0 && starts is not null && track.Display is { } display)
+                if (first == 0 && starts is not null && track.Display is { } display)
                     starts.Record(new(id, display, clock?.UtcNow ?? time!.GetUtcNow(), track.RundownId));
             }
-            bool supplied = transition.Apply(track, frames, output[..samples]);
-            frames += samples / 2;
             bytes = samples * sizeof(float);
-            if (pcm.Drained || frames >= transition.RenderLimit)
+            if (ended)
             {
                 if (!transition.HasNaturalTail)
                     transition.Reset();
@@ -359,7 +406,7 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
             }
             else if (pcm.Complete)
                 state = PlayerState.Ending;
-            if (!supplied || (samples < 2 * limit && !pcm.Complete))
+            if (!supplied || starved)
                 underruns++;
         }
 
@@ -381,11 +428,25 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
             IntroLength = track?.IntroLength,
             CanLoopIntro = track is { CanLoopIntro: true, IntroLength: { } intro } && frames < FadeSettings.Frames(intro),
             MicLoop = track?.MicLoop == true,
-            StartOrder = startOrder
+            StartOrder = startOrder,
+            Speed = speed
         };
         Volatile.Write(ref version, unchecked(version + 1));
         return audible;
     }
+
+    // Le varispeed s'arrête à la fin du titre ou d'un fondu de sortie, comme le rendu direct.
+    private long StopAt(PcmBuffer pcm) =>
+        Math.Min(transition.RenderLimit, pcm.Complete ? pcm.WrittenFrames : long.MaxValue);
+
+    /// <summary>Trames de sortie pour avancer de <paramref name="trackFrames"/> trames du titre à la vitesse demandée.</summary>
+    internal long OutputFrames(long trackFrames)
+    {
+        double speed = Volatile.Read(ref requestedSpeed);
+        return speed == 1 || trackFrames <= 0 ? trackFrames : (long)Math.Ceiling(trackFrames / speed);
+    }
+
+    internal double RenderSpeed => Volatile.Read(ref requestedSpeed);
 
     internal bool IsCurrent(DecodedTrack candidate) => ReferenceEquals(track, candidate);
     internal PlayerState RenderState => state;
@@ -416,7 +477,10 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
         if (!IsRendering || kind == RundownTransition.Auto)
             return;
         if (kind == RundownTransition.Fade && overlap > 0)
+        {
             transition.SetRelease(frames, overlap, fades);
+            varispeed.ApplyRelease(transition, frames);
+        }
         else
         {
             transition.Reset();
@@ -430,6 +494,7 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
     {
         track = next;
         IntroHold.Manual = false;
+        NewPassage();
         state = PlayerState.Playing;
         frames = underruns = 0;
         startOrder = 0;
@@ -449,6 +514,7 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
                 track?.Retire();
                 track = command.Track;
                 IntroHold.Manual = false;
+                NewPassage();
                 state = command.Kind switch
                 {
                     CommandKind.PlayPreview => PlayerState.Playing,
@@ -487,7 +553,10 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
                 break;
             case CommandKind.FadeStop when track != null && IsRendering && command.Frames > 0:
                 if (!transition.IsReleasing)
+                {
                     transition.SetRelease(frames, command.Frames, DefaultFades);
+                    varispeed.ApplyRelease(transition, frames);
+                }
                 break;
             case CommandKind.FadeStop when track != null:
             case CommandKind.Stop when track != null:
@@ -497,9 +566,19 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
         }
     }
 
+    // Chaque titre repart à sa vitesse d'origine (AUD-16 : la vitesse vaut pour le passage en cours).
+    private void NewPassage()
+    {
+        varispeed.Reset();
+        Volatile.Write(ref requestedSpeed, 1);
+        lastLeft = lastRight = 0;
+    }
+
     private void Reset()
     {
         transition.Reset();
+        varispeed.Reset();
+        lastLeft = lastRight = 0;
         if (frames > 0)
             track?.Rewind();
         frames = 0;

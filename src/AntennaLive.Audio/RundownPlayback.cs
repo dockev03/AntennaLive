@@ -135,11 +135,14 @@ internal sealed class RundownPlayback(Player[] players, PlaybackValidity validit
         long length = current.Track.Length;
         long position = source.RenderPosition;
         var next = launch.Next;
+        double speed = source.RenderSpeed;
         if (!launch.ExplicitStart && state != PlayerState.Played)
         {
+            // Fondu et durée du suivant comptés en temps réel, rapportés au temps du titre en cours (AUD-16).
             var trigger = RundownTiming.NextOffset(launch.Transition, Time(length), current.Segue,
-                next.Crossfade, Time(next.Track.Length));
-            long distance = FadeSettings.Frames(trigger) - position;
+                next.Crossfade * speed, Time(next.Track.Length) * speed);
+            // Positions en trames du titre ; le bloc se découpe en trames de sortie, à la vitesse du lecteur (AUD-16).
+            long distance = source.OutputFrames(FadeSettings.Frames(trigger) - position);
             if (distance > 0)
                 return (int)Math.Min(frames, distance);
         }
@@ -148,7 +151,7 @@ internal sealed class RundownPlayback(Player[] players, PlaybackValidity validit
         long overlap = launch.Transition switch
         {
             RundownTransition.Fade => FadeSettings.Frames(
-                RundownTiming.Overlap(Time(remaining), Time(next.Track.Length), next.Crossfade)),
+                RundownTiming.Overlap(Time(remaining) / speed, Time(next.Track.Length), next.Crossfade)),
             RundownTransition.Auto => remaining,
             _ => 0
         };
@@ -156,8 +159,9 @@ internal sealed class RundownPlayback(Player[] players, PlaybackValidity validit
         bool started = sameDeck
             ? Start(next, target, overlap, launch.Transition == RundownTransition.Auto, 0)
             : Start(next, target, 0, false, launch.Transition == RundownTransition.Fade ? overlap : 0);
+        // Le fondu dure le même temps réel des deux côtés : le sortant le compte en trames de son titre.
         if (started && !sameDeck)
-            source.EndRundown(launch.Transition, overlap, next.Track.Fades);
+            source.EndRundown(launch.Transition, (long)Math.Round(overlap * speed), next.Track.Fades);
         return frames;
     }
 
