@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Lang" xml:space="preserve"><value>en</value></data>
+  <data name="Title" xml:space="preserve"><value>Remote control</value></data>
+  <data name="PairHeading" xml:space="preserve"><value>Pair this tablet</value></data>
+  <data name="PairHelp" xml:space="preserve"><value>Enter the 6-digit code shown in the studio (Tools, Remote control).</value></data>
+  <data name="PairCode" xml:space="preserve"><value>6-digit code</value></data>
+  <data name="PairButton" xml:space="preserve"><value>Pair</value></data>
+  <data name="PairWrong" xml:space="preserve"><value>Wrong or expired code.</value></data>
+  <data name="PairLocked" xml:space="preserve"><value>Too many attempts. Wait a moment or ask for a new code.</value></data>
+  <data name="Live" xml:space="preserve"><value>LIVE</value></data>
+  <data name="Microphone" xml:space="preserve"><value>MIC OPEN</value></data>
+  <data name="Rehearsal" xml:space="preserve"><value>REHEARSAL</value></data>
+  <data name="Lost" xml:space="preserve"><value>Connection to the studio lost, commands blocked</value></data>
+  <data name="OnAir" xml:space="preserve"><value>Now playing</value></data>
+  <data name="Next" xml:space="preserve"><value>Next</value></data>
+  <data name="Nothing" xml:space="preserve"><value>Nothing playing</value></data>
+  <data name="Paused" xml:space="preserve"><value>paused</value></data>
+  <data name="Upcoming" xml:space="preserve"><value>Coming up</value></data>
+  <data name="NothingUpcoming" xml:space="preserve"><value>Nothing coming up</value></data>
+  <data name="PageMissing" xml:space="preserve"><value>Page loading or deleted.</value></data>
+  <data name="PageEmpty" xml:space="preserve"><value>No sound on this page.</value></data>
+  <data name="Stop" xml:space="preserve"><value>Stop</value></data>
+  <data name="Changed" xml:space="preserve"><value>The button changed in the studio: nothing was started.</value></data>
+  <data name="Late" xml:space="preserve"><value>Studio busy: command dropped.</value></data>
+  <data name="Panic" xml:space="preserve"><value>Panic in progress: command refused.</value></data>
+  <data name="Refused" xml:space="preserve"><value>Command refused by the studio.</value></data>
+  <data name="TooFast" xml:space="preserve"><value>Too many commands in a row.</value></data>
+</root>

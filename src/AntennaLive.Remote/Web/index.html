@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>AntennaLive</title>
+  <link rel="stylesheet" href="/app.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <p id="lost" class="lost" role="alert" data-text="Lost" hidden></p>
+  <form id="pair" hidden>
+    <h1 data-text="PairHeading"></h1>
+    <p data-text="PairHelp"></p>
+    <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required>
+    <button type="submit" data-text="PairButton"></button>
+    <p id="pairError" class="error" role="alert"></p>
+  </form>
+  <main id="remote" hidden>
+    <header>
+      <strong id="station"></strong>
+      <span id="live" class="badge onair" data-text="Live" hidden></span>
+      <span id="mic" class="badge onair" data-text="Microphone" hidden></span>
+      <span id="rehearsal" class="badge warning" data-text="Rehearsal" hidden></span>
+      <time id="clock"></time>
+    </header>
+    <section class="tracks">
+      <div class="track"><h2 data-text="OnAir"></h2><p id="current"></p><p id="remaining" class="digits"></p></div>
+      <div class="track"><h2 data-text="Next"></h2><p id="next"></p></div>
+    </section>
+    <p id="message" class="message" role="status"></p>
+    <div class="columns">
+      <section>
+        <h2 id="pageName"></h2>
+        <p id="pageNote" class="muted" hidden></p>
+        <div id="grid"></div>
+      </section>
+      <section>
+        <h2 data-text="Upcoming"></h2>
+        <ol id="upcoming"></ol>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
