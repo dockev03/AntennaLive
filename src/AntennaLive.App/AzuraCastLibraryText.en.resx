@@ -23,7 +23,7 @@
   <data name="Times" xml:space="preserve"><value>Times (e.g. 06:00, 18:30)</value></data>
   <data name="Save" xml:space="preserve"><value>Save the settings</value></data>
   <data name="SettingsSaved" xml:space="preserve"><value>Settings saved.</value></data>
-  <data name="SettingsInvalid" xml:space="preserve"><value>Settings refused: folder as a full path, times in HH:mm format (8 at most), at least one day and one time for the schedule.</value></data>
+  <data name="SettingsInvalid" xml:space="preserve"><value>Settings refused: folder as a full path, upload folder without accents or spaces, times in HH:mm format (8 at most), at least one day and one time for the schedule.</value></data>
   <data name="Search" xml:space="preserve"><value>Search (title, artist, path)</value></data>
   <data name="StateFilterLabel" xml:space="preserve"><value>State</value></data>
   <data name="Title" xml:space="preserve"><value>Title</value></data>
@@ -62,4 +62,5 @@
   <data name="StationNotFound" xml:space="preserve"><value>Station unknown to AzuraCast.</value></data>
   <data name="Unreachable" xml:space="preserve"><value>AzuraCast is not responding: the last list stays displayed.</value></data>
   <data name="Failed" xml:space="preserve"><value>Operation failed: see the log.</value></data>
+  <data name="UploadFolder" xml:space="preserve"><value>Upload folder in AzuraCast (unaccented letters, digits, _ and -)</value></data>
 </root>

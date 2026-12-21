@@ -147,6 +147,37 @@ app.MapGet("/api/station/{id}/files", async context =>
     await WriteAsync(context, station.RespondMedia(id, presented, perPage, page), "application/json; charset=utf-8");
 });
 
+app.MapPost("/api/station/{id}/files/upload", async context =>
+{
+    string id = context.Request.RouteValues["id"] as string ?? "";
+    string? presented = context.Request.Headers["X-API-Key"].FirstOrDefault();
+    var fields = new Dictionary<string, string>();
+    byte[] data = [];
+    if (context.Request.HasFormContentType)
+    {
+        var form = await context.Request.ReadFormAsync(context.RequestAborted);
+        foreach (var field in form)
+            fields[field.Key] = field.Value.ToString();
+        if (form.Files.GetFile("file") is { } file)
+        {
+            using var buffer = new MemoryStream();
+            await file.CopyToAsync(buffer, context.RequestAborted);
+            data = buffer.ToArray();
+        }
+    }
+    await WriteAsync(context, station.RespondUpload(id, presented, fields, data), "application/json; charset=utf-8");
+});
+
+app.MapPut("/api/station/{id}/file/{media}", async context =>
+{
+    string id = context.Request.RouteValues["id"] as string ?? "";
+    string media = context.Request.RouteValues["media"] as string ?? "";
+    string? presented = context.Request.Headers["X-API-Key"].FirstOrDefault();
+    using var reader = new StreamReader(context.Request.Body);
+    string body = await reader.ReadToEndAsync(context.RequestAborted);
+    await WriteAsync(context, station.RespondEdit(id, presented, media, body), "application/json; charset=utf-8");
+});
+
 app.MapGet("/api/station/{id}/file/{media}/play", async context =>
 {
     string id = context.Request.RouteValues["id"] as string ?? "";

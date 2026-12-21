@@ -22,6 +22,7 @@ public static class AzuraCastLibraryText
     public static string SelectOne => Get(nameof(SelectOne));
     public static string Settings => Get(nameof(Settings));
     public static string Folder => Get(nameof(Folder));
+    public static string UploadFolder => Get(nameof(UploadFolder));
     public static string Browse => Get(nameof(Browse));
     public static string Scheduled => Get(nameof(Scheduled));
     public static string Days => Get(nameof(Days));

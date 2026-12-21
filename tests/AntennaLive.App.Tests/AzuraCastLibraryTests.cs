@@ -484,6 +484,145 @@ public sealed class AzuraCastLibraryTests : IAsyncLifetime
         Assert.Equal(AzuraCastTrackState.Invalid, AzuraCastLibraryViewModel.StateOf(Row("../la.wav"), Folder));
     }
 
+    // --- Envoi vers AzuraCast (AZC-10) ---
+
+    private async Task<MediaItem> AddOwnAsync(string name, double seconds)
+    {
+        string path = Path.Combine(directory.FullName, "studio", name);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        await File.WriteAllBytesAsync(path, SimulatedStation.SilentWave(seconds));
+        await new MediaImporter(media).ImportAsync([path], null, null, default);
+        var item = Assert.Single(await media.FindPathsAsync([path], default));
+        Assert.True(await media.UpdateTagsAsync(item.Id, "Été indien", "Zoé & Cie", "Retour", "Pop", default));
+        return Assert.Single(await media.FindAsync([item.Id], default));
+    }
+
+    private void UploadsKeepTheirLength() =>
+        client.UploadedLength = bytes => TimeSpan.FromSeconds((bytes.Length - 44) / 8000d);
+
+    [Theory]
+    [InlineData("Zoé & Cie", "Été indien", "zoe_cie_-_ete_indien.mp3")]
+    [InlineData(null, "L'œuvre (live)", "l_oeuvre_live.mp3")]
+    [InlineData("", "日本", "titre_7.mp3")]
+    public void TheSentNameIsOneAzuraCastKeeps(string? artist, string title, string expected) =>
+        Assert.Equal(expected, AzuraCastUploadRules.FileName(artist, title, "C:/son.MP3", 7));
+
+    [Fact]
+    public void TheUploadFolderAllowsOnlyPlainNames()
+    {
+        Assert.True(AzuraCastUploadRules.IsFolder("antennalive/Nouveautes_2026"));
+        foreach (string bad in new[] { "", "a b", "../a", "a//b", "été", "a/.", "/a" })
+            Assert.False(AzuraCastUploadRules.IsFolder(bad));
+        Assert.Equal("antennalive", new AzuraCastLibrarySettings().UploadFolderOrDefault);
+        Assert.False(new AzuraCastLibrarySettings(UploadFolder: "a b").IsValid);
+    }
+
+    [Fact]
+    public async Task ASentTrackIsCheckedRetaggedAndLinkedThenNeverSentAgain()
+    {
+        UploadsKeepTheirLength();
+        var item = await AddOwnAsync("mon titre.wav", 30);
+        using var sync = Sync();
+
+        var report = await sync.SendAsync([item.Id], null, default);
+
+        Assert.Equal(LibrarySyncStatus.Done, report.Status);
+        Assert.Equal(AzuraCastSendState.Sent, report.Results[item.Id]);
+        var upload = Assert.Single(client.Uploads);
+        Assert.Equal("antennalive/zoe_cie_-_ete_indien.wav", upload.Path);
+        Assert.Equal(await File.ReadAllBytesAsync(item.Path), upload.Content);
+        Assert.Equal(new AzuraCastTags("Été indien", "Zoé & Cie", "Retour", "Pop"), Assert.Single(client.Tagged).Tags);
+        var row = (await remote.ListAsync("radio", default)).Single(entry => entry.Path == upload.Path);
+        Assert.Equal((item.Id, "Été indien"), (row.MediaId, row.Title));
+
+        await sync.SyncAsync(default);
+        Assert.Equal("Été indien", Assert.Single(await media.FindAsync([item.Id], default)).Title);
+        Assert.Equal(AzuraCastSendState.AlreadyThere, (await sync.SendAsync([item.Id], null, default)).Results[item.Id]);
+        Assert.Single(client.Uploads);
+    }
+
+    [Fact]
+    public async Task AnExistingPathIsNeverOverwritten()
+    {
+        var item = await AddOwnAsync("a.wav", 30);
+        client.Media = [Item(5, "antennalive/zoe_cie_-_ete_indien.wav", 90)];
+        using var sync = Sync();
+
+        Assert.Equal(AzuraCastSendState.Conflict, (await sync.SendAsync([item.Id], null, default)).Results[item.Id]);
+        Assert.Empty(client.Uploads);
+        Assert.Empty(client.Tagged);
+
+        client.Media = [Item(5, "antennalive/zoe_cie_-_ete_indien.wav", 30)];
+        Assert.Equal(AzuraCastSendState.Linked, (await sync.SendAsync([item.Id], null, default)).Results[item.Id]);
+        Assert.Empty(client.Uploads);
+    }
+
+    [Fact]
+    public async Task AFileOfTheMirrorFolderIsLinkedNotSent()
+    {
+        var item = await AddLocalAsync("Musique/B - Deux.wav", 40);
+        using var sync = Sync();
+
+        Assert.Equal(AzuraCastSendState.Linked, (await sync.SendAsync([item.Id], null, default)).Results[item.Id]);
+        Assert.Empty(client.Uploads);
+    }
+
+    [Fact]
+    public async Task FailuresAreReportedPerTrackAndAServerOutageStopsTheBatch()
+    {
+        var first = await AddOwnAsync("a.wav", 20);
+        var second = await AddLocalAsync("ailleurs/x.wav", 25);
+        using var sync = Sync();
+
+        client.UploadFailure = AzuraCastUploadStatus.ServerError;
+        var report = await sync.SendAsync([first.Id, second.Id], null, default);
+        Assert.Equal(LibrarySyncStatus.Unreachable, report.Status);
+        Assert.Equal((AzuraCastSendState.Failed, AzuraCastSendState.NotSent), (report.Results[first.Id], report.Results[second.Id]));
+
+        client.UploadFailure = AzuraCastUploadStatus.Rejected;
+        report = await sync.SendAsync([first.Id, second.Id], null, default);
+        Assert.Equal(LibrarySyncStatus.Done, report.Status);
+        Assert.All(report.Results.Values, state => Assert.Equal(AzuraCastSendState.Rejected, state));
+
+        client.UploadFailure = AzuraCastUploadStatus.Ok;
+        client.TagsFailure = AzuraCastFetchStatus.ServerError;
+        Assert.Equal(AzuraCastSendState.TagsFailed, (await sync.SendAsync([first.Id], null, default)).Results[first.Id]);
+        Assert.Null((await remote.ListAsync("radio", default)).Single(row => row.Path.StartsWith("antennalive/")).MediaId);
+    }
+
+    [Fact]
+    public async Task ADurationThatDiffersIsNotConfirmed()
+    {
+        client.UploadedLength = _ => TimeSpan.FromSeconds(3);
+        var item = await AddOwnAsync("a.wav", 20);
+        using var sync = Sync();
+
+        Assert.Equal(AzuraCastSendState.Unverified, (await sync.SendAsync([item.Id], null, default)).Results[item.Id]);
+        Assert.Empty(client.Tagged);
+    }
+
+    [Fact]
+    public async Task NothingIsSentOnAirAndAStartingTrackStopsTheBatch()
+    {
+        var item = await AddOwnAsync("a.wav", 20);
+        air.SetLive(true);
+        using (var sync = Sync())
+        {
+            Assert.Equal(LibrarySyncStatus.OnAir, (await sync.SendAsync([item.Id], null, default)).Status);
+            Assert.Equal(0, client.MediaRequests);
+        }
+        air.SetLive(false);
+
+        var gated = new GatedClient(client);
+        using var waiting = Sync(gated);
+        var sending = waiting.SendAsync([item.Id], null, default);
+        await gated.Entered.Task;
+        air.SetLive(true);
+        var report = await sending;
+        Assert.Equal((LibrarySyncStatus.OnAir, AzuraCastSendState.NotSent), (report.Status, report.Results[item.Id]));
+        Assert.Empty(client.Uploads);
+    }
+
     /// <summary>Client qui retient la lecture de la liste jusqu'à son annulation ou sa libération.</summary>
     private sealed class GatedClient(AzuraCastSimulator inner) : IAzuraCastClient
     {
@@ -501,6 +640,13 @@ public sealed class AzuraCastLibraryTests : IAsyncLifetime
         public Task<AzuraCastFetchStatus> DownloadMediaAsync(Uri endpoint, string station, string? apiKey, long remoteId,
             Stream destination, long maxBytes, CancellationToken cancellationToken) =>
             inner.DownloadMediaAsync(endpoint, station, apiKey, remoteId, destination, maxBytes, cancellationToken);
+
+        public Task<AzuraCastUploadStatus> UploadChunkAsync(Uri endpoint, string station, string apiKey, AzuraCastUploadChunk chunk,
+            CancellationToken cancellationToken) => inner.UploadChunkAsync(endpoint, station, apiKey, chunk, cancellationToken);
+
+        public Task<AzuraCastFetchStatus> UpdateMediaTagsAsync(Uri endpoint, string station, string apiKey, long remoteId,
+            AzuraCastTags tags, CancellationToken cancellationToken) =>
+            inner.UpdateMediaTagsAsync(endpoint, station, apiKey, remoteId, tags, cancellationToken);
 
         public Task<AzuraCastFetch> GetNowPlayingAsync(Uri endpoint, string station, string? apiKey, CancellationToken cancellationToken) =>
             inner.GetNowPlayingAsync(endpoint, station, apiKey, cancellationToken);

@@ -233,6 +233,9 @@ public partial class App : Application
         builder.Services.AddTransient<AzuraCastLibraryViewModel>();
         builder.Services.AddTransient<AzuraCastLibraryWindow>();
         builder.Services.AddSingleton<Func<AzuraCastLibraryWindow>>(services => services.GetRequiredService<AzuraCastLibraryWindow>);
+        builder.Services.AddTransient<AzuraCastSendViewModel>();
+        builder.Services.AddTransient<AzuraCastSendWindow>();
+        builder.Services.AddSingleton<Func<AzuraCastSendWindow>>(services => services.GetRequiredService<AzuraCastSendWindow>);
         builder.Services.AddSingleton<IIcecastMetadataClient, IcecastMetadataClient>();
         builder.Services.AddSingleton<LiveMetadataSender>();
         builder.Services.AddHostedService(services => services.GetRequiredService<LiveMetadataSender>());

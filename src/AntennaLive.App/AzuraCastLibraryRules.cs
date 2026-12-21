@@ -19,6 +19,9 @@ internal static class AzuraCastLibraryRules
         ".wav", ".mp3", ".flac", ".aac", ".m4a", ".ogg"
     };
 
+    /// <summary>Extension audio lue par AntennaLive.</summary>
+    public static bool IsAudio(string path) => Extensions.Contains(Path.GetExtension(path));
+
     /// <summary>
     /// Chemin local d'un fichier AzuraCast sous le dossier choisi, en gardant ses sous-dossiers. Null si le chemin sortirait
     /// du dossier (« .. », lecteur, racine), contient un caractère interdit ou n'a pas une extension audio lue par AntennaLive.

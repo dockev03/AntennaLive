@@ -57,11 +57,23 @@ public static class SimulatorCommands
             case ["panne", "médias" or "medias"]:
                 station.MediaFailure = true;
                 return string.Format(SimulatorText.Outage, words[1]);
+            case ["panne", "envoi"]:
+                station.UploadFailure = true;
+                return string.Format(SimulatorText.Outage, words[1]);
+            case ["stockage", "plein"]:
+                station.StorageFull = true;
+                return string.Format(SimulatorText.Outage, line);
+            case ["fichier", "illisible"]:
+                station.UnreadableUpload = true;
+                return string.Format(SimulatorText.Outage, line);
             case ["reprise"]:
                 station.Failure = SimulatedFailure.None;
                 station.MediaFailure = false;
                 station.MetadataFailure = false;
                 station.HistoryFailure = false;
+                station.UploadFailure = false;
+                station.StorageFull = false;
+                station.UnreadableUpload = false;
                 return SimulatorText.Restored;
             case ["etat" or "état"]:
                 return Describe(station);

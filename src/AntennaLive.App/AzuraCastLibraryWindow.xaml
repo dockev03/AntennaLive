@@ -26,6 +26,9 @@
                         <TextBox Text="{Binding Folder, UpdateSourceTrigger=PropertyChanged}" Padding="8,6" MaxLength="1024"
                                  AutomationProperties.Name="{x:Static local:AzuraCastLibraryText.Folder}"/>
                     </DockPanel>
+                    <TextBlock Text="{x:Static local:AzuraCastLibraryText.UploadFolder}" Margin="0,0,0,4"/>
+                    <TextBox Text="{Binding UploadFolder, UpdateSourceTrigger=PropertyChanged}" Padding="8,6" MaxLength="200"
+                             Margin="0,0,0,10" AutomationProperties.Name="{x:Static local:AzuraCastLibraryText.UploadFolder}"/>
                     <CheckBox Content="{x:Static local:AzuraCastLibraryText.Scheduled}" IsChecked="{Binding Scheduled}"
                               Foreground="{StaticResource TextBrush}" Padding="6,4"/>
                     <WrapPanel Margin="0,6,0,0">

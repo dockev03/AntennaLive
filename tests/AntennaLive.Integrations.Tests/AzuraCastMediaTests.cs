@@ -158,13 +158,60 @@ public sealed class AzuraCastMediaTests
         return new AzuraCastHttpClient(_ => new HttpClient(handler, disposeHandler: false));
     }
 
+    [Fact]
+    public async Task AFileSentInChunksIsCreatedOnTheLastOneThenRetagged()
+    {
+        var station = new SimulatedStation("radio", "cle-media");
+        using var client = Create(station, out var bridge);
+        byte[] content = SimulatedStation.SilentWave(400);
+        const int Size = 1024 * 1024;
+        int total = (content.Length + Size - 1) / Size;
+        Assert.True(total > 1);
+
+        for (int number = 1; number <= total; number++)
+        {
+            Assert.Equal(6, station.MediaCount);
+            var data = content.AsMemory((number - 1) * Size, Math.Min(Size, content.Length - (number - 1) * Size));
+            var chunk = new AzuraCastUploadChunk("essai", "antennalive", "a_-_b.wav", number, total, Size, content.Length, data);
+            Assert.Equal(AzuraCastUploadStatus.Ok, await client.UploadChunkAsync(Endpoint, "radio", "cle-media", chunk, default));
+        }
+        Assert.Equal("https://192.168.1.20/api/station/radio/files/upload", bridge.LastUri);
+        Assert.Equal("cle-media", bridge.LastKey);
+
+        var tags = new AzuraCastTags("Été", "Zoé", "Album", null);
+        Assert.Equal(AzuraCastFetchStatus.Ok,
+            await client.UpdateMediaTagsAsync(Endpoint, "radio", "cle-media", 7, tags, default));
+        var sent = (await client.GetMediaPageAsync(Endpoint, "radio", "cle-media", 1, default)).Items!.Last();
+        Assert.Equal(("antennalive/a_-_b.wav", "Été", "Zoé", "Album", "Pop"),
+            (sent.Path, sent.Title, sent.Artist, sent.Album, sent.Genre));
+        Assert.Equal(TimeSpan.FromSeconds(400), sent.Length);
+    }
+
+    [Theory]
+    [InlineData("panne envoi", AzuraCastUploadStatus.ServerError)]
+    [InlineData("stockage plein", AzuraCastUploadStatus.ServerError)]
+    [InlineData("fichier illisible", AzuraCastUploadStatus.Rejected)]
+    [InlineData("", AzuraCastUploadStatus.Unauthorized)]
+    public async Task UploadFailuresAreStatuses(string command, AzuraCastUploadStatus expected)
+    {
+        var station = new SimulatedStation("radio", "cle-media");
+        SimulatorCommands.Execute(station, command, DateTimeOffset.UnixEpoch);
+        using var client = Create(station, out _);
+        var chunk = new AzuraCastUploadChunk("essai", "antennalive", "a.wav", 1, 1, 1024, 3, new byte[] { 1, 2, 3 });
+        string key = command.Length == 0 ? "autre" : "cle-media";
+
+        Assert.Equal(expected, await client.UploadChunkAsync(Endpoint, "radio", key, chunk, default));
+        Assert.Equal(6, station.MediaCount);
+    }
+
     /// <summary>Relie le client au simulateur sans socket, comme les routes du serveur HTTPS de l'outil.</summary>
     private sealed class MediaBridge(SimulatedStation station) : HttpMessageHandler
     {
         public string? LastUri { get; private set; }
         public string? LastKey { get; private set; }
 
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,
+            CancellationToken cancellationToken)
         {
             var uri = request.RequestUri!;
             LastUri = uri.AbsoluteUri;
@@ -173,14 +220,35 @@ public sealed class AzuraCastMediaTests
             if (segments is ["api", "station", var id, "file", var media, "play"])
             {
                 var file = station.RespondFile(id, LastKey, media);
-                return Task.FromResult(new HttpResponseMessage((HttpStatusCode)file.Status) { Content = new ByteArrayContent(file.Body) });
+                return new HttpResponseMessage((HttpStatusCode)file.Status) { Content = new ByteArrayContent(file.Body) };
             }
+            if (segments is ["api", "station", var station_, "files", "upload"])
+            {
+                var fields = new Dictionary<string, string>();
+                byte[] data = [];
+                foreach (var part in (MultipartFormDataContent)request.Content!)
+                {
+                    string name = part.Headers.ContentDisposition!.Name!.Trim('"');
+                    if (name == "file")
+                        data = await part.ReadAsByteArrayAsync(cancellationToken);
+                    else
+                        fields[name] = await part.ReadAsStringAsync(cancellationToken);
+                }
+                return Json(station.RespondUpload(station_, LastKey, fields, data));
+            }
+            if (request.Method == HttpMethod.Put && segments is ["api", "station", var owner, "file", var edited])
+                return Json(station.RespondEdit(owner, LastKey, edited, await request.Content!.ReadAsStringAsync(cancellationToken)));
             var query = uri.Query.TrimStart('?').Split('&').Select(pair => pair.Split('=')).ToDictionary(pair => pair[0], pair => pair[1]);
             var response = station.RespondMedia(segments[2], LastKey, int.Parse(query["per_page"]), int.Parse(query["page"]));
-            return Task.FromResult(new HttpResponseMessage((HttpStatusCode)response.Status)
-            {
-                Content = new StringContent(response.Body ?? "", Encoding.UTF8, "application/json")
-            });
+            return Json(response);
+        }
+
+        private static HttpResponseMessage Json(SimulatedResponse response)
+        {
+            var message = new HttpResponseMessage((HttpStatusCode)response.Status);
+            if (response.Status != 204)
+                message.Content = new StringContent(response.Body ?? "", Encoding.UTF8, "application/json");
+            return message;
         }
     }
 

@@ -11,8 +11,11 @@ namespace AntennaLive.App;
 /// celle d'AzuraCast, dans <c>integrations.v1</c>.
 /// </summary>
 internal sealed record AzuraCastLibrarySettings(string Folder = "", bool Scheduled = false, DayOfWeek[]? Days = null,
-    TimeOnly[]? Times = null)
+    TimeOnly[]? Times = null, string? UploadFolder = null)
 {
+    /// <summary>Dossier de destination des envois dans AzuraCast (AZC-10).</summary>
+    public string UploadFolderOrDefault => UploadFolder is { Length: > 0 } folder ? folder : AzuraCastUploadRules.DefaultFolder;
+
     public const int MaxTimes = 8;
 
     public IReadOnlyList<DayOfWeek> DaysOrEmpty => Days ?? [];
@@ -21,6 +24,7 @@ internal sealed record AzuraCastLibrarySettings(string Folder = "", bool Schedul
 
     public bool IsValid =>
         (Folder.Length == 0 || IsFolder(Folder)) &&
+        AzuraCastUploadRules.IsFolder(UploadFolderOrDefault) &&
         DaysOrEmpty.All(Enum.IsDefined) && DaysOrEmpty.Distinct().Count() == DaysOrEmpty.Count &&
         TimesOrEmpty.Count <= MaxTimes && TimesOrEmpty.Distinct().Count() == TimesOrEmpty.Count &&
         TimesOrEmpty.All(time => time.Second == 0 && time.Millisecond == 0) &&
@@ -100,7 +104,8 @@ internal sealed class AzuraCastLibraryPreferences(SettingRepository repository)
     private static AzuraCastLibrarySettings Normalize(AzuraCastLibrarySettings settings) => settings with
     {
         Days = [.. settings.DaysOrEmpty.Order()],
-        Times = [.. settings.TimesOrEmpty.Order()]
+        Times = [.. settings.TimesOrEmpty.Order()],
+        UploadFolder = settings.UploadFolder?.Trim().Trim('/')
     };
 }
 

@@ -107,6 +107,7 @@ internal sealed class AzuraCastLibraryViewModel : ObservableObject
     public string Search { get; set { if (SetProperty(ref field, value)) Filter(); } } = "";
     public AzuraCastStateChoice StateFilter { get; set { if (SetProperty(ref field, value)) Filter(); } }
     public string Folder { get; set => SetProperty(ref field, value); } = "";
+    public string UploadFolder { get; set => SetProperty(ref field, value); } = "";
     public bool Scheduled { get; set => SetProperty(ref field, value); }
     public string Times { get; set => SetProperty(ref field, value); } = "";
     public string Status { get; private set => SetProperty(ref field, value); } = "";
@@ -189,7 +190,7 @@ internal sealed class AzuraCastLibraryViewModel : ObservableObject
     {
         var times = AzuraCastLibrarySettings.ParseTimes(Times);
         var settings = new AzuraCastLibrarySettings(Folder, Scheduled,
-            [.. Days.Where(day => day.Selected).Select(day => day.Day)], times ?? []);
+            [.. Days.Where(day => day.Selected).Select(day => day.Day)], times ?? [], UploadFolder);
         if (times is null || !await preferences.SaveAsync(settings, Token))
         {
             Message = AzuraCastLibraryText.SettingsInvalid;
@@ -221,6 +222,7 @@ internal sealed class AzuraCastLibraryViewModel : ObservableObject
     {
         var settings = preferences.Current;
         Folder = settings.Folder;
+        UploadFolder = settings.UploadFolderOrDefault;
         Scheduled = settings.Scheduled;
         Times = AzuraCastLibrarySettings.FormatTimes(settings.TimesOrEmpty);
         foreach (var day in Days)

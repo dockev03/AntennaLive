@@ -30,6 +30,8 @@ public partial class LibraryWindow : Window
     private DuplicatesWindow? duplicatesWindow;
     private readonly Func<AzuraCastLibraryWindow>? azuraCast;
     private AzuraCastLibraryWindow? azuraCastWindow;
+    private readonly Func<AzuraCastSendWindow>? azuraCastSend;
+    private AzuraCastSendWindow? azuraCastSendWindow;
 
     public LibraryWindow(LibraryViewModel model, StudioOutput output, LoudnessPreferences? loudness = null,
         IServiceProvider? services = null, WatchedFolderService? watchedFolders = null)
@@ -37,6 +39,8 @@ public partial class LibraryWindow : Window
         InitializeComponent();
         azuraCast = services?.GetService(typeof(Func<AzuraCastLibraryWindow>)) as Func<AzuraCastLibraryWindow>;
         AzuraCastButton.Visibility = SimplifiedView.Resolve(azuraCast is not null, AzuraCastButton);
+        azuraCastSend = services?.GetService(typeof(Func<AzuraCastSendWindow>)) as Func<AzuraCastSendWindow>;
+        AzuraCastSendButton.Visibility = SimplifiedView.Resolve(azuraCastSend is not null, AzuraCastSendButton);
         duplicates = services?.GetService(typeof(Func<DuplicatesWindow>)) as Func<DuplicatesWindow>;
         DuplicatesButton.Visibility = SimplifiedView.Resolve(duplicates is not null, DuplicatesButton);
         this.loudness = loudness;
@@ -436,6 +440,31 @@ public partial class LibraryWindow : Window
             await model.LoadAsync();
         };
         azuraCastWindow.Show();
+    }
+
+    // Envoi vers AzuraCast (AZC-10) : fenêtre non modale, l'antenne reste accessible.
+    private void AzuraCastSendClick(object sender, RoutedEventArgs e)
+    {
+        if (!AccessService.Require(this, Permission.ChangeConfiguration))
+            return;
+        if (azuraCastSendWindow is not null)
+        {
+            azuraCastSendWindow.Activate();
+            return;
+        }
+        var selected = Tracks.SelectedItems.Cast<MediaRow>().Select(row => row.Track).ToArray();
+        if (selected.Length == 0)
+        {
+            model.Status = AzuraCastSendText.NothingSelected;
+            return;
+        }
+        if (azuraCastSend is null)
+            return;
+        azuraCastSendWindow = azuraCastSend();
+        azuraCastSendWindow.Owner = this;
+        azuraCastSendWindow.Closed += (_, _) => azuraCastSendWindow = null;
+        azuraCastSendWindow.Prepare(selected);
+        azuraCastSendWindow.Show();
     }
 
     private readonly ProcessingPreferences? processing;

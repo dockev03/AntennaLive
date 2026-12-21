@@ -33,7 +33,7 @@ internal sealed record LibrarySyncSnapshot(LibrarySyncStatus Status, DateTimeOff
 /// une opération en cours s'arrête dès la prise d'antenne ou le départ d'un titre ; un créneau du planning tombé pendant le
 /// direct part après. Tout tourne hors de l'interface et du moteur audio ; une panne n'a d'effet que sur l'affichage.
 /// </summary>
-internal sealed class AzuraCastLibrarySync : BackgroundService
+internal sealed partial class AzuraCastLibrarySync : BackgroundService
 {
     internal static readonly TimeSpan Tick = TimeSpan.FromSeconds(30);
     internal static readonly TimeSpan PageTimeout = TimeSpan.FromSeconds(15);
@@ -192,6 +192,27 @@ internal sealed class AzuraCastLibrarySync : BackgroundService
             return Finish(LibrarySyncStatus.NotConfigured);
         var azura = settings.AzuraCastOrDefault;
 
+        var (read, items) = await ReadListAsync(azura, token).ConfigureAwait(false);
+        if (read != AzuraCastFetchStatus.Ok)
+            return Finish(StatusOf(read));
+        var stored = await StoreListAsync(azura.Station, items, token).ConfigureAwait(false);
+        var (linked, updated, found, missing) = await ReconcileAsync(azura.Station, token).ConfigureAwait(false);
+        var report = new LibrarySyncReport(stored.Added, stored.Removed, linked, updated, found, missing);
+        logger.LogInformation("Médiathèque AzuraCast : {Count} titres lus, {Added} nouveaux, {Removed} retirés, {Linked} rattachés, " +
+            "{Updated} mis à jour", stored.Added + stored.Kept, report.Added, report.Removed, report.Linked, report.Updated);
+        Publish(new LibrarySyncSnapshot(LibrarySyncStatus.Done, time.GetUtcNow(), report, Snapshot.Pending));
+        return LibrarySyncStatus.Done;
+    }
+
+    private Task<AzuraCastSnapshotResult> StoreListAsync(string station, IReadOnlyList<AzuraCastMediaItem> items,
+        CancellationToken token) => remote.ReplaceSnapshotAsync(station,
+        items.DistinctBy(item => item.UniqueId).Select(item => AzuraCastLibraryRules.ToRow(item, station)).ToList(),
+        time.GetUtcNow(), token);
+
+    /// <summary>Lecture complète de la liste : toutes les pages, ou la première panne.</summary>
+    private async Task<(AzuraCastFetchStatus Status, List<AzuraCastMediaItem> Items)> ReadListAsync(AzuraCastSettings azura,
+        CancellationToken token)
+    {
         var items = new List<AzuraCastMediaItem>();
         int page = 1, pages = 1;
         do
@@ -202,22 +223,14 @@ internal sealed class AzuraCastLibrarySync : BackgroundService
             if (result is not { Status: AzuraCastFetchStatus.Ok, Items: { } rows })
             {
                 logger.LogWarning("Médiathèque AzuraCast : lecture impossible ({Status})", result.Status);
-                return Finish(StatusOf(result.Status));
+                return (result.Status, items);
             }
             items.AddRange(rows);
             pages = Math.Min(result.TotalPages, AzuraCastMediaParser.MaxPages);
             page++;
         }
         while (page <= pages);
-
-        var unique = items.DistinctBy(item => item.UniqueId).Select(item => AzuraCastLibraryRules.ToRow(item, azura.Station)).ToList();
-        var stored = await remote.ReplaceSnapshotAsync(azura.Station, unique, time.GetUtcNow(), token).ConfigureAwait(false);
-        var (linked, updated, found, missing) = await ReconcileAsync(azura.Station, token).ConfigureAwait(false);
-        var report = new LibrarySyncReport(stored.Added, stored.Removed, linked, updated, found, missing);
-        logger.LogInformation("Médiathèque AzuraCast : {Count} titres lus, {Added} nouveaux, {Removed} retirés, {Linked} rattachés, " +
-            "{Updated} mis à jour", unique.Count, report.Added, report.Removed, report.Linked, report.Updated);
-        Publish(new LibrarySyncSnapshot(LibrarySyncStatus.Done, time.GetUtcNow(), report, Snapshot.Pending));
-        return LibrarySyncStatus.Done;
+        return (AzuraCastFetchStatus.Ok, items);
     }
 
     /// <summary>

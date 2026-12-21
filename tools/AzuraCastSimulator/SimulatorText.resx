@@ -28,6 +28,7 @@
   flux             état du flux public du retour H24
   flux retard 8    8 s d'attente avant le premier octet de chaque écoute (flux retard 0 : aucune)
   flux coupe       ferme les écoutes du flux et refuse les suivantes (flux ok : rétabli)
+  panne envoi      l'envoi de fichiers échoue (stockage plein, fichier illisible : autres refus)
   reprise          fin de la panne
   état             résumé
   quitter          ferme le simulateur</value></data>

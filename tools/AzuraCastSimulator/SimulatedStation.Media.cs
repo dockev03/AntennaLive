@@ -18,6 +18,12 @@ public sealed partial class SimulatedStation
     private readonly List<(long Id, string Path, string Artist, string Title, double Seconds, bool Cues)> media = [.. Generate(1, 6)];
     private long nextMediaId = 7;
     private bool mediaFailure;
+    private readonly Dictionary<long, (string Album, string Genre)> editedTags = [];
+    private readonly Dictionary<string, SortedDictionary<int, byte[]>> uploading = [];
+
+    public bool UploadFailure { get; set; }
+    public bool StorageFull { get; set; }
+    public bool UnreadableUpload { get; set; }
 
     public int MediaCount { get { lock (gate) return media.Count; } }
     public bool MediaFailure { get { lock (gate) return mediaFailure; } set { lock (gate) mediaFailure = value; } }
@@ -39,6 +45,86 @@ public sealed partial class SimulatedStation
         lock (gate)
             media.RemoveRange(Math.Max(0, media.Count - count), Math.Min(count, media.Count));
     }
+
+    /// <summary>
+    /// Un morceau d'envoi (AZC-10), comme <c>FlowUploadAction</c> : 200 sans corps, puis au dernier morceau le fichier est
+    /// créé (ou remplacé au même chemin). Un fichier refusé répond 200 avec <c>success</c> à faux ; 204 : morceaux manquants.
+    /// </summary>
+    public SimulatedResponse RespondUpload(string station, string? presentedKey, IReadOnlyDictionary<string, string> fields,
+        byte[] data)
+    {
+        Interlocked.Increment(ref requests);
+        lock (gate)
+        {
+            if (UploadFailure)
+                return new(500, """{"code":500,"message":"Simulated failure","success":false}""");
+            if (StorageFull)
+                return new(500, """{"code":500,"message":"Storage location is full.","success":false}""");
+            if (!KeyAccepted(presentedKey))
+                return new(403, """{"code":403,"message":"Permission denied","success":false}""");
+            if (!IsStation(station))
+                return new(404, """{"code":404,"message":"Station not found.","success":false}""");
+            string Field(string name) => fields.TryGetValue(name, out var value) ? value : "";
+            if (!int.TryParse(Field("flowChunkNumber"), out int number) || !int.TryParse(Field("flowTotalChunks"), out int total) ||
+                !long.TryParse(Field("flowTotalSize"), out long size) || Field("flowIdentifier").Length == 0 ||
+                Field("flowRelativePath").Length == 0)
+                return new(400, """{"code":400,"message":"Bad upload","success":false}""");
+            string identifier = Field("flowIdentifier");
+            if (!uploading.TryGetValue(identifier, out var parts))
+                uploading[identifier] = parts = [];
+            parts[number] = data;
+            if (number != total)
+                return new(200, "");
+            uploading.Remove(identifier);
+            if (parts.Count != total || parts.Values.Sum(part => (long)part.Length) != size)
+                return new(204, "");
+            if (UnreadableUpload)
+                return new(200, """{"code":500,"message":"File type cannot be processed.","success":false}""");
+            string folder = Field("currentDirectory");
+            string name = Field("flowRelativePath");
+            string path = folder.Length == 0 ? name : folder + "/" + name;
+            double seconds = WaveSeconds([.. parts.Values.SelectMany(part => part)]);
+            int existing = media.FindIndex(item => item.Path == path);
+            var added = (existing < 0 ? nextMediaId++ : media[existing].Id, path, "", System.IO.Path.GetFileNameWithoutExtension(name),
+                seconds, false);
+            if (existing < 0)
+                media.Add(added);
+            else
+                media[existing] = added;
+            return new(200, """{"code":200,"message":"Record created successfully.","success":true}""");
+        }
+    }
+
+    /// <summary>Modification des tags d'un titre (<c>PUT /api/station/{station}/file/{id}</c>).</summary>
+    public SimulatedResponse RespondEdit(string station, string? presentedKey, string id, string body)
+    {
+        Interlocked.Increment(ref requests);
+        lock (gate)
+        {
+            if (!KeyAccepted(presentedKey))
+                return new(403, """{"code":403,"message":"Permission denied","success":false}""");
+            int index = IsStation(station) && long.TryParse(id, NumberStyles.None, CultureInfo.InvariantCulture, out long number)
+                ? media.FindIndex(item => item.Id == number) : -1;
+            if (index < 0)
+                return new(404, """{"code":404,"message":"Record not found.","success":false}""");
+            using var document = JsonDocument.Parse(body);
+            string? Text(string name) => document.RootElement.TryGetProperty(name, out var value) ? value.GetString() : null;
+            var item = media[index];
+            media[index] = item with { Title = Text("title") ?? item.Title, Artist = Text("artist") ?? item.Artist };
+            var (album, genre) = TagsOf(item.Id);
+            editedTags[item.Id] = (Text("album") ?? album, Text("genre") ?? genre);
+            return new(200, """{"code":200,"message":"Record updated successfully.","success":true}""");
+        }
+    }
+
+    private (string Album, string Genre) TagsOf(long id) =>
+        editedTags.TryGetValue(id, out var tags) ? tags : ("Album simulé", "Pop");
+
+    /// <summary>Durée d'un WAV PCM à en-tête simple ; 0 pour un autre format, que le simulateur ne décode pas.</summary>
+    private static double WaveSeconds(byte[] content) =>
+        content.Length > 44 && content.AsSpan(0, 4).SequenceEqual("RIFF"u8) && BitConverter.ToInt32(content, 28) is > 0 and var rate
+            ? (content.Length - 44) / (double)rate
+            : 0;
 
     public SimulatedResponse RespondMedia(string station, string? presentedKey, int? perPage, int page)
     {
@@ -64,7 +150,7 @@ public sealed partial class SimulatedStation
                     json.WriteNumber("total_pages", pages);
                     json.WriteStartArray("rows");
                     foreach (var item in media.Skip((Math.Max(1, page) - 1) * size).Take(size))
-                        WriteMedia(json, item);
+                        WriteMedia(json, item, TagsOf(item.Id));
                     json.WriteEndArray();
                     json.WriteEndObject();
                 }
@@ -72,7 +158,7 @@ public sealed partial class SimulatedStation
                 {
                     json.WriteStartArray();
                     foreach (var item in media)
-                        WriteMedia(json, item);
+                        WriteMedia(json, item, TagsOf(item.Id));
                     json.WriteEndArray();
                 }
             }
@@ -110,7 +196,8 @@ public sealed partial class SimulatedStation
             return ((long)index, $"Musique/{artist}/{artist} - {title}.wav", artist, title, seconds, index % 2 == 1);
         });
 
-    private static void WriteMedia(Utf8JsonWriter json, (long Id, string Path, string Artist, string Title, double Seconds, bool Cues) item)
+    private static void WriteMedia(Utf8JsonWriter json, (long Id, string Path, string Artist, string Title, double Seconds, bool Cues) item,
+        (string Album, string Genre) tags)
     {
         json.WriteStartObject();
         json.WriteNumber("id", item.Id);
@@ -120,8 +207,8 @@ public sealed partial class SimulatedStation
         json.WriteString("text", item.Artist + " - " + item.Title);
         json.WriteString("artist", item.Artist);
         json.WriteString("title", item.Title);
-        json.WriteString("album", "Album simulé");
-        json.WriteString("genre", "Pop");
+        json.WriteString("album", tags.Album);
+        json.WriteString("genre", tags.Genre);
         json.WriteNumber("length", item.Seconds);
         json.WriteString("length_text", TimeSpan.FromSeconds(item.Seconds).ToString(@"m\:ss", CultureInfo.InvariantCulture));
         json.WriteNumber("mtime", 1766000000);
