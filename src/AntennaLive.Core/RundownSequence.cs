@@ -15,7 +15,14 @@ public interface IRundownEntry
 }
 
 /// <summary>Titre en cours : sa position n'est connue que pendant la lecture ou la pause.</summary>
-public readonly record struct RundownPlayback(IRundownEntry Entry, TimeSpan? Position, bool Advancing);
+/// <param name="Position">Position en temps du titre, quelle que soit la vitesse de lecture.</param>
+public readonly record struct RundownPlayback(IRundownEntry Entry, TimeSpan? Position, bool Advancing)
+{
+    private readonly double speed;
+
+    /// <summary>Vitesse du lecteur (AUD-16), 1 = vitesse d'origine. Le titre en cours seul en dépend.</summary>
+    public double Speed { get => speed > 0 ? speed : 1; init => speed = value; }
+}
 
 /// <param name="Skipped">La ligne ne passera pas : une heure fixe tombe avant son tour.</param>
 public readonly record struct RundownEstimate(DateTimeOffset At, bool Provisional, bool Skipped = false);
@@ -53,14 +60,18 @@ public static class RundownSequence
     }
 
     /// <summary>Temps entre le départ d'un titre et la ligne qui suit : le point de mix, ou la fin s'il faut attendre.</summary>
+    /// <param name="speed">
+    /// Vitesse du titre (AUD-16) : le fondu et la durée du suivant, en temps réel, sont rapportés au temps du titre ;
+    /// le résultat reste en temps du titre.
+    /// </param>
     public static TimeSpan Lead(IReadOnlyList<IRundownEntry> entries, IRundownEntry track, int next, RundownMode mode,
-        TimeSpan crossfade, Func<int, bool>? skipTrack = null)
+        TimeSpan crossfade, Func<int, bool>? skipTrack = null, double speed = 1)
     {
         int following = NextTrack(entries, next, skipTrack);
         return following == entries.Count || Holds(entries, next, following, mode)
             ? track.Duration
             : RundownTiming.NextOffset(track.Transition, track.Duration, track.Segue,
-                entries[following].Crossfade ?? crossfade, entries[following].Duration);
+                (entries[following].Crossfade ?? crossfade) * speed, entries[following].Duration * speed);
     }
 
     public static RundownSchedule Schedule(IReadOnlyList<IRundownEntry> entries, int next, RundownPlayback? current,
@@ -72,7 +83,10 @@ public static class RundownSequence
         if (current is { } playing)
         {
             if (playing.Position is { } position)
-                at = RundownTiming.EstimateNext(now, Lead(entries, playing.Entry, next, mode, crossfade, skipTrack), position);
+            {
+                var lead = Lead(entries, playing.Entry, next, mode, crossfade, skipTrack, playing.Speed);
+                at = now + (lead > position ? (lead - position) / playing.Speed : TimeSpan.Zero);
+            }
             provisional |= !playing.Advancing || !RundownTiming.CanAdvance(mode, playing.Entry.Transition);
         }
 

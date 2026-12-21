@@ -366,7 +366,10 @@ public partial class MainWindow
         snapshot = rundownSource is { } active ? SnapshotFor(active) : default;
         bool hasPlayingTime = IsPlaying(snapshot) || snapshot.State == PlayerState.Paused;
         RundownPlayback? playback = rundownSource is null ? null
-            : new(rundownRows[rundownNext - 1], hasPlayingTime ? snapshot.Position : null, IsPlaying(snapshot));
+            : new(rundownRows[rundownNext - 1], hasPlayingTime ? snapshot.Position : null, IsPlaying(snapshot))
+            {
+                Speed = snapshot.Speed
+            };
         UpdateFixedPoints();
         return new(rundownRows, rundownNext, playback, now, rundownMode, rundownArmed, players.DefaultFades.Crossfade,
             fixedPoints, fixedArmed, rundownMode == RundownMode.Auto ? SkipOutsideValidity : null);

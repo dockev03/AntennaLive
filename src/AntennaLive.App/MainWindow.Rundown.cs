@@ -50,6 +50,39 @@ public partial class MainWindow
         view.StopButton.Click += (_, _) => StopSource(index);
         // Boucle d'intro manuelle (MED-09) : marche sans X32, retombe au titre suivant.
         view.IntroLoopButton.Click += (_, _) => player.IntroHold.Manual = view.IntroLoopButton.IsChecked == true;
+        // Varispeed (AUD-16) : même en lecture ; retour à 0 par le bouton ou d'un double-clic sur le curseur.
+        view.SpeedSlider.ValueChanged += (_, e) =>
+        {
+            if (!showingSpeed)
+                player.Speed = DeckSpeed.Speed(e.NewValue);
+            view.SpeedValue.Text = DeckSpeed.Format(player.Speed);
+        };
+        view.SpeedReset.Click += (_, _) => ResetSpeed(view, player);
+        view.SpeedSlider.MouseDoubleClick += (_, _) => ResetSpeed(view, player);
+        ShowSpeed(view, player, PlayerState.Empty);
+    }
+
+    private bool showingSpeed;
+
+    private void ResetSpeed(DeckView view, Player player)
+    {
+        player.Speed = 1;
+        ShowSpeed(view, player, player.Snapshot.State);
+    }
+
+    /// <summary>Le lecteur fait foi : il repart à 0 à chaque nouveau titre. Le curseur suit, sauf pendant un geste.</summary>
+    private void ShowSpeed(DeckView view, Player player, PlayerState state)
+    {
+        double percent = DeckSpeed.Percent(player.Speed);
+        if (!view.SpeedSlider.IsMouseCaptureWithin && view.SpeedSlider.Value != percent)
+        {
+            showingSpeed = true;
+            view.SpeedSlider.Value = percent;
+            showingSpeed = false;
+        }
+        view.SpeedValue.Text = DeckSpeed.Format(player.Speed);
+        view.SpeedPanel.IsEnabled = state != PlayerState.Empty;
+        view.SpeedReset.IsEnabled = percent != 0;
     }
 
     private void PlayCurrent(int index)
@@ -81,7 +114,8 @@ public partial class MainWindow
         OnAirTitle.Text = current.Display?.Title ?? Strings.NoOnAirTitle;
         OnAirArtist.Text = current.Display?.Artist ?? "";
         OnAirCover.MediaId = OnAirBpm.MediaId = current.State == PlayerState.Empty ? null : current.Display?.MediaId;
-        OnAirElapsed.Text = current.Display is null ? "" : FormatTime(current.Duration - current.Remaining);
+        // Écoulé et restant en temps réel à la vitesse du lecteur (AUD-16) ; la barre suit la position dans le titre.
+        OnAirElapsed.Text = current.Display is null ? "" : FormatTime(current.Position / current.Speed);
         OnAirTime.Text = current.Display is null ? "" : string.Format(Strings.OnAirTime, FormatTime(current.Remaining));
         OnAirTime.Foreground = rundownAlerts.Level(current.Remaining, IsPlaying(current)) switch
         {
@@ -89,8 +123,7 @@ public partial class MainWindow
             RundownAlertLevel.Orange => Themed("OrangeBrush"),
             _ => Themed("TextBrush")
         };
-        OnAirProgress.Value = current.Duration > TimeSpan.Zero
-            ? 1 - current.Remaining / current.Duration : 0;
+        OnAirProgress.Value = Progress(current);
         OnAirIntro.Text = current.IntroRemaining is { } intro
             ? string.Format(Strings.IntroCountdown,
                 FormatTime(TimeSpan.FromSeconds(Math.Ceiling(intro.TotalSeconds)), tenths: false))
@@ -109,7 +142,7 @@ public partial class MainWindow
     private void ShowRundownStates(PlayerSnapshot current)
     {
         bool live = current.Display is not null && (IsPlaying(current) || current.State == PlayerState.Paused);
-        double progress = current.Duration > TimeSpan.Zero ? 1 - current.Remaining / current.Duration : 0;
+        double progress = Progress(current);
         int next = NextTrackIndex;
         for (int i = 0; i < rundownRows.Count; i++)
         {
@@ -121,6 +154,9 @@ public partial class MainWindow
             row.IsOutsideValidity = !onAir && IsOutsideValidity(row);
         }
     }
+
+    private static double Progress(PlayerSnapshot snapshot) =>
+        snapshot.Duration > TimeSpan.Zero ? Math.Clamp(snapshot.Position / snapshot.Duration, 0, 1) : 0;
 
     internal static PlayerSnapshot SelectOnAir(PlayerSnapshot a, PlayerSnapshot b)
     {
@@ -162,6 +198,7 @@ public partial class MainWindow
         view.PauseButton.IsEnabled = playing;
         view.StopButton.IsEnabled = playing || snapshot.State is PlayerState.Paused or PlayerState.Played;
         ShowIntroLoop(view, player, snapshot);
+        ShowSpeed(view, player, snapshot.State);
         deckWaveforms[index].Update(snapshot);
     }
 

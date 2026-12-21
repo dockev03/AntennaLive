@@ -41,4 +41,21 @@ public sealed class StudioStateBuilderTests
             new MediaItem(1, "x", "T", null, null, null, null, TimeSpan.FromSeconds(seconds).Ticks, null)
             { Markers = new PlaybackMarkers(Segue: segue is { } at ? TimeSpan.FromSeconds(at) : null) }, new CategoryChoice(null, "", "")));
     }
+
+    [Fact]
+    public void AVarispeedTrackIsSentInRealTime()
+    {
+        // 216 s de titre enchaînés au point de mix 108 s, lus à +8 % : OnAir-Desk reçoit 100 s, intro comprise.
+        var current = new RundownRow(new MediaRow(
+            new MediaItem(1, "x", "T", null, null, null, null, TimeSpan.FromSeconds(216).Ticks, null)
+            { Markers = new PlaybackMarkers(IntroEnd: TimeSpan.FromSeconds(27), Segue: TimeSpan.FromSeconds(108)) },
+            new CategoryChoice(null, "", "")));
+        var next = new RundownRow(new MediaRow(
+            new MediaItem(2, "y", "U", null, null, null, null, TimeSpan.FromSeconds(60).Ticks, null), new CategoryChoice(null, "", "")));
+
+        var track = StudioStateBuilder.Build(current, next, TimeSpan.Zero, MicState.Closed, speed: 1.08).Current!;
+        Assert.Equal(100, track.Duration.TotalSeconds, 6);
+        Assert.Equal(25, track.Intro!.Value.TotalSeconds, 6);
+        Assert.Equal(108, StudioStateBuilder.Build(current, next, TimeSpan.Zero, MicState.Closed).Current!.Duration.TotalSeconds);
+    }
 }

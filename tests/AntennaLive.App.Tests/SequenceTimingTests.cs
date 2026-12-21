@@ -18,6 +18,15 @@ public sealed class SequenceTimingTests
         Assert.Equal(TimingLevel.None, state.Level);
     }
 
+    [Fact]
+    public void SequenceCountsInRealTimeAtTheDeckSpeed()
+    {
+        // 216 s prévues jouées à +8 % durent 200 s ; à 54 s du titre, 50 s réelles sont passées et il en reste 150.
+        var state = SequenceTiming.Sequence(S(216), S(54), 1.08);
+        Assert.Equal(150, state.Remaining!.Value.TotalSeconds, 6);
+        Assert.Equal(50, state.Elapsed.TotalSeconds, 6);
+    }
+
     [Theory]
     [InlineData(16, TimingLevel.None)]
     [InlineData(15, TimingLevel.Soon)]
