@@ -25,6 +25,26 @@ public sealed class RundownAudio
     }
 
     internal bool Ready => Volatile.Read(ref status) == 0 && !Failed;
+
+    private long beatMixTicks = -1;
+
+    /// <summary>
+    /// Départ calé sur le temps (AUD-18) prévu par le moteur, en temps du titre précédent ; <c>null</c> si ce titre partira
+    /// au fondu classique. L'interface s'en sert pour ses heures estimées.
+    /// </summary>
+    public TimeSpan? BeatMixStart => Volatile.Read(ref beatMixTicks) is var ticks and >= 0 ? TimeSpan.FromTicks(ticks) : null;
+
+    private int beatMixOutcome = -1;
+
+    /// <summary>Calage du dernier départ prévu (calé, ou raison du repli) ; <c>null</c> hors fondu évalué par le moteur.</summary>
+    public Core.BeatMixOutcome? BeatMixOutcome =>
+        Volatile.Read(ref beatMixOutcome) is var outcome and >= 0 ? (Core.BeatMixOutcome)outcome : null;
+
+    internal void SetBeatMix(BeatMixPlan plan)
+    {
+        Volatile.Write(ref beatMixTicks, plan.Matched ? Math.Max(0, plan.Start.Ticks) : -1);
+        Volatile.Write(ref beatMixOutcome, (int)plan.Outcome);
+    }
 }
 
 public sealed record RundownLaunch(RundownAudio? Current, RundownAudio Next, RundownTransition Transition,
@@ -44,6 +64,14 @@ internal sealed class RundownPlayback(Player[] players, PlaybackValidity validit
     private FixedLaunch? fixedLaunch;
     // Render thread only: the last fixed start still waiting for the control side to chain from it.
     private RundownAudio? fixedStart;
+    private BeatMixSettings beatMix = BeatMixSettings.Default;
+
+    /// <summary>Enchaînement calé sur le temps (AUD-18), lu à chaque bloc.</summary>
+    public BeatMixSettings BeatMixSettings
+    {
+        get => Volatile.Read(ref beatMix);
+        set => Volatile.Write(ref beatMix, value ?? throw new ArgumentNullException(nameof(value)));
+    }
 
     /// <summary>Durée de sortie de ce qu'une heure dure coupe : assez courte pour l'heure, assez longue pour éviter un clic.</summary>
     private static readonly long FixedRelease = FadeSettings.Frames(TimeSpan.FromMilliseconds(300));
@@ -136,11 +164,21 @@ internal sealed class RundownPlayback(Player[] players, PlaybackValidity validit
         long position = source.RenderPosition;
         var next = launch.Next;
         double speed = source.RenderSpeed;
+        BeatMixPlan? plan = null;
         if (!launch.ExplicitStart && state != PlayerState.Played)
         {
             // Fondu et durée du suivant comptés en temps réel, rapportés au temps du titre en cours (AUD-16).
             var trigger = RundownTiming.NextOffset(launch.Transition, Time(length), current.Segue,
                 next.Crossfade * speed, Time(next.Track.Length) * speed);
+            if (launch.Transition == RundownTransition.Fade && !ReferenceEquals(source, target))
+            {
+                // Enchaînement calé (AUD-18) : un départ plus tôt, sur un temps ; repli sur le fondu classique sinon.
+                plan = BeatMix.Plan(BeatMixSettings, current.Track.BeatTrack, Time(position), speed, trigger,
+                    next.Track.BeatTrack, next.Crossfade);
+                next.SetBeatMix(plan.Value);
+                if (plan.Value.Matched)
+                    trigger = plan.Value.Start;
+            }
             // Positions en trames du titre ; le bloc se découpe en trames de sortie, à la vitesse du lecteur (AUD-16).
             long distance = source.OutputFrames(FadeSettings.Frames(trigger) - position);
             if (distance > 0)
@@ -156,6 +194,19 @@ internal sealed class RundownPlayback(Player[] players, PlaybackValidity validit
             _ => 0
         };
         bool sameDeck = ReferenceEquals(source, target);
+        if (plan is { Matched: true } matched)
+        {
+            if (!next.TryStart())
+                return frames;
+            // Le fondu dure le temps réel prévu ; l'entrant le compte en trames de son titre, à sa vitesse de départ.
+            long fade = FadeSettings.Frames(matched.Fade);
+            target.StartMatched(next.Track, (long)Math.Round(fade * matched.Speed), matched.Speed, fade,
+                BeatMixSettings.ReturnRate);
+            fixedStart = null;
+            source.HoldSpeed();
+            source.EndRundown(launch.Transition, (long)Math.Round(fade * speed), next.Track.Fades);
+            return frames;
+        }
         bool started = sameDeck
             ? Start(next, target, overlap, launch.Transition == RundownTransition.Auto, 0)
             : Start(next, target, 0, false, launch.Transition == RundownTransition.Fade ? overlap : 0);

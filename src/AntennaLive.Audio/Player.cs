@@ -108,8 +108,19 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
     public double Speed
     {
         get => Volatile.Read(ref requestedSpeed);
-        set => Volatile.Write(ref requestedSpeed, Varispeed.Clamp(value));
+        set
+        {
+            Volatile.Write(ref requestedSpeed, Varispeed.Clamp(value));
+            Interlocked.Increment(ref speedGestures); // Un geste reprend la main sur le retour au tempo (AUD-18).
+        }
     }
+
+    private long speedGestures;
+    // Thread du rendu : retour progressif au tempo d'origine après un enchaînement calé (AUD-18).
+    private bool ramping;
+    private long rampHold;
+    private double rampStep;
+    private long rampGesture;
 
     /// <summary>Boucle d'intro de ce lecteur (MED-09).</summary>
     public IntroHold IntroHold { get; } = new();
@@ -178,8 +189,8 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
     {
         var processing = await ProcessingAsync(media.Id, token).ConfigureAwait(false);
         var next = await DecodedTrack.OpenAsync(media.Path, DefaultFades, token, media.PlayMarkers, null, display,
-            gain: Loudness.Gain(media.Loudness), hold: IntroHold, micLoop: media.IntroLoop, processing: processing)
-            .ConfigureAwait(false);
+            gain: Loudness.Gain(media.Loudness), hold: IntroHold, micLoop: media.IntroLoop, processing: processing,
+            grid: media.Grid, gridReliable: media.GridIsReliable).ConfigureAwait(false);
         try
         {
             lock (control)
@@ -360,6 +371,8 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
             transition.Reset();
             state = PlayerState.Empty;
         }
+        if (ramping && state is PlayerState.Playing or PlayerState.Ending)
+            StepRamp(buffer.Length / WaveFormat.BlockAlign);
         double speed = Volatile.Read(ref requestedSpeed);
         if (state is PlayerState.Playing or PlayerState.Ending && track?.Buffer is { } pcm)
         {
@@ -434,6 +447,44 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
         Volatile.Write(ref version, unchecked(version + 1));
         return audible;
     }
+
+    // Vitesse tenue pendant le fondu, puis rampe linéaire vers 1 ; un geste de l'animateur l'arrête là où elle est.
+    private void StepRamp(int blockFrames)
+    {
+        if (Interlocked.Read(ref speedGestures) != rampGesture)
+        {
+            ramping = false;
+            return;
+        }
+        if (rampHold > 0)
+        {
+            rampHold -= blockFrames;
+            return;
+        }
+        double speed = Volatile.Read(ref requestedSpeed);
+        double step = rampStep * blockFrames;
+        speed = speed > 1 ? Math.Max(1, speed - step) : Math.Min(1, speed + step);
+        Volatile.Write(ref requestedSpeed, speed);
+        ramping = speed != 1;
+    }
+
+    /// <summary>
+    /// Thread du rendu, enchaînement calé (AUD-18) : le titre entrant part à <paramref name="speed"/> (non arrondie, pour
+    /// garder la phase), la tient <paramref name="hold"/> trames de sortie puis revient à 1 à <paramref name="returnRate"/>
+    /// par seconde.
+    /// </summary>
+    internal void StartMatched(DecodedTrack next, long attack, double speed, long hold, double returnRate)
+    {
+        StartRundown(next, 0, false, attack);
+        Volatile.Write(ref requestedSpeed, Math.Clamp(speed, Varispeed.Minimum, Varispeed.Maximum));
+        rampGesture = Interlocked.Read(ref speedGestures);
+        rampHold = hold;
+        rampStep = returnRate / SampleRate;
+        ramping = Volatile.Read(ref requestedSpeed) != 1;
+    }
+
+    /// <summary>Thread du rendu : le sortant d'un enchaînement calé garde sa vitesse, pour ne pas perdre la phase.</summary>
+    internal void HoldSpeed() => ramping = false;
 
     // Le varispeed s'arrête à la fin du titre ou d'un fondu de sortie, comme le rendu direct.
     private long StopAt(PcmBuffer pcm) =>
@@ -571,6 +622,7 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
     {
         varispeed.Reset();
         Volatile.Write(ref requestedSpeed, 1);
+        ramping = false;
         lastLeft = lastRight = 0;
     }
 

@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using AntennaLive.Audio;
 using AntennaLive.Core;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Serilog;
 
 namespace AntennaLive.App;
 
@@ -244,6 +245,8 @@ public partial class MainWindow
                 rundownReference = new(rundownRows, index + 1, plan);
             }
             row.StartedAt = startedAt;
+            if (audio.BeatMixOutcome is { } beatMix)
+                Log.Information("Enchaînement calé (AUD-18) : {Outcome}", beatMix);
             webhooks?.TrackStarted(row.Display.Title, row.Display.Artist);
             if (rundownNext > 0)
             {
@@ -368,7 +371,9 @@ public partial class MainWindow
         RundownPlayback? playback = rundownSource is null ? null
             : new(rundownRows[rundownNext - 1], hasPlayingTime ? snapshot.Position : null, IsPlaying(snapshot))
             {
-                Speed = snapshot.Speed
+                Speed = snapshot.Speed,
+                // Départ calé sur le temps (AUD-18) prévu par le moteur pour le titre suivant.
+                BeatMixStart = NextRundownRow?.Audio?.BeatMixStart
             };
         UpdateFixedPoints();
         return new(rundownRows, rundownNext, playback, now, rundownMode, rundownArmed, players.DefaultFades.Crossfade,

@@ -41,9 +41,11 @@ internal sealed class DecodedTrack : IAsyncDisposable
 
     private DecodedTrack(string path, FadeSettings fades, PlaybackMarkers markers, PreviewPoint? preview,
         PlaybackDisplay? display, bool loop, float gain, IntroHold? hold, bool micLoop, ProcessingParameters? processing,
-        bool ducks)
+        bool ducks, BeatGrid? grid, bool gridReliable)
     {
         Fades = fades;
+        Grid = grid;
+        GridReliable = grid is not null && gridReliable;
         Display = display;
         this.loop = loop;
         this.gain = float.IsFinite(gain) && gain >= 0 ? gain : 1;
@@ -81,6 +83,15 @@ internal sealed class DecodedTrack : IAsyncDisposable
     /// <summary>Un traitement par catégorie (AUD-14) est appliqué au décodage.</summary>
     public bool IsProcessed => processor is not null;
 
+    /// <summary>Grille de temps du titre (AUD-17), en temps du fichier ; sert à l'enchaînement calé (AUD-18).</summary>
+    public BeatGrid? Grid { get; }
+    public bool GridReliable { get; }
+
+    /// <summary>Le titre vu par le calage (AUD-18) : sa trame 0 est le cue in, décalé du temps des boucles d'intro jouées.</summary>
+    internal BeatMixTrack BeatTrack => new(Grid, GridReliable, cueIn - LoopTime, Duration, micLoop && CanLoopIntro);
+
+    private TimeSpan cueIn;
+
     private long LoopFrames => Interlocked.Read(ref loopFrames);
     private TimeSpan LoopTime => TimeSpan.FromSeconds((double)LoopFrames / Player.SampleRate);
 
@@ -92,10 +103,12 @@ internal sealed class DecodedTrack : IAsyncDisposable
 
     public static async Task<DecodedTrack> OpenAsync(string path, FadeSettings fades, CancellationToken cancellationToken,
         PlaybackMarkers markers, PreviewPoint? preview, PlaybackDisplay? display, bool loop = false, float gain = 1,
-        IntroHold? hold = null, bool micLoop = false, ProcessingParameters? processing = null, bool ducks = false)
+        IntroHold? hold = null, bool micLoop = false, ProcessingParameters? processing = null, bool ducks = false,
+        BeatGrid? grid = null, bool gridReliable = false)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var track = new DecodedTrack(path, fades, markers, preview, display, loop, gain, hold, micLoop, processing, ducks);
+        var track = new DecodedTrack(path, fades, markers, preview, display, loop, gain, hold, micLoop, processing, ducks,
+            grid, gridReliable);
         try
         {
             await track.ready.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -122,6 +135,7 @@ internal sealed class DecodedTrack : IAsyncDisposable
             using var reader = OpenReader(path);
             var (start, end) = PlaybackRange(reader.TotalTime, markers, preview);
             long firstFrame = FadeSettings.Frames(start);
+            cueIn = TimeSpan.FromSeconds((double)firstFrame / Player.SampleRate);
             duration = end - start;
             if (RundownTiming.SegueOffset(markers, start, end) is { } segue)
                 segueOffset = TimeSpan.FromSeconds((double)(FadeSettings.Frames(start + segue) - firstFrame) / Player.SampleRate);

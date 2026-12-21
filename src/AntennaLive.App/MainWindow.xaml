@@ -588,6 +588,25 @@
                                        Text="{x:Static local:LimiterText.LatencyOffline}"/>
                         </StackPanel>
                     </Expander>
+                    <!-- Enchaînement calé sur le temps (AUD-18). -->
+                    <Expander x:Name="BeatMixEditor" Foreground="{StaticResource TextBrush}" Header="{x:Static local:BeatMixText.Title}" Margin="0,0,0,14">
+                        <StackPanel x:Name="BeatMixFields" Margin="0,6,0,0">
+                            <CheckBox x:Name="BeatMixEnabled" Content="{x:Static local:BeatMixText.Enable}"/>
+                            <TextBlock Text="{x:Static local:BeatMixText.Help}" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"/>
+                            <WrapPanel Margin="0,6,0,0">
+                                <StackPanel Margin="0,0,8,4">
+                                    <TextBlock Text="{x:Static local:BeatMixText.Tolerance}"/>
+                                    <TextBox x:Name="BeatMixTolerance" AutomationProperties.Name="{x:Static local:BeatMixText.Tolerance}"/>
+                                </StackPanel>
+                                <StackPanel Margin="0,0,0,4">
+                                    <TextBlock Text="{x:Static local:BeatMixText.ReturnRate}"/>
+                                    <TextBox x:Name="BeatMixReturn" AutomationProperties.Name="{x:Static local:BeatMixText.ReturnRate}"/>
+                                </StackPanel>
+                            </WrapPanel>
+                            <Button x:Name="SaveBeatMix" HorizontalAlignment="Left" Content="{x:Static local:Strings.Apply}" Click="SaveBeatMixClick"/>
+                            <TextBlock x:Name="BeatMixStatus" TextWrapping="Wrap" Margin="3,4"/>
+                        </StackPanel>
+                    </Expander>
                     <TextBlock Text="{x:Static local:Strings.Matrix}" FontWeight="SemiBold" FontSize="{StaticResource FontSizeDigits}"/>
                     <TextBlock Text="{x:Static local:Strings.Pairs}" Foreground="{StaticResource MutedBrush}" Margin="0,3,0,10"/>
                 </StackPanel>

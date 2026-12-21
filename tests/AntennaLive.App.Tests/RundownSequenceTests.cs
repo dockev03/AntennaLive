@@ -50,6 +50,21 @@ public sealed class RundownSequenceTests
         Assert.Equal(expected + 30, offsets[1], 5); // Les lignes à venir gardent leur vitesse d'origine.
     }
 
+    [Theory]
+    [InlineData(RundownTransition.Fade, 33)]
+    [InlineData(RundownTransition.Auto, 42)] // Seul un fondu se cale (AUD-18).
+    public void ABeatMatchedStartReplacesTheClassicMixPoint(RundownTransition transition, double expected)
+    {
+        // Fondu classique à 58 s ; départ calé prévu par le moteur à 51 s du titre, lu jusqu'à 18 s.
+        Entry[] entries = [Track(60, transition: transition), Track(30)];
+        var schedule = Schedule(entries, RundownMode.Auto, next: 1,
+            current: new RundownPlayback(entries[0], TimeSpan.FromSeconds(18), true)
+            {
+                BeatMixStart = TimeSpan.FromSeconds(51)
+            });
+        Assert.Equal(expected, Offsets(schedule)[0], 5);
+    }
+
     [Fact]
     public void APlaybackWithoutSpeedIsAtTheOriginalSpeed() =>
         Assert.Equal(1, default(RundownPlayback).Speed);

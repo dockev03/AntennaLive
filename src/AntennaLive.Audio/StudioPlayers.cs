@@ -116,6 +116,13 @@ public sealed class StudioPlayers : IWaveProvider, IAsyncDisposable
         rundown.PublishFixed(next is null ? null : new(current, next,
             time.GetTimestamp() + (long)Math.Round(dueIn.TotalSeconds * time.TimestampFrequency)));
 
+    /// <summary>Enchaînement calé sur le temps (AUD-18) des fondus du conducteur.</summary>
+    public BeatMixSettings BeatMix
+    {
+        get => rundown.BeatMixSettings;
+        set => rundown.BeatMixSettings = value;
+    }
+
     public FadeSettings DefaultFades
     {
         get => players[0].DefaultFades;
