@@ -9,6 +9,7 @@ src/
   AntennaLive.Data         SQLite (WAL) + Dapper, migrations SQL versionnées, repositories.
   AntennaLive.Library      Import, tags (TagLib#), analyse en tâche de fond (durée, silences, loudness R128, BPM), dossiers surveillés.
   AntennaLive.Integrations X32 (OSC), AzuraCast (REST), OnAir-Desk (client), webhooks. Chacun derrière une interface + simulateur.
+  AntennaLive.Remote       Télécommande web (ANI-10) : serveur HTTPS Kestrel, appairage, certificat, page embarquée. Ne connaît du studio que `IRemoteStudio`.
   AntennaLive.App          WPF / MVVM : fenêtres multi-écrans, ViewModels, DI (Microsoft.Extensions.Hosting). `ScreenLayoutService` place les fenêtres (calcul pur dans `LayoutPlanner`, P/Invoke dans `Win32MonitorProvider`), sur le thread de l'interface uniquement.
   AntennaLive.Supervisor   Exécutable Windows : lancement et relance du studio selon le code de sortie. Aucun accès à l'audio, à la base ou au réseau.
 tests/
@@ -17,7 +18,7 @@ tools/
   X32Simulator (console) : rejoue identité, faders, ON, abonnements, panne (X32-05)
   AzuraCastSimulator (console HTTPS, Kestrel du SDK) : Now Playing, auditeurs, DJ connecté, pannes (AZC-02, AZC-06), grille et réception du titre du direct par l'API ou par Icecast (AZC-05, AZC-04), médiathèque et téléchargement de fichiers WAV muets (AZC-03)
 ```
-Dépendances : `App → (Audio, Library, Integrations, Data) → Core`. Jamais l'inverse. Pour le contrôle d'import, `Library` utilise le lecteur de fichiers d'`Audio` hors rendu.
+Dépendances : `App → (Audio, Library, Integrations, Remote, Data) → Core`. Jamais l'inverse. Pour le contrôle d'import, `Library` utilise le lecteur de fichiers d'`Audio` hors rendu.
 
 ## Flux d'exécution
 ```

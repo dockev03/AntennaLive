@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <NeutralLanguage>fr</NeutralLanguage>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Kestrel, fourni avec .NET (licence MIT) : aucun paquet NuGet, mais le runtime ASP.NET Core doit être présent (ADR-76). -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <InternalsVisibleTo Include="AntennaLive.Integrations.Tests" />
+    <ProjectReference Include="../AntennaLive.Core/AntennaLive.Core.csproj" />
+    <ProjectReference Include="../AntennaLive.Data/AntennaLive.Data.csproj" />
+    <EmbeddedResource Include="Web/*" LogicalName="Web/%(Filename)%(Extension)" WithCulture="false" />
+  </ItemGroup>
+</Project>

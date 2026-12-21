@@ -8,6 +8,7 @@ public partial class MainWindow
     private PanicService panic = null!;
     private StudioBannerModel bannerModel = null!;
     private CartWallPreferences panicFade = null!;
+    /// <summary>Cart wall affiché, nul quand sa fenêtre est fermée.</summary>
     private CartWallViewModel? cartWallModel;
 
     private void InitializePanic(IBackupSource? backup, TimeProvider time, StationIdentity? station, X32StatusViewModel x32Status)
@@ -39,7 +40,7 @@ public partial class MainWindow
             window.rundownSource = null;
         }
 
-        public void CancelCartWallPress() => window.cartWallModel?.CancelPending();
+        public void CancelCartWallPress() => window.cartWallCore?.CancelPending();
 
         public bool FadeStop(PlayerId id, TimeSpan fade) => window.players[id].TryFadeStop(fade);
 

@@ -33,6 +33,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AzuraCastSimulator", "tools
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AntennaLive.Supervisor", "src\AntennaLive.Supervisor\AntennaLive.Supervisor.csproj", "{D1E2739B-E8F7-496E-B981-EE36623B14EA}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AntennaLive.Remote", "src\AntennaLive.Remote\AntennaLive.Remote.csproj", "{1DAA4ABB-D736-4B84-A889-50B26FC9FE0C}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -187,6 +189,18 @@ Global
 		{D1E2739B-E8F7-496E-B981-EE36623B14EA}.Release|x64.Build.0 = Release|Any CPU
 		{D1E2739B-E8F7-496E-B981-EE36623B14EA}.Release|x86.ActiveCfg = Release|Any CPU
 		{D1E2739B-E8F7-496E-B981-EE36623B14EA}.Release|x86.Build.0 = Release|Any CPU
+		{1DAA4ABB-D736-4B84-A889-50B26FC9FE0C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{1DAA4ABB-D736-4B84-A889-50B26FC9FE0C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{1DAA4ABB-D736-4B84-A889-50B26FC9FE0C}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{1DAA4ABB-D736-4B84-A889-50B26FC9FE0C}.Debug|x64.Build.0 = Debug|Any CPU
+		{1DAA4ABB-D736-4B84-A889-50B26FC9FE0C}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{1DAA4ABB-D736-4B84-A889-50B26FC9FE0C}.Debug|x86.Build.0 = Debug|Any CPU
+		{1DAA4ABB-D736-4B84-A889-50B26FC9FE0C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{1DAA4ABB-D736-4B84-A889-50B26FC9FE0C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{1DAA4ABB-D736-4B84-A889-50B26FC9FE0C}.Release|x64.ActiveCfg = Release|Any CPU
+		{1DAA4ABB-D736-4B84-A889-50B26FC9FE0C}.Release|x64.Build.0 = Release|Any CPU
+		{1DAA4ABB-D736-4B84-A889-50B26FC9FE0C}.Release|x86.ActiveCfg = Release|Any CPU
+		{1DAA4ABB-D736-4B84-A889-50B26FC9FE0C}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -204,5 +218,6 @@ Global
 		{6535191D-9FD1-4F2A-A77F-996DD5BF8A56} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{460C445A-10CE-4AC2-B6FE-4064198B9F84} = {07C2787E-EAC7-C090-1BA3-A61EC2A24D84}
 		{D1E2739B-E8F7-496E-B981-EE36623B14EA} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{1DAA4ABB-D736-4B84-A889-50B26FC9FE0C} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 	EndGlobalSection
 EndGlobal

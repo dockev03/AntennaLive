@@ -112,7 +112,7 @@ Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différé
 | [ ] | 24b 🧠 | Profils XR18 / XR12 / M32, avec recette sur les modèles pris en charge | X32-10 |
 | [ ] | 24c 🧠 | Fader start MIDI et GPIO, avec recette sur contrôleurs et boîtier USB | X32-11 X32-13 |
 | [x] | 24d | Main courante horodatée, rattachée au journal de l'émission | ANI-11 |
-| [ ] | 24e 🧠 | Télécommande web sur le réseau local, avec accès limité aux commandes prévues | ANI-10 |
+| [x] | 24e 🧠 | Télécommande web sur le réseau local, avec accès limité aux commandes prévues | ANI-10 |
 | [ ] | 25a | Historique du direct côté AzuraCast et affichage de la grille H24 | AZC-08 AZC-11 |
 | [ ] | 25b | Envoi des nouveaux médias vers AzuraCast et vérification de leur resynchronisation | AZC-10 |
 | [ ] | 25c 🔗 | Simulateur AntennaLive pour les essais de bout en bout avec OnAir-Desk | OAD-15 |
@@ -177,7 +177,7 @@ Sans modification d'OnAir-Desk : 13b (la bascule suit déjà AzuraCast), 11c et 
 - ~~**23e** : vitesse mémorisée par titre ou seulement pour le passage en cours ; effet sur le journal de diffusion et les relevés (durée réelle)~~ : passage en cours, journal inchangé (il ne garde aucune durée) (ADR-71).
 - ~~**23g** : écart de tempo maximal accepté par défaut ; vitesse du retour au tempo d'origine ; échange des basses inclus ou reporté~~ : 6 % (de 0 à 8), retour à 0,5 % par seconde (de 0,1 à 2), échange des basses reporté en 23h (ADR-73).
 - ~~**23h** : algorithme et paquet (question ouverte 7 de `DECISIONS.md`) ; coupure et durée de l'échange des basses~~ : WSOLA écrit dans le projet, aucun paquet ; MT actif à chaque titre ; coupure 200 Hz, bascule d'un temps (ADR-74).
-- **20b** : Inno Setup ou MSIX ; licence (`INS-12`) avant toute diffusion hors de la station.
+- **20b** : Inno Setup ou MSIX ; embarquer le runtime ASP.NET Core (télécommande, ADR-76) ; licence (`INS-12`) avant toute diffusion hors de la station.
 
 ## Hors périmètre et décisions ouvertes
 

@@ -532,6 +532,7 @@ public partial class MainWindow : Window
         cartridgeTimer.Stop();
         panic.Dispose();
         cartridgeModel?.Close();
+        cartWallCore?.Close();
         FlushRegieNotes();
         lifetime.Cancel();
         lifetime.Dispose();
