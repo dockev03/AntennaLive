@@ -107,7 +107,7 @@ Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différé
 | [x] | 23e 🧠 | Varispeed ±8 % sur les lecteurs A/B, même en cours de lecture, durées et heures estimées recalculées | AUD-16 |
 | [x] | 23f 🧠 | Grille de temps dans l'analyse de fond, correction d'octave du BPM, indice de fiabilité, affichage et réglage sur la forme d'onde | AUD-17 |
 | [x] | 23g 🧠 | Enchaînement calé sur le temps et la phrase, alignement de tempo par varispeed puis retour au tempo d'origine, repli sur le fondu classique | AUD-18 |
-| [ ] | 23h 🧠 | Master tempo (time-stretch hors du callback), selon la question ouverte 7 ; échange des basses (bass swap) pendant l'enchaînement calé, reporté de 23g | AUD-19 AUD-18 |
+| [x] | 23h 🧠 | Master tempo (time-stretch hors du callback), selon la question ouverte 7 ; échange des basses (bass swap) pendant l'enchaînement calé, reporté de 23g | AUD-19 AUD-18 |
 | [ ] | 24a 🧠 ⏳ | Voyant ON AIR physique, rappel de scène et vumètres X32. Valider sur console et relais compatibles | X32-08 X32-09 X32-12 |
 | [ ] | 24b 🧠 | Profils XR18 / XR12 / M32, avec recette sur les modèles pris en charge | X32-10 |
 | [ ] | 24c 🧠 | Fader start MIDI et GPIO, avec recette sur contrôleurs et boîtier USB | X32-11 X32-13 |
@@ -176,7 +176,7 @@ Sans modification d'OnAir-Desk : 13b (la bascule suit déjà AzuraCast), 11c et 
 - ~~**18b** : séquence = élément en cours comparé à sa durée prévue~~ : tranché, comme dans OnAir-Desk, seuils repris (ADR-54).
 - ~~**23e** : vitesse mémorisée par titre ou seulement pour le passage en cours ; effet sur le journal de diffusion et les relevés (durée réelle)~~ : passage en cours, journal inchangé (il ne garde aucune durée) (ADR-71).
 - ~~**23g** : écart de tempo maximal accepté par défaut ; vitesse du retour au tempo d'origine ; échange des basses inclus ou reporté~~ : 6 % (de 0 à 8), retour à 0,5 % par seconde (de 0,1 à 2), échange des basses reporté en 23h (ADR-73).
-- **23h** : algorithme et paquet (question ouverte 7 de `DECISIONS.md`).
+- ~~**23h** : algorithme et paquet (question ouverte 7 de `DECISIONS.md`) ; coupure et durée de l'échange des basses~~ : WSOLA écrit dans le projet, aucun paquet ; MT actif à chaque titre ; coupure 200 Hz, bascule d'un temps (ADR-74).
 - **20b** : Inno Setup ou MSIX ; licence (`INS-12`) avant toute diffusion hors de la station.
 
 ## Hors périmètre et décisions ouvertes
