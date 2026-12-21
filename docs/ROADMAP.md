@@ -113,7 +113,7 @@ Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différé
 | [ ] | 24c 🧠 | Fader start MIDI et GPIO, avec recette sur contrôleurs et boîtier USB | X32-11 X32-13 |
 | [x] | 24d | Main courante horodatée, rattachée au journal de l'émission | ANI-11 |
 | [x] | 24e 🧠 | Télécommande web sur le réseau local, avec accès limité aux commandes prévues | ANI-10 |
-| [ ] | 25a | Historique du direct côté AzuraCast et affichage de la grille H24 | AZC-08 AZC-11 |
+| [x] | 25a | Historique du direct côté AzuraCast et affichage de la grille H24 | AZC-08 AZC-11 |
 | [ ] | 25b | Envoi des nouveaux médias vers AzuraCast et vérification de leur resynchronisation | AZC-10 |
 | [ ] | 25c 🔗 | Simulateur AntennaLive pour les essais de bout en bout avec OnAir-Desk | OAD-15 |
 | [ ] | 25d 🔗 | Messages, ordres rapides et accusé « Vu », accès aux liners | OAD-12 OAD-13 |
