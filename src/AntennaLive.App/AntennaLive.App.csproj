@@ -5,6 +5,8 @@
     <UseWPF>true</UseWPF>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <NeutralLanguage>fr</NeutralLanguage>
+    <!-- ADR-68 : pas de compilation à plusieurs niveaux, rien ne se recompile sur le thread audio. -->
+    <TieredCompilation>false</TieredCompilation>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
