@@ -28,4 +28,12 @@
   <data name="Fill" xml:space="preserve"><value>à caser {0}</value></data>
   <data name="Cut" xml:space="preserve"><value>à couper {0}</value></data>
   <data name="CutSuffices" xml:space="preserve"><value>couper les lignes marquées suffit</value></data>
+  <data name="Incident" xml:space="preserve"><value>Incident…</value></data>
+  <data name="IncidentTitle" xml:space="preserve"><value>Main courante</value></data>
+  <data name="IncidentSave" xml:space="preserve"><value>Enregistrer</value></data>
+  <data name="IncidentCancel" xml:space="preserve"><value>Annuler</value></data>
+  <data name="IncidentEmpty" xml:space="preserve"><value>Saisir un texte.</value></data>
+  <data name="IncidentSaveFailed" xml:space="preserve"><value>Note non enregistrée. Réessayer.</value></data>
+  <data name="IncidentReadFailed" xml:space="preserve"><value>Main courante illisible.</value></data>
+  <data name="IncidentRehearsal" xml:space="preserve"><value>Répétition : rien n'est enregistré.</value></data>
 </root>

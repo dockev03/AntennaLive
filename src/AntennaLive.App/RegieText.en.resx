@@ -28,4 +28,12 @@
   <data name="Fill" xml:space="preserve"><value>to fill {0}</value></data>
   <data name="Cut" xml:space="preserve"><value>to cut {0}</value></data>
   <data name="CutSuffices" xml:space="preserve"><value>cutting the marked lines is enough</value></data>
+  <data name="Incident" xml:space="preserve"><value>Incident…</value></data>
+  <data name="IncidentTitle" xml:space="preserve"><value>Incident log</value></data>
+  <data name="IncidentSave" xml:space="preserve"><value>Save</value></data>
+  <data name="IncidentCancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="IncidentEmpty" xml:space="preserve"><value>Enter some text.</value></data>
+  <data name="IncidentSaveFailed" xml:space="preserve"><value>Note not saved. Try again.</value></data>
+  <data name="IncidentReadFailed" xml:space="preserve"><value>Unable to read the incident log.</value></data>
+  <data name="IncidentRehearsal" xml:space="preserve"><value>Rehearsal: nothing is recorded.</value></data>
 </root>

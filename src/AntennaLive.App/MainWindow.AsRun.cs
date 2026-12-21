@@ -34,7 +34,7 @@ public partial class MainWindow
 
         if (asRun is not null)
         {
-            asRunWindow = new AsRunWindow(asRun, asRunClock) { Owner = this };
+            asRunWindow = new AsRunWindow(asRun, asRunClock, incidents) { Owner = this };
             asRunWindow.Closed += (_, _) => asRunWindow = null;
             asRunWindow.Show();
         }

@@ -10,13 +10,15 @@ namespace AntennaLive.App;
 public partial class AsRunWindow : Window
 {
     private readonly AsRunRepository repository;
+    private readonly IncidentNoteRepository? incidents;
     private readonly CancellationTokenSource lifetime = new();
     private AsRunEntry[] entries = [];
 
-    internal AsRunWindow(AsRunRepository repository, IClock clock)
+    internal AsRunWindow(AsRunRepository repository, IClock clock, IncidentNoteRepository? incidents = null)
     {
         InitializeComponent();
         this.repository = repository;
+        this.incidents = incidents;
         FromDate.SelectedDate = ThroughDate.SelectedDate = clock.Now.Date;
         FromDate.SelectedDateChanged += (_, _) => ExportButton.IsEnabled = false;
         ThroughDate.SelectedDateChanged += (_, _) => ExportButton.IsEnabled = false;
@@ -45,9 +47,12 @@ public partial class AsRunWindow : Window
         Status.Text = "";
         try
         {
-            entries = await repository.ReadAsync(new DateTimeOffset(from), new DateTimeOffset(through.AddDays(1)), lifetime.Token);
+            var start = new DateTimeOffset(from);
+            var end = new DateTimeOffset(through.AddDays(1));
+            var plays = await repository.ReadAsync(start, end, lifetime.Token);
+            entries = incidents is null ? plays : Merge(plays, await incidents.ReadAsync(start, end, lifetime.Token));
             Entries.ItemsSource = entries;
-            Status.Text = string.Format(CultureInfo.CurrentCulture, AsRunText.Total, entries.Length);
+            Status.Text = string.Format(CultureInfo.CurrentCulture, AsRunText.Total, plays.Length);
             ExportButton.IsEnabled = true;
         }
         catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
@@ -60,6 +65,14 @@ public partial class AsRunWindow : Window
             Filters.IsEnabled = true;
         }
     }
+
+    /// <summary>Intercale la main courante (ANI-11) à son heure : texte en titre, profil en artiste.</summary>
+    internal static AsRunEntry[] Merge(AsRunEntry[] plays, IncidentNote[] notes) =>
+        [.. plays.Concat(notes.Select(note => new AsRunEntry($"incident-{note.Id}", note.RecordedUtcTicks, IncidentSource,
+                null, note.RundownId, null, note.Text, note.Author)))
+            .OrderBy(entry => entry.StartedUtcTicks)];
+
+    internal const string IncidentSource = "Incident";
 
     private async void ExportClick(object sender, RoutedEventArgs e)
     {
