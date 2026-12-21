@@ -158,6 +158,7 @@ public sealed partial class SimplifiedModeTests
              "EditValidityClick", "ExportCsvClick", "GroupVersionsClick", "ImportCsvClick", "ImportReportClick", "ListToLibraryClick", "ListToRundownClick", "LoudnessButton", "MetadataClick", "NewChild", "ProcessingButton", "RelinkClick",
              "SaveFilterClick", "UngroupVersionsClick", "WatchFoldersButton"],
             HiddenIdentifiers("LibraryWindow.xaml"));
+        Assert.Equal(["ExportPageClick", "ImportPageClick"], HiddenIdentifiers("CartWallWindow.xaml"));
     }
 
     [Theory]

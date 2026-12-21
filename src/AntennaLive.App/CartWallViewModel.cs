@@ -1,5 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.IO;
+using System.Text;
 using AntennaLive.Audio;
 using AntennaLive.Core;
 using AntennaLive.Data;
@@ -478,6 +480,68 @@ public sealed class CartWallViewModel(CartWallRepository wall, StudioPlayers pla
         PageTask = ShowPageAsync();
         await PageTask;
     }, CartWallText.InvalidGrid);
+
+    // ---- Import / export de page (CW-14) ----
+
+    /// <summary>Écrit la page ouverte dans un fichier de page. Permis page verrouillée : c'est une lecture.</summary>
+    public async Task ExportPageAsync(string path)
+    {
+        Status = "";
+        if (SelectedPage is not { } page)
+            return;
+        try
+        {
+            var file = await wall.ExportPageAsync(page.Id, lifetime.Token);
+            if (file is null)
+                return;
+            await File.WriteAllTextAsync(path, CartPageExchange.Serialize(file), new UTF8Encoding(false), lifetime.Token);
+            Status = string.Format(CartWallText.PageExported, page.Name, file.Cells.Count);
+        }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Status = CartWallText.PageExportFailed;
+        }
+        catch (Exception) { Status = CartWallText.SaveError; }
+    }
+
+    /// <summary>Lit le fichier et rapproche ses cases de la médiathèque sans rien écrire ; <c>null</c> si illisible ou page verrouillée.</summary>
+    public async Task<CartPageImportPlan?> PreviewImportAsync(string path)
+    {
+        Status = "";
+        if (RefuseIfLocked())
+            return null;
+        try
+        {
+            var file = CartPageExchange.Parse(await File.ReadAllTextAsync(path, lifetime.Token));
+            return CartPageExchange.Plan(file, await wall.ListCandidatesAsync(lifetime.Token));
+        }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+        catch (Exception ex) when (ex is FormatException or IOException or UnauthorizedAccessException)
+        {
+            Status = CartWallText.PageImportUnreadable;
+        }
+        catch (Exception) { Status = CartWallText.SaveError; }
+        return null;
+    }
+
+    /// <summary>Crée la page du plan chez le profil ouvert et l'ouvre. La page ouverte avant n'est pas modifiée.</summary>
+    public Task ApplyImportAsync(CartPageImportPlan plan) => GuardAsync(async token =>
+    {
+        if (SelectedPresenter is not { } presenter || RefuseIfLocked())
+            return;
+        if (plan.Assignments.Count == 0)
+        {
+            Status = CartWallText.PageImportNothing;
+            return;
+        }
+        var item = new CartPageItem(await wall.ImportPageAsync(presenter.Id, plan, token));
+        Pages.Add(item);
+        SelectedPage = item;
+        UpdatePageLabel();
+        await PageTask;
+        Status = string.Format(CartWallText.PageImported, item.Name, plan.Assignments.Count, plan.Issues.Count);
+    }, CartWallText.SaveError);
 
     /// <summary>Appelé à 30 Hz par la fenêtre : lecture de l'instantané sans verrou, aucun effet sur le moteur audio.</summary>
     public void Refresh()

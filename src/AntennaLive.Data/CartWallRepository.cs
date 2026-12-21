@@ -327,6 +327,128 @@ public sealed class CartWallRepository(StudioDatabase database)
             DELETE FROM cart_button WHERE page_id = @pageId AND grid_row = @row AND grid_column = @column
             """, new { pageId, row, column }) == 1, token);
 
+    // ---- Import / export d'une page (CW-14) ----
+
+    private sealed class ExportRow
+    {
+        public long GridRow { get; set; }
+        public long GridColumn { get; set; }
+        public string Title { get; set; } = "";
+        public string? Artist { get; set; }
+        public long DurationTicks { get; set; }
+        public string? Isrc { get; set; }
+        public string Path { get; set; } = "";
+        public long ButtonMode { get; set; }
+        public long Lane { get; set; }
+        public long ExclusiveGroup { get; set; }
+        public double GainDb { get; set; }
+        public string? Color { get; set; }
+        public long Ducks { get; set; }
+    }
+
+    private sealed class CandidateRow
+    {
+        public long Id { get; set; }
+        public string Path { get; set; } = "";
+        public string Title { get; set; } = "";
+        public string? Artist { get; set; }
+        public long DurationTicks { get; set; }
+        public string? Isrc { get; set; }
+    }
+
+    /// <summary>La page et toutes ses affectations sous forme portable, ou <c>null</c> si elle n'existe pas.</summary>
+    public Task<CartPageFile?> ExportPageAsync(long pageId, CancellationToken token) =>
+        database.RunAsync(connection =>
+        {
+            var page = connection.QuerySingleOrDefault<PageRow>(PageSelect + " WHERE id = @pageId", new { pageId });
+            if (page is null)
+                return null;
+            var cells = connection.Query<ExportRow>("""
+                SELECT b.grid_row AS GridRow, b.grid_column AS GridColumn, m.title AS Title, m.artist AS Artist,
+                       m.duration_ticks AS DurationTicks, m.isrc AS Isrc, m.path AS Path, b.button_mode AS ButtonMode,
+                       b.lane AS Lane, b.exclusive_group AS ExclusiveGroup, b.gain_db AS GainDb, b.color AS Color,
+                       b.ducks AS Ducks
+                FROM cart_button b
+                JOIN media m ON m.id = b.media_id
+                WHERE b.page_id = @pageId
+                ORDER BY b.grid_row, b.grid_column
+                """, new { pageId }).Select(row => new CartPageCell((int)row.GridRow, (int)row.GridColumn,
+                    new CartPageMedia(row.Title, row.Artist, row.DurationTicks, row.Isrc, row.Path),
+                    (CartButtonMode)row.ButtonMode, (CartLane)row.Lane, (int)row.ExclusiveGroup, row.GainDb, row.Color,
+                    row.Ducks != 0)).ToList();
+            return new CartPageFile(page.Name, (int)page.GridColumns, (int)page.GridRows, cells);
+        }, token);
+
+    /// <summary>Tous les médias de la médiathèque, pour rapprocher les cases d'une page importée.</summary>
+    public Task<List<CartMediaCandidate>> ListCandidatesAsync(CancellationToken token) =>
+        database.RunAsync(connection => connection.Query<CandidateRow>("""
+            SELECT id AS Id, path AS Path, title AS Title, artist AS Artist, duration_ticks AS DurationTicks, isrc AS Isrc
+            FROM media
+            """).Select(row => new CartMediaCandidate(row.Id, row.Path, row.Title, row.Artist, row.DurationTicks, row.Isrc))
+            .AsList(), token);
+
+    /// <summary>
+    /// Crée une nouvelle page chez ce profil avec les affectations du plan, en une transaction. Un nom déjà pris
+    /// devient « Nom (2) », « Nom (3) »... La page existante n'est jamais modifiée.
+    /// </summary>
+    public Task<CartPage> ImportPageAsync(long presenterId, CartPageImportPlan plan, CancellationToken token) =>
+        database.RunAsync(connection =>
+        {
+            using var transaction = connection.BeginTransaction();
+            if (connection.ExecuteScalar<long>("SELECT COUNT(*) FROM presenter WHERE id = @presenterId",
+                new { presenterId }, transaction) != 1)
+                throw new ArgumentException("Unknown presenter.", nameof(presenterId));
+            var taken = connection.Query<string>("SELECT name FROM cart_page WHERE presenter_id = @presenterId",
+                new { presenterId }, transaction).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            string name = UniqueName(CheckName(plan.Name), taken);
+            var row = connection.QuerySingle<PageRow>("""
+                INSERT INTO cart_page(position, name, presenter_id, grid_columns, grid_rows)
+                VALUES ((SELECT COALESCE(MAX(position), -1) + 1 FROM cart_page WHERE presenter_id = @presenterId),
+                        @name, @presenterId, @Columns, @Rows)
+                RETURNING id AS Id, position AS Position, name AS Name,
+                          grid_columns AS GridColumns, grid_rows AS GridRows
+                """, new { name, presenterId, plan.Layout.Columns, plan.Layout.Rows }, transaction);
+            foreach (var cell in plan.Assignments)
+            {
+                if (!plan.Layout.Contains(cell.Row, cell.Column) || !CartButtonGain.IsValid(cell.GainDb) ||
+                    !CartExclusiveGroup.IsValid(cell.ExclusiveGroup) || !Enum.IsDefined(cell.Mode) || !Enum.IsDefined(cell.Lane))
+                    throw new ArgumentException("Invalid assignment.", nameof(plan));
+                connection.Execute("""
+                    INSERT INTO cart_button(page_id, grid_row, grid_column, media_id, button_mode, lane, exclusive_group,
+                                            gain_db, color, ducks)
+                    VALUES (@pageId, @Row, @Column, @MediaId, @mode, @lane, @ExclusiveGroup, @GainDb, @stored, @ducks)
+                    """, new
+                {
+                    pageId = row.Id,
+                    cell.Row,
+                    cell.Column,
+                    cell.MediaId,
+                    mode = (int)cell.Mode,
+                    lane = (int)cell.Lane,
+                    cell.ExclusiveGroup,
+                    cell.GainDb,
+                    stored = CartPalette.Normalize(cell.Color),
+                    ducks = cell.Ducks ? 1 : 0
+                }, transaction);
+            }
+            token.ThrowIfCancellationRequested();
+            transaction.Commit();
+            return row.ToPage();
+        }, token);
+
+    private static string UniqueName(string name, HashSet<string> taken)
+    {
+        if (!taken.Contains(name))
+            return name;
+        for (int n = 2; ; n++)
+        {
+            string suffix = $" ({n})";
+            string candidate = (name.Length + suffix.Length > MaxNameLength ? name[..(MaxNameLength - suffix.Length)] : name) + suffix;
+            if (!taken.Contains(candidate))
+                return candidate;
+        }
+    }
+
     private const int SqliteConstraintUnique = 2067;
 
     private static bool IsUniqueViolation(Microsoft.Data.Sqlite.SqliteException exception) =>

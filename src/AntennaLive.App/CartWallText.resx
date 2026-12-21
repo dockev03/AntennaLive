@@ -77,4 +77,23 @@
   <data name="DuckMenu" xml:space="preserve"><value>Atténue les autres</value></data>
   <data name="DuckHelp" xml:space="preserve"><value>Tant que la case joue, les lecteurs A/B et les cartouches baissent (réglage de la profondeur dans Traitement audio).</value></data>
   <data name="DuckBadge" xml:space="preserve"><value>{0} · ↓</value></data>
+  <data name="PageExport" xml:space="preserve"><value>Exporter la page</value></data>
+  <data name="PageImport" xml:space="preserve"><value>Importer une page</value></data>
+  <data name="PageFileFilter" xml:space="preserve"><value>Page du cart wall (*.alpage)|*.alpage</value></data>
+  <data name="PageExportTitle" xml:space="preserve"><value>Exporter la page du cart wall</value></data>
+  <data name="PageImportTitle" xml:space="preserve"><value>Importer une page du cart wall</value></data>
+  <data name="PageExported" xml:space="preserve"><value>Page « {0} » exportée : {1} case(s).</value></data>
+  <data name="PageExportFailed" xml:space="preserve"><value>Export impossible : fichier non écrit.</value></data>
+  <data name="PageImportUnreadable" xml:space="preserve"><value>Import impossible : ce fichier n'est pas une page du cart wall lisible.</value></data>
+  <data name="PageImportNothing" xml:space="preserve"><value>Aucune case du fichier ne correspond à la médiathèque : rien n'est importé.</value></data>
+  <data name="PageImported" xml:space="preserve"><value>Page « {0} » importée : {1} case(s) reprise(s), {2} ignorée(s).</value></data>
+  <data name="PageReportTitle" xml:space="preserve"><value>Import de page</value></data>
+  <data name="PageReportSummary" xml:space="preserve"><value>Page « {0} » ({1} × {2}) : {3} case(s) reprise(s), {4} ignorée(s). Une nouvelle page sera créée.</value></data>
+  <data name="PageReportIgnored" xml:space="preserve"><value>Ignorée</value></data>
+  <data name="PageReportCell" xml:space="preserve"><value>Ligne {0}, colonne {1} : {2}</value></data>
+  <data name="PageNotFound" xml:space="preserve"><value>Titre introuvable dans la médiathèque</value></data>
+  <data name="PageAmbiguous" xml:space="preserve"><value>Plusieurs titres possibles : rien n'est deviné</value></data>
+  <data name="PageOutsideGrid" xml:space="preserve"><value>Case hors de la grille de la page</value></data>
+  <data name="PageInvalidSettings" xml:space="preserve"><value>Réglages de la case invalides</value></data>
+  <data name="PageDuplicateCell" xml:space="preserve"><value>Case déjà définie plus haut dans le fichier</value></data>
 </root>

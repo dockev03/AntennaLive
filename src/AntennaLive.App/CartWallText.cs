@@ -77,4 +77,23 @@ public static class CartWallText
     public static string DuckMenu => Resources.GetString(nameof(DuckMenu))!;
     public static string DuckHelp => Resources.GetString(nameof(DuckHelp))!;
     public static string DuckBadge => Resources.GetString(nameof(DuckBadge))!;
+    public static string PageExport => Resources.GetString(nameof(PageExport))!;
+    public static string PageImport => Resources.GetString(nameof(PageImport))!;
+    public static string PageFileFilter => Resources.GetString(nameof(PageFileFilter))!;
+    public static string PageExportTitle => Resources.GetString(nameof(PageExportTitle))!;
+    public static string PageImportTitle => Resources.GetString(nameof(PageImportTitle))!;
+    public static string PageExported => Resources.GetString(nameof(PageExported))!;
+    public static string PageExportFailed => Resources.GetString(nameof(PageExportFailed))!;
+    public static string PageImportUnreadable => Resources.GetString(nameof(PageImportUnreadable))!;
+    public static string PageImportNothing => Resources.GetString(nameof(PageImportNothing))!;
+    public static string PageImported => Resources.GetString(nameof(PageImported))!;
+    public static string PageReportTitle => Resources.GetString(nameof(PageReportTitle))!;
+    public static string PageReportSummary => Resources.GetString(nameof(PageReportSummary))!;
+    public static string PageReportIgnored => Resources.GetString(nameof(PageReportIgnored))!;
+    public static string PageReportCell => Resources.GetString(nameof(PageReportCell))!;
+    public static string PageNotFound => Resources.GetString(nameof(PageNotFound))!;
+    public static string PageAmbiguous => Resources.GetString(nameof(PageAmbiguous))!;
+    public static string PageOutsideGrid => Resources.GetString(nameof(PageOutsideGrid))!;
+    public static string PageInvalidSettings => Resources.GetString(nameof(PageInvalidSettings))!;
+    public static string PageDuplicateCell => Resources.GetString(nameof(PageDuplicateCell))!;
 }

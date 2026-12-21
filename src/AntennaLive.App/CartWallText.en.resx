@@ -77,4 +77,23 @@
   <data name="DuckMenu" xml:space="preserve"><value>Ducks the others</value></data>
   <data name="DuckHelp" xml:space="preserve"><value>While the pad plays, the A/B decks and cartridges are lowered (depth set in Audio processing).</value></data>
   <data name="DuckBadge" xml:space="preserve"><value>{0} · ↓</value></data>
+  <data name="PageExport" xml:space="preserve"><value>Export page</value></data>
+  <data name="PageImport" xml:space="preserve"><value>Import page</value></data>
+  <data name="PageFileFilter" xml:space="preserve"><value>Cart wall page (*.alpage)|*.alpage</value></data>
+  <data name="PageExportTitle" xml:space="preserve"><value>Export the cart wall page</value></data>
+  <data name="PageImportTitle" xml:space="preserve"><value>Import a cart wall page</value></data>
+  <data name="PageExported" xml:space="preserve"><value>Page "{0}" exported: {1} pad(s).</value></data>
+  <data name="PageExportFailed" xml:space="preserve"><value>Export failed: file not written.</value></data>
+  <data name="PageImportUnreadable" xml:space="preserve"><value>Import failed: this is not a readable cart wall page file.</value></data>
+  <data name="PageImportNothing" xml:space="preserve"><value>No pad in the file matches the library: nothing imported.</value></data>
+  <data name="PageImported" xml:space="preserve"><value>Page "{0}" imported: {1} pad(s) kept, {2} ignored.</value></data>
+  <data name="PageReportTitle" xml:space="preserve"><value>Page import</value></data>
+  <data name="PageReportSummary" xml:space="preserve"><value>Page "{0}" ({1} x {2}): {3} pad(s) kept, {4} ignored. A new page will be created.</value></data>
+  <data name="PageReportIgnored" xml:space="preserve"><value>Ignored</value></data>
+  <data name="PageReportCell" xml:space="preserve"><value>Row {0}, column {1}: {2}</value></data>
+  <data name="PageNotFound" xml:space="preserve"><value>Track not found in the library</value></data>
+  <data name="PageAmbiguous" xml:space="preserve"><value>Several matching tracks: nothing is guessed</value></data>
+  <data name="PageOutsideGrid" xml:space="preserve"><value>Pad outside the page grid</value></data>
+  <data name="PageInvalidSettings" xml:space="preserve"><value>Invalid pad settings</value></data>
+  <data name="PageDuplicateCell" xml:space="preserve"><value>Pad already defined earlier in the file</value></data>
 </root>
