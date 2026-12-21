@@ -1,0 +1,11 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Title" xml:space="preserve"><value>Beat-matched segue</value></data>
+  <data name="Enable" xml:space="preserve"><value>Match rundown crossfades to the beat when both grids are reliable</value></data>
+  <data name="Help" xml:space="preserve"><value>The next track starts on a beat of the current one, preferably at the end of a phrase (16 or 8 bars), takes its tempo during the fade, then returns to its original speed. Otherwise, a regular crossfade. The mix point moves at most 15 s earlier.</value></data>
+  <data name="Tolerance" xml:space="preserve"><value>Accepted tempo gap (%, 0 to 8)</value></data>
+  <data name="ReturnRate" xml:space="preserve"><value>Return to original tempo (% per second, 0.1 to 2)</value></data>
+  <data name="Invalid" xml:space="preserve"><value>Gap from 0 to 8 % and return from 0.1 to 2 % per second.</value></data>
+  <data name="InvalidStored" xml:space="preserve"><value>Unreadable beat-matched segue setting: defaults applied.</value></data>
+</root>

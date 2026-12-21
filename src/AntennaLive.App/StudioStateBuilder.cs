@@ -26,11 +26,13 @@ internal static class StudioStateBuilder
     private static TimeSpan Cut(RundownRow current, TimeSpan duration, DateTimeOffset? cutAt) =>
         cutAt - current.StartedAt is { } left && left > TimeSpan.Zero && left < duration ? left : duration;
 
-    /// <summary>Durée jusqu'au départ du suivant : le point de mix, comme dans l'estimation des heures du conducteur.</summary>
+    /// <summary>Durée jusqu'au départ du suivant : le point de mix, calé ou classique, comme dans l'estimation des heures du conducteur.</summary>
     /// <remarks>Comme le moteur : le fondu et la durée du suivant, en temps réel, rapportés au temps du titre.</remarks>
     private static TimeSpan MixDuration(RundownRow current, RundownRow? next, TimeSpan crossfade, double speed) =>
         next is null
             ? current.Duration
+            : current.Transition == RundownTransition.Fade && next.Audio?.BeatMixStart is { } start && start < current.Duration
+            ? start // Départ calé sur le temps (AUD-18) prévu par le moteur.
             : RundownTiming.NextOffset(current.Transition, current.Duration, current.Segue,
                 (next.Audio?.Crossfade ?? crossfade) * Rate(speed), next.Duration * Rate(speed));
 

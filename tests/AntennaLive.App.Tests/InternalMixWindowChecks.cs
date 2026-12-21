@@ -39,7 +39,7 @@ internal static class InternalMixWindowChecks
             await window.LoadSettingsAsync(default);
             Assert.False(Find<DockPanel>(window, "ProgramPanel").IsVisible);
             // WPF impose le noir aux panneaux repliés : illisible sur le thème sombre.
-            foreach (var name in new[] { "ToolsExpander", "AlertSettings", "DeviceSettings", "LimiterEditor" })
+            foreach (var name in new[] { "ToolsExpander", "AlertSettings", "DeviceSettings", "LimiterEditor", "BeatMixEditor" })
                 Assert.Same(window.FindResource("TextBrush"), Find<Expander>(window, name).Foreground);
             Find<Button>(window, button).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await FaderStudio.UntilAsync(() => Find<StackPanel>(window, "Transport").IsVisible, "mixage actif");

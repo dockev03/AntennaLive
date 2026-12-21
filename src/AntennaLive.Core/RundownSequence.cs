@@ -22,6 +22,12 @@ public readonly record struct RundownPlayback(IRundownEntry Entry, TimeSpan? Pos
 
     /// <summary>Vitesse du lecteur (AUD-16), 1 = vitesse d'origine. Le titre en cours seul en dépend.</summary>
     public double Speed { get => speed > 0 ? speed : 1; init => speed = value; }
+
+    /// <summary>
+    /// Départ calé sur le temps du titre suivant (AUD-18) prévu par le moteur, en temps du titre en cours ; remplace le
+    /// point de mix du fondu classique.
+    /// </summary>
+    public TimeSpan? BeatMixStart { get; init; }
 }
 
 /// <param name="Skipped">La ligne ne passera pas : une heure fixe tombe avant son tour.</param>
@@ -65,11 +71,13 @@ public static class RundownSequence
     /// le résultat reste en temps du titre.
     /// </param>
     public static TimeSpan Lead(IReadOnlyList<IRundownEntry> entries, IRundownEntry track, int next, RundownMode mode,
-        TimeSpan crossfade, Func<int, bool>? skipTrack = null, double speed = 1)
+        TimeSpan crossfade, Func<int, bool>? skipTrack = null, double speed = 1, TimeSpan? beatMixStart = null)
     {
         int following = NextTrack(entries, next, skipTrack);
         return following == entries.Count || Holds(entries, next, following, mode)
             ? track.Duration
+            : track.Transition == RundownTransition.Fade && beatMixStart is { } start && start < track.Duration
+            ? start
             : RundownTiming.NextOffset(track.Transition, track.Duration, track.Segue,
                 (entries[following].Crossfade ?? crossfade) * speed, entries[following].Duration * speed);
     }
@@ -84,7 +92,8 @@ public static class RundownSequence
         {
             if (playing.Position is { } position)
             {
-                var lead = Lead(entries, playing.Entry, next, mode, crossfade, skipTrack, playing.Speed);
+                var lead = Lead(entries, playing.Entry, next, mode, crossfade, skipTrack, playing.Speed,
+                    playing.BeatMixStart);
                 at = now + (lead > position ? (lead - position) / playing.Speed : TimeSpan.Zero);
             }
             provisional |= !playing.Advancing || !RundownTiming.CanAdvance(mode, playing.Entry.Transition);

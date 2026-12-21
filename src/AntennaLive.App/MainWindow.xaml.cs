@@ -189,6 +189,7 @@ public partial class MainWindow : Window
         await LoadDevicesAsync(token);
         await LoadSilenceAsync(token);
         await LoadLimiterAsync(token);
+        await LoadBeatMixAsync(token);
         bool validFades = await fadePreferences.LoadAsync(token);
         ShowDefaults();
         if (!validFades)
