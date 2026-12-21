@@ -1,6 +1,6 @@
 # Roadmap
 
-Le MVP permet de faire un direct complet au studio (60 fonctionnalités, 121 points de complexité). La V1 couvre le confort, la fiabilité et les 50 fonctionnalités avancées initialement prévues en V2 (125 fonctionnalités au total, 293 points). Complexité : 1 = quelques heures, 3 = quelques soirées, 5 = plusieurs semaines.
+Le MVP permet de faire un direct complet au studio (60 fonctionnalités, 121 points de complexité). La V1 couvre le confort, la fiabilité et les 50 fonctionnalités avancées initialement prévues en V2 (126 fonctionnalités au total, 295 points). Complexité : 1 = quelques heures, 3 = quelques soirées, 5 = plusieurs semaines.
 
 ## Estimation de l'ensemble du périmètre
 
@@ -9,8 +9,8 @@ Base : complexité convertie en heures (1 = 3 h, 2 = 6 h, 3 = 10 h, 4 = 20 h, 5 
 | Version | Fonctionnalités | Charge brute | Développeur seul | Temps humain avec assistance | Sessions planifiées |
 |---|---|---|---|---|---|
 | MVP | 60 | ~390 h | ~545 h | ~185 h | 25 |
-| V1 | 125 | ~995 h | ~1 390 h | ~500 h | 76 |
-| Total | 185 | ~1 385 h | ~1 935 h | ~685 h | 101 |
+| V1 | 126 | ~1 000 h | ~1 400 h | ~505 h | 77 |
+| Total | 186 | ~1 390 h | ~1 945 h | ~690 h | 102 |
 
 Durée indicative à partir du démarrage de chaque lot, au rythme indiqué :
 
@@ -129,6 +129,7 @@ Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différé
 | [ ] | 19c ⏳ | Adaptation X32 Compact, lecture et synchronisation des Scribble Strips | X32-20 X32-14 X32-15 |
 | [ ] | 19d ⏳ | Retour d'état en direct et profils de Scribble Strips par émission / animateur | X32-16 X32-17 |
 | [ ] | 19e 🧠 ⏳ | Envoi de presets / configuration et sauvegarde / restauration de la X32 | X32-18 X32-19 |
+| [ ] | 19f ⏳ | Atténuation par la console en option (porte en mode DUCK), variante de CW-13 | X32-21 |
 | [ ] | 20a | Assistant de premier lancement | PER-06 |
 | [ ] | 20b | Installeur Windows, publication à chaque tag de version | INS-06 INS-10 |
 | [ ] | 20c | Guide animateur, guide d'installation et d'administration | INS-09 |
@@ -147,7 +148,7 @@ Raisons de l'ordre :
 - **21e et 22b avant 22c** : filtres de médiathèque et horloges disponibles pour la génération automatique. **11b et 22a avant 22d** : heures fixes et annulation des ajustements. **19b avant 23d** : réutiliser la capture audio ; 23d est donc placée juste après 19b, dans le bloc reporté.
 - **11d avant 24d, 25a et 26a** (journal de diffusion), **21c avant 26c** (métadonnées de droits), **24d et 26b avant 26d** (incidents et temps de parole).
 - **16a à 16c avant 25c à 25e** : contrats et identifiants communs, puis essais de bout en bout. **13c avant 25b** : s'appuyer sur le lien entre les deux médiathèques.
-- **Report du 2026-12-20** : ordre réel 21 à 26, 27a, 19a à 19e (avec 23d), 20a à 20d, 27b, 27c, 28.
+- **Report du 2026-12-20** : ordre réel 21 à 26, 27a, 19a à 19f (avec 23d), 20a à 20d, 27b, 27c, 28.
 - **Tempo et enchaînements calés (23e à 23h, ajoutés le 2026-12-20)** : dans le bloc audio, après 23a à 23c, donc avant les guides et les recettes 20d et 28. **23e avant 23g** (l'alignement de tempo réutilise le varispeed), **23f avant 23g** (le calage demande la phase, pas seulement le BPM), **23g avant 23h** (juger à l'oreille si la variation de hauteur gêne avant d'ajouter le time-stretch).
 - **20b avant 27b**, puis **27b avant 27c** : partir des artefacts de publication et éprouver la mise à jour des versions signées. La recette 28 suit 20d, les validations matérielles et les étapes 21 à 27.
 
