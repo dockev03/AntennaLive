@@ -284,7 +284,7 @@ public sealed class RundownWindowTests
             var pads = Descendants<Button>(wall).Where(button => button.DataContext is CartButtonViewModel).ToArray();
             Assert.Equal(24, pads.Length);
             Assert.All(pads, pad => Assert.True(pad.AllowDrop));
-            Assert.Equal(12, pads[0].ContextMenu!.Items.Count);
+            Assert.Equal(13, pads[0].ContextMenu!.Items.Count); // dont « Atténue les autres » (CW-13)
 
             // CW-07 : une zone par voie dans le pied, chacune avec son propre Stop.
             var lanes = Assert.IsType<ItemsControl>(wall.FindName("LanePanel"));
