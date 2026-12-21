@@ -21,6 +21,20 @@ public sealed record MediaItem(long Id, string Path, string Title, string? Artis
     public long? WorkId { get; init; }
     public IReadOnlyList<string> Tags { get; init; } = [];
 
+    /// <summary>Grille de temps de l'analyse à jour (AUD-17), absente sans pulsation nette.</summary>
+    public BeatGrid? DetectedGrid { get; init; }
+
+    /// <summary>Fiabilité de la grille détectée, de 0 à 1 ; un réglage à la main ne la change pas.</summary>
+    public double? GridConfidence { get; init; }
+
+    /// <summary>Grille réglée à la main dans l'éditeur, jamais écrasée par l'analyse.</summary>
+    public BeatGrid? ManualGrid { get; init; }
+
+    /// <summary>Grille utilisée : la réglée à la main, sinon la détectée.</summary>
+    public BeatGrid? Grid => ManualGrid ?? DetectedGrid;
+
+    public bool GridIsReliable => Grid is not null && BeatGrid.IsReliable(GridConfidence);
+
     /// <summary>Tempo à afficher (MED-20) : saisi ou détecté à la demande, sinon le tag, sinon la détection.</summary>
     public BpmChoice BpmValue => BpmChoice.Resolve(BpmManual, Bpm, BpmDetected);
 
