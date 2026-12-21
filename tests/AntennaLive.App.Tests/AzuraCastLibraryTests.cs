@@ -61,7 +61,7 @@ public sealed class AzuraCastLibraryTests : IAsyncLifetime
 
     private async Task<MediaItem> AddLocalAsync(string relative, double seconds, PlaybackMarkers markers = default)
     {
-        string path = Path.Combine(Folder, relative);
+        string path = Path.GetFullPath(Path.Combine(Folder, relative)); // Windows : « / » en « \ », comme à l'import.
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         await File.WriteAllBytesAsync(path, SimulatedStation.SilentWave(seconds));
         await new MediaImporter(media).ImportAsync([path], null, null, default);
