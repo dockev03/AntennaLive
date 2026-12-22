@@ -23,4 +23,14 @@
   <data name="Dropped" xml:space="preserve"><value>Journal de diffusion incomplet : des départs ont été perdus</value></data>
   <data name="History" xml:space="preserve"><value>Passages : {0:N0} · Dernière diffusion : {1}</value></data>
   <data name="Never" xml:space="preserve"><value>Jamais</value></data>
+  <data name="Statistics" xml:space="preserve"><value>Statistiques</value></data>
+  <data name="Category" xml:space="preserve"><value>Catégorie</value></data>
+  <data name="Show" xml:space="preserve"><value>Émission</value></data>
+  <data name="AllPlays" xml:space="preserve"><value>Toutes les diffusions</value></data>
+  <data name="FrenchShare" xml:space="preserve"><value>Titres francophones : {0} sur {1} diffusions ({2:0.0} %)</value></data>
+  <data name="NoPlay" xml:space="preserve"><value>Aucune diffusion sur cette sélection.</value></data>
+  <data name="TopTitles" xml:space="preserve"><value>Top des titres</value></data>
+  <data name="TopArtists" xml:space="preserve"><value>Top des artistes</value></data>
+  <data name="Rank" xml:space="preserve"><value>Rang</value></data>
+  <data name="Plays" xml:space="preserve"><value>Diffusions</value></data>
 </root>

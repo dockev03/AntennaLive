@@ -202,4 +202,8 @@ Enter times from the start of the file, in 00:00:00.000 format. Leave empty to c
   <data name="GridResetTip" xml:space="preserve"><value>Drops the manual setting and goes back to the analysed grid.</value></data>
   <data name="GridShow" xml:space="preserve"><value>Show grid</value></data>
   <data name="GridNeedsTempo" xml:space="preserve"><value>Enter a grid tempo first.</value></data>
+  <data name="MarkFrench" xml:space="preserve"><value>Mark as French</value></data>
+  <data name="UnmarkFrench" xml:space="preserve"><value>Unmark French</value></data>
+  <data name="FrenchMarked" xml:space="preserve"><value>FR tag added to {0} track(s).</value></data>
+  <data name="FrenchUnmarked" xml:space="preserve"><value>FR tag removed from {0} track(s).</value></data>
 </root>

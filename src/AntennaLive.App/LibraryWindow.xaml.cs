@@ -360,6 +360,22 @@ public partial class LibraryWindow : Window
             Tracks.SelectedItem = updated;
     }
 
+    private async void MarkFrenchClick(object sender, RoutedEventArgs e) => await SetFrenchAsync(true);
+
+    private async void UnmarkFrenchClick(object sender, RoutedEventArgs e) => await SetFrenchAsync(false);
+
+    private async Task SetFrenchAsync(bool french)
+    {
+        var ids = Tracks.SelectedItems.Cast<MediaRow>().Select(row => row.Track.Id).ToArray();
+        if (ids.Length == 0)
+        {
+            model.Status = LibraryText.SelectTracks;
+            return;
+        }
+
+        await model.SetFrenchAsync(ids, french);
+    }
+
     private async void EditNoteClick(object sender, RoutedEventArgs e)
     {
         if (Tracks.SelectedItems.Count != 1 || Tracks.SelectedItem is not MediaRow row)

@@ -201,4 +201,8 @@
   <data name="GridResetTip" xml:space="preserve"><value>Abandonne le réglage à la main et revient à la grille de l'analyse.</value></data>
   <data name="GridShow" xml:space="preserve"><value>Afficher la grille</value></data>
   <data name="GridNeedsTempo" xml:space="preserve"><value>Indiquez d'abord un tempo de grille.</value></data>
+  <data name="MarkFrench" xml:space="preserve"><value>Marquer FR</value></data>
+  <data name="UnmarkFrench" xml:space="preserve"><value>Retirer FR</value></data>
+  <data name="FrenchMarked" xml:space="preserve"><value>Étiquette FR ajoutée : {0} titre(s).</value></data>
+  <data name="FrenchUnmarked" xml:space="preserve"><value>Étiquette FR retirée : {0} titre(s).</value></data>
 </root>

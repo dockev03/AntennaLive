@@ -150,6 +150,10 @@
                 <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:LibraryText.EditValidity}" Click="EditValidityClick" IsEnabled="{Binding IsReady}"/>
                 <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:LibraryText.EditTags}" Click="EditTagsClick"
                         IsEnabled="{Binding IsReady}"/>
+                <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:LibraryText.MarkFrench}" Click="MarkFrenchClick"
+                        IsEnabled="{Binding IsReady}"/>
+                <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:LibraryText.UnmarkFrench}" Click="UnmarkFrenchClick"
+                        IsEnabled="{Binding IsReady}"/>
                 <Button Content="{x:Static local:LibraryText.EditNote}" Click="EditNoteClick"
                         IsEnabled="{Binding CanEditNotes}"/>
                 <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:LibraryText.Rights}" Click="EditRightsClick"

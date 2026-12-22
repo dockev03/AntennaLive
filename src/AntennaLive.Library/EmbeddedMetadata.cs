@@ -4,7 +4,7 @@ using AntennaLive.Data;
 namespace AntennaLive.Library;
 
 /// <summary>
-/// Ce que l'analyse de fond relit du fichier en plus de l'audio (MED-21, MED-22) : ISRC et label, puis l'image de
+/// Ce que l'analyse de fond relit du fichier en plus de l'audio (MED-21, MED-22) : ISRC, label et langue (STA-02), puis l'image de
 /// pochette intégrée aux tags ou, à défaut, <c>cover</c> / <c>folder</c> / <c>front</c> du dossier. Aucun accès réseau.
 /// </summary>
 public static class EmbeddedMetadata
@@ -20,11 +20,14 @@ public static class EmbeddedMetadata
         string? isrc = null;
         string? label = null;
         byte[]? cover = null;
+        bool french = false;
         try
         {
             using var file = TagLib.File.Create(path);
             isrc = Isrc.Normalize(file.Tag.ISRC);
             label = AudioMetadata.Clean(file.Tag.Publisher);
+            if (file.GetTag(TagLib.TagTypes.Id3v2) is TagLib.Id3v2.Tag id3)
+                french = FrenchTrack.IsFrenchLanguage(TagLib.Id3v2.TextInformationFrame.Get(id3, "TLAN", false)?.Text);
             var pictures = file.Tag.Pictures
                 .Where(picture => picture.Data.Count is > 0 and <= MaxCoverBytes)
                 .OrderBy(picture => picture.Type == TagLib.PictureType.FrontCover ? 0 : 1)
@@ -38,7 +41,7 @@ public static class EmbeddedMetadata
         }
 
         token.ThrowIfCancellationRequested();
-        return new(isrc, label, cover ?? FolderCover(path));
+        return new(isrc, label, cover ?? FolderCover(path), french);
     }
 
     private static byte[]? FolderCover(string path)

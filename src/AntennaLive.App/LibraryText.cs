@@ -228,4 +228,8 @@ public static class LibraryText
     public static string GridResetTip => Resources.GetString(nameof(GridResetTip))!;
     public static string GridShow => Resources.GetString(nameof(GridShow))!;
     public static string GridNeedsTempo => Resources.GetString(nameof(GridNeedsTempo))!;
+    public static string MarkFrench => Resources.GetString(nameof(MarkFrench))!;
+    public static string UnmarkFrench => Resources.GetString(nameof(UnmarkFrench))!;
+    public static string FrenchMarked => Resources.GetString(nameof(FrenchMarked))!;
+    public static string FrenchUnmarked => Resources.GetString(nameof(FrenchUnmarked))!;
 }

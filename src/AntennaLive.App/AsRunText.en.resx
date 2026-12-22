@@ -23,4 +23,14 @@
   <data name="Dropped" xml:space="preserve"><value>Broadcast log incomplete: some starts were lost</value></data>
   <data name="History" xml:space="preserve"><value>Plays: {0:N0} · Last broadcast: {1}</value></data>
   <data name="Never" xml:space="preserve"><value>Never</value></data>
+  <data name="Statistics" xml:space="preserve"><value>Statistics</value></data>
+  <data name="Category" xml:space="preserve"><value>Category</value></data>
+  <data name="Show" xml:space="preserve"><value>Show</value></data>
+  <data name="AllPlays" xml:space="preserve"><value>All plays</value></data>
+  <data name="FrenchShare" xml:space="preserve"><value>French tracks: {0} of {1} plays ({2:0.0}%)</value></data>
+  <data name="NoPlay" xml:space="preserve"><value>No play in this selection.</value></data>
+  <data name="TopTitles" xml:space="preserve"><value>Top tracks</value></data>
+  <data name="TopArtists" xml:space="preserve"><value>Top artists</value></data>
+  <data name="Rank" xml:space="preserve"><value>Rank</value></data>
+  <data name="Plays" xml:space="preserve"><value>Plays</value></data>
 </root>
