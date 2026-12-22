@@ -46,7 +46,8 @@ public interface IOnAirDeskRundownTransport
     Task<OnAirDeskPlayResult> SendPlayAsync(Uri endpoint, string token, OnAirDeskPlay play, CancellationToken cancellationToken);
 }
 
-internal sealed class OnAirDeskSimulator : IOnAirDeskTransport, IOnAirDeskRundownTransport, IOnAirDeskCatalogTransport
+internal sealed class OnAirDeskSimulator : IOnAirDeskTransport, IOnAirDeskRundownTransport, IOnAirDeskCatalogTransport,
+    IOnAirDeskRegieTransport
 {
     private StudioState? latest;
     private int online = 1;
@@ -91,6 +92,31 @@ internal sealed class OnAirDeskSimulator : IOnAirDeskTransport, IOnAirDeskRundow
         cancellationToken.ThrowIfCancellationRequested();
         return Task.FromResult(!Online ? OnAirDeskPlayResult.Retry : plays.GetOrAdd(play.EventId, play) == play
             ? OnAirDeskPlayResult.Accepted : OnAirDeskPlayResult.Conflict);
+    }
+
+    public OnAirDeskRegie? Regie { get; set; } = new(1, null, true, []);
+    public List<string> Seen { get; } = [];
+    public OnAirDeskSeenResult SeenResult { get; set; } = OnAirDeskSeenResult.Accepted;
+
+    public Task<OnAirDeskRegie?> ReadRegieAsync(Uri endpoint, string token, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Online ? Task.FromResult(Regie) : throw new HttpRequestException();
+    }
+
+    public Task<OnAirDeskSeenResult> MarkSeenAsync(Uri endpoint, string token, string messageId,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!Online)
+            throw new HttpRequestException();
+        if (SeenResult == OnAirDeskSeenResult.Accepted)
+        {
+            Seen.Add(messageId);
+            if (Regie is { Message: { } message } regie && message.Id == messageId)
+                Regie = regie with { Message = message with { Seen = true } };
+        }
+        return Task.FromResult(SeenResult);
     }
 
     public Task<HttpStatusCode> PublishCatalogAsync(Uri endpoint, string token, ReadOnlyMemory<byte> body,
