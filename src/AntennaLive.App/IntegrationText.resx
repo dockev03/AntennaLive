@@ -24,6 +24,9 @@
   <data name="OfflineDetail" xml:space="preserve"><value>L’antenne continue. L’état courant sera renvoyé à la reconnexion.</value></data>
   <data name="AlreadyRunning" xml:space="preserve"><value>AntennaLive est déjà ouvert sur ce poste.</value></data>
   <data name="PublishCatalog" xml:space="preserve"><value>Publier le catalogue de ce poste</value></data>
+  <data name="ShareNotes" xml:space="preserve"><value>Partager les notes de titre</value></data>
+  <data name="ShareNotesHint" xml:space="preserve"><value>Les notes partagées sont lisibles par tous les comptes OnAir-Desk.</value></data>
+  <data name="CatalogWithoutNotes" xml:space="preserve"><value>Catalogue reçu sans les notes : OnAir-Desk 0.18.0 ou ultérieur est nécessaire.</value></data>
   <data name="CatalogPending" xml:space="preserve"><value>Publication du catalogue en attente.</value></data>
   <data name="CatalogPublished" xml:space="preserve"><value>Catalogue reçu par OnAir-Desk.</value></data>
   <data name="CatalogOffline" xml:space="preserve"><value>Catalogue en attente. Un nouvel envoi sera tenté.</value></data>

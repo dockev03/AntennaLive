@@ -24,7 +24,7 @@ internal sealed record WireNext(string Title, string Artist, long DurationMs, lo
 internal sealed record WireState(int Version, WireNowPlaying? NowPlaying, WireNext? Next,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? Live);
 
-internal sealed record WireHello(bool Ok, int Version);
+internal sealed record WireHello(bool Ok, int Version, int CatalogVersion = 1);
 
 internal static class OnAirDeskWire
 {
@@ -207,6 +207,18 @@ public sealed class OnAirDeskHttpTransport : IOnAirDeskTransport, IOnAirDeskRund
         using var request = Request(HttpMethod.Put, endpoint, CatalogPath, token, content);
         using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
         return response.StatusCode;
+    }
+
+    public async Task<(HttpStatusCode Status, int Version)> ReadCatalogVersionAsync(Uri endpoint, string token,
+        CancellationToken cancellationToken)
+    {
+        using var http = createClient(endpoint);
+        using var request = Request(HttpMethod.Get, endpoint, ProbePath, token, null);
+        using var response = await http.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        if (response.StatusCode != HttpStatusCode.OK)
+            return (response.StatusCode, 0);
+        var hello = await response.Content.ReadFromJsonAsync<WireHello>(OnAirDeskWire.Json, cancellationToken).ConfigureAwait(false);
+        return hello is { Ok: true } ? (HttpStatusCode.OK, hello.CatalogVersion) : throw new JsonException();
     }
 
     public async Task<OnAirDeskRegie?> ReadRegieAsync(Uri endpoint, string token, CancellationToken cancellationToken)

@@ -33,5 +33,6 @@ Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité : description.
 - **OAD-13** (Cx 2) **Liners OnAir-Desk** : Cartes de liners (nom, slogan, standard) affichables à la demande dans AntennaLive.
   - **Livré en 25d** : bouton **Liners…** de la colonne régie, cartes actives dans une fenêtre non bloquante.
 - **OAD-14** (Cx 2) **Étiquettes et notes partagées** : Étiquettes (ex. FR) et notes de titre communes aux deux logiciels.
+  - **Livré en 25e** : les étiquettes partaient déjà avec le catalogue ; les notes de titre s'y ajoutent sur demande (**Partager les notes de titre**, désactivé par défaut). AntennaLive est la seule source, OnAir-Desk les affiche en lecture seule (ADR-81, OnAir-Desk 0.18.0).
 - **OAD-15** (Cx 2) **Simulateur AntennaLive pour les tests** : Mode qui rejoue un faux direct pour les tests de bout en bout d'OnAir-Desk.
   - **Livré en 25c** : outil console `tools/AntennaLiveSimulator`, au clavier ou en scénario, pour un OnAir-Desk de test (ADR-79).

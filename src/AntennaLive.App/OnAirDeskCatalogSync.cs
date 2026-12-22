@@ -8,9 +8,10 @@ using Microsoft.Extensions.Logging;
 
 namespace AntennaLive.App;
 
-internal enum OnAirDeskCatalogStatus { Off, Pending, Published, Offline, Unsupported, Refused, OutOfBounds }
+internal enum OnAirDeskCatalogStatus { Off, Pending, Published, Offline, Unsupported, Refused, OutOfBounds, PublishedWithoutNotes }
 
-internal sealed class OnAirDeskCatalogSync(MediaRepository media, IntegrationPreferences preferences,
+internal sealed class OnAirDeskCatalogSync(MediaRepository media, MediaNoteRepository notes,
+    IntegrationPreferences preferences,
     IOnAirDeskCatalogTransport transport, TimeProvider time, ILogger<OnAirDeskCatalogSync> logger) : BackgroundService
 {
     private static readonly TimeSpan Interval = TimeSpan.FromMinutes(1);
@@ -42,32 +43,39 @@ internal sealed class OnAirDeskCatalogSync(MediaRepository media, IntegrationPre
 
         try
         {
+            // Les notes ne partent que sur demande, vers un serveur qui annonce la version 2 (ADR-81).
+            int version = 1;
+            if (settings.ShareOnAirDeskNotes)
+            {
+                var hello = await AttemptAsync(settings,
+                    cancel => transport.ReadCatalogVersionAsync(endpoint, preferences.ReadToken(settings), cancel), token)
+                    .ConfigureAwait(false);
+                if (!ReferenceEquals(settings, preferences.Current))
+                    return;
+                if (hello.Status != HttpStatusCode.OK)
+                {
+                    SetStatus(Failure(hello.Status));
+                    return;
+                }
+                version = hello.Version;
+            }
+            var published = settings.ShareOnAirDeskNotes && version < 2
+                ? OnAirDeskCatalogStatus.PublishedWithoutNotes : OnAirDeskCatalogStatus.Published;
+
             var items = await media.ListByIdAsync(OnAirDeskCatalog.MaxTracks + 1, token).ConfigureAwait(false);
-            var body = OnAirDeskCatalog.Encode(items, token);
+            var texts = settings.ShareOnAirDeskNotes && version >= 2
+                ? await notes.ListAsync(token).ConfigureAwait(false) : null;
+            var body = OnAirDeskCatalog.Encode(items, token, texts);
             byte[] digest = SHA256.HashData(body.Span);
-            if (Status == OnAirDeskCatalogStatus.Published && lastDigest is not null &&
+            if (Status == published && lastDigest is not null &&
                 digest.AsSpan().SequenceEqual(lastDigest) && time.GetElapsedTime(lastAccepted) < Refresh)
                 return;
             if (!ReferenceEquals(settings, preferences.Current))
                 return;
 
-            using var timeout = new CancellationTokenSource(Timeout, time);
-            using var attempt = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, token);
-            void CancelIfSettingsChanged()
-            {
-                try { attempt.Cancel(); }
-                catch (ObjectDisposedException) { } // The settings event may already be in flight after unsubscribing.
-            }
-            preferences.Changed += CancelIfSettingsChanged;
-            HttpStatusCode response;
-            try
-            {
-                if (!ReferenceEquals(settings, preferences.Current))
-                    return;
-                response = await transport.PublishCatalogAsync(endpoint, preferences.ReadToken(settings), body,
-                    attempt.Token).ConfigureAwait(false);
-            }
-            finally { preferences.Changed -= CancelIfSettingsChanged; }
+            var response = await AttemptAsync(settings,
+                cancel => transport.PublishCatalogAsync(endpoint, preferences.ReadToken(settings), body, cancel), token)
+                .ConfigureAwait(false);
             if (!ReferenceEquals(settings, preferences.Current))
                 return;
 
@@ -76,14 +84,7 @@ internal sealed class OnAirDeskCatalogSync(MediaRepository media, IntegrationPre
                 lastDigest = digest;
                 lastAccepted = time.GetTimestamp();
             }
-            SetStatus(response switch
-            {
-                HttpStatusCode.NoContent => OnAirDeskCatalogStatus.Published,
-                HttpStatusCode.NotFound or HttpStatusCode.MethodNotAllowed => OnAirDeskCatalogStatus.Unsupported,
-                HttpStatusCode.RequestEntityTooLarge => OnAirDeskCatalogStatus.OutOfBounds,
-                HttpStatusCode.BadRequest or HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden => OnAirDeskCatalogStatus.Refused,
-                _ => OnAirDeskCatalogStatus.Offline
-            });
+            SetStatus(response == HttpStatusCode.NoContent ? published : Failure(response));
         }
         catch (Exception error) when (!token.IsCancellationRequested)
         {
@@ -91,6 +92,36 @@ internal sealed class OnAirDeskCatalogSync(MediaRepository media, IntegrationPre
                 SetStatus(error is InvalidDataException ? OnAirDeskCatalogStatus.OutOfBounds : OnAirDeskCatalogStatus.Offline);
         }
     }
+
+    /// <summary>Requête bornée dans le temps, abandonnée si les réglages changent.</summary>
+    private async Task<T> AttemptAsync<T>(IntegrationSettings settings, Func<CancellationToken, Task<T>> send,
+        CancellationToken token)
+    {
+        using var timeout = new CancellationTokenSource(Timeout, time);
+        using var attempt = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, token);
+        void CancelIfSettingsChanged()
+        {
+            try { attempt.Cancel(); }
+            catch (ObjectDisposedException) { } // The settings event may already be in flight after unsubscribing.
+        }
+        preferences.Changed += CancelIfSettingsChanged;
+        try
+        {
+            if (!ReferenceEquals(settings, preferences.Current))
+                attempt.Cancel();
+            attempt.Token.ThrowIfCancellationRequested();
+            return await send(attempt.Token).ConfigureAwait(false);
+        }
+        finally { preferences.Changed -= CancelIfSettingsChanged; }
+    }
+
+    private static OnAirDeskCatalogStatus Failure(HttpStatusCode response) => response switch
+    {
+        HttpStatusCode.NotFound or HttpStatusCode.MethodNotAllowed => OnAirDeskCatalogStatus.Unsupported,
+        HttpStatusCode.RequestEntityTooLarge => OnAirDeskCatalogStatus.OutOfBounds,
+        HttpStatusCode.BadRequest or HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden => OnAirDeskCatalogStatus.Refused,
+        _ => OnAirDeskCatalogStatus.Offline
+    };
 
     private void SetStatus(OnAirDeskCatalogStatus value)
     {

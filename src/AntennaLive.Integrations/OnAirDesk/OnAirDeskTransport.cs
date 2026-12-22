@@ -61,6 +61,7 @@ internal sealed class OnAirDeskSimulator : IOnAirDeskTransport, IOnAirDeskRundow
     public bool Online { get => Volatile.Read(ref online) != 0; set => Volatile.Write(ref online, value ? 1 : 0); }
     public OnAirDeskRundown? Rundown { get; set; }
     public IReadOnlyCollection<OnAirDeskPlay> Plays => plays.Values.ToArray();
+    public int CatalogVersion { get; set; } = 2;
     public byte[]? Catalog { get; private set; }
     public int CatalogSends { get; private set; }
 
@@ -117,6 +118,13 @@ internal sealed class OnAirDeskSimulator : IOnAirDeskTransport, IOnAirDeskRundow
                 Regie = regie with { Message = message with { Seen = true } };
         }
         return Task.FromResult(SeenResult);
+    }
+
+    public Task<(HttpStatusCode Status, int Version)> ReadCatalogVersionAsync(Uri endpoint, string token,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult(Online ? (HttpStatusCode.OK, CatalogVersion) : (HttpStatusCode.ServiceUnavailable, 0));
     }
 
     public Task<HttpStatusCode> PublishCatalogAsync(Uri endpoint, string token, ReadOnlyMemory<byte> body,

@@ -8,6 +8,10 @@ namespace AntennaLive.Integrations.OnAirDesk;
 
 public interface IOnAirDeskCatalogTransport
 {
+    /// <summary>Version de catalogue annoncée par la sonde ; 1 pour un OnAir-Desk antérieur à 0.18.0.</summary>
+    Task<(HttpStatusCode Status, int Version)> ReadCatalogVersionAsync(Uri endpoint, string token,
+        CancellationToken cancellationToken);
+
     Task<HttpStatusCode> PublishCatalogAsync(Uri endpoint, string token, ReadOnlyMemory<byte> body,
         CancellationToken cancellationToken);
 }
@@ -18,12 +22,15 @@ public static class OnAirDeskCatalog
     internal const int MaxBytes = 16 * 1024 * 1024;
     private const int MaxTags = 100;
     private const int MaxTagLength = 100;
+    private const int MaxNoteLength = 4000;
     private static readonly JsonSerializerOptions Json = new(OnAirDeskWire.Json)
     {
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
     };
 
-    public static ReadOnlyMemory<byte> Encode(IReadOnlyList<MediaItem> media, CancellationToken token)
+    /// <summary>Sans notes : catalogue version 1. Avec (même vide) : version 2, une note ou null par titre (OAD-14).</summary>
+    public static ReadOnlyMemory<byte> Encode(IReadOnlyList<MediaItem> media, CancellationToken token,
+        IReadOnlyDictionary<long, string>? notes = null)
     {
         if (media.Count > MaxTracks)
             throw new InvalidDataException();
@@ -31,12 +38,17 @@ public static class OnAirDeskCatalog
         using var buffer = new MemoryStream();
         using var writer = new Utf8JsonWriter(buffer, new JsonWriterOptions { Encoder = Json.Encoder });
         writer.WriteStartObject();
-        writer.WriteNumber("version", 1);
+        writer.WriteNumber("version", notes is null ? 1 : 2);
         writer.WriteStartArray("tracks");
         foreach (var item in media)
         {
             token.ThrowIfCancellationRequested();
-            JsonSerializer.Serialize(writer, ToTrack(item), Json);
+            var track = ToTrack(item);
+            if (notes is null)
+                JsonSerializer.Serialize(writer, track, Json);
+            else
+                JsonSerializer.Serialize(writer, new CatalogTrackV2(track.MediaId, track.Title, track.Artist, track.Year,
+                    track.DurationMs, track.IntroMs, track.Tags, Note(notes, item.Id)), Json);
             if (writer.BytesCommitted + writer.BytesPending > MaxBytes)
                 throw new InvalidDataException();
         }
@@ -46,6 +58,13 @@ public static class OnAirDeskCatalog
         if (buffer.Length > MaxBytes)
             throw new InvalidDataException();
         return buffer.GetBuffer().AsMemory(0, (int)buffer.Length);
+    }
+
+    private static string? Note(IReadOnlyDictionary<long, string> notes, long id)
+    {
+        if (!notes.TryGetValue(id, out var note) || note.Length == 0)
+            return null;
+        return note.Length <= MaxNoteLength ? note : throw new InvalidDataException();
     }
 
     private static CatalogTrack ToTrack(MediaItem item)
@@ -67,4 +86,7 @@ public static class OnAirDeskCatalog
 
     private sealed record CatalogTrack(string MediaId, string Title, string Artist, long? Year, long DurationMs,
         long? IntroMs, IReadOnlyList<string> Tags);
+
+    private sealed record CatalogTrackV2(string MediaId, string Title, string Artist, long? Year, long DurationMs,
+        long? IntroMs, IReadOnlyList<string> Tags, string? Note);
 }

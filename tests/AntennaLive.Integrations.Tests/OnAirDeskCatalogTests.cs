@@ -40,6 +40,19 @@ public sealed class OnAirDeskCatalogTests
     }
 
     [Fact]
+    public void VersionTwoCarriesTheNoteOrNullOnEveryTitle()
+    {
+        var notes = new Dictionary<long, string> { [42] = "Fin en fondu.\nPas de parole sur le refrain." };
+        using var document = JsonDocument.Parse(OnAirDeskCatalog.Encode([Title, Title with { Id = 43 }], default, notes));
+        Assert.Equal(2, document.RootElement.GetProperty("version").GetInt32());
+        var tracks = document.RootElement.GetProperty("tracks").EnumerateArray().ToArray();
+        Assert.Equal(notes[42], tracks[0].GetProperty("note").GetString());
+        Assert.Equal(JsonValueKind.Null, tracks[1].GetProperty("note").ValueKind);
+        var tooLong = new Dictionary<long, string> { [42] = new('n', 4001) };
+        Assert.Throws<InvalidDataException>(() => OnAirDeskCatalog.Encode([Title], default, tooLong));
+    }
+
+    [Fact]
     public void BoundsTheCompleteSnapshotByTitleCountAndUtf8Bytes()
     {
         var typical = Enumerable.Range(1, OnAirDeskCatalog.MaxTracks).Select(id =>
