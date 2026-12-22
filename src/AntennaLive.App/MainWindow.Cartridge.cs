@@ -10,8 +10,11 @@ public partial class MainWindow
     private CartridgeWindow? cartridgeWindow;
     private CartridgeViewModel? cartridgeModel;
     private RegieColumnModel? regieModel;
+    private OnAirDeskRegieSync? regieSync;
     private Task? cartridgeStart;
     private readonly DispatcherTimer cartridgeTimer = new() { Interval = TimeSpan.FromSeconds(1.0 / 30) };
+
+    internal void InitializeOnAirDeskRegie(OnAirDeskRegieSync sync) => regieSync = sync;
 
     private void CartridgeClick(object sender, RoutedEventArgs e) => ShowCartridges();
 
@@ -30,9 +33,16 @@ public partial class MainWindow
                 var regie = regieModel = new RegieColumnModel(rundownSettings, mediaNotes, time, incidents)
                 {
                     CurrentRundown = () => openRundown?.Id,
-                    IsRehearsing = () => rehearsing
+                    IsRehearsing = () => rehearsing,
+                    // Un « Vu » répond à un vrai message de la régie : il reste actif en répétition (ADR-80).
+                    Acknowledge = () => regieSync?.Acknowledge()
                 };
-                cartridgeTimer.Tick += (_, _) => regie.Refresh();
+                cartridgeTimer.Tick += (_, _) =>
+                {
+                    regie.Refresh();
+                    if (regieSync is { } sync)
+                        regie.ShowRegie(sync.Current);
+                };
             }
             cartridgeTimer.Tick += (_, _) => model.Refresh();
             cartridgeStart = StartCartridgesAsync(model);

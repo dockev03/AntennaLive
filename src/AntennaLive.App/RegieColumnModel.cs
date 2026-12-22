@@ -51,7 +51,67 @@ public sealed class RegieColumnModel : ObservableObject
         UseStopwatchCommand = new RelayCommand(UseStopwatch);
         PresetCommand = new RelayCommand<string>(minutes => SetTimerMinutes(int.Parse(minutes!, CultureInfo.InvariantCulture)));
         CustomTimerCommand = new RelayCommand(() => SetTimerText(CustomMinutes));
+        AcknowledgeCommand = new RelayCommand(() => Acknowledge());
         Refresh();
+    }
+
+    // Régie OnAir-Desk (OAD-12, OAD-13)
+
+    internal Action Acknowledge { get; set; } = () => { };
+    public IRelayCommand AcknowledgeCommand { get; }
+
+    public bool HasMessage { get; private set => SetProperty(ref field, value); }
+    public string MessageHeader { get; private set => SetProperty(ref field, value); } = "";
+    public string MessageText { get; private set => SetProperty(ref field, value); } = "";
+    public bool IsUrgent { get; private set => SetProperty(ref field, value); }
+    public bool CanAcknowledge { get; private set => SetProperty(ref field, value); }
+    public bool ShowSeenButton { get; private set => SetProperty(ref field, value); }
+    public string SeenLabel { get; private set => SetProperty(ref field, value); } = RegieText.Seen;
+    public bool HasLiners { get; private set => SetProperty(ref field, value); }
+    public IReadOnlyList<string> Liners { get; private set => SetProperty(ref field, value); } = [];
+    public string RegieStatus { get; private set => SetProperty(ref field, value); } = "";
+
+    private IReadOnlyList<Integrations.OnAirDesk.OnAirDeskLiner>? shownLiners;
+
+    /// <summary>Appelé avec le cartoucheur, à 30 Hz : seules les valeurs changées sont notifiées.</summary>
+    internal void ShowRegie(RegieSnapshot regie)
+    {
+        RegieStatus = regie.Status switch
+        {
+            OnAirDeskRegieStatus.Offline => RegieText.RegieOffline,
+            OnAirDeskRegieStatus.Unsupported => RegieText.RegieUnsupported,
+            _ => ""
+        };
+        if (!ReferenceEquals(shownLiners, regie.Liners))
+        {
+            shownLiners = regie.Liners;
+            var texts = regie.Liners.Select(liner => liner.Text).ToArray();
+            if (!Liners.SequenceEqual(texts))
+                Liners = texts;
+            HasLiners = Liners.Count > 0;
+        }
+        var message = regie.Message;
+        HasMessage = message is not null;
+        IsUrgent = message?.Urgent == true;
+        MessageText = message?.Text ?? "";
+        MessageHeader = message is null ? "" : Header(message);
+        ShowSeenButton = message is not null && (message.Seen || regie.SeenAllowed);
+        CanAcknowledge = message is { Seen: false } && regie.SeenAllowed && !regie.SeenPending;
+        SeenLabel = message?.Seen == true ? RegieText.SeenDone : regie.SeenPending ? RegieText.SeenSending : RegieText.Seen;
+    }
+
+    private string Header(Integrations.OnAirDesk.OnAirDeskRegieMessage message)
+    {
+        string kind = message.Kind switch
+        {
+            "order" => RegieText.KindOrder,
+            "liner" => RegieText.KindLiner,
+            _ => RegieText.KindMessage
+        };
+        if (message.Urgent)
+            kind = $"{RegieText.Urgent} · {kind}";
+        string at = TimeZoneInfo.ConvertTime(message.SentAt, time.LocalTimeZone).ToString("HH:mm", CultureInfo.InvariantCulture);
+        return string.IsNullOrWhiteSpace(message.ByName) ? $"{kind} · {at}" : $"{kind} · {message.ByName} · {at}";
     }
 
     public IRelayCommand StartPauseCommand { get; }

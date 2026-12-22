@@ -1,0 +1,23 @@
+<Window x:Class="AntennaLive.App.LinersWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:local="clr-namespace:AntennaLive.App"
+ Title="{x:Static local:RegieText.LinersTitle}" Width="560" Height="480"
+ WindowStartupLocation="CenterOwner"
+ Background="{StaticResource BackgroundBrush}" Foreground="{StaticResource TextBrush}" FontSize="{StaticResource FontSizeBody}">
+    <DockPanel Margin="16">
+        <Button DockPanel.Dock="Bottom" Content="{x:Static local:RegieText.LinersClose}" IsCancel="True" Click="CloseClick"
+                MinHeight="48" HorizontalAlignment="Right" Margin="0,8,0,0"/>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <ItemsControl x:Name="Cards" ItemsSource="{Binding Liners}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Background="{StaticResource SurfaceBrush}" CornerRadius="8" Padding="16" Margin="0,0,0,8">
+                            <TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="{StaticResource FontSizeRemaining}"/>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

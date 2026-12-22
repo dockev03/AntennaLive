@@ -7,8 +7,21 @@ namespace AntennaLive.App;
 public partial class RegieColumnView : UserControl
 {
     private IncidentWindow? incidentWindow;
+    private LinersWindow? linersWindow;
 
     public RegieColumnView() => InitializeComponent();
+
+    private void LinersClick(object sender, RoutedEventArgs e)
+    {
+        if (linersWindow is not null)
+        {
+            linersWindow.Activate();
+            return;
+        }
+        linersWindow = new LinersWindow { Owner = Window.GetWindow(this), DataContext = DataContext };
+        linersWindow.Closed += (_, _) => linersWindow = null;
+        linersWindow.Show();
+    }
 
     // Fenêtre non modale : pendant le direct, le reste du studio doit rester utilisable.
     private void IncidentClick(object sender, RoutedEventArgs e)

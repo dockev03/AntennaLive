@@ -93,13 +93,42 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="3*"/>
             <RowDefinition Height="2*"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <Border Grid.Row="0" Background="{StaticResource SurfaceBrush}" CornerRadius="8" Padding="10" Margin="0,0,0,8">
+        <!-- OAD-12 / OAD-13 : message de la régie (urgent : fond rouge fixe, jamais de son) et liners à la demande. -->
+        <StackPanel Grid.Row="0" x:Name="RegieBlock">
+            <Border x:Name="MessageBox" CornerRadius="8" Padding="10" Margin="0,0,0,8"
+                    Visibility="{Binding HasMessage, Converter={StaticResource BoolToVisibility}}">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsUrgent}" Value="True">
+                                <Setter Property="Background" Value="{StaticResource AlertRedBrush}"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <StackPanel>
+                    <TextBlock Text="{Binding MessageHeader}" FontWeight="Bold" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="MessageText" Text="{Binding MessageText}" FontSize="{StaticResource FontSizeSection}"
+                               TextWrapping="Wrap" Margin="0,4"/>
+                    <Button x:Name="SeenButton" Content="{Binding SeenLabel}" Command="{Binding AcknowledgeCommand}"
+                            IsEnabled="{Binding CanAcknowledge}" Style="{StaticResource Small}"
+                            Visibility="{Binding ShowSeenButton, Converter={StaticResource BoolToVisibility}}"/>
+                </StackPanel>
+            </Border>
+            <TextBlock x:Name="RegieStatusText" Text="{Binding RegieStatus}" Foreground="{StaticResource WarningBrush}" TextWrapping="Wrap"/>
+            <Button x:Name="LinersButton" Content="{x:Static local:RegieText.Liners}" Click="LinersClick" Style="{StaticResource Small}"
+                    Margin="0,0,0,8" Visibility="{Binding HasLiners, Converter={StaticResource BoolToVisibility}}"/>
+        </StackPanel>
+
+        <Border Grid.Row="1" Background="{StaticResource SurfaceBrush}" CornerRadius="8" Padding="10" Margin="0,0,0,8">
             <StackPanel>
                 <TextBlock Text="{x:Static local:RegieText.Chrono}" Style="{StaticResource Heading}"/>
                 <Border Style="{StaticResource ChronoFace}">
@@ -129,7 +158,7 @@
             </StackPanel>
         </Border>
 
-        <Border Grid.Row="1" x:Name="TimingBlock" Background="{StaticResource SurfaceBrush}" CornerRadius="8" Padding="10" Margin="0,0,0,8">
+        <Border Grid.Row="2" x:Name="TimingBlock" Background="{StaticResource SurfaceBrush}" CornerRadius="8" Padding="10" Margin="0,0,0,8">
             <Border.Style>
                 <Style TargetType="Border">
                     <Setter Property="Visibility" Value="Collapsed"/>
@@ -154,20 +183,20 @@
             </StackPanel>
         </Border>
 
-        <DockPanel Grid.Row="2" Margin="0,0,0,8">
+        <DockPanel Grid.Row="3" Margin="0,0,0,8">
             <TextBlock DockPanel.Dock="Top" Text="{x:Static local:RegieText.ShowNotes}" Style="{StaticResource Heading}"/>
             <TextBox x:Name="ShowNotesBox" Text="{Binding ShowNotes, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource NoteBox}"
                      MaxLength="20000" AutomationProperties.Name="{x:Static local:RegieText.ShowNotes}"/>
         </DockPanel>
 
-        <DockPanel Grid.Row="3">
+        <DockPanel Grid.Row="4">
             <TextBlock DockPanel.Dock="Top" Text="{x:Static local:RegieText.TitleNote}" Style="{StaticResource Heading}"/>
             <TextBlock DockPanel.Dock="Top" x:Name="TitleName" Text="{Binding CurrentTitle}" TextTrimming="CharacterEllipsis" FontWeight="Bold" Margin="0,0,0,4"/>
             <TextBox x:Name="TitleNoteBox" Text="{Binding TitleNote, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource NoteBox}"
                      IsEnabled="{Binding HasTitle}" MaxLength="4000" AutomationProperties.Name="{x:Static local:RegieText.TitleNote}"/>
         </DockPanel>
 
-        <StackPanel Grid.Row="4" x:Name="IncidentBlock" Margin="0,8,0,0"
+        <StackPanel Grid.Row="5" x:Name="IncidentBlock" Margin="0,8,0,0"
                     Visibility="{Binding HasIncidentLog, Converter={StaticResource BoolToVisibility}}">
             <Button x:Name="IncidentButton" Content="{x:Static local:RegieText.Incident}" Click="IncidentClick" Style="{StaticResource Small}"/>
             <TextBlock Text="{Binding IncidentStatus}" Foreground="{StaticResource WarningBrush}" TextWrapping="Wrap"/>
@@ -181,6 +210,6 @@
             </ItemsControl>
         </StackPanel>
 
-        <TextBlock Grid.Row="5" Text="{Binding SaveStatus}" Foreground="{StaticResource WarningBrush}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+        <TextBlock Grid.Row="6" Text="{Binding SaveStatus}" Foreground="{StaticResource WarningBrush}" TextWrapping="Wrap" Margin="0,6,0,0"/>
     </Grid>
 </UserControl>

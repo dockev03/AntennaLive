@@ -24,6 +24,11 @@ info:
     - Le jeton AntennaLive ne donne accès à aucune route de l'écran studio ni d'administration.
     - Les routes `rundown` et `plays` (version 3) n'exigent pas qu'AntennaLive soit la source
       d'automation choisie dans les Paramètres (pas de 409 `antennalive_not_source`).
+    - **Régie.** `GET /api/connectors/antennalive/regie` et `POST …/regie/seen` donnent le
+      message affiché sur l'écran studio par défaut, les cartes de liners actives et l'accusé
+      « Vu ». Serveur HTTPS principal seulement, sans exiger qu'AntennaLive soit la source
+      d'automation (pas de 409). La réponse porte sa propre `version` (1), indépendante de
+      celle des états : `Hello` ne l'annonce pas.
     - **Catalogue de titres (OAD-09).** AntennaLive reste maître de sa médiathèque et publie ses
       métadonnées par `PUT /api/connectors/antennalive/catalog` ; OnAir-Desk en garde une copie
       SQLite que le navigateur interroge (jamais AntennaLive ni son poste). La version du
@@ -320,6 +325,81 @@ paths:
           description: >
             AntennaLive n'est pas une source en service dans les Paramètres
             (`antennalive_not_source`) : état ignoré.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '413': { description: Corps de plus de 4 Kio. }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /api/connectors/antennalive/regie:
+    get:
+      summary: Message de la régie affiché et cartes de liners
+      description: |
+        Serveur HTTPS principal. Lecture seule, studio par défaut. `message` vaut null s'il n'y a
+        rien à afficher (aucun message, message effacé ou expiré). `remainingMs` est le temps
+        d'affichage restant calculé par le serveur : s'en servir plutôt que de comparer `sentAt`
+        à l'horloge du poste. La route compte dans la limite de 120 requêtes par minute.
+      operationId: getRegie
+      responses:
+        '200':
+          description: État de la régie.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Regie' }
+              examples:
+                message:
+                  summary: Message urgent, pas encore vu
+                  value:
+                    version: 1
+                    message:
+                      id: 5b0e6a1c-2f4d-4c8a-9e37-1a6d2b9c4f10
+                      kind: order
+                      text: Conclus
+                      urgent: true
+                      byName: Paul
+                      sentAt: '2026-12-22T08:00:00.000Z'
+                      remainingMs: 240000
+                      seen: false
+                    seenAllowed: true
+                    liners:
+                      - { id: station, text: Vous écoutez Radio Test }
+                vide:
+                  summary: Rien à afficher
+                  value: { version: 1, message: null, seenAllowed: true, liners: [] }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /api/connectors/antennalive/regie/seen:
+    post:
+      summary: Accusé « Vu » du message affiché
+      description: |
+        Serveur HTTPS principal. Même effet que le « Vu » de l'écran studio (heure de lecture,
+        écran et page Régie mis à jour), tracé au journal de la régie au nom d'AntennaLive.
+        Idempotent : un message déjà vu répond 204 sans rien modifier.
+      operationId: setRegieSeen
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegieSeen' }
+      responses:
+        '204': { description: Le message affiché est marqué vu (ou l'était déjà). }
+        '400':
+          description: >
+            Corps invalide (`invalid_input`) : JSON illisible, champ inconnu, `id` absent ou mal
+            formé.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: >
+            L'accusé « Vu » est désactivé dans les Paramètres (`regie_seen_disabled`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: >
+            `id` n'est plus le message affiché : remplacé, effacé ou expiré
+            (`regie_message_not_found`).
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -714,6 +794,56 @@ components:
           type: integer
           const: 3
           description: Version maximale acceptée par PUT (les versions 1 et 2 le sont toujours).
+    Regie:
+      type: object
+      additionalProperties: false
+      required: [version, message, seenAllowed, liners]
+      properties:
+        version: { type: integer, const: 1 }
+        message:
+          oneOf:
+            - { $ref: '#/components/schemas/RegieMessage' }
+            - { type: 'null' }
+        seenAllowed:
+          type: boolean
+          description: Réglage `regie.kioskSeen` ; faux, le « Vu » est refusé (403).
+        liners:
+          type: array
+          maxItems: 30
+          description: Cartes actives seulement, dans l'ordre des paramètres.
+          items: { $ref: '#/components/schemas/Liner' }
+    RegieMessage:
+      type: object
+      additionalProperties: false
+      required: [id, kind, text, urgent, byName, sentAt, remainingMs, seen]
+      properties:
+        id: { type: string, pattern: '^[a-z0-9-]{1,36}$', description: Opaque. }
+        kind: { type: string, enum: [message, order, liner] }
+        text: { type: string, maxLength: 200 }
+        urgent: { type: boolean }
+        byName: { type: [string, 'null'], description: Nom affiché de l'auteur. }
+        sentAt: { type: string, format: date-time, description: RFC 3339 UTC. }
+        remainingMs:
+          type: integer
+          minimum: 1
+          description: Temps d'affichage restant, calculé par le serveur.
+        seen: { type: boolean }
+    Liner:
+      type: object
+      additionalProperties: false
+      required: [id, text]
+      properties:
+        id: { type: string, pattern: '^[a-z0-9-]{1,36}$' }
+        text: { type: string, maxLength: 200 }
+    RegieSeen:
+      type: object
+      additionalProperties: false
+      required: [id]
+      properties:
+        id:
+          type: string
+          pattern: '^[a-z0-9-]{1,36}$'
+          description: "`message.id` lu dans `GET .../regie`."
     OnAirRequest:
       type: object
       additionalProperties: false
@@ -736,7 +866,8 @@ components:
           type: string
           description: >
             Code stable (`unauthorized`, `invalid_input`, `rundown_not_found`,
-            `rundown_item_not_found`, `event_conflict`, `payload_too_large`…).
+            `rundown_item_not_found`, `event_conflict`, `regie_message_not_found`,
+            `regie_seen_disabled`, `payload_too_large`…).
         message:
           type: string
           description: Diagnostic lisible, non contractuel.

@@ -95,7 +95,8 @@ internal static class OnAirDeskWire
 /// Transport réel vers OnAir-Desk (OAD-01 à OAD-03) : état complet en PUT, micro par POST /api/onair. Aucune
 /// information du transport ne touche le moteur audio ; un échec renvoie false, le service réessaie.
 /// </summary>
-public sealed class OnAirDeskHttpTransport : IOnAirDeskTransport, IOnAirDeskRundownTransport, IOnAirDeskCatalogTransport, IDisposable
+public sealed class OnAirDeskHttpTransport : IOnAirDeskTransport, IOnAirDeskRundownTransport, IOnAirDeskCatalogTransport,
+    IOnAirDeskRegieTransport, IDisposable
 {
     private readonly TimeProvider time;
     private readonly Func<Uri, HttpClient> createClient;
@@ -117,6 +118,9 @@ public sealed class OnAirDeskHttpTransport : IOnAirDeskTransport, IOnAirDeskRund
     internal const string RundownPath = ProbePath + "/rundown";
     internal const string PlayPath = ProbePath + "/plays/";
     internal const string CatalogPath = ProbePath + "/catalog";
+    internal const string RegiePath = ProbePath + "/regie";
+    internal const string SeenPath = RegiePath + "/seen";
+    private const int MaxRegieBytes = 128 * 1024;
 
     private readonly Lock gate = new();
     private Uri? clientEndpoint;
@@ -204,6 +208,43 @@ public sealed class OnAirDeskHttpTransport : IOnAirDeskTransport, IOnAirDeskRund
         using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
         return response.StatusCode;
     }
+
+    public async Task<OnAirDeskRegie?> ReadRegieAsync(Uri endpoint, string token, CancellationToken cancellationToken)
+    {
+        using var request = Request(HttpMethod.Get, endpoint, RegiePath, token, null);
+        using var response = await ClientFor(endpoint)
+            .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+        if (response.StatusCode == HttpStatusCode.NotFound)
+            return null;
+        response.EnsureSuccessStatusCode();
+        await response.Content.LoadIntoBufferAsync(MaxRegieBytes, cancellationToken).ConfigureAwait(false);
+        var regie = await response.Content.ReadFromJsonAsync<OnAirDeskRegie>(OnAirDeskWire.Json, cancellationToken).ConfigureAwait(false);
+        if (regie is not { Version: 1, Liners.Count: <= 30 } ||
+            regie.Liners.Any(liner => liner is null || !ValidId(liner.Id) || !ValidRegieText(liner.Text)) ||
+            regie.Message is { } message && (!ValidId(message.Id) || !ValidRegieText(message.Text) ||
+                message.Kind is not ("message" or "order" or "liner") || message.RemainingMs is < 1 or > OnAirDeskWire.MaxMillis ||
+                message.ByName is { Length: > OnAirDeskWire.MaxText }))
+            throw new JsonException();
+        return regie;
+    }
+
+    public async Task<OnAirDeskSeenResult> MarkSeenAsync(Uri endpoint, string token, string messageId,
+        CancellationToken cancellationToken)
+    {
+        using var request = Request(HttpMethod.Post, endpoint, SeenPath, token,
+            JsonContent.Create(new { id = messageId }, options: OnAirDeskWire.Json));
+        using var response = await ClientFor(endpoint)
+            .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+        return response.StatusCode switch
+        {
+            _ when response.IsSuccessStatusCode => OnAirDeskSeenResult.Accepted,
+            HttpStatusCode.NotFound or HttpStatusCode.BadRequest => OnAirDeskSeenResult.Gone,
+            HttpStatusCode.Forbidden => OnAirDeskSeenResult.Disabled,
+            _ => OnAirDeskSeenResult.Retry
+        };
+    }
+
+    private static bool ValidRegieText(string? text) => text is { Length: > 0 and <= OnAirDeskWire.MaxText };
 
     private static bool ValidId(string? id) => id is { Length: > 0 and <= 100 };
 

@@ -1,5 +1,6 @@
 using AntennaLive.Core;
 using AntennaLive.Data;
+using AntennaLive.Integrations.OnAirDesk;
 using Microsoft.Data.Sqlite;
 using Xunit;
 
@@ -37,6 +38,37 @@ public sealed class RegieColumnTests : IDisposable
         using var command = connection.CreateCommand();
         command.CommandText = $"ALTER TABLE {from} RENAME TO {to}";
         command.ExecuteNonQuery();
+    }
+
+    [Fact]
+    public async Task ControlRoomMessageShowsWithItsSeenButtonThenLeaves()
+    {
+        var studio = await OpenAsync();
+        var model = studio.Model;
+        var message = new OnAirDeskRegieMessage("m1", "order", "Conclus", true, "Paul",
+            new(2026, 12, 22, 8, 0, 0, TimeSpan.Zero), 10_000, false);
+        var regie = new RegieSnapshot(OnAirDeskRegieStatus.Connected, message, true, false, [new("station", "Radio Test")]);
+
+        model.ShowRegie(regie);
+        Assert.True(model.HasMessage);
+        Assert.True(model.IsUrgent);
+        Assert.True(model.CanAcknowledge);
+        Assert.Equal("Conclus", model.MessageText);
+        Assert.StartsWith("URGENT · Ordre · Paul · ", model.MessageHeader);
+        Assert.Equal(["Radio Test"], model.Liners);
+
+        model.ShowRegie(regie with { SeenPending = true });
+        Assert.False(model.CanAcknowledge);
+        model.ShowRegie(regie with { Message = message with { Seen = true } });
+        Assert.Equal("Vu ✓", model.SeenLabel);
+        Assert.False(model.CanAcknowledge);
+        model.ShowRegie(regie with { SeenAllowed = false });
+        Assert.False(model.ShowSeenButton);
+
+        model.ShowRegie(RegieSnapshot.Empty with { Status = OnAirDeskRegieStatus.Offline });
+        Assert.False(model.HasMessage);
+        Assert.False(model.HasLiners);
+        Assert.Equal("Régie injoignable.", model.RegieStatus);
     }
 
     [Fact]
