@@ -1,0 +1,38 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Usage" xml:space="preserve"><value>Usage : ONAIRDESK_SIM_TOKEN=&lt;jeton&gt; AntennaLiveSimulator --url https://onair-desk.lan [--scenario direct|conducteur] [--pas 5]
+  Le jeton AntennaLive se génère dans OnAir-Desk. L'adresse doit être en HTTPS sur le réseau interne, certificat approuvé par le poste.
+  Sans --scenario, les commandes se saisissent au clavier. --pas : secondes par étape d'un scénario.</value></data>
+  <data name="Warning" xml:space="preserve"><value>ATTENTION : le simulateur écrit sur cette instance d'OnAir-Desk (écran, micro, heures de passage, bilan). À n'utiliser que sur une instance de test.</value></data>
+  <data name="Help" xml:space="preserve"><value>Commandes :
+  direct on|off     prend ou rend l'antenne
+  suivant           lance le titre suivant
+  pause / reprise   met le titre en pause, puis le relance
+  avance 30         avance de 30 s (-30 pour reculer)
+  micro on|off      ouvre ou ferme le micro
+  arret             plus de titre en cours
+  silence 60        aucun envoi pendant 60 s (le direct expire après 45 s)
+  conducteur        charge le conducteur de l'écran studio et remonte les passages
+  catalogue         REMPLACE le catalogue publié par trois titres de test
+  état
+  quitter</value></data>
+  <data name="State" xml:space="preserve"><value>Direct : {0}, micro : {1}, titre : {2} à {3} s{4}{5}</value></data>
+  <data name="On" xml:space="preserve"><value>oui</value></data>
+  <data name="Off" xml:space="preserve"><value>non</value></data>
+  <data name="Nothing" xml:space="preserve"><value>aucun</value></data>
+  <data name="PausedMark" xml:space="preserve"><value> (en pause)</value></data>
+  <data name="SilentMark" xml:space="preserve"><value> (silence)</value></data>
+  <data name="Silence" xml:space="preserve"><value>Aucun envoi pendant {0} s.</value></data>
+  <data name="SendRefused" xml:space="preserve"><value>État non accepté par OnAir-Desk : vérifier l'adresse, le certificat et le jeton.</value></data>
+  <data name="NoRundown" xml:space="preserve"><value>Aucun conducteur avec une ligne audio : envoyer un conducteur à l'écran studio.</value></data>
+  <data name="RundownLoaded" xml:space="preserve"><value>Conducteur « {0} » chargé : {1} ligne(s) audio.</value></data>
+  <data name="PlayAccepted" xml:space="preserve"><value>Passage enregistré (ligne {0}).</value></data>
+  <data name="PlayRefused" xml:space="preserve"><value>Passage refusé (ligne {0}) : {1}.</value></data>
+  <data name="PlayPending" xml:space="preserve"><value>Passage non enregistré, nouvel essai à venir.</value></data>
+  <data name="CatalogSent" xml:space="preserve"><value>Catalogue remplacé : {0} titres de test.</value></data>
+  <data name="CatalogRefused" xml:space="preserve"><value>Catalogue refusé.</value></data>
+  <data name="Error" xml:space="preserve"><value>Liaison en erreur : {0}.</value></data>
+  <data name="ScenarioPassed" xml:space="preserve"><value>Scénario terminé : tout a été accepté.</value></data>
+  <data name="ScenarioFailed" xml:space="preserve"><value>Scénario en échec.</value></data>
+</root>

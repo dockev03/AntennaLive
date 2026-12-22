@@ -63,6 +63,18 @@ Logiciel maison existant (écran studio/régie). AntennaLive devient une **sourc
 - Le lot contient des identifiants locaux opaques, titres, artistes, années, durées jusqu'au point de mix exploitable, intros depuis le cue-in et étiquettes. Chemins, fichiers audio et notes restent en local. Au-delà des limites (50 000 titres, 16 Mio et bornes par champ), la publication échoue en entier. La fenêtre Intégrations indique l'état du catalogue. Le worker du catalogue est indépendant du rendu audio et des envois d'état, de micro et de pointage.
 - Contrat : `docs/api/onair-desk.openapi.yaml`, **copie du fichier d'OnAir-Desk, qui fait foi** (OAD-11). À recopier à chaque évolution, jamais modifié ici seul : la divergence des deux copies a bloqué la liaison réelle (banc du 17/12/2026). Format `Track` et interface `AutomationConnector` relevés dans le code OnAir-Desk (`packages/shared/src/air.ts`, `apps/server/src/connectors/types.ts`).
 
+### Simulateur AntennaLive (OAD-15, ADR-79)
+
+Faux direct pour les essais de bout en bout, à n'utiliser que sur un **OnAir-Desk de test** :
+
+```bash
+export ONAIRDESK_SIM_TOKEN=<jeton AntennaLive de l'instance de test>
+dotnet run --project tools/AntennaLiveSimulator -- --url https://onair-desk.lan
+dotnet run --project tools/AntennaLiveSimulator -- --url https://onair-desk.lan --scenario conducteur --pas 5
+```
+
+Commandes au clavier : `direct on|off`, `suivant`, `pause`, `reprise`, `avance 30`, `micro on|off`, `arret`, `silence 60`, `conducteur`, `catalogue` (remplace le catalogue publié), `état`, `quitter`. Le prompt pour les tests côté OnAir-Desk est dans `docs/api/prompt-onair-desk-e2e.md`.
+
 ## Webhooks génériques (demande PO sur OAD-03)
 Config : liste `{événement, URL, méthode, corps template, en-têtes}` déclenchée par le bus d'événements (MicOn/Off, TrackStarted, LiveChanged). Timeout court, fire-and-forget, journalisé.
 

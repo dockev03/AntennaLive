@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>AntennaLive.Tools.FakeStudio</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Outil de test seulement, jamais livré avec l'appli : il réutilise le vrai transport OnAir-Desk. -->
+    <ProjectReference Include="../../src/AntennaLive.Integrations/AntennaLive.Integrations.csproj" />
+  </ItemGroup>
+</Project>
