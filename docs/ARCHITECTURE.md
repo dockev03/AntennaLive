@@ -15,6 +15,7 @@ src/
 tests/
   AntennaLive.Core.Tests, AntennaLive.Audio.Tests, AntennaLive.Integrations.Tests
 tools/
+  AntennaLiveSimulator (console) : faux direct envoyé à un OnAir-Desk de test (OAD-15)
   X32Simulator (console) : rejoue identité, faders, ON, abonnements, panne (X32-05)
   AzuraCastSimulator (console HTTPS, Kestrel du SDK) : Now Playing, auditeurs, DJ connecté, pannes (AZC-02, AZC-06), grille et réception du titre du direct par l'API ou par Icecast (AZC-05, AZC-04), médiathèque et téléchargement de fichiers WAV muets (AZC-03)
 ```
