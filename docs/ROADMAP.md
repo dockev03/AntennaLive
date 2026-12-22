@@ -116,7 +116,7 @@ Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différé
 | [x] | 25a | Historique du direct côté AzuraCast et affichage de la grille H24 | AZC-08 AZC-11 |
 | [x] | 25b | Envoi des nouveaux médias vers AzuraCast et vérification de leur resynchronisation | AZC-10 |
 | [x] | 25c 🔗 | Simulateur AntennaLive pour les essais de bout en bout avec OnAir-Desk | OAD-15 |
-| [ ] | 25d 🔗 | Messages, ordres rapides et accusé « Vu », accès aux liners | OAD-12 OAD-13 |
+| [x] | 25d 🔗 | Messages, ordres rapides et accusé « Vu », accès aux liners | OAD-12 OAD-13 |
 | [ ] | 25e 🔗 | Étiquettes et notes partagées, avec règles de synchronisation | OAD-14 |
 | [ ] | 26a | Top des titres et artistes, part de titres francophones | STA-01 STA-02 |
 | [ ] | 26b ⏳ | Cumul du temps de parole par émission, vérifié avec la X32 | STA-03 |

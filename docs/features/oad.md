@@ -29,7 +29,9 @@ Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité : description.
   - **Livré en 16a** : contrat canonique recopié depuis OnAir-Desk 0.13.0 et négociation v1/v2 par la sonde.
 
 - **OAD-12** (Cx 3) **Messages et ordres de la régie dans AntennaLive** : Les messages et ordres rapides envoyés depuis la page Régie d'OnAir-Desk s'affichent aussi sur le 24", avec retour « Vu ».
+  - **Livré en 25d** : message et ordres affichés dans la colonne régie du 24", bouton **Vu** renvoyé à la page Régie (ADR-80, OnAir-Desk 0.17.0).
 - **OAD-13** (Cx 2) **Liners OnAir-Desk** : Cartes de liners (nom, slogan, standard) affichables à la demande dans AntennaLive.
+  - **Livré en 25d** : bouton **Liners…** de la colonne régie, cartes actives dans une fenêtre non bloquante.
 - **OAD-14** (Cx 2) **Étiquettes et notes partagées** : Étiquettes (ex. FR) et notes de titre communes aux deux logiciels.
 - **OAD-15** (Cx 2) **Simulateur AntennaLive pour les tests** : Mode qui rejoue un faux direct pour les tests de bout en bout d'OnAir-Desk.
   - **Livré en 25c** : outil console `tools/AntennaLiveSimulator`, au clavier ou en scénario, pour un OnAir-Desk de test (ADR-79).
