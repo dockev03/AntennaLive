@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve"><value>Supervision</value></data>
+  <data name="Intro" xml:space="preserve"><value>Point de santé HTTPS pour Uptime Kuma ou Grafana : état de l'audio, de la X32 et d'AzuraCast. Lecture seule, réseau local, protégé par un jeton.</value></data>
+  <data name="Enabled" xml:space="preserve"><value>Activer la supervision</value></data>
+  <data name="Address" xml:space="preserve"><value>Adresses à surveiller</value></data>
+  <data name="Token" xml:space="preserve"><value>Jeton d'accès</value></data>
+  <data name="TokenHelp" xml:space="preserve"><value>Affiché une seule fois, à sa création. À saisir dans la sonde : en-tête Authorization, valeur « Bearer » suivie du jeton. Un nouveau jeton remplace l'ancien.</value></data>
+  <data name="NewToken" xml:space="preserve"><value>Générer un nouveau jeton</value></data>
+  <data name="Light" xml:space="preserve"><value>SUPERVISION</value></data>
+  <data name="Off" xml:space="preserve"><value>COUPÉE</value></data>
+  <data name="OffDetail" xml:space="preserve"><value>Aucun port ouvert.</value></data>
+  <data name="Starting" xml:space="preserve"><value>OUVERTURE</value></data>
+  <data name="StartingDetail" xml:space="preserve"><value>Ouverture du point de santé.</value></data>
+  <data name="On" xml:space="preserve"><value>ACTIVE</value></data>
+  <data name="OnDetail" xml:space="preserve"><value>Le point de santé répond sur le réseau local.</value></data>
+  <data name="PortBusy" xml:space="preserve"><value>PORT PRIS</value></data>
+  <data name="PortBusyDetail" xml:space="preserve"><value>Un autre programme utilise le port : en choisir un autre. Nouvel essai toutes les 30 s.</value></data>
+  <data name="Failed" xml:space="preserve"><value>EN PANNE</value></data>
+  <data name="FailedDetail" xml:space="preserve"><value>Point de santé indisponible. Nouvel essai toutes les 30 s.</value></data>
+  <data name="Invalid" xml:space="preserve"><value>RÉGLAGE ILLISIBLE</value></data>
+  <data name="InvalidDetail" xml:space="preserve"><value>Réglage illisible : ouvrir Supervision et appliquer de nouveau.</value></data>
+</root>

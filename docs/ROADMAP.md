@@ -122,7 +122,7 @@ Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différé
 | [ ] | 26b ⏳ | Cumul du temps de parole par émission, vérifié avec la X32 | STA-03 |
 | [ ] | 26c | Relevés SACEM / SCPP / SPPF après confirmation des formats attendus | STA-04 |
 | [ ] | 26d | Rapport PDF d'émission : titres, heures réelles, incidents et temps de parole | STA-05 |
-| [ ] | 27a | Supervision locale de l'audio, de la X32 et d'AzuraCast | INS-14 |
+| [x] | 27a | Supervision locale de l'audio, de la X32 et d'AzuraCast | INS-14 |
 | [ ] | 19a ⏳ | Touches User Assign, déclenchement par touche ON de tranche | X32-06 X32-07 |
 | [ ] | 19b 🧠 ⏳ | Enregistrement de l'émission depuis la sortie programme X32 | ANI-06 |
 | [ ] | 23d 🧠 | Enregistreur rapide avec rechargement dans une cartouche | CAR-10 |
