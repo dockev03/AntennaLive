@@ -118,7 +118,7 @@ Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différé
 | [x] | 25c 🔗 | Simulateur AntennaLive pour les essais de bout en bout avec OnAir-Desk | OAD-15 |
 | [x] | 25d 🔗 | Messages, ordres rapides et accusé « Vu », accès aux liners | OAD-12 OAD-13 |
 | [x] | 25e 🔗 | Étiquettes et notes partagées, avec règles de synchronisation | OAD-14 |
-| [ ] | 26a | Top des titres et artistes, part de titres francophones | STA-01 STA-02 |
+| [x] | 26a | Top des titres et artistes, part de titres francophones | STA-01 STA-02 |
 | [ ] | 26b ⏳ | Cumul du temps de parole par émission, vérifié avec la X32 | STA-03 |
 | [ ] | 26c | Relevés SACEM / SCPP / SPPF après confirmation des formats attendus | STA-04 |
 | [ ] | 26d | Rapport PDF d'émission : titres, heures réelles, incidents et temps de parole | STA-05 |

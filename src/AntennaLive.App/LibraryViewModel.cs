@@ -1,3 +1,4 @@
+using System.Globalization;
 using AntennaLive.Audio;
 using AntennaLive.Core;
 using AntennaLive.Data;
@@ -601,6 +602,15 @@ public sealed partial class LibraryViewModel(MediaRepository media, CategoryRepo
         });
         return updated;
     }
+
+    /// <summary>Pose ou retire l'étiquette FR sur la sélection (STA-02).</summary>
+    public Task SetFrenchAsync(long[] ids, bool french) => RunAsync(async token =>
+    {
+        int changed = await media.SetTagAsync(ids, FrenchTrack.Tag, french, token);
+        await ReloadAsync(Target?.Value?.Id, token);
+        Status = string.Format(CultureInfo.CurrentCulture,
+            french ? LibraryText.FrenchMarked : LibraryText.FrenchUnmarked, changed);
+    });
 
     /// <summary>
     /// Enregistre la catégorie et son traitement audio (AUD-14) ; <paramref name="processing"/> nul = hérité de la

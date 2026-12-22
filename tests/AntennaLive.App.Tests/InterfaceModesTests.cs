@@ -155,8 +155,8 @@ public sealed partial class SimplifiedModeTests
             HiddenIdentifiers("MainWindow.xaml"));
         Assert.Equal(
             ["AzuraCastButton", "AzuraCastSendButton", "CategoryClick", "CheckFilesClick", "DeleteClick", "DeleteFilterClick", "DetectBpmClick", "DuplicatesButton", "Edit", "EditMarkersClick", "EditRightsClick", "EditTagsClick",
-             "EditValidityClick", "ExportCsvClick", "GroupVersionsClick", "ImportCsvClick", "ImportReportClick", "ListToLibraryClick", "ListToRundownClick", "LoudnessButton", "MetadataClick", "NewChild", "ProcessingButton", "RelinkClick",
-             "SaveFilterClick", "UngroupVersionsClick", "WatchFoldersButton"],
+             "EditValidityClick", "ExportCsvClick", "GroupVersionsClick", "ImportCsvClick", "ImportReportClick", "ListToLibraryClick", "ListToRundownClick", "LoudnessButton", "MarkFrenchClick", "MetadataClick", "NewChild", "ProcessingButton", "RelinkClick",
+             "SaveFilterClick", "UngroupVersionsClick", "UnmarkFrenchClick", "WatchFoldersButton"],
             HiddenIdentifiers("LibraryWindow.xaml"));
         Assert.Equal(["ExportPageClick", "ImportPageClick"], HiddenIdentifiers("CartWallWindow.xaml"));
         Assert.Equal(["SpeedPanel"], HiddenIdentifiers("DeckView.xaml"));

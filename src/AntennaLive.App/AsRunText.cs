@@ -25,4 +25,14 @@ public static class AsRunText
     public static string Dropped => Resources.GetString(nameof(Dropped))!;
     public static string History => Resources.GetString(nameof(History))!;
     public static string Never => Resources.GetString(nameof(Never))!;
+    public static string Statistics => Resources.GetString(nameof(Statistics))!;
+    public static string Category => Resources.GetString(nameof(Category))!;
+    public static string Show => Resources.GetString(nameof(Show))!;
+    public static string AllPlays => Resources.GetString(nameof(AllPlays))!;
+    public static string FrenchShare => Resources.GetString(nameof(FrenchShare))!;
+    public static string NoPlay => Resources.GetString(nameof(NoPlay))!;
+    public static string TopTitles => Resources.GetString(nameof(TopTitles))!;
+    public static string TopArtists => Resources.GetString(nameof(TopArtists))!;
+    public static string Rank => Resources.GetString(nameof(Rank))!;
+    public static string Plays => Resources.GetString(nameof(Plays))!;
 }

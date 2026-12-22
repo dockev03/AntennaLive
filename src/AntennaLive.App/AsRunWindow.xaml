@@ -15,6 +15,35 @@
             <Button x:Name="ExportButton" Content="{x:Static local:AsRunText.Export}" Click="ExportClick" IsEnabled="False"/>
         </StackPanel>
         <TextBlock x:Name="Status" DockPanel.Dock="Bottom" Margin="0,8,0,0" TextWrapping="Wrap"/>
+        <TabControl x:Name="Tabs" Background="Transparent" BorderThickness="0" Padding="0,8,0,0">
+            <TabControl.Resources>
+                <Style TargetType="TabItem">
+                    <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="TabItem">
+                                <Border x:Name="Header" Padding="14,8" Margin="0,0,4,0" Background="{StaticResource SurfaceBrush}"
+                                        BorderThickness="0,0,0,2" BorderBrush="Transparent">
+                                    <ContentPresenter ContentSource="Header"/>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsSelected" Value="True">
+                                        <Setter TargetName="Header" Property="Background" Value="{StaticResource SurfaceRaisedBrush}"/>
+                                        <Setter TargetName="Header" Property="BorderBrush" Value="{StaticResource TextBrush}"/>
+                                    </Trigger>
+                                    <Trigger Property="IsKeyboardFocused" Value="True">
+                                        <Setter TargetName="Header" Property="BorderBrush" Value="{StaticResource WarningBrush}"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+                <Style x:Key="Cell" TargetType="TextBlock">
+                    <Setter Property="TextWrapping" Value="Wrap"/>
+                </Style>
+            </TabControl.Resources>
+            <TabItem Header="{x:Static local:AsRunText.Journal}">
         <DataGrid x:Name="Entries" AutoGenerateColumns="False" IsReadOnly="True"
                   Background="{StaticResource SurfaceBrush}" RowBackground="{StaticResource SurfaceBrush}"
                   AlternatingRowBackground="{StaticResource SurfaceRaisedBrush}" Foreground="{StaticResource TextBrush}">
@@ -29,5 +58,52 @@
                 <DataGridTextColumn Header="{x:Static local:AsRunText.Artist}" Binding="{Binding Artist}" Width="*"/>
             </DataGrid.Columns>
         </DataGrid>
+            </TabItem>
+            <TabItem Header="{x:Static local:AsRunText.Statistics}">
+                <DockPanel>
+                    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                        <Label Content="{x:Static local:AsRunText.Category}" Target="{Binding ElementName=CategoryFilter}" Foreground="{StaticResource TextBrush}"/>
+                        <ComboBox x:Name="CategoryFilter" MinWidth="150" Margin="0,0,8,0" DisplayMemberPath="Name"
+                                  SelectionChanged="StatisticsFilterChanged"/>
+                        <Label Content="{x:Static local:AsRunText.Show}" Target="{Binding ElementName=ShowFilter}" Foreground="{StaticResource TextBrush}"/>
+                        <ComboBox x:Name="ShowFilter" MinWidth="200" DisplayMemberPath="Name"
+                                  SelectionChanged="StatisticsFilterChanged"/>
+                    </WrapPanel>
+                    <TextBlock x:Name="FrenchShare" DockPanel.Dock="Top" Margin="0,0,0,8" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="3*"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="2*"/>
+                        </Grid.ColumnDefinitions>
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="{x:Static local:AsRunText.TopTitles}" Margin="0,0,0,4"/>
+                            <DataGrid x:Name="TopTitles" AutoGenerateColumns="False" IsReadOnly="True"
+                                      Background="{StaticResource SurfaceBrush}" RowBackground="{StaticResource SurfaceBrush}"
+                                      AlternatingRowBackground="{StaticResource SurfaceRaisedBrush}" Foreground="{StaticResource TextBrush}">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="{x:Static local:AsRunText.Rank}" Binding="{Binding Rank}" Width="Auto"/>
+                                    <DataGridTextColumn Header="{x:Static local:AsRunText.Track}" Binding="{Binding Name}" Width="*" ElementStyle="{StaticResource Cell}"/>
+                                    <DataGridTextColumn Header="{x:Static local:AsRunText.Artist}" Binding="{Binding Artist}" Width="*" ElementStyle="{StaticResource Cell}"/>
+                                    <DataGridTextColumn Header="{x:Static local:AsRunText.Plays}" Binding="{Binding Count}" Width="Auto"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                        <DockPanel Grid.Column="2">
+                            <TextBlock DockPanel.Dock="Top" Text="{x:Static local:AsRunText.TopArtists}" Margin="0,0,0,4"/>
+                            <DataGrid x:Name="TopArtists" AutoGenerateColumns="False" IsReadOnly="True"
+                                      Background="{StaticResource SurfaceBrush}" RowBackground="{StaticResource SurfaceBrush}"
+                                      AlternatingRowBackground="{StaticResource SurfaceRaisedBrush}" Foreground="{StaticResource TextBrush}">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="{x:Static local:AsRunText.Rank}" Binding="{Binding Rank}" Width="Auto"/>
+                                    <DataGridTextColumn Header="{x:Static local:AsRunText.Artist}" Binding="{Binding Name}" Width="*" ElementStyle="{StaticResource Cell}"/>
+                                    <DataGridTextColumn Header="{x:Static local:AsRunText.Plays}" Binding="{Binding Count}" Width="Auto"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                    </Grid>
+                </DockPanel>
+            </TabItem>
+        </TabControl>
     </DockPanel>
 </Window>

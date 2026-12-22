@@ -19,7 +19,7 @@ public enum MediaRelinkResult
 public sealed record PendingAnalysis(long Id, string Path, long Revision, long? BpmHint = null);
 
 /// <summary>Ce qu'une passe d'analyse relit du fichier en plus de l'audio (MED-21, MED-22).</summary>
-public sealed record EmbeddedMedia(string? Isrc, string? Label, byte[]? Cover);
+public sealed record EmbeddedMedia(string? Isrc, string? Label, byte[]? Cover, bool French = false);
 
 /// <summary>Chemin, artiste et titre d'un média déjà connu : de quoi repérer un doublon probable à l'import (MED-23).</summary>
 public sealed record MediaIdentityRow(string Path, string? Artist, string Title);
@@ -180,6 +180,42 @@ public sealed class MediaRepository(StudioDatabase database)
             transaction.Commit();
             return true;
         }, token);
+
+    /// <summary>
+    /// Ajoute ou retire une même étiquette sur une sélection (STA-02), sans toucher aux autres. Renvoie le nombre de
+    /// médias réellement modifiés.
+    /// </summary>
+    public Task<int> SetTagAsync(IReadOnlyList<long> ids, string name, bool present, CancellationToken token) =>
+        database.RunAsync(connection =>
+        {
+            using var transaction = connection.BeginTransaction();
+            int changed = 0;
+            string key = name.Trim().Normalize().ToUpperInvariant();
+            foreach (long id in ids)
+            {
+                token.ThrowIfCancellationRequested();
+                changed += present ? AddTag(connection, transaction, id, name)
+                    : connection.Execute(
+                        "DELETE FROM media_tag WHERE media_id = @id AND tag_id = (SELECT id FROM tag WHERE name_key = @key)",
+                        new { id, key }, transaction);
+            }
+            connection.Execute("DELETE FROM tag WHERE NOT EXISTS (SELECT 1 FROM media_tag WHERE tag_id = tag.id)",
+                transaction: transaction);
+            token.ThrowIfCancellationRequested();
+            transaction.Commit();
+            return changed;
+        }, token);
+
+    private static int AddTag(SqliteConnection connection, IDbTransaction transaction, long id, string name)
+    {
+        var tag = new { id, name = name.Trim().Normalize(), key = name.Trim().Normalize().ToUpperInvariant() };
+        connection.Execute("INSERT INTO tag(name, name_key) VALUES (@name, @key) ON CONFLICT(name_key) DO NOTHING",
+            tag, transaction);
+        return connection.Execute("""
+            INSERT OR IGNORE INTO media_tag(media_id, tag_id)
+            SELECT media.id, tag.id FROM media JOIN tag ON tag.name_key = @key WHERE media.id = @id
+            """, tag, transaction);
+    }
 
     private static bool ReplaceTags(SqliteConnection connection, IDbTransaction transaction, long id,
         IEnumerable<string> names, CancellationToken token)
@@ -396,13 +432,16 @@ public sealed class MediaRepository(StudioDatabase database)
     /// <summary>
     /// Enregistre l'analyse d'une révision, puis ce que la même passe a relu du fichier (MED-21, MED-22) : la pochette
     /// remplace la précédente, l'ISRC et le label ne comblent que les champs vides (une saisie manuelle n'est jamais
-    /// écrasée). Rien n'est écrit si la révision a changé entre-temps.
+    /// écrasée). Un fichier annoncé en français reçoit l'étiquette FR (STA-02) à sa première analyse seulement, pour
+    /// ne pas revenir sur un retrait à la main. Rien n'est écrit si la révision a changé entre-temps.
     /// </summary>
     public Task SaveAnalysisAsync(PendingAnalysis item, AudioAnalysis? analysis, EmbeddedMedia? embedded,
         CancellationToken token) =>
         database.RunAsync(connection =>
         {
             using var transaction = connection.BeginTransaction();
+            bool first = connection.ExecuteScalar<long>("SELECT COUNT(*) FROM media WHERE id = @Id AND analyzed_revision = 0",
+                new { item.Id }, transaction) == 1;
             int saved = connection.Execute("""
                 UPDATE media SET analyzed_revision = @Revision, analysis_failed = @Failed,
                     loudness_lufs = @LoudnessLufs, analyzed_duration_ticks = @DurationTicks,
@@ -436,6 +475,8 @@ public sealed class MediaRepository(StudioDatabase database)
                     connection.Execute("INSERT INTO media_cover(media_id, image) VALUES (@Id, @cover)",
                         new { item.Id, cover }, transaction);
             }
+            if (saved == 1 && first && embedded?.French == true)
+                AddTag(connection, transaction, item.Id, FrenchTrack.Tag);
             token.ThrowIfCancellationRequested();
             transaction.Commit();
             return saved;

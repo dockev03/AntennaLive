@@ -23,8 +23,54 @@ public sealed record AsRunSummary(long Count, long? LastUtcTicks)
     public DateTimeOffset? LastLocal => LastUtcTicks is { } ticks ? new DateTimeOffset(ticks, TimeSpan.Zero).ToLocalTime() : null;
 }
 
+/// <summary>Diffusion d'un média encore en médiathèque, avec sa catégorie racine et son étiquette FR (STA-01, STA-02).</summary>
+public sealed class StatisticsPlay
+{
+    public string Title { get; set; } = "";
+    public string? Artist { get; set; }
+    public long? RundownId { get; set; }
+    public string? RundownName { get; set; }
+    public long? CategoryId { get; set; }
+    public bool French { get; set; }
+}
+
+public sealed class StatisticsCategory
+{
+    public long Id { get; set; }
+    public string Name { get; set; } = "";
+}
+
 public sealed class AsRunRepository(StudioDatabase database)
 {
+    public Task<StatisticsCategory[]> RootCategoriesAsync(CancellationToken token) =>
+        database.RunAsync(connection => connection.Query<StatisticsCategory>(new CommandDefinition(
+            "SELECT id AS Id, name AS Name FROM category WHERE parent_id IS NULL ORDER BY name COLLATE NOCASE",
+            cancellationToken: token)).ToArray(), token);
+
+    /// <summary>
+    /// La catégorie (remontée à sa racine) et les étiquettes sont celles d'aujourd'hui : étiqueter un titre après coup
+    /// corrige aussi le passé.
+    /// </summary>
+    public Task<StatisticsPlay[]> ReadStatisticsAsync(DateTimeOffset from, DateTimeOffset until, CancellationToken token) =>
+        database.RunAsync(connection => connection.Query<StatisticsPlay>(new CommandDefinition("""
+            WITH RECURSIVE tree(id, root) AS (
+                SELECT id, id FROM category WHERE parent_id IS NULL
+                UNION ALL
+                SELECT category.id, tree.root FROM category JOIN tree ON category.parent_id = tree.id
+            )
+            SELECT log.title AS Title, log.artist AS Artist, log.rundown_id AS RundownId, rundown.name AS RundownName,
+                   tree.root AS CategoryId,
+                   EXISTS (SELECT 1 FROM media_tag JOIN tag ON tag.id = media_tag.tag_id
+                           WHERE media_tag.media_id = media.id AND tag.name_key = @Tag) AS French
+            FROM as_run log
+            JOIN media ON media.id = log.media_id
+            LEFT JOIN tree ON tree.id = media.category_id
+            LEFT JOIN rundown ON rundown.id = log.rundown_id
+            WHERE log.started_utc_ticks >= @From AND log.started_utc_ticks < @Until
+            ORDER BY log.started_utc_ticks, log.rowid
+            """, new { From = from.UtcTicks, Until = until.UtcTicks, FrenchTrack.Tag },
+            cancellationToken: token)).ToArray(), token);
+
     public Task AppendAsync(IReadOnlyList<AsRunEntry> entries, CancellationToken token) =>
         database.RunAsync(connection =>
         {
