@@ -36,4 +36,16 @@
   <data name="IncidentSaveFailed" xml:space="preserve"><value>Note non enregistrée. Réessayer.</value></data>
   <data name="IncidentReadFailed" xml:space="preserve"><value>Main courante illisible.</value></data>
   <data name="IncidentRehearsal" xml:space="preserve"><value>Répétition : rien n'est enregistré.</value></data>
+  <data name="Seen" xml:space="preserve"><value>Vu</value></data>
+  <data name="SeenDone" xml:space="preserve"><value>Vu ✓</value></data>
+  <data name="SeenSending" xml:space="preserve"><value>Envoi…</value></data>
+  <data name="Urgent" xml:space="preserve"><value>URGENT</value></data>
+  <data name="KindMessage" xml:space="preserve"><value>Message</value></data>
+  <data name="KindOrder" xml:space="preserve"><value>Ordre</value></data>
+  <data name="KindLiner" xml:space="preserve"><value>Liner</value></data>
+  <data name="Liners" xml:space="preserve"><value>Liners…</value></data>
+  <data name="LinersTitle" xml:space="preserve"><value>Liners</value></data>
+  <data name="LinersClose" xml:space="preserve"><value>Fermer</value></data>
+  <data name="RegieOffline" xml:space="preserve"><value>Régie injoignable.</value></data>
+  <data name="RegieUnsupported" xml:space="preserve"><value>OnAir-Desk à mettre à jour (0.17.0) pour la régie.</value></data>
 </root>

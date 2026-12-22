@@ -36,4 +36,16 @@
   <data name="IncidentSaveFailed" xml:space="preserve"><value>Note not saved. Try again.</value></data>
   <data name="IncidentReadFailed" xml:space="preserve"><value>Unable to read the incident log.</value></data>
   <data name="IncidentRehearsal" xml:space="preserve"><value>Rehearsal: nothing is recorded.</value></data>
+  <data name="Seen" xml:space="preserve"><value>Seen</value></data>
+  <data name="SeenDone" xml:space="preserve"><value>Seen ✓</value></data>
+  <data name="SeenSending" xml:space="preserve"><value>Sending…</value></data>
+  <data name="Urgent" xml:space="preserve"><value>URGENT</value></data>
+  <data name="KindMessage" xml:space="preserve"><value>Message</value></data>
+  <data name="KindOrder" xml:space="preserve"><value>Order</value></data>
+  <data name="KindLiner" xml:space="preserve"><value>Liner</value></data>
+  <data name="Liners" xml:space="preserve"><value>Liners…</value></data>
+  <data name="LinersTitle" xml:space="preserve"><value>Liners</value></data>
+  <data name="LinersClose" xml:space="preserve"><value>Close</value></data>
+  <data name="RegieOffline" xml:space="preserve"><value>Control room unreachable.</value></data>
+  <data name="RegieUnsupported" xml:space="preserve"><value>Update OnAir-Desk (0.17.0) for control room messages.</value></data>
 </root>
