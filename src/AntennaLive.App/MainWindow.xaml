@@ -428,6 +428,8 @@
                                     IsEnabled="False"/>
                             <Button x:Name="RemoteButton" Content="{x:Static local:RemoteText.Title}"
                                     Click="RemoteClick" HorizontalAlignment="Left" Margin="0,0,0,10" IsEnabled="False"/>
+                            <Button x:Name="HealthButton" Content="{x:Static local:HealthText.Title}"
+                                    Click="HealthClick" HorizontalAlignment="Left" Margin="0,0,0,10" IsEnabled="False"/>
                             <Button x:Name="AccessCodesButton" Content="{x:Static local:AccessText.CodesButton}"
                                     Click="AccessCodesClick" HorizontalAlignment="Left" Margin="0,0,0,10"/>
                             <Button x:Name="ShortcutsButton" Content="{x:Static local:ShortcutText.Title}"

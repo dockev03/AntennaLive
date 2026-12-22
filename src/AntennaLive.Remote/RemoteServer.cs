@@ -5,13 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using AntennaLive.Data;
 using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Hosting.Server;
-using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Server.Kestrel.Core;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -44,24 +38,16 @@ public sealed class RemoteServer : IAsyncDisposable
     private sealed record RemoteSnapshotView(string Station, string Clock, bool Live, bool? MicrophoneOpen, bool Rehearsal,
         RemoteTrack? Current, RemoteTrack? Next, IReadOnlyList<RemoteRow> Upcoming);
 
-    /// <summary>C'est le studio qui ouvre et ferme ce serveur : il ne doit pas intercepter les signaux d'arrêt du processus.</summary>
-    private sealed class StudioLifetime : IHostLifetime
-    {
-        public Task WaitForStartAsync(CancellationToken cancellationToken) => Task.CompletedTask;
-        public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
-    }
-
-    private readonly WebApplication app;
+    private WebApplication app = null!;
     private readonly IRemoteStudio studio;
     private readonly RemoteAccess access;
     private readonly ILogger logger;
     private readonly Func<HttpContext, IPAddress?> remoteAddress;
     private readonly byte[] texts;
 
-    private RemoteServer(WebApplication app, IRemoteStudio studio, RemoteAccess access, ILogger logger, CultureInfo culture,
+    private RemoteServer(IRemoteStudio studio, RemoteAccess access, ILogger logger, CultureInfo culture,
         Func<HttpContext, IPAddress?> remoteAddress)
     {
-        this.app = app;
         this.studio = studio;
         this.access = access;
         this.logger = logger;
@@ -76,47 +62,13 @@ public sealed class RemoteServer : IAsyncDisposable
         RemoteAccess access, CultureInfo culture, ILogger? logger, CancellationToken token,
         Func<HttpContext, IPAddress?>? remoteAddress = null)
     {
-        // Constructeur vide : ni variable d'environnement ni fichier de configuration ne peut ouvrir une autre adresse.
-        var builder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions());
-        builder.Services.AddSingleton<ILoggerFactory>(NullLoggerFactory.Instance);
-        builder.Services.AddSingleton<IHostLifetime, StudioLifetime>();
-        builder.WebHost.UseKestrelCore().UseKestrelHttpsConfiguration().ConfigureKestrel(options =>
-        {
-            options.AddServerHeader = false;
-            options.Limits.MaxRequestBodySize = 4096;
-            options.Limits.MaxConcurrentConnections = 64;
-            options.Limits.RequestHeadersTimeout = TimeSpan.FromSeconds(5);
-            options.Listen(IPAddress.Any, port, listen =>
-            {
-                listen.Protocols = HttpProtocols.Http1AndHttp2;
-                listen.UseHttps(certificate);
-            });
-        });
-        var app = builder.Build();
-        var server = new RemoteServer(app, studio, access, logger ?? NullLogger.Instance, culture,
+        var server = new RemoteServer(studio, access, logger ?? NullLogger.Instance, culture,
             remoteAddress ?? (static context => context.Connection.RemoteIpAddress));
-        app.Run(server.HandleAsync);
-        try
-        {
-            await app.StartAsync(token).ConfigureAwait(false);
-            var address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
-            server.Port = BindingAddress.Parse(address).Port;
-            return server;
-        }
-        catch
-        {
-            await app.DisposeAsync().ConfigureAwait(false);
-            throw;
-        }
+        (server.app, server.Port) = await KestrelHost.StartAsync(port, certificate, server.HandleAsync, token).ConfigureAwait(false);
+        return server;
     }
 
-    public async ValueTask DisposeAsync()
-    {
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(1));
-        try { await app.StopAsync(timeout.Token).ConfigureAwait(false); }
-        catch (OperationCanceledException) { }
-        await app.DisposeAsync().ConfigureAwait(false);
-    }
+    public ValueTask DisposeAsync() => KestrelHost.StopAsync(app);
 
     private async Task HandleAsync(HttpContext context)
     {

@@ -20,6 +20,7 @@ internal sealed class RemotePreferences(SettingRepository repository, SecretProt
 {
     internal const string Key = "remote.v1";
     private readonly SemaphoreSlim saving = new(1, 1);
+    private readonly SemaphoreSlim creating = new(1, 1);
     private RemoteSettings current = new();
     private volatile bool loadFailed;
 
@@ -61,6 +62,14 @@ internal sealed class RemotePreferences(SettingRepository repository, SecretProt
     /// poste). Il ne change pas avec l'adresse IP : les tablettes n'ont pas à l'accepter de nouveau.
     /// </summary>
     public async Task<X509Certificate2> GetCertificateAsync(DateTimeOffset now, CancellationToken token)
+    {
+        // La télécommande et la supervision (ADR-83) partagent ce certificat : elles ne doivent pas en créer deux.
+        await creating.WaitAsync(token).ConfigureAwait(false);
+        try { return await ReadOrCreateCertificateAsync(now, token).ConfigureAwait(false); }
+        finally { creating.Release(); }
+    }
+
+    private async Task<X509Certificate2> ReadOrCreateCertificateAsync(DateTimeOffset now, CancellationToken token)
     {
         if (Current.ProtectedCertificate is { } cipher)
         {

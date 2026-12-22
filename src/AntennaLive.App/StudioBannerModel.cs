@@ -27,7 +27,8 @@ public sealed class StudioBannerModel : ObservableObject
         SetIntegrations(AzuraCastSnapshot.Off, OnAirDeskStatus.Disabled);
         SetSilence(ProgramSilence.Off, false);
         SetRemote(RemoteStatus.Disabled);
-        Lights = [Audio, X32, AzuraCast, OnAirDesk, Silence, Remote];
+        SetHealth(RemoteStatus.Disabled);
+        Lights = [Audio, X32, AzuraCast, OnAirDesk, Silence, Remote, Health];
         this.x32 = x32;
         RefreshX32();
         if (x32 is not null)
@@ -65,6 +66,7 @@ public sealed class StudioBannerModel : ObservableObject
     public StatusLight OnAirDesk { get; } = new("onairdesk", BannerText.OnAirDeskLabel);
     public StatusLight Silence { get; } = new("silence", SilenceText.Label);
     public StatusLight Remote { get; } = new("remote", RemoteText.Light);
+    public StatusLight Health { get; } = new("health", HealthText.Light);
     public IReadOnlyList<StatusLight> Lights { get; }
 
     internal void SetRemote(RemoteStatus status)
@@ -81,6 +83,22 @@ public sealed class StudioBannerModel : ObservableObject
         RemoteStatus.Failed => (LightState.Error, RemoteText.Failed, RemoteText.FailedDetail),
         RemoteStatus.InvalidSettings => (LightState.Error, RemoteText.Invalid, RemoteText.InvalidDetail),
         _ => (LightState.Off, RemoteText.Off, RemoteText.OffDetail)
+    };
+
+    internal void SetHealth(RemoteStatus status)
+    {
+        var (light, label, detail) = HealthLight(status);
+        Health.Set(light, label, detail);
+    }
+
+    internal static (LightState Light, string Label, string Detail) HealthLight(RemoteStatus status) => status switch
+    {
+        RemoteStatus.Listening => (LightState.Ok, HealthText.On, HealthText.OnDetail),
+        RemoteStatus.Starting => (LightState.Warning, HealthText.Starting, HealthText.StartingDetail),
+        RemoteStatus.PortBusy => (LightState.Error, HealthText.PortBusy, HealthText.PortBusyDetail),
+        RemoteStatus.Failed => (LightState.Error, HealthText.Failed, HealthText.FailedDetail),
+        RemoteStatus.InvalidSettings => (LightState.Error, HealthText.Invalid, HealthText.InvalidDetail),
+        _ => (LightState.Off, HealthText.Off, HealthText.OffDetail)
     };
 
     internal void SetSilence(ProgramSilence state, bool automaticBackup)

@@ -95,3 +95,25 @@ Serveur HTTPS d'AntennaLive, port 8443 par défaut, réservé au réseau local. 
 Les `POST` exigent l'en-tête `Origin` du serveur et du JSON.
 
 **Recette au studio.** Activer dans **Outils → Télécommande**, accepter la demande Windows, vérifier que le réseau du poste est « Privé ». Sur la tablette, ouvrir l'adresse affichée, comparer l'empreinte, accepter, saisir le code. Lancer et arrêter une case cart wall ouvert puis fermé, couper le Wi-Fi (bandeau jaune, commandes bloquées), couper l'accès au studio (retour à l'écran de code), déclencher une panique (commande refusée).
+
+## Supervision (INS-14, ADR-83)
+
+Point de santé HTTPS d'AntennaLive, port 8444 par défaut, désactivé par défaut. Activation, port, jeton et pare-feu dans **Outils → Supervision** (mode Admin). Toute requête exige l'en-tête `Authorization: Bearer <jeton>` ; adresses privées seulement ; lecture seule (`GET`, `HEAD`).
+
+| Route | Réponse |
+|---|---|
+| `GET /health` | `{status, components: {audio, x32, azuraCast}}` ; 503 seulement si l'audio est `down` ou `stale` |
+| `GET /health/audio`, `/health/x32`, `/health/azuracast` | `{status, state}` ; 503 si `down` ou `stale` |
+
+`status` : `ok`, `degraded`, `down`, `disabled`, `stale`. `state` :
+
+- audio : `xusb`, `mix`, `fallback` (secours, `degraded`), `offline` ;
+- X32 : `connected`, `searching`, `offline`, `disabled` ;
+- AzuraCast : `online`, `connecting`, `degraded`, `unauthorized`, `stationNotFound`, `notConfigured`, `invalidSettings`, `disabled` (tout état autre que `online` et `disabled` répond 503) ;
+- `stale` : le studio n'a rien publié depuis plus de 10 s (interface figée ou en cours de fermeture ; le son peut encore sortir).
+
+401 sans jeton valide, 404 route inconnue, 405 autre méthode. Aucun titre, chemin ni secret dans les réponses.
+
+**Uptime Kuma.** Une sonde « HTTP(s) » par composant : adresse affichée au studio, en-tête `{"Authorization": "Bearer <jeton>"}`, codes acceptés 200-299, option « Ignorer les erreurs TLS » (certificat auto-signé). Appli arrêtée : connexion refusée, sonde en échec. Grafana lit le même JSON avec une source de données JSON.
+
+**Recette au studio.** Activer, accepter la demande Windows, vérifier que le réseau du poste est « Privé », noter le jeton, créer les sondes depuis le serveur de supervision, puis débrancher la X32, couper AzuraCast et déconnecter l'audio.

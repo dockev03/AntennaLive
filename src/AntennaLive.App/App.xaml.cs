@@ -92,6 +92,7 @@ public partial class App : Application
             if (!await host.Services.GetRequiredService<H24ReturnPreferences>().LoadAsync(CancellationToken.None))
                 Log.Warning("Réglage du retour H24 illisible : retour coupé");
             await host.Services.GetRequiredService<RemotePreferences>().LoadAsync(CancellationToken.None);
+            await host.Services.GetRequiredService<HealthPreferences>().LoadAsync(CancellationToken.None);
             // Avant l'analyse de fond, qui lit le seuil de silence (MED-09), et avant le premier fichier ouvert (MED-10).
             if (!await host.Services.GetRequiredService<LoudnessPreferences>().LoadAsync(CancellationToken.None))
                 Log.Warning("Réglages de loudness illisibles : valeurs par défaut appliquées");
@@ -123,6 +124,9 @@ public partial class App : Application
             window.InitializeRemote(host.Services.GetRequiredService<RemoteControlService>(),
                 host.Services.GetRequiredService<RemoteStudioBridge>(), host.Services.GetRequiredService<RemotePreferences>(),
                 host.Services.GetRequiredService<RemoteAccess>());
+            window.InitializeHealth(host.Services.GetRequiredService<HealthService>(),
+                host.Services.GetRequiredService<HealthPreferences>(), host.Services.GetRequiredService<HealthBoard>(),
+                host.Services.GetRequiredService<X32StatusViewModel>(), host.Services.GetRequiredService<AzuraCastMonitor>());
             window.SupportArchive = host.Services.GetRequiredService<SupportArchive>();
             window.InitializeMaintenance(host.Services.GetRequiredService<StudioBackup>());
             await window.LoadSettingsAsync(CancellationToken.None);
@@ -229,6 +233,10 @@ public partial class App : Application
         builder.Services.AddSingleton<RemoteStudioBridge>();
         builder.Services.AddSingleton<RemoteControlService>();
         builder.Services.AddHostedService(services => services.GetRequiredService<RemoteControlService>());
+        builder.Services.AddSingleton<HealthPreferences>();
+        builder.Services.AddSingleton<HealthBoard>();
+        builder.Services.AddSingleton<HealthService>();
+        builder.Services.AddHostedService(services => services.GetRequiredService<HealthService>());
         builder.Services.AddSingleton<StudioAir>();
         builder.Services.AddSingleton<AzuraCastMediaRepository>();
         builder.Services.AddSingleton<AzuraCastLibraryPreferences>();

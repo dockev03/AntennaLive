@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve"><value>Monitoring</value></data>
+  <data name="Intro" xml:space="preserve"><value>HTTPS health endpoint for Uptime Kuma or Grafana: audio, X32 and AzuraCast status. Read only, local network, protected by a token.</value></data>
+  <data name="Enabled" xml:space="preserve"><value>Enable monitoring</value></data>
+  <data name="Address" xml:space="preserve"><value>Addresses to monitor</value></data>
+  <data name="Token" xml:space="preserve"><value>Access token</value></data>
+  <data name="TokenHelp" xml:space="preserve"><value>Shown only once, when created. Enter it in the monitor: Authorization header, value "Bearer" followed by the token. A new token replaces the old one.</value></data>
+  <data name="NewToken" xml:space="preserve"><value>Generate a new token</value></data>
+  <data name="Light" xml:space="preserve"><value>MONITORING</value></data>
+  <data name="Off" xml:space="preserve"><value>OFF</value></data>
+  <data name="OffDetail" xml:space="preserve"><value>No open port.</value></data>
+  <data name="Starting" xml:space="preserve"><value>STARTING</value></data>
+  <data name="StartingDetail" xml:space="preserve"><value>Opening the health endpoint.</value></data>
+  <data name="On" xml:space="preserve"><value>ON</value></data>
+  <data name="OnDetail" xml:space="preserve"><value>The health endpoint answers on the local network.</value></data>
+  <data name="PortBusy" xml:space="preserve"><value>PORT BUSY</value></data>
+  <data name="PortBusyDetail" xml:space="preserve"><value>Another program uses the port: choose another one. Retries every 30 s.</value></data>
+  <data name="Failed" xml:space="preserve"><value>FAILED</value></data>
+  <data name="FailedDetail" xml:space="preserve"><value>Health endpoint unavailable. Retries every 30 s.</value></data>
+  <data name="Invalid" xml:space="preserve"><value>UNREADABLE SETTING</value></data>
+  <data name="InvalidDetail" xml:space="preserve"><value>Unreadable setting: open Monitoring and apply again.</value></data>
+</root>

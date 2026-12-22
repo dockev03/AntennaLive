@@ -1,0 +1,50 @@
+<Window x:Class="AntennaLive.App.HealthWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:local="clr-namespace:AntennaLive.App"
+ Title="{x:Static local:HealthText.Title}" Width="760" Height="720" MinWidth="560" MinHeight="420"
+ WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+ Background="{StaticResource BackgroundBrush}" Foreground="{StaticResource TextBrush}"
+ FontSize="{StaticResource FontSizeBody}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
+        <StackPanel Margin="20">
+            <TextBlock Text="{x:Static local:HealthText.Intro}" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"/>
+
+            <WrapPanel Margin="0,14,0,0">
+                <CheckBox x:Name="EnabledBox" Content="{x:Static local:HealthText.Enabled}" Foreground="{StaticResource TextBrush}"
+                          VerticalAlignment="Center" Margin="0,0,20,0"/>
+                <TextBlock Text="{x:Static local:RemoteText.Port}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                <TextBox x:Name="PortBox" Width="90" MaxLength="5" Padding="8,6" VerticalAlignment="Center" Margin="0,0,12,0"
+                         AutomationProperties.Name="{x:Static local:RemoteText.Port}"/>
+                <Button Content="{x:Static local:Strings.Apply}" Click="ApplyClick" Style="{StaticResource Primary}"/>
+            </WrapPanel>
+            <TextBlock x:Name="StatusLine" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,8,0,0"/>
+            <TextBlock x:Name="Note" TextWrapping="Wrap" Foreground="{StaticResource WarningBrush}" Margin="0,4,0,0"/>
+
+            <StackPanel x:Name="Listening" Visibility="Collapsed">
+                <TextBlock Text="{x:Static local:HealthText.Address}" Foreground="{StaticResource MutedBrush}" Margin="0,8,0,2"/>
+                <TextBox x:Name="Addresses" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" Padding="8,6"
+                         AutomationProperties.Name="{x:Static local:HealthText.Address}"/>
+                <TextBlock Text="{x:Static local:RemoteText.Fingerprint}" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"
+                           Margin="0,8,0,2"/>
+                <TextBox x:Name="FingerprintBox" IsReadOnly="True" TextWrapping="Wrap" Padding="8,6"
+                         AutomationProperties.Name="{x:Static local:RemoteText.Fingerprint}"/>
+            </StackPanel>
+
+            <TextBlock Text="{x:Static local:HealthText.Token}" FontSize="{StaticResource FontSizeSection}" FontWeight="SemiBold"
+                       Margin="0,18,0,4"/>
+            <TextBlock Text="{x:Static local:HealthText.TokenHelp}" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"/>
+            <TextBox x:Name="TokenBox" IsReadOnly="True" TextWrapping="Wrap" Padding="8,6" Margin="0,6,0,0" Visibility="Collapsed"
+                     AutomationProperties.Name="{x:Static local:HealthText.Token}"/>
+            <Button Content="{x:Static local:HealthText.NewToken}" Click="TokenClick" HorizontalAlignment="Left" Margin="0,6,0,0"/>
+
+            <TextBlock Text="{x:Static local:RemoteText.Firewall}" FontSize="{StaticResource FontSizeSection}" FontWeight="SemiBold"
+                       Margin="0,18,0,4"/>
+            <TextBlock x:Name="FirewallState" TextWrapping="Wrap"/>
+            <TextBox x:Name="FirewallCommand" IsReadOnly="True" TextWrapping="Wrap" Padding="8,6" Margin="0,6,0,6"
+                     AutomationProperties.Name="{x:Static local:RemoteText.Firewall}"/>
+            <Button x:Name="FirewallButton" Content="{x:Static local:RemoteText.FirewallAllow}" Click="FirewallClick"
+                    HorizontalAlignment="Left"/>
+        </StackPanel>
+    </ScrollViewer>
+</Window>
