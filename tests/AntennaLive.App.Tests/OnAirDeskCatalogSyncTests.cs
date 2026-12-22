@@ -18,7 +18,7 @@ public sealed class OnAirDeskCatalogSyncTests
         var media = new MediaRepository(studio.Database);
         var time = new ManualTime();
         var desk = new OnAirDeskSimulator();
-        using var sync = new OnAirDeskCatalogSync(media, preferences, desk, time,
+        using var sync = new OnAirDeskCatalogSync(media, new MediaNoteRepository(studio.Database), preferences, desk, time,
             NullLogger<OnAirDeskCatalogSync>.Instance);
         const string endpoint = "https://desk.studio";
 
@@ -64,6 +64,36 @@ public sealed class OnAirDeskCatalogSyncTests
         await sync.SynchronizeAsync(default);
         Assert.Equal(3, desk.CatalogSends);
 
+        // Notes partagées (OAD-14) : à la demande seulement, et selon la version annoncée.
+        var notes = new MediaNoteRepository(studio.Database);
+        Assert.True(await notes.SaveAsync(title.Id, "Fin en fondu", default));
+        time.Advance(60);
+        await sync.SynchronizeAsync(default);
+        Assert.Equal(3, desk.CatalogSends);
+        Assert.True(await preferences.SaveAsync(false, true, endpoint, "", null, default, shareNotes: true));
+        desk.CatalogVersion = 1;
+        await sync.SynchronizeAsync(default);
+        Assert.Equal(OnAirDeskCatalogStatus.PublishedWithoutNotes, sync.Status);
+        Assert.Equal(4, desk.CatalogSends);
+        using (var older = JsonDocument.Parse(desk.Catalog!))
+            Assert.Equal(1, older.RootElement.GetProperty("version").GetInt32());
+
+        desk.CatalogVersion = 2;
+        time.Advance(60);
+        await sync.SynchronizeAsync(default);
+        Assert.Equal(OnAirDeskCatalogStatus.Published, sync.Status);
+        using (var shared = JsonDocument.Parse(desk.Catalog!))
+            Assert.Equal("Fin en fondu",
+                Assert.Single(shared.RootElement.GetProperty("tracks").EnumerateArray()).GetProperty("note").GetString());
+
+        Assert.True(await notes.SaveAsync(title.Id, "", default));
+        time.Advance(60);
+        await sync.SynchronizeAsync(default);
+        Assert.Equal(6, desk.CatalogSends);
+        using (var cleared = JsonDocument.Parse(desk.Catalog!))
+            Assert.Equal(JsonValueKind.Null,
+                Assert.Single(cleared.RootElement.GetProperty("tracks").EnumerateArray()).GetProperty("note").ValueKind);
+
         var lastCatalog = desk.Catalog;
         await media.SaveTagsAsync(title.Id, [new string('x', 101)], default);
         time.Advance(60);
@@ -74,6 +104,9 @@ public sealed class OnAirDeskCatalogSyncTests
         Assert.True(await preferences.SaveAsync(false, true, endpoint, "", null, default, publishCatalog: false));
         await sync.SynchronizeAsync(default);
         Assert.Equal(OnAirDeskCatalogStatus.Off, sync.Status);
-        Assert.Equal(3, desk.CatalogSends);
+        Assert.Equal(6, desk.CatalogSends);
+        var reloaded = new IntegrationPreferences(studio.Settings, new SecretProtector());
+        await reloaded.LoadAsync(default);
+        Assert.True(reloaded.Current.ShareOnAirDeskNotes);
     }
 }

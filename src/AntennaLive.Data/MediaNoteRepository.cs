@@ -11,6 +11,11 @@ public sealed class MediaNoteRepository(StudioDatabase database)
         database.RunAsync(connection => connection.QuerySingleOrDefault<string>(
             "SELECT text FROM media_note WHERE media_id = @mediaId", new { mediaId }), token);
 
+    /// <summary>Toutes les notes, par identifiant de média (OAD-14).</summary>
+    public Task<Dictionary<long, string>> ListAsync(CancellationToken token) =>
+        database.RunAsync(connection => connection.Query<(long Id, string Text)>("SELECT media_id, text FROM media_note")
+            .ToDictionary(note => note.Id, note => note.Text), token);
+
     /// <summary>Faux si le média n'existe plus. Un texte vide supprime la note.</summary>
     public Task<bool> SaveAsync(long mediaId, string? text, CancellationToken token)
     {

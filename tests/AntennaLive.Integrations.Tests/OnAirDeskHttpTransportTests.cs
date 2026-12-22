@@ -341,6 +341,15 @@ public sealed class OnAirDeskHttpTransportTests
         Assert.Equal("""{"version":1,"tracks":[]}""", request.Body);
     }
 
+    [Theory]
+    [InlineData("""{"ok":true,"version":3}""", 1)]
+    [InlineData("""{"ok":true,"version":3,"catalogVersion":2}""", 2)]
+    public async Task TheProbeAnnouncesTheCatalogueVersion(string hello, int expected)
+    {
+        using var transport = Create(new Recorder { ResponseBody = hello }, new Clock(Start));
+        Assert.Equal((HttpStatusCode.OK, expected), await transport.ReadCatalogVersionAsync(Endpoint, "jeton", default));
+    }
+
     private static OnAirDeskHttpTransport Create(Recorder handler, TimeProvider clock) =>
         new(clock, _ => new HttpClient(handler, disposeHandler: false));
 

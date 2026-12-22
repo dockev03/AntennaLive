@@ -32,8 +32,10 @@ info:
     - **Catalogue de titres (OAD-09).** AntennaLive reste maître de sa médiathèque et publie ses
       métadonnées par `PUT /api/connectors/antennalive/catalog` ; OnAir-Desk en garde une copie
       SQLite que le navigateur interroge (jamais AntennaLive ni son poste). La version du
-      catalogue (`version: 1`) est indépendante de celle des états (1 à 3) : `Hello` ne
-      l'annonce pas. Un seul poste publie le catalogue par instance OnAir-Desk. La recherche
+      catalogue (1 ou 2) est indépendante de celle des états (1 à 3) : `Hello` annonce la
+      version maximale acceptée dans `catalogVersion` (2). La version 2 (OAD-14) ajoute la
+      note de chaque titre ; AntennaLive est la seule source des étiquettes et des notes,
+      OnAir-Desk les affiche en lecture seule. Un seul poste publie le catalogue par instance OnAir-Desk. La recherche
       du navigateur (`GET /api/antennalive/songs`, session utilisateur) ne fait pas partie de ce
       contrat : le jeton AntennaLive n'y donne aucun droit.
     - Les erreurs portent aussi un champ `message` (texte de diagnostic, non contractuel) : seul
@@ -421,8 +423,14 @@ paths:
         et la date précédents. Un titre retiré de la médiathèque disparaît en l'omettant du lot
         suivant. Envoyer le lot complet à chaque publication (au plus 50 000 titres, 16 Mio).
 
-        **Contenu.** Métadonnées seulement : chemins, fichiers audio et notes restent sur le
-        poste d'AntennaLive. Le producteur calcule les valeurs :
+        **Versions.** La version 1 (sans `note`) reste acceptée ; un lot version 1 **efface**
+        les notes stockées. En version 2, `note` est obligatoire sur chaque titre (`null` sans
+        note). Les limites sont les mêmes : les notes comptent dans les 16 Mio.
+
+        **Contenu.** Métadonnées seulement : chemins et fichiers audio restent sur le poste
+        d'AntennaLive. La note est du texte brut, jamais interprété, recopié dans un
+        conducteur, affiché sur l'écran studio ni journalisé. Le producteur calcule les
+        valeurs :
         - `durationMs` court du cue-in au point de mix exploitable, sinon à la fin de la plage de
           lecture ;
         - `introMs` est mesuré depuis le cue-in (ou depuis le début à défaut), jamais au-delà de
@@ -444,6 +452,19 @@ paths:
               lot:
                 summary: Un titre
                 value:
+                  version: 2
+                  tracks:
+                    - mediaId: '42'
+                      title: Été indien
+                      artist: Joe Dassin
+                      year: 1975
+                      durationMs: 180000
+                      introMs: 12000
+                      tags: [FR]
+                      note: "Fin en fondu.\nNe pas parler sur le dernier refrain."
+              version1:
+                summary: Lot version 1 (sans note, efface les notes stockées)
+                value:
                   version: 1
                   tracks:
                     - mediaId: '42'
@@ -455,12 +476,13 @@ paths:
                       tags: [FR]
               vide:
                 summary: Lot vide (vide le catalogue)
-                value: { version: 1, tracks: [] }
+                value: { version: 2, tracks: [] }
       responses:
         '204': { description: Catalogue remplacé (après commit). }
         '400':
           description: >
-            Corps invalide (`invalid_input`) : JSON illisible ou vide, `version` autre que 1,
+            Corps invalide (`invalid_input`) : JSON illisible ou vide, `version` autre que 1 ou 2,
+            `note` absent, vide ou de plus de 4000 caractères (version 2) ou présent (version 1),
             champ inconnu, manquant ou hors bornes, `introMs` supérieur à `durationMs`, plus de
             50 000 titres, plus de 100 étiquettes par titre, `mediaId` dupliqué dans le lot.
           content:
@@ -772,28 +794,69 @@ components:
           type: array
           maxItems: 100
           items: { type: string, minLength: 1, maxLength: 100 }
-    Catalog:
+    CatalogTrackV2:
+      type: object
+      additionalProperties: false
+      required: [mediaId, title, artist, year, durationMs, introMs, tags, note]
+      properties:
+        mediaId: { $ref: '#/components/schemas/CatalogTrack/properties/mediaId' }
+        title: { $ref: '#/components/schemas/CatalogTrack/properties/title' }
+        artist: { $ref: '#/components/schemas/CatalogTrack/properties/artist' }
+        year: { $ref: '#/components/schemas/CatalogTrack/properties/year' }
+        durationMs: { $ref: '#/components/schemas/CatalogTrack/properties/durationMs' }
+        introMs: { $ref: '#/components/schemas/CatalogTrack/properties/introMs' }
+        tags: { $ref: '#/components/schemas/CatalogTrack/properties/tags' }
+        note:
+          type: [string, 'null']
+          minLength: 1
+          maxLength: 4000
+          description: >
+            Note du titre, texte brut, retours à la ligne permis ; null sans note. Longueur
+            comptée en unités UTF-16 (`string.Length` en .NET).
+    CatalogV1:
       type: object
       additionalProperties: false
       required: [version, tracks]
       properties:
-        version:
-          type: integer
-          const: 1
-          description: Version du catalogue, indépendante des versions de l'état (1 à 3).
+        version: { type: integer, const: 1 }
         tracks:
           type: array
           maxItems: 50000
           items: { $ref: '#/components/schemas/CatalogTrack' }
+    CatalogV2:
+      type: object
+      additionalProperties: false
+      required: [version, tracks]
+      properties:
+        version: { type: integer, const: 2 }
+        tracks:
+          type: array
+          maxItems: 50000
+          items: { $ref: '#/components/schemas/CatalogTrackV2' }
+    Catalog:
+      description: >
+        Lot version 1 ou 2, discriminé par `version` (indépendante des versions de l'état).
+      oneOf:
+        - $ref: '#/components/schemas/CatalogV1'
+        - $ref: '#/components/schemas/CatalogV2'
+      discriminator:
+        propertyName: version
+        mapping:
+          '1': '#/components/schemas/CatalogV1'
+          '2': '#/components/schemas/CatalogV2'
     Hello:
       type: object
-      required: [ok, version]
+      required: [ok, version, catalogVersion]
       properties:
         ok: { type: boolean, const: true }
         version:
           type: integer
           const: 3
           description: Version maximale acceptée par PUT (les versions 1 et 2 le sont toujours).
+        catalogVersion:
+          type: integer
+          const: 2
+          description: Version maximale du catalogue acceptée (la version 1 l'est toujours).
     Regie:
       type: object
       additionalProperties: false

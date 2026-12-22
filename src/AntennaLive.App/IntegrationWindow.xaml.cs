@@ -28,6 +28,7 @@ public partial class IntegrationWindow : Window
         AzuraCastEnabled.IsChecked = current.AzuraCastEnabled;
         OnAirDeskEnabled.IsChecked = current.OnAirDeskEnabled;
         PublishCatalog.IsChecked = current.PublishOnAirDeskCatalog;
+        ShareNotes.IsChecked = current.ShareOnAirDeskNotes;
         if (catalog is not null)
             catalog.StatusChanged += QueueCatalogStatus;
         RefreshCatalogStatus();
@@ -68,6 +69,7 @@ public partial class IntegrationWindow : Window
     private static string CatalogStatusText(OnAirDeskCatalogStatus? status) => status switch
     {
         OnAirDeskCatalogStatus.Published => IntegrationText.CatalogPublished,
+        OnAirDeskCatalogStatus.PublishedWithoutNotes => IntegrationText.CatalogWithoutNotes,
         OnAirDeskCatalogStatus.Offline => IntegrationText.CatalogOffline,
         OnAirDeskCatalogStatus.Unsupported => IntegrationText.CatalogUnsupported,
         OnAirDeskCatalogStatus.Refused => IntegrationText.CatalogRefused,
@@ -95,7 +97,8 @@ public partial class IntegrationWindow : Window
             var azura = ReadAzuraCast();
             bool saved = azura is not null && await preferences.SaveAsync(AzuraCastEnabled.IsChecked == true,
                 OnAirDeskEnabled.IsChecked == true, Address.Text, Credential.Password, azura, token,
-                publishCatalog: PublishCatalog.IsChecked == true);
+                publishCatalog: PublishCatalog.IsChecked == true,
+                shareNotes: ShareNotes.IsChecked == true);
             if (saved)
             {
                 Credential.Clear();

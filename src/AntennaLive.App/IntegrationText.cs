@@ -28,6 +28,9 @@ public static class IntegrationText
     public static string OfflineDetail => Get(nameof(OfflineDetail));
     public static string AlreadyRunning => Get(nameof(AlreadyRunning));
     public static string PublishCatalog => Get(nameof(PublishCatalog));
+    public static string ShareNotes => Get(nameof(ShareNotes));
+    public static string ShareNotesHint => Get(nameof(ShareNotesHint));
+    public static string CatalogWithoutNotes => Get(nameof(CatalogWithoutNotes));
     public static string CatalogPending => Get(nameof(CatalogPending));
     public static string CatalogPublished => Get(nameof(CatalogPublished));
     public static string CatalogOffline => Get(nameof(CatalogOffline));
