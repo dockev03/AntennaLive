@@ -88,6 +88,7 @@ public sealed class StudioBannerModel : ObservableObject
         { Status: PortalStatus.InvalidPlan } => (LightState.Error, PortalText.BadPlan, PortalText.BadPlanDetail),
         { Rejected: > 0 } => (LightState.Error, PortalText.BadSound, PortalText.BadSoundDetail),
         { Drift: ClockDrift.Warning } => (LightState.Warning, PortalText.Clock, PortalText.ClockGap(portal.ClockOffset!.Value)),
+        { PlayRefused: true } => (LightState.Warning, PortalText.BadPlay, PortalText.BadPlayDetail),
         { Status: PortalStatus.Connecting } => (LightState.Warning, PortalText.Connecting, PortalText.ConnectingDetail),
         { Missing: > 0 } => (LightState.Warning, PortalText.Copying, PortalText.Sounds(portal)),
         _ => (LightState.Ok, PortalText.Connected, PortalText.Sounds(portal))

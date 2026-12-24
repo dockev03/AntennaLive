@@ -12,6 +12,8 @@ public sealed record AsRunEntry(string EventId, long StartedUtcTicks, string Sou
     public DateTimeOffset StartedUtc => new(StartedUtcTicks, TimeSpan.Zero);
     public DateTimeOffset StartedLocal => StartedUtc.ToLocalTime();
     public OnAirDeskOrigin? OnAirDesk { get; init; }
+    /// <summary>Candidat à la file du portail (POR-05) : jamais relu depuis le journal.</summary>
+    public PortalPassage? Portal { get; init; }
 }
 
 public sealed record PendingOnAirDeskPlay(string EventId, long StartedUtcTicks, string RundownId, string ItemId);
@@ -71,7 +73,8 @@ public sealed class AsRunRepository(StudioDatabase database)
             """, new { From = from.UtcTicks, Until = until.UtcTicks, FrenchTrack.Tag },
             cancellationToken: token)).ToArray(), token);
 
-    public Task AppendAsync(IReadOnlyList<AsRunEntry> entries, CancellationToken token) =>
+    /// <summary>Renvoie les événements entrés dans la file du portail.</summary>
+    public Task<IReadOnlySet<string>> AppendAsync(IReadOnlyList<AsRunEntry> entries, CancellationToken token) =>
         database.RunAsync(connection =>
         {
             connection.DefaultTimeout = 1; // Retry at the service level without holding the pending batch in SQLite.
@@ -81,6 +84,7 @@ public sealed class AsRunRepository(StudioDatabase database)
                 VALUES (@EventId, @StartedUtcTicks, @Source, @MediaId, @RundownId, @RundownItemId, @Title, @Artist)
                 ON CONFLICT(event_id) DO NOTHING;
                 """;
+            var queued = new HashSet<string>();
             foreach (var entry in entries)
             {
                 int inserted = connection.Execute(new CommandDefinition(sql, entry, transaction, cancellationToken: token));
@@ -90,10 +94,13 @@ public sealed class AsRunRepository(StudioDatabase database)
                         VALUES (@EventId, @Endpoint, @RundownId, @ItemId)
                         """, new { entry.EventId, origin.Endpoint, origin.RundownId, origin.ItemId }, transaction,
                         cancellationToken: token));
+                if (inserted == 1 && entry.Portal is { } passage &&
+                    PortalPlayRepository.Insert(connection, transaction, entry, passage, token))
+                    queued.Add(entry.EventId);
             }
             token.ThrowIfCancellationRequested();
             transaction.Commit();
-            return true;
+            return (IReadOnlySet<string>)queued;
         }, token);
 
     public Task<PendingOnAirDeskPlay?> NextOnAirDeskPlayAsync(string endpoint, CancellationToken token) =>

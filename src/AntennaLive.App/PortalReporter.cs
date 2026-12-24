@@ -1,0 +1,217 @@
+using AntennaLive.Data;
+using AntennaLive.Integrations.Portal;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+
+namespace AntennaLive.App;
+
+/// <summary>Ce que l'interface sait du studio : direct, micro et titre en cours (POR-06).</summary>
+internal sealed record PortalStudio(bool Live = false, bool MicOpen = false, PortalNowPlaying? NowPlaying = null);
+
+/// <summary>
+/// Envoie au portail les passages réels puis l'état du studio (POR-05, POR-06, ADR-86). Une seule boucle garde l'ordre
+/// demandé par le contrat. Portail injoignable : la file attend en base, l'antenne n'en sait rien.
+/// </summary>
+internal sealed class PortalReporter(PortalPlayRepository plays, AsRunService journal, PortalService portal,
+    PortalPreferences preferences, PortalClient client, TimeProvider time, ILogger<PortalReporter> logger) : BackgroundService
+{
+    internal static readonly TimeSpan Interval = TimeSpan.FromSeconds(1);
+    /// <summary>Renvoi de l'état inchangé : le contrat demande 15 s au plus, délai réseau compris.</summary>
+    internal static readonly TimeSpan StateRefresh = TimeSpan.FromSeconds(10);
+    internal static readonly TimeSpan StateRetry = TimeSpan.FromSeconds(5);
+    internal static readonly TimeSpan RetryLimit = TimeSpan.FromMinutes(5);
+    /// <summary>Attente de la fin d'un son d'écran avant d'annoncer l'antenne rendue : la validité du dernier état.</summary>
+    internal static readonly TimeSpan ReleaseLimit = TimeSpan.FromSeconds(45);
+    private const int FailuresPerPass = 3;
+    private static readonly Guid Everything = Guid.Empty;
+
+    private readonly Dictionary<Guid, (int Failures, DateTimeOffset NextTry)> retries = [];
+    private PortalStudio latest = new();
+    private PortalSettings? lastSettings;
+    private PortalState? delivered;
+    private DateTimeOffset nextState;
+    private DateTimeOffset? releasedAt;
+    private bool recovered;
+    private bool stateRefused;
+
+    /// <summary>Appelé par l'interface, sans attente.</summary>
+    public void Publish(PortalStudio studio) => Volatile.Write(ref latest, studio);
+
+    /// <summary>L'utilisateur confirme l'envoi au portail actuel des passages gardés pour une autre adresse.</summary>
+    public async Task RedirectAsync(CancellationToken token)
+    {
+        if (preferences.Current is { IsPaired: true, Address: { } address })
+            await plays.RedirectAsync(address.AbsoluteUri, token).ConfigureAwait(false);
+    }
+
+    internal async Task SynchronizeAsync(CancellationToken token)
+    {
+        // Avant tout envoi : le premier état doit déjà compter les passages coupés par un arrêt brutal.
+        if (!recovered)
+        {
+            await plays.RecoverAsync(journal.Session, token).ConfigureAwait(false);
+            recovered = true;
+        }
+        var settings = preferences.Current;
+        if (settings.Address is not { } address)
+            return;
+        if (!ReferenceEquals(settings, lastSettings))
+        {
+            lastSettings = settings;
+            retries.Clear();
+            delivered = null;
+            nextState = default;
+            releasedAt = null;
+            stateRefused = false;
+        }
+
+        // Lus avant les envois : un son d'écran qui finit pendant ce tour sera envoyé au suivant, puis seulement l'état.
+        var studio = Volatile.Read(ref latest);
+        bool adBreakOpen = journal.IsAdBreakOpen;
+        if (settings.IsPaired && !portal.IsRevoked)
+            await SendPlaysAsync(settings, address, token).ConfigureAwait(false);
+
+        int unsaved = journal.UnsavedPortalPlays;
+        var counts = await plays.CountAsync(address.AbsoluteUri, token).ConfigureAwait(false);
+        if (!ReferenceEquals(settings, preferences.Current))
+            return;
+        portal.ReportPlays(counts);
+        if (settings.IsPaired && !portal.IsRevoked && !AwaitsAdBreak(studio, adBreakOpen))
+            await SendStateAsync(settings, address, studio, counts.Pending + unsaved, token).ConfigureAwait(false);
+    }
+
+    private async Task SendPlaysAsync(PortalSettings settings, Uri address, CancellationToken token)
+    {
+        if (IsDelayed(Everything))
+            return;
+        string secret = preferences.ReadToken(settings);
+        int failures = 0;
+        foreach (var play in await plays.ListPendingAsync(address.AbsoluteUri, token).ConfigureAwait(false))
+        {
+            var id = Guid.Parse(play.EventId);
+            if (IsDelayed(id))
+                continue;
+            if (!ReferenceEquals(settings, preferences.Current))
+                return;
+            var started = DateTimeOffset.FromUnixTimeMilliseconds(play.StartedUtcMs);
+            var result = await client.SendPlayAsync(address, secret, new PortalPlay(id, started,
+                started.AddMilliseconds(play.HeardMs), play.PlanItemId, play.MediaId, play.MediaPosition, play.Title,
+                play.Artist, play.Isrc, play.Source), token).ConfigureAwait(false);
+            if (result is not (PortalCall.Unreachable or PortalCall.TooManyAttempts))
+                retries.Remove(Everything);
+            switch (result)
+            {
+                case PortalCall.Ok:
+                    await CompleteAsync(null).ConfigureAwait(false);
+                    break;
+                case PortalCall.Invalid:
+                    await RefuseAsync(400).ConfigureAwait(false);
+                    break;
+                case PortalCall.Conflict:
+                    await RefuseAsync(409).ConfigureAwait(false);
+                    break;
+                case PortalCall.Unauthorized:
+                    portal.ReportUnauthorized(settings);
+                    return;
+                case PortalCall.Unreachable or PortalCall.TooManyAttempts:
+                    Delay(Everything);
+                    return;
+                case PortalCall.ClockSkew:
+                    portal.CheckClock();
+                    Delay(id);
+                    break;
+                default:
+                    // Un passage qui échoue seul ne bloque pas les autres ; plusieurs de suite, le portail est en panne.
+                    Delay(id);
+                    if (++failures == FailuresPerPass)
+                        return;
+                    break;
+            }
+
+            Task CompleteAsync(int? rejection)
+            {
+                retries.Remove(id);
+                return plays.CompleteAsync(play.EventId, address.AbsoluteUri, rejection, token);
+            }
+
+            async Task RefuseAsync(int code)
+            {
+                await CompleteAsync(code).ConfigureAwait(false);
+                logger.LogWarning("Portail : passage {EventId} refusé ({Code})", id, code);
+                portal.ReportRefusedPlay();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Antenne rendue pendant un son d'écran : annoncer aussitôt la fin du direct, file vide, ferait déclarer cet écran
+    /// manqué. L'état attend la fin du son, sans mentir : le précédent expire de lui-même au bout de 45 s.
+    /// </summary>
+    private bool AwaitsAdBreak(PortalStudio studio, bool adBreakOpen)
+    {
+        if (studio.Live || delivered is not { Live: true })
+        {
+            releasedAt = null;
+            return false;
+        }
+        releasedAt ??= time.GetUtcNow();
+        return adBreakOpen && time.GetUtcNow() - releasedAt < ReleaseLimit;
+    }
+
+    private async Task SendStateAsync(PortalSettings settings, Uri address, PortalStudio studio, int pending,
+        CancellationToken token)
+    {
+        var state = new PortalState(studio.Live, studio.MicOpen, portal.Plan?.Revision ?? 0, portal.Snapshot.Missing,
+            pending, studio.NowPlaying);
+        var now = time.GetUtcNow();
+        if (now < nextState && (stateRefused || delivered is null || state == delivered))
+            return;
+        var result = await client.SendStateAsync(address, preferences.ReadToken(settings), state, token).ConfigureAwait(false);
+        if (!ReferenceEquals(settings, preferences.Current))
+            return;
+        if (result == PortalCall.Unauthorized)
+        {
+            portal.ReportUnauthorized(settings);
+            return;
+        }
+        bool ok = result == PortalCall.Ok;
+        if (!ok && !stateRefused)
+            logger.LogWarning("Portail : état du studio non transmis ({Result})", result);
+        stateRefused = !ok;
+        // Un échec garde « direct » en mémoire : la fin du direct attend toujours le son d'écran en cours.
+        if (ok)
+            delivered = state;
+        nextState = time.GetUtcNow() + (ok ? StateRefresh : StateRetry);
+    }
+
+    private bool IsDelayed(Guid id) => retries.TryGetValue(id, out var retry) && time.GetUtcNow() < retry.NextTry;
+
+    private void Delay(Guid id)
+    {
+        int failures = retries.GetValueOrDefault(id).Failures + 1;
+        var wait = StateRetry * Math.Pow(2, Math.Min(failures - 1, 10));
+        retries[id] = (failures, time.GetUtcNow() + (wait < RetryLimit ? wait : RetryLimit));
+    }
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        await Task.Yield();
+        bool failing = false;
+        using var timer = new PeriodicTimer(Interval, time);
+        while (await timer.WaitForNextTickAsync(stoppingToken).ConfigureAwait(false))
+        {
+            try
+            {
+                await SynchronizeAsync(stoppingToken).ConfigureAwait(false);
+                failing = false;
+            }
+            catch (Exception error) when (!stoppingToken.IsCancellationRequested)
+            {
+                // File illisible : aucun état ne part, il annoncerait un journal complet à tort.
+                if (!failing)
+                    logger.LogWarning("Portail : envoi des passages en attente ({ErrorType})", error.GetType().Name);
+                failing = true;
+            }
+        }
+    }
+}

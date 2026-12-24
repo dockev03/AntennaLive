@@ -36,6 +36,19 @@ public static class PortalText
     public static string Invalid => Get(nameof(Invalid));
     public static string InvalidDetail => Get(nameof(InvalidDetail));
 
+    public static string SendPlays => Get(nameof(SendPlays));
+    public static string BadPlay => Get(nameof(BadPlay));
+    public static string BadPlayDetail => Get(nameof(BadPlayDetail));
+
+    internal static string Plays(PortalSnapshot portal)
+    {
+        string text = string.Format(CultureInfo.CurrentCulture, Get("PlaysPending"), portal.Plays.Pending);
+        return portal.Plays.Rejected == 0 ? text
+            : text + " · " + string.Format(CultureInfo.CurrentCulture, Get("PlaysRefused"), portal.Plays.Rejected);
+    }
+
+    internal static string PlaysElsewhere(int count) => string.Format(CultureInfo.CurrentCulture, Get("PlaysElsewhere"), count);
+
     internal static string Sounds(PortalSnapshot portal)
     {
         string text = string.Format(CultureInfo.CurrentCulture, Get("SoundCount"), portal.Sounds - portal.Missing, portal.Sounds);

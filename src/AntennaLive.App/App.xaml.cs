@@ -121,7 +121,7 @@ public partial class App : Application
                 host.Services.GetRequiredService<OnAirDeskPlaySync>());
             window.InitializeOnAirDeskRegie(host.Services.GetRequiredService<OnAirDeskRegieSync>());
             window.InitializePortal(host.Services.GetRequiredService<PortalService>(),
-                host.Services.GetRequiredService<PortalPreferences>());
+                host.Services.GetRequiredService<PortalPreferences>(), host.Services.GetRequiredService<PortalReporter>());
             window.InitializeH24Return(host.Services.GetRequiredService<H24ReturnService>(),
                 host.Services.GetRequiredService<H24ReturnPreferences>(), host.Services.GetRequiredService<X32Preferences>());
             window.InitializeAccess(access, wallPreferences);
@@ -177,7 +177,14 @@ public partial class App : Application
         builder.Services.AddSingleton<RundownRepository>();
         builder.Services.AddSingleton<ClockRepository>();
         builder.Services.AddSingleton<AsRunRepository>();
-        builder.Services.AddSingleton<AsRunService>();
+        builder.Services.AddSingleton<PortalPlayRepository>();
+        builder.Services.AddSingleton(services =>
+        {
+            var journal = ActivatorUtilities.CreateInstance<AsRunService>(services);
+            var portalPreferences = services.GetRequiredService<PortalPreferences>();
+            journal.PortalAddress = () => portalPreferences.Current is { IsPaired: true, Address: { } address } ? address.AbsoluteUri : null;
+            return journal;
+        });
         builder.Services.AddHostedService(services => services.GetRequiredService<AsRunService>());
         builder.Services.AddSingleton<RundownStore>();
         builder.Services.AddTransient<CartridgePickerViewModel>();
@@ -226,6 +233,8 @@ public partial class App : Application
         builder.Services.AddSingleton(new PortalMediaCache(Path.Combine(portal, "media")));
         builder.Services.AddSingleton<PortalService>();
         builder.Services.AddHostedService(services => services.GetRequiredService<PortalService>());
+        builder.Services.AddSingleton<PortalReporter>();
+        builder.Services.AddHostedService(services => services.GetRequiredService<PortalReporter>());
         builder.Services.AddSingleton<WebhookPreferences>();
         builder.Services.AddSingleton<WebhookService>();
         builder.Services.AddSingleton<OnAirDeskSync>();

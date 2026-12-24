@@ -7,12 +7,14 @@ public partial class PortalWindow : Window
 {
     private readonly PortalService service;
     private readonly PortalPreferences preferences;
+    private readonly PortalReporter? reporter;
     private readonly CancellationTokenSource lifetime = new();
 
-    internal PortalWindow(PortalService service, PortalPreferences preferences)
+    internal PortalWindow(PortalService service, PortalPreferences preferences, PortalReporter? reporter = null)
     {
         this.service = service;
         this.preferences = preferences;
+        this.reporter = reporter;
         InitializeComponent();
         Address.Text = preferences.Current.Address?.AbsoluteUri ?? "";
         service.Changed += QueueRefresh;
@@ -32,6 +34,10 @@ public partial class PortalWindow : Window
         LastSync.Text = string.Format(CultureInfo.CurrentCulture, PortalText.LastSync,
             snapshot.LastSync?.ToLocalTime().ToString("g", CultureInfo.CurrentCulture) ?? PortalText.Never);
         Sounds.Text = PortalText.Sounds(snapshot);
+        Plays.Text = PortalText.Plays(snapshot);
+        ElsewhereNote.Text = PortalText.PlaysElsewhere(snapshot.Plays.Elsewhere);
+        Elsewhere.Visibility = snapshot.Plays.Elsewhere > 0 && reporter is not null && preferences.Current.IsPaired
+            ? Visibility.Visible : Visibility.Collapsed;
         Clock.Text = snapshot is { Drift: not ClockDrift.None, ClockOffset: { } offset } ? PortalText.ClockGap(offset) : "";
         Dissociate.IsEnabled = preferences.Current.IsPaired;
     }
@@ -61,6 +67,8 @@ public partial class PortalWindow : Window
             Note.Text = "";
         });
     }
+
+    private async void SendPlaysClick(object sender, RoutedEventArgs e) => await RunAsync(reporter!.RedirectAsync);
 
     private async Task RunAsync(Func<CancellationToken, Task> action)
     {

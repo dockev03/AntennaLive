@@ -7,7 +7,7 @@ using Xunit;
 
 namespace AntennaLive.App.Tests;
 
-/// <summary>Faux portail écrit d'après studio-v1.openapi.json : association, hello, plan avec ETag, sons avec Range.</summary>
+/// <summary>Faux portail écrit d'après studio-v1.openapi.json : association, hello, plan avec ETag, sons avec Range, passages et état.</summary>
 internal sealed class FakePortal(ManualTime time) : HttpMessageHandler
 {
     public const string Code = "ABCD-EFGH";
@@ -31,6 +31,16 @@ internal sealed class FakePortal(ManualTime time) : HttpMessageHandler
     public List<string> Requests { get; } = [];
     public List<long?> Ranges { get; } = [];
     public int NotModified { get; private set; }
+
+    /// <summary>Passages enregistrés, par événement, avec leur corps exact.</summary>
+    public Dictionary<Guid, string> Plays { get; } = [];
+    public List<JsonElement> States { get; } = [];
+    /// <summary>« play » ou « state » dans l'ordre d'arrivée.</summary>
+    public List<string> Order { get; } = [];
+    /// <summary>Réponse forcée à un passage, nulle pour le traitement normal.</summary>
+    public Func<Guid, HttpStatusCode?>? PlayAnswer { get; set; }
+    /// <summary>Le passage est enregistré mais la réponse se perd.</summary>
+    public bool LoseNextAnswer { get; set; }
 
     public int MediaRequests(Guid id) => Requests.Count(r => r.EndsWith($"media/{id:D}", StringComparison.Ordinal));
 
@@ -129,6 +139,18 @@ internal sealed class FakePortal(ManualTime time) : HttpMessageHandler
             response.Headers.ETag = etag;
             return response;
         }
+        if (route == "state")
+        {
+            Assert.Equal(HttpMethod.Put, request.Method);
+            Order.Add("state");
+            States.Add(JsonDocument.Parse(await request.Content!.ReadAsStringAsync(cancellationToken)).RootElement);
+            return new(HttpStatusCode.NoContent);
+        }
+        if (route.StartsWith("plays/", StringComparison.Ordinal))
+        {
+            Assert.Equal(HttpMethod.Put, request.Method);
+            return Play(Guid.Parse(route["plays/".Length..]), await request.Content!.ReadAsStringAsync(cancellationToken));
+        }
         var id = Guid.Parse(route["media/".Length..]);
         var content = served[id];
         long? from = request.Headers.Range?.Ranges.Single().From;
@@ -150,6 +172,29 @@ internal sealed class FakePortal(ManualTime time) : HttpMessageHandler
         if (from is { } start)
             media.Content.Headers.ContentRange = new(start, content.Length - 1, content.Length);
         return media;
+    }
+
+    private HttpResponseMessage Play(Guid id, string body)
+    {
+        Order.Add("play");
+        if (PlayAnswer?.Invoke(id) is { } forced)
+            return Problem(forced, "forced");
+        var play = JsonDocument.Parse(body).RootElement;
+        bool planned = play.GetProperty("planItemId").ValueKind != JsonValueKind.Null;
+        bool valid = planned
+            ? play.GetProperty("mediaId").TryGetGuid(out _) && play.GetProperty("mediaPosition").GetInt32() >= 0
+            : play.GetProperty("title").GetString() is { Length: > 0 } && play.GetProperty("artist").GetString() is not null;
+        if (!valid || play.GetProperty("endedAt").GetDateTimeOffset() < play.GetProperty("startedAt").GetDateTimeOffset())
+            return Problem(HttpStatusCode.BadRequest, "invalid_request");
+        if (Plays.TryGetValue(id, out var known) && known != body)
+            return Problem(HttpStatusCode.Conflict, "event_conflict");
+        Plays[id] = body;
+        if (LoseNextAnswer)
+        {
+            LoseNextAnswer = false;
+            throw new HttpRequestException("réponse perdue");
+        }
+        return new(HttpStatusCode.NoContent);
     }
 
     private static HttpResponseMessage Json(object value) =>

@@ -40,6 +40,7 @@ public partial class MainWindow
         {
             if (expected)
                 output.StopOutputTest();
+            players.Starts.OnAir = expected; // Avant tout départ demandé ensuite : lui seul décide des passages du portail.
             air?.SetLive(expected);
             azuraCast?.SetLiveExpected(expected);
             PublishStudioState();
@@ -105,6 +106,7 @@ public partial class MainWindow
         // Titre en cours sur A/B : la synchronisation de la médiathèque AzuraCast attend (ADR-39).
         studioAir?.SetDecksPlaying(current is not null);
         PublishRegieTitle(current);
+        PublishPortalState(current);
         if (studioSync is null)
             return;
         var (next, cutAt) = ForecastNext();
