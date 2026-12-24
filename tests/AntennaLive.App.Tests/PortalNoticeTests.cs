@@ -111,20 +111,22 @@ public sealed class PortalNoticeTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task NewMessagesAreShownAndUnknownOnesIgnored()
+    public async Task NewMessagesAreShownAndUnknownTypesIgnored()
     {
         var studio = await StartAsync();
         var replaced = Guid.NewGuid();
+        var modified = Guid.NewGuid();
         portal.PublishInbox(portal.Message(replaced, "replaced", 3, Due),
             portal.Message(Guid.NewGuid(), "added", 3, Due, type: "chat"),
-            portal.Message(Guid.NewGuid(), "postponed", 3, Due),
+            portal.Message(modified, "postponed", 3, Due.AddMinutes(1), "Le billet"),
             portal.Message(Guid.NewGuid(), "withdrawn", 3, Due, seenAt: time.GetUtcNow()));
         await studio.Inbox.SynchronizeAsync(default);
 
-        var alert = Assert.Single(studio.Inbox.Alerts);
-        Assert.Equal((replaced, PortalChange.Replaced, "La chronique éco"), (alert.Id, alert.Change, alert.Label));
+        Assert.Equal([(replaced, PortalChange.Replaced, "La chronique éco"), (modified, PortalChange.Modified, "Le billet")],
+            studio.Inbox.Alerts.Select(alert => (alert.Id, alert.Change, alert.Label)));
         studio.Notices.Refresh();
-        Assert.Contains("La chronique éco", Assert.Single(studio.Notices.Alerts).Text, StringComparison.Ordinal);
+        Assert.Contains("La chronique éco", studio.Notices.Alerts[0].Text, StringComparison.Ordinal);
+        Assert.Contains("MODIFIÉ", studio.Notices.Alerts[1].Text, StringComparison.Ordinal);
         Assert.True(studio.Notices.IsVisible);
         Assert.Empty(portal.Seen); // Rien n'est accusé sans l'animateur.
 
@@ -200,20 +202,22 @@ public sealed class PortalNoticeTests : IAsyncLifetime
         var id = Guid.NewGuid();
         portal.Publish(portal.Chronicle(id, "segment", Due, null, first));
         await ApplyAsync();
-        Assert.Equal((1, 0), studio.Service.Applied);
+        Assert.Equal((1, 0), Reported());
 
         // Le nouveau son ne se copie pas encore : la révision annoncée dit qu'il manque.
         var second = portal.AddSound(Wave(1, .1f), [1, 2, 3]);
         portal.Publish(portal.Chronicle(id, "segment", Due, null, second));
         await studio.Service.SynchronizePlanAsync(default);
-        Assert.Equal((1, 0), studio.Service.Applied);
+        Assert.Equal((1, 0), Reported());
         await ApplyAsync();
-        Assert.Equal((2, 1), studio.Service.Applied);
+        Assert.Equal((2, 1), Reported());
 
         portal.Repair(second);
         time.Advance(60);
         await ApplyAsync();
-        Assert.Equal((2, 0), studio.Service.Applied);
+        Assert.Equal((2, 0), Reported());
+
+        (long, int) Reported() => (studio.Service.Applied!.Value.Revision, studio.Service.Applied.Value.Missing);
 
         async Task ApplyAsync()
         {

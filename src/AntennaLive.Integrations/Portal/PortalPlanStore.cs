@@ -5,6 +5,13 @@ namespace AntennaLive.Integrations.Portal;
 public sealed record StoredPortalPlan(Uri Address, string? ETag, DateTimeOffset ReceivedAt, byte[] Body, PortalPlan Plan);
 
 /// <summary>Dernier plan reçu, gardé sur disque : il sert pendant une coupure, redémarrage compris.</summary>
+public sealed record PortalScreenVersion(string Content, DateTimeOffset WindowEnd)
+{
+    /// <summary>Ce qui se joue d'un écran : heure, fenêtre, mode et sons. Le libellé n'en fait pas partie.</summary>
+    public static PortalScreenVersion Of(PortalPlanItem item) =>
+        new(JsonSerializer.Serialize(new { item.DueAt, item.WindowEnd, item.Mode, item.Media }), item.WindowEnd);
+}
+
 public sealed class PortalPlanStore(string directory)
 {
     private sealed record Envelope(Uri Address, string? ETag, DateTimeOffset ReceivedAt, byte[] Body);
@@ -36,5 +43,26 @@ public sealed class PortalPlanStore(string directory)
             : throw new JsonException("Plan gardé illisible.");
     }
 
-    public void Delete() => File.Delete(path);
+    private readonly string screens = Path.Combine(directory, "screens.json");
+
+    /// <summary>Versions des écrans posées au conducteur (POR-14) : un écran commencé garde la sienne après un redémarrage.</summary>
+    public async Task SaveScreensAsync(IReadOnlyDictionary<Guid, PortalScreenVersion> versions, CancellationToken token)
+    {
+        Directory.CreateDirectory(directory);
+        string temporary = screens + ".tmp";
+        await File.WriteAllBytesAsync(temporary, JsonSerializer.SerializeToUtf8Bytes(versions), token).ConfigureAwait(false);
+        File.Move(temporary, screens, overwrite: true);
+    }
+
+    /// <summary>Vide sans fichier ; <see cref="JsonException"/> s'il est illisible.</summary>
+    public async Task<Dictionary<Guid, PortalScreenVersion>> LoadScreensAsync(CancellationToken token) => File.Exists(screens)
+        ? JsonSerializer.Deserialize<Dictionary<Guid, PortalScreenVersion>>(
+            await File.ReadAllBytesAsync(screens, token).ConfigureAwait(false)) ?? []
+        : [];
+
+    public void Delete()
+    {
+        File.Delete(path);
+        File.Delete(screens);
+    }
 }

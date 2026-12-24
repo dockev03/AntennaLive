@@ -77,6 +77,7 @@
   <data name="AlertAdded" xml:space="preserve"><value>AJOUTÉ · {0:HH:mm} · {1}</value></data>
   <data name="AlertReplaced" xml:space="preserve"><value>REMPLACÉ · {0:HH:mm} · {1}</value></data>
   <data name="AlertWithdrawn" xml:space="preserve"><value>RETIRÉ · {0:HH:mm} · {1}</value></data>
+  <data name="AlertModified" xml:space="preserve"><value>MODIFIÉ · {0:HH:mm} · {1}</value></data>
   <data name="Seen" xml:space="preserve"><value>Vu</value></data>
   <data name="Marker" xml:space="preserve"><value>Marqueur</value></data>
   <data name="MarkerHelp" xml:space="preserve"><value>Note l'instant présent ; le libellé se saisit ensuite.</value></data>

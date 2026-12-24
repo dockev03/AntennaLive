@@ -598,6 +598,14 @@
             "type": "integer",
             "minimum": 0
           },
+          "keptItems": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "planItemId des éléments commencés dont le studio garde l'ancienne version pour la planRevision annoncée. Facultatif."
+          },
           "pendingPlays": {
             "type": "integer",
             "minimum": 0,

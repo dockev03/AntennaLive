@@ -202,8 +202,8 @@ internal sealed class PortalReporter(PortalPlayRepository plays, AsRunService jo
         CancellationToken token)
     {
         // Révision et sons manquants d'un même plan appliqué (POR-14) ; 0 tant qu'aucun ne l'est.
-        var (revision, missing) = portal.Applied ?? (0, portal.Snapshot.Missing);
-        var state = new PortalState(studio.Live, studio.MicOpen, revision, missing, pending, studio.NowPlaying);
+        var (revision, missing, kept) = portal.Applied ?? (0, portal.Snapshot.Missing, []);
+        var state = new PortalState(studio.Live, studio.MicOpen, revision, missing, pending, studio.NowPlaying, kept);
         var now = time.GetUtcNow();
         if (now < nextState && (stateRefused || delivered is null || state == delivered))
             return;

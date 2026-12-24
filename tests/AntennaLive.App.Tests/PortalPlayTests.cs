@@ -468,6 +468,47 @@ public sealed class PortalPlayTests : IAsyncLifetime
     }
 
     [Theory]
+    [InlineData("changed")]
+    [InlineData("withdrawn")]
+    [InlineData("same")]
+    public async Task AStartedScreenKeepingItsOldVersionIsReported(string after)
+    {
+        var studio = await StartAsync();
+        var sound = portal.AddSound(File.ReadAllBytes(Wave(1)));
+        var other = portal.AddSound(File.ReadAllBytes(Wave(2)));
+        var id = Guid.NewGuid();
+        var due = time.GetUtcNow().AddMinutes(10);
+        portal.Publish(portal.Screen(id, due, "soft", (sound, "spot", 1)));
+        await ApplyAsync([]);
+        studio.Service.ScreenPlaced(studio.Service.Plan!.Items[0]);
+        await studio.Service.ScreensSaved;
+
+        // Redémarrage : la version posée est relue, l'écran a commencé.
+        studio = await StartAsync();
+        await studio.Service.LoadAsync(default);
+        object[] screens = after switch
+        {
+            "changed" => [portal.Screen(id, due, "soft", (other, "spot", 1))],
+            "withdrawn" => [],
+            _ => [portal.Screen(id, due, "soft", (sound, "spot", 1)), portal.Screen(other)]
+        };
+        portal.Publish(screens);
+        await ApplyAsync([id]);
+        await studio.SyncAsync();
+
+        var state = portal.States[^1];
+        Assert.Equal(studio.Service.Plan!.Revision, state.GetProperty("planRevision").GetInt64());
+        Assert.Equal(after == "same" ? [] : [id], state.GetProperty("keptItems").EnumerateArray().Select(item => item.GetGuid()));
+
+        async Task ApplyAsync(Guid[] started)
+        {
+            await studio.Service.SynchronizePlanAsync(default);
+            await studio.Service.SynchronizeMediaAsync(default);
+            studio.Service.RundownApplied(studio.Service.Plan!, 0, started);
+        }
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task ReleasingTheAirDuringASpotWaitsForItsEnd(bool stuck)

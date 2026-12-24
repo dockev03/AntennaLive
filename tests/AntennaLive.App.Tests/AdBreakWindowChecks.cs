@@ -108,7 +108,8 @@ internal static class AdBreakWindowChecks
             }, "écran proposé");
             Assert.Equal(["Avant", "jingle 0", "spot 2", "Après"], Titles(session));
             // POR-14 : annoncée une fois au conducteur, avec ses sons manquants.
-            Assert.Equal((portal.Service.Plan!.Revision, 1), portal.Service.Applied);
+            Assert.Equal((portal.Service.Plan!.Revision, 1), (portal.Service.Applied!.Value.Revision, portal.Service.Applied.Value.Missing));
+            Assert.Empty(portal.Service.Applied.Value.Kept);
             portal.Fake.Repair(late);
             await portal.SyncAsync(session);
             Assert.Equal(["Avant", "jingle 0", "spot 1", "spot 2", "Après"], Titles(session));
@@ -181,7 +182,8 @@ internal static class AdBreakWindowChecks
         var jingle = portal.Fake.AddSound(portal.Wave(.5));
         var unreadable = portal.Fake.AddSound([.. Enumerable.Repeat((byte)7, 5000)]);
         var spot = portal.Fake.AddSound(portal.Wave(1));
-        var screen = portal.Fake.Screen(Guid.NewGuid(), DateTimeOffset.Now.AddMinutes(2), "soft",
+        var screenId = Guid.NewGuid();
+        var screen = portal.Fake.Screen(screenId, DateTimeOffset.Now.AddMinutes(2), "soft",
             (jingle, "jingle", .5), (unreadable, "spot", 1), (spot, "spot", 1), (jingle, "jingle", .5));
         await using (var session = await Session.StartAsync(hide, studio, RundownMode.Manual))
         {
@@ -204,6 +206,9 @@ internal static class AdBreakWindowChecks
 
             // Commencé, il ne dépend plus du plan, et un autre conducteur attend sa fin.
             await portal.PublishAsync(session);
+            // POR-14 : retiré après son départ, l'ancienne version est gardée et annoncée avec la révision.
+            Assert.Equal([screenId], portal.Service.Applied!.Value.Kept);
+            Assert.Equal(portal.Service.Plan!.Revision, portal.Service.Applied.Value.Revision);
             var second = await session.Rundowns.AddAsync("Suite", null, default);
             Assert.False(await session.Window.OpenRundownAsync(second.Id));
             await FaderStudio.UntilAsync(() => rows[2].StartedAt is not null, "écran joué en entier");

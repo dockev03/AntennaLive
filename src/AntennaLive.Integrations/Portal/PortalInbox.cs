@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace AntennaLive.Integrations.Portal;
 
-public enum PortalChange { Added, Replaced, Withdrawn }
+public enum PortalChange { Added, Replaced, Withdrawn, Modified }
 
 /// <summary>Changement de dernière minute (POR-13). Un avertissement seulement : le plan reste la source de ce qui se joue.</summary>
 public sealed record PortalAlert(Guid Id, PortalChange Change, Guid PlanItemId, string Label, DateTimeOffset DueAt,
@@ -14,8 +14,8 @@ public static class PortalInbox
     private const string PlanChange = "plan_change";
 
     /// <summary>
-    /// Lit la réponse de <c>GET /inbox</c>. Les <c>type</c> et <c>change</c> inconnus sont ignorés. Un message connu
-    /// illisible refuse toute la liste (<see cref="JsonException"/>) : la précédente reste.
+    /// Lit la réponse de <c>GET /inbox</c>. Un <c>type</c> inconnu est ignoré, un <c>change</c> inconnu devient
+    /// <see cref="PortalChange.Modified"/>. Un message connu illisible refuse toute la liste (<see cref="JsonException"/>) : la précédente reste.
     /// </summary>
     public static PortalAlert[] Parse(ReadOnlyMemory<byte> json)
     {
@@ -30,17 +30,15 @@ public static class PortalInbox
             {
                 if (message.GetProperty("type").GetString() != PlanChange)
                     continue;
-                PortalChange? change = message.GetProperty("change").GetString() switch
+                var change = message.GetProperty("change").GetString() switch
                 {
                     "added" => PortalChange.Added,
                     "replaced" => PortalChange.Replaced,
                     "withdrawn" => PortalChange.Withdrawn,
-                    _ => null
+                    _ => PortalChange.Modified
                 };
-                if (change is not { } known)
-                    continue;
                 var seen = message.GetProperty("seenAt");
-                alerts.Add(new(message.GetProperty("id").GetGuid(), known, message.GetProperty("planItemId").GetGuid(),
+                alerts.Add(new(message.GetProperty("id").GetGuid(), change, message.GetProperty("planItemId").GetGuid(),
                     message.GetProperty("label").GetString() ?? "", message.GetProperty("dueAt").GetDateTimeOffset(),
                     message.GetProperty("windowEnd").GetDateTimeOffset(), message.GetProperty("revision").GetInt64(),
                     seen.ValueKind == JsonValueKind.Null ? null : seen.GetDateTimeOffset()));
