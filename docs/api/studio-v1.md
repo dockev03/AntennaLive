@@ -180,6 +180,8 @@ Le portail affiche « Studio : appliqué » quand `PUT /state` annonce `planRevi
 ```
 `live` fait foi pendant 45 s. Au-delà, le portail se fie à AzuraCast.
 
+`keptItems` (facultatif) : `planItemId` des écrans commencés dont le studio garde l'ancienne version, dès le premier état qui annonce la `planRevision`.
+
 `missingMedia` : sons du plan sans copie valide. Les sons libres des conducteurs ne comptent pas.
 
 `pendingPlays` : passages terminés qui seront encore renvoyés, donc sans ceux refusés par 400 ou 409. Au redémarrage, reprendre les passages interrompus avant le premier état. À 0, le journal du studio est complet à cet instant. Un élément prévu pendant un direct n'est déclaré manqué qu'après ce signal, ou 24 h plus tard. En fin de direct : envoyer les passages, puis l'état avec `live: false`.

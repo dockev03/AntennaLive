@@ -26,3 +26,5 @@ Contrat : [studio-v1.md](../api/studio-v1.md). Colonnes : ID · Cx (complexité 
 - **POR-15** (Cx 2) **Marqueurs** : bouton et raccourci antenne prise, instant figé au clic, libellé facultatif, envoi sans perte ni doublon.
 
 **Livré en 29f** (ADR-89, ADR-90) : POR-13 à POR-15.
+
+**Complété en 29g** après les réponses du portail : `keptItems` dans l'état pour les écrans commencés que le plan change ou retire (POR-14) ; un `change` inconnu donne l'alerte « modifié » (POR-13).
