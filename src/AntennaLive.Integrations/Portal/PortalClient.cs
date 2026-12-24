@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
@@ -15,8 +16,26 @@ public enum PortalCall
     PairingInvalid,
     TooManyAttempts,
     /// <summary>Réseau, certificat, délai, ou réponse inattendue : nouvel essai plus tard.</summary>
-    Failed
+    Failed,
+    /// <summary>Aucune réponse à un envoi : réseau, certificat ou délai.</summary>
+    Unreachable,
+    /// <summary>400 à un envoi : définitif.</summary>
+    Invalid,
+    /// <summary>409 : même événement déjà reçu avec un autre corps, définitif.</summary>
+    Conflict,
+    /// <summary>422 : l'heure du passage est trop loin dans le futur.</summary>
+    ClockSkew
 }
+
+/// <summary>Passage réel (POR-05). Les heures sont à la milliseconde : un renvoi porte exactement le même corps.</summary>
+public sealed record PortalPlay(Guid EventId, DateTimeOffset StartedAt, DateTimeOffset EndedAt, string? PlanItemId,
+    string? MediaId, int? MediaPosition, string? Title, string? Artist, string? Isrc, string Source);
+
+public sealed record PortalNowPlaying(string Title, string Artist, DateTimeOffset StartedAt);
+
+/// <summary>État du studio (POR-06).</summary>
+public sealed record PortalState(bool Live, bool MicOpen, long PlanRevision, int MissingMedia, int PendingPlays,
+    PortalNowPlaying? NowPlaying);
 
 public sealed record PortalPairing(string Token, string Name, string Kind)
 {
@@ -152,6 +171,63 @@ public sealed class PortalClient : IDisposable
             request.Headers.TryAddWithoutValidation("If-None-Match", etag);
         var (status, body, tag) = await JsonAsync(request, token).ConfigureAwait(false);
         return new(status, body, tag);
+    }
+
+    public Task<PortalCall> SendPlayAsync(Uri address, string secret, PortalPlay play, CancellationToken token) =>
+        PutAsync(address, $"plays/{play.EventId:D}", secret, new
+        {
+            startedAt = Utc(play.StartedAt),
+            endedAt = Utc(play.EndedAt),
+            planItemId = play.PlanItemId,
+            mediaId = play.MediaId,
+            mediaPosition = play.MediaPosition,
+            title = play.Title,
+            artist = play.Artist,
+            isrc = play.Isrc,
+            source = play.Source
+        }, token);
+
+    public Task<PortalCall> SendStateAsync(Uri address, string secret, PortalState state, CancellationToken token) =>
+        PutAsync(address, "state", secret, new
+        {
+            live = state.Live,
+            micOpen = state.MicOpen,
+            planRevision = state.PlanRevision,
+            missingMedia = state.MissingMedia,
+            pendingPlays = state.PendingPlays,
+            nowPlaying = state.NowPlaying is { } playing
+                ? new { title = playing.Title, artist = playing.Artist, startedAt = Utc(playing.StartedAt) } : null
+        }, token);
+
+    private static string Utc(DateTimeOffset at) =>
+        at.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture);
+
+    private async Task<PortalCall> PutAsync(Uri address, string path, string secret, object body, CancellationToken token)
+    {
+        using var request = Authorized(HttpMethod.Put, address, path, secret);
+        request.Content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json");
+        using var timeout = new CancellationTokenSource(Timeout, time);
+        using var attempt = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, token);
+        try
+        {
+            using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, attempt.Token)
+                .ConfigureAwait(false);
+            return response.StatusCode switch
+            {
+                HttpStatusCode.NoContent or HttpStatusCode.OK => PortalCall.Ok,
+                HttpStatusCode.BadRequest => PortalCall.Invalid,
+                HttpStatusCode.Unauthorized => PortalCall.Unauthorized,
+                HttpStatusCode.Conflict => PortalCall.Conflict,
+                HttpStatusCode.UnprocessableEntity => PortalCall.ClockSkew,
+                HttpStatusCode.TooManyRequests => PortalCall.TooManyAttempts,
+                _ => PortalCall.Failed
+            };
+        }
+        catch (Exception error) when (error is HttpRequestException or IOException or OperationCanceledException &&
+            !token.IsCancellationRequested)
+        {
+            return PortalCall.Unreachable;
+        }
     }
 
     public async Task<PortalDownload> MediaAsync(Uri address, string secret, Guid id, long offset, CancellationToken token)

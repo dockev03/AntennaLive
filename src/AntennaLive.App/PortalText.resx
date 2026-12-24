@@ -43,4 +43,10 @@
   <data name="WrongKind" xml:space="preserve"><value>Ce code est celui d'un encodeur : créez dans le portail un appareil AntennaLive.</value></data>
   <data name="TooMany" xml:space="preserve"><value>Trop d'essais : patientez avant de recommencer.</value></data>
   <data name="Unreachable" xml:space="preserve"><value>Portail injoignable : vérifiez l'adresse, le réseau et le certificat.</value></data>
+  <data name="PlaysPending" xml:space="preserve"><value>Passages en attente d'envoi : {0}</value></data>
+  <data name="PlaysRefused" xml:space="preserve"><value>{0} refusé(s) par le portail</value></data>
+  <data name="PlaysElsewhere" xml:space="preserve"><value>{0} passage(s) attendent pour une autre adresse de portail. Vérifiez que ce portail est bien celui de la même station avant de les envoyer.</value></data>
+  <data name="SendPlays" xml:space="preserve"><value>Envoyer ces passages ici</value></data>
+  <data name="BadPlay" xml:space="preserve"><value>PASSAGE REFUSÉ</value></data>
+  <data name="BadPlayDetail" xml:space="preserve"><value>Un passage réel a été refusé par le portail : il est gardé ici mais ne sera plus renvoyé.</value></data>
 </root>

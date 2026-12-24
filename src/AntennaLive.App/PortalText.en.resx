@@ -43,4 +43,10 @@
   <data name="WrongKind" xml:space="preserve"><value>This code is for an encoder: create an AntennaLive device in the portal.</value></data>
   <data name="TooMany" xml:space="preserve"><value>Too many attempts: wait before trying again.</value></data>
   <data name="Unreachable" xml:space="preserve"><value>Portal unreachable: check the address, network and certificate.</value></data>
+  <data name="PlaysPending" xml:space="preserve"><value>Plays waiting to be sent: {0}</value></data>
+  <data name="PlaysRefused" xml:space="preserve"><value>{0} refused by the portal</value></data>
+  <data name="PlaysElsewhere" xml:space="preserve"><value>{0} play(s) are waiting for another portal address. Check that this portal belongs to the same station before sending them.</value></data>
+  <data name="SendPlays" xml:space="preserve"><value>Send these plays here</value></data>
+  <data name="BadPlay" xml:space="preserve"><value>PLAY REFUSED</value></data>
+  <data name="BadPlayDetail" xml:space="preserve"><value>The portal refused an actual play: it is kept here but will not be sent again.</value></data>
 </root>

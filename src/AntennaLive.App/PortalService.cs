@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Text.Json;
 using AntennaLive.Audio;
 using AntennaLive.Core;
+using AntennaLive.Data;
 using AntennaLive.Integrations.Portal;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -20,6 +21,11 @@ internal enum PortalPairOutcome { Paired, InvalidInput, Refused, WrongKind, TooM
 internal sealed record PortalSnapshot(PortalStatus Status = PortalStatus.NotPaired, DateTimeOffset? LastSync = null,
     string StationName = "", int Sounds = 0, int Missing = 0, int Rejected = 0, TimeSpan? ClockOffset = null)
 {
+    /// <summary>File des passages réels (POR-05).</summary>
+    public PortalPlayCounts Plays { get; init; }
+    /// <summary>Un passage a été refusé depuis le démarrage.</summary>
+    public bool PlayRefused { get; init; }
+
     public static readonly TimeSpan ClockWarning = TimeSpan.FromSeconds(30);
     public static readonly TimeSpan ClockAlert = TimeSpan.FromMinutes(5);
 
@@ -52,6 +58,7 @@ internal sealed class PortalService(PortalPreferences preferences, PortalClient 
     private StoredPortalPlan? stored;
     private DateTimeOffset nextHello;
     private volatile bool revoked;
+    private volatile bool clockRequested;
     private int generation;
 
     public PortalSnapshot Snapshot
@@ -74,7 +81,21 @@ internal sealed class PortalService(PortalPreferences preferences, PortalClient 
     public event Action? Changed;
 
     /// <summary>Redemande l'heure du portail au prochain tour (après un refus d'horloge).</summary>
-    public void CheckClock() => nextHello = default;
+    public void CheckClock() => clockRequested = true;
+
+    /// <summary>Jeton refusé : plus aucun appel avant une nouvelle association.</summary>
+    internal bool IsRevoked => revoked;
+
+    /// <summary>401 reçu par un autre envoi ; sans effet si l'association a changé entre-temps.</summary>
+    internal void ReportUnauthorized(PortalSettings used)
+    {
+        if (ReferenceEquals(used, preferences.Current))
+            Revoke();
+    }
+
+    internal void ReportPlays(PortalPlayCounts counts) => Publish(s => s with { Plays = counts });
+
+    internal void ReportRefusedPlay() => Publish(s => s with { PlayRefused = true });
 
     internal async Task LoadAsync(CancellationToken token)
     {
@@ -157,7 +178,7 @@ internal sealed class PortalService(PortalPreferences preferences, PortalClient 
         var address = settings.Address!;
         string secret = preferences.ReadToken(settings);
 
-        if (time.GetUtcNow() >= nextHello)
+        if (clockRequested || time.GetUtcNow() >= nextHello)
         {
             var hello = await client.HelloAsync(address, secret, token).ConfigureAwait(false);
             if (started != generation)
@@ -165,6 +186,7 @@ internal sealed class PortalService(PortalPreferences preferences, PortalClient 
             if (hello is { Status: PortalCall.Ok, Hello: { } answer })
             {
                 nextHello = time.GetUtcNow() + HelloInterval;
+                clockRequested = false;
                 var before = Snapshot.Drift;
                 Publish(s => s with { StationName = answer.StationName, ClockOffset = hello.ClockOffset });
                 if (Snapshot.Drift != ClockDrift.None && Snapshot.Drift != before)

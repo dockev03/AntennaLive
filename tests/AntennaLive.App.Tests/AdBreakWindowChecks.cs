@@ -111,6 +111,7 @@ internal static class AdBreakWindowChecks
             await portal.SyncAsync(session);
             Assert.Equal(["Avant", "jingle 0", "spot 1", "spot 2", "Après"], Titles(session));
             var rows = session.Rows[1..4];
+            Assert.Equal(rows.Select(row => row.AdBreak), rows.Select(row => row.Display.AdBreak)); // Cité dans le passage réel (POR-05).
             Assert.Equal([RundownTransition.Cut, RundownTransition.Cut, RundownTransition.Auto], rows.Select(row => row.Transition));
             Assert.Equal((FixedTimeMode.Soft, null, null), (rows[0].Fixed!.Value.Mode, rows[1].Fixed, rows[2].Fixed));
 

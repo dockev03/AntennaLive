@@ -14,6 +14,12 @@
             <TextBlock x:Name="Station" TextWrapping="Wrap" Margin="0,8,0,0"/>
             <TextBlock x:Name="LastSync" TextWrapping="Wrap"/>
             <TextBlock x:Name="Sounds" TextWrapping="Wrap"/>
+            <TextBlock x:Name="Plays" TextWrapping="Wrap"/>
+            <StackPanel x:Name="Elsewhere" Margin="0,8,0,0" Visibility="Collapsed">
+                <TextBlock x:Name="ElsewhereNote" TextWrapping="Wrap" Foreground="{StaticResource WarningBrush}"/>
+                <Button x:Name="SendPlays" Content="{x:Static local:PortalText.SendPlays}" Click="SendPlaysClick"
+                        HorizontalAlignment="Left" Margin="0,6,0,0"/>
+            </StackPanel>
             <TextBlock x:Name="Clock" TextWrapping="Wrap" Foreground="{StaticResource WarningBrush}" Margin="0,4,0,12"/>
             <TextBlock Text="{x:Static local:PortalText.Address}" Margin="0,0,0,4"/>
             <TextBox x:Name="Address" AutomationProperties.Name="{x:Static local:PortalText.Address}"

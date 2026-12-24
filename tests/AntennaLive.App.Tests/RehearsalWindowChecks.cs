@@ -44,6 +44,15 @@ internal static class RehearsalWindowChecks
         int sent = desk.Sends;
         Assert.True(sent > 0);
 
+        // Prise d'antenne : les départs sont marqués pour le portail (POR-05), et ne le sont plus une fois l'antenne rendue.
+        var air = Assert.IsType<StudioBannerModel>(session.Find<StudioBanner>("Banner").DataContext).AzuraCastPanel;
+        air.LiveExpected = true;
+        Assert.True(studio.Players.Starts.OnAir);
+        air.LiveExpected = false;
+        Assert.False(studio.Players.Starts.OnAir);
+        await state.SynchronizeAsync(default);
+        sent = desk.Sends;
+
         await session.AddTrackAsync("T1", 1.5);
         await session.AddTrackAsync("T2", 1.5);
         Assert.True(await ((IRundownHost)window).FlushAsync());
