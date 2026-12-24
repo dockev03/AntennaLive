@@ -66,6 +66,8 @@ public partial class MainWindow
     /// <summary>Signale un changement au portail depuis le chargement ; ne touche à aucune ligne.</summary>
     internal async Task RefreshPortalRundownAsync()
     {
+        if (portalService is null || portalLibrary is null)
+            return; // Sans portail, ouvrir un conducteur ne lit rien de plus en base.
         try
         {
             long? open = openRundown?.Id;
