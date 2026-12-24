@@ -12,6 +12,8 @@ public sealed record PlaybackDisplay(string Title, string? Artist = null, string
     public Guid? RundownItemId { get; init; }
     public OnAirDeskOrigin? OnAirDesk { get; init; }
     public bool IsBackup { get; init; }
+    /// <summary>Passage toujours joué à vitesse normale (son d'un écran publicitaire, POR-04) : les réglages sont ignorés.</summary>
+    public bool FixedSpeed { get; init; }
     /// <summary>Groupe exclusif du cart wall (CW-12), 0 = aucun : lu par l'interface, jamais par le rendu.</summary>
     public int ExclusiveGroup { get; init; }
 }
@@ -113,6 +115,8 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
         get => Volatile.Read(ref requestedSpeed);
         set
         {
+            if (Snapshot.Display?.FixedSpeed == true)
+                return;
             Volatile.Write(ref requestedSpeed, Varispeed.Clamp(value));
             Interlocked.Increment(ref speedGestures); // Un geste reprend la main sur le retour au tempo (AUD-18).
         }
@@ -394,7 +398,7 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
         }
         if (ramping && state is PlayerState.Playing or PlayerState.Ending)
             StepRamp(buffer.Length / WaveFormat.BlockAlign);
-        double speed = Volatile.Read(ref requestedSpeed);
+        double speed = RenderSpeed;
         bool corrected = masterTempo;
         // Un titre chargé pas encore parti refait son début décodé si la vitesse choisie avant le départ a changé.
         if (state == PlayerState.Loaded && frames == 0)
@@ -533,11 +537,12 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
     /// <summary>Trames de sortie pour avancer de <paramref name="trackFrames"/> trames du titre à la vitesse demandée.</summary>
     internal long OutputFrames(long trackFrames)
     {
-        double speed = Volatile.Read(ref requestedSpeed);
+        double speed = RenderSpeed;
         return speed == 1 || trackFrames <= 0 ? trackFrames : (long)Math.Ceiling(trackFrames / speed);
     }
 
-    internal double RenderSpeed => Volatile.Read(ref requestedSpeed);
+    // Le verrou se lit sur le titre du rendu : un réglage demandé juste avant son départ ne passe pas non plus.
+    internal double RenderSpeed => track?.Display?.FixedSpeed == true ? 1 : Volatile.Read(ref requestedSpeed);
 
     internal bool BassSwapActive => bassSwap.Active;
 

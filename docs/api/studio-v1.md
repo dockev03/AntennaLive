@@ -5,7 +5,7 @@ HTTPS public, toujours à l'initiative du studio. Préfixe `/api/studio/v1`. En-
 | Route | Appareil | Rythme | Rôle |
 |---|---|---|---|
 | `POST /pair` | tous | une fois | Échange un code contre un jeton (sans authentification, limité) |
-| `GET /hello` | tous | au démarrage | Version, heure du serveur, nom de la station |
+| `GET /hello` | tous | au démarrage, puis toutes les heures | Version, heure du serveur, nom de la station |
 | `GET /plan?hours=48` | AntennaLive | 15 s, `ETag` | Écrans, chroniques, sons de secours |
 | `GET /media/{id}` | AntennaLive | au besoin | Son, reprise par `Range` |
 | `GET /rundowns/{date}` | AntennaLive | 60 s, `ETag` | Conducteurs du jour |
@@ -23,6 +23,9 @@ HTTPS public, toujours à l'initiative du studio. Préfixe `/api/studio/v1`. En-
 4. `401 unauthenticated` plus tard : appareil révoqué, il faut l'associer à nouveau.
 
 `GET /hello` renvoie `{ "version", "serverTime", "stationName" }`.
+
+### Horloge du studio
+Le portail refuse un passage à plus de 5 min dans le futur, mais ne voit pas une horloge en retard : c'est au studio d'avertir, dans les deux sens. Comparer `serverTime` au milieu de l'aller-retour de `/hello`, au démarrage, toutes les heures et après un 422. À partir de 30 s : avertissement. À partir de 5 min : alerte forte. Les heures des passages ne sont jamais corrigées, c'est l'horloge du PC qu'il faut régler.
 
 ## `GET /plan`
 ```json
@@ -54,6 +57,8 @@ HTTPS public, toujours à l'initiative du studio. Préfixe `/api/studio/v1`. En-
 - `GET /media/{id}` ne sert que les sons du plan, sinon 404. Format donné par `Content-Type` : MP3, WAV, FLAC, AAC ou Ogg.
 - Un son n'est utilisable qu'après contrôle du `sha256`.
 - Un élément absent de la réponse n'est plus à jouer. Une lecture en cours va à son terme.
+- `mode` au studio : `strict` est une heure fixe Dure, `soft` une heure fixe Souple, avec les règles d'AntennaLive en Manuel, Assisté et Auto. Dans les deux cas, aucun départ après `windowEnd`.
+- Un son du plan est joué en entier et à vitesse normale : ni varispeed, ni master tempo, ni enchaînement calé, ni repères de début ou de fin ajoutés, ni fondu qui écourte la fin. Le gain à la lecture est permis.
 
 ## `PUT /plays/{eventId}`
 ```json
@@ -72,7 +77,11 @@ HTTPS public, toujours à l'initiative du studio. Préfixe `/api/studio/v1`. En-
 - Mêmes principes que `plays` d'OnAir-Desk : UUID créé par AntennaLive, renvoi sans risque. Même corps : 204. Corps différent : 409 `event_conflict`.
 - Son du plan : `planItemId`, `mediaId` et `mediaPosition` ensemble. Élément remplacé entre-temps : le passage est gardé, sans prouver le nouveau son.
 - Titre musical : ces trois champs nuls, `title` et `artist` obligatoires, `artist` pouvant être vide. Au-delà de 300 caractères, le texte est coupé.
-- Corps invalide : 400 `invalid_request`, inutile de le renvoyer.
+- Corps invalide : 400 `invalid_request`. Rien n'est enregistré : le renvoyer tel quel ne sert à rien. Une fois corrigé, il peut repartir avec le même `eventId`.
+- `endedAt` = `startedAt` + durée réellement entendue : une pause ne compte pas. Le portail juge sur cette durée. Plus de 2 s de moins que `durationMs` : le son est déclaré partiel.
+- Seuls 400 et 409 sont définitifs : le passage est gardé et signalé au studio, mais plus renvoyé. Tout autre échec (401, 422, 429, 5xx, coupure) est réessayé.
+- Application arrêtée pendant un son : `endedAt` est la dernière position écrite sur disque, jamais la durée prévue. Aucune position connue : rien n'est envoyé.
+- Un passage est reconnu par station et `eventId`, pas par appareil : après une nouvelle association, les passages en attente repartent sans changement. Adresse du portail différente : demander confirmation avant de les envoyer.
 - Passages gardés au studio jusqu'à l'accusé, 30 jours au moins. Une répétition hors antenne n'envoie rien.
 - `startedAt` à plus de 5 min dans le futur : 422 `clock_skew`, et les admins sont prévenus une fois par jour au plus. À renvoyer plus tard.
 
@@ -83,7 +92,7 @@ HTTPS public, toujours à l'initiative du studio. Préfixe `/api/studio/v1`. En-
 ```
 `live` fait foi pendant 45 s. Au-delà, le portail se fie à AzuraCast.
 
-`pendingPlays` : passages terminés, pas encore accusés. À 0, le journal du studio est complet à cet instant. Un élément prévu pendant un direct n'est déclaré manqué qu'après ce signal, ou 24 h plus tard. En fin de direct : envoyer les passages, puis l'état avec `live: false`.
+`pendingPlays` : passages terminés qui seront encore renvoyés, donc sans ceux refusés par 400 ou 409. Au redémarrage, reprendre les passages interrompus avant le premier état. À 0, le journal du studio est complet à cet instant. Un élément prévu pendant un direct n'est déclaré manqué qu'après ce signal, ou 24 h plus tard. En fin de direct : envoyer les passages, puis l'état avec `live: false`.
 
 Le micro, le titre, la révision et les sons manquants sont contrôlés, pas encore gardés (06d, 11c). Un seul AntennaLive actif par station : le dernier état reçu l'emporte.
 

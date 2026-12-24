@@ -38,8 +38,9 @@ public partial class MainWindow
 
     private bool IsOutsideValidity(RundownRow row) => !players.CanStartMedia(row.Display.MediaId);
 
-    /// <summary>Titre à passer sans l'attendre : hors validité en Auto, ou son illisible d'un écran publicitaire (POR-04).</summary>
+    /// <summary>Titre à passer sans l'attendre : hors validité en Auto, son d'écran illisible ou hors fenêtre (POR-04).</summary>
     private bool SkipsTrack(int index) => rundownRows[index] is { IsAdBreak: true, Failed: true } ||
+        AdBreakExpired(rundownRows[index]) ||
         (rundownMode == RundownMode.Auto && SkipOutsideValidity(index));
 
     private bool SkipOutsideValidity(int index)

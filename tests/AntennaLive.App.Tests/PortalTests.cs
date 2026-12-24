@@ -61,6 +61,40 @@ public sealed class PortalTests : IAsyncLifetime
         return bytes;
     }
 
+    /// <summary>Volume mesuré après la copie ; un son que l'analyse ne lit pas reste jouable, sans gain (POR-04).</summary>
+    [Fact]
+    public async Task CopiesAreMeasuredWithoutDelayingThem()
+    {
+        string path = Path.Combine(directory.FullName, "spot.wav");
+        using (var writer = new NAudio.Wave.WaveFileWriter(path, NAudio.Wave.WaveFormat.CreateIeeeFloatWaveFormat(48000, 2)))
+        {
+            for (int i = 0; i < 48000 * 2; i++)
+            {
+                float sample = .5f * MathF.Sin(2 * MathF.PI * 1000 * i / 48000);
+                writer.WriteSample(sample);
+                writer.WriteSample(sample);
+            }
+        }
+        var spot = portal.AddSound(File.ReadAllBytes(path));
+        var unreadable = portal.AddSound(Sound(1));
+        portal.Publish(portal.Screen(unreadable, spot));
+        var (service, _, _) = await StartAsync();
+        await service.PairAsync("portail.example.test", FakePortal.Code, default);
+        await service.SynchronizePlanAsync(default);
+        Assert.Equal(default, service.Loudness(spot));
+        await service.SynchronizeMediaAsync(default);
+
+        Assert.All(service.Plan!.DistinctMedia, sound => Assert.NotNull(service.PlayablePath(sound)));
+        Assert.Equal(1, new Core.LoudnessSettings().Gain(service.Loudness(unreadable)));
+        var measure = service.Loudness(spot);
+        Assert.InRange(measure.Lufs!.Value, -7, -5);
+        Assert.Equal(-18 - measure.Lufs.Value, new Core.LoudnessSettings().GainDb(measure), 6);
+
+        portal.Publish();
+        await SyncAsync(service);
+        Assert.Equal(default, service.Loudness(spot));
+    }
+
     [Fact]
     public async Task PairingCopiesEachSoundOnceAndKeepsTheTokenEncrypted()
     {

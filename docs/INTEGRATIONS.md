@@ -120,7 +120,7 @@ Point de santé HTTPS d'AntennaLive, port 8444 par défaut, désactivé par déf
 
 ## AzuraPortail (POR, ADR-84, ADR-85)
 
-Portail hébergé à distance. AntennaLive est le client : HTTPS sortant, aucun port ouvert au studio. Contrat : [api/studio-v1.md](api/studio-v1.md) et ses [précisions](api/studio-v1-reponses.md). Réglage dans **Outils → Intégrations → Portail** ; voyant PORTAIL au bandeau. Portail injoignable : dernier plan et copies gardés, aucun effet sur l'antenne.
+Portail hébergé à distance. AntennaLive est le client : HTTPS sortant, aucun port ouvert au studio. Contrat : [api/studio-v1.md](api/studio-v1.md) (copie du portail, commit `3a14c0c`). Réglage dans **Outils → Intégrations → Portail** ; voyant PORTAIL au bandeau. Portail injoignable : dernier plan et copies gardés, aucun effet sur l'antenne.
 
 Tests : faux portail `tests/AntennaLive.App.Tests/FakePortal.cs`.
 

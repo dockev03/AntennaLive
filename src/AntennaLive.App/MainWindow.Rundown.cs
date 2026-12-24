@@ -82,7 +82,8 @@ public partial class MainWindow
             showingSpeed = false;
         }
         view.SpeedValue.Text = DeckSpeed.Format(player.Speed);
-        view.SpeedPanel.IsEnabled = state != PlayerState.Empty;
+        bool locked = player.Snapshot.Display?.FixedSpeed == true;
+        view.SpeedPanel.IsEnabled = state != PlayerState.Empty && !locked;
         view.SpeedReset.IsEnabled = percent != 0;
         view.MasterTempoButton.IsChecked = player.MasterTempo;
     }

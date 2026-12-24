@@ -45,7 +45,7 @@ public sealed class RundownRow : ObservableObject, IRundownEntry
     /// <paramref name="media"/> est nul si sa copie n'est pas utilisable : la ligne reste visible et sera sautée.
     /// </summary>
     internal static RundownRow ForAdBreak(Guid id, AdBreakOrigin origin, MediaItem? media, string title, string? artist,
-        TimeSpan duration, bool last) => new(id, RundownItemKind.Track, title, artist, duration)
+        TimeSpan duration, bool last) => new(id, RundownItemKind.Track, title, artist, duration, fixedSpeed: true)
         {
             AdBreak = origin,
             track = media is null ? null : new(media, new(null, "", "")),
@@ -54,11 +54,11 @@ public sealed class RundownRow : ObservableObject, IRundownEntry
         };
 
     private RundownRow(Guid id, RundownItemKind kind, string title, string? artist, TimeSpan duration,
-        OnAirDeskOrigin? origin = null)
+        OnAirDeskOrigin? origin = null, bool fixedSpeed = false)
     {
         Id = id;
         Kind = kind;
-        Display = new(title, artist) { OnAirDesk = origin, RundownItemId = kind == RundownItemKind.Track ? id : null };
+        Display = new(title, artist) { OnAirDesk = origin, RundownItemId = kind == RundownItemKind.Track ? id : null, FixedSpeed = fixedSpeed };
         storedDuration = duration;
         CategoryBrush = Brushes.Transparent; // Le XAML donne sa couleur au liseré d'une ligne spéciale.
     }
@@ -102,6 +102,8 @@ public sealed class RundownRow : ObservableObject, IRundownEntry
     public RundownItemKind Kind { get; }
     /// <summary>Son du plan du portail que joue cette ligne (POR-04), nul pour une ligne ordinaire.</summary>
     public AdBreakOrigin? AdBreak { get; private init; }
+    /// <summary>Fin de la fenêtre de l'écran : aucun départ après, sauf la suite d'un écran en cours.</summary>
+    internal DateTimeOffset? AdBreakUntil { get; set; }
     public bool IsAdBreak => AdBreak is not null;
     Guid? IRundownEntry.Block => AdBreak?.ItemId;
     public bool IsTrack => Kind == RundownItemKind.Track;

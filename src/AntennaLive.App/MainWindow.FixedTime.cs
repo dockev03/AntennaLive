@@ -81,7 +81,8 @@ public partial class MainWindow
         foreach (var point in fixedPoints)
         {
             // L'écran en cours va à son terme ; l'heure due prend la suite à son dernier son (ADR-85).
-            if (point.At <= now && !rundownRows[point.Index].Failed && !AdBreakContinues)
+            if (point.At <= now && !rundownRows[point.Index].Failed && !AdBreakContinues &&
+                !AdBreakExpired(rundownRows[point.Index]))
             {
                 due = rundownRows[point.Index];
                 break;
