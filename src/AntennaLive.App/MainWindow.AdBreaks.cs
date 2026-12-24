@@ -121,14 +121,14 @@ public partial class MainWindow
     }
 
     private RundownRow? ScreenPlaceholder(Guid adBreak) =>
-        rundownRows.Skip(rundownNext).FirstOrDefault(row => row.PortalLine?.ScreenId == adBreak);
+        rundownRows.Skip(rundownNext).FirstOrDefault(row => !row.IsAdBreak && row.PortalLine?.ScreenId == adBreak);
 
     /// <summary>Une annulation peut ramener la ligne d'attente d'un écran déjà posé : jamais les deux.</summary>
     private void DropFilledPlaceholders()
     {
         for (int i = rundownRows.Count - 1; i >= rundownNext; i--)
         {
-            if (rundownRows[i].PortalLine?.ScreenId is not { } screen || !Sounds(screen).Any())
+            if (rundownRows[i] is not { IsAdBreak: false, PortalLine.ScreenId: { } screen } || !Sounds(screen).Any())
                 continue;
             BeginRundownEdit(i);
             if (i >= rundownNext)
@@ -153,8 +153,10 @@ public partial class MainWindow
             BeginRundownEdit(i);
             if (i < rundownNext)
                 return;
-            rundownRows[i] = AdBreakRow(row.Id, origin, media, path, portal.Loudness(media.Id), screen.WindowEnd, row.Fixed,
+            var restored = AdBreakRow(row.Id, origin, media, path, portal.Loudness(media.Id), screen.WindowEnd, row.Fixed,
                 row.Transition == RundownTransition.Auto);
+            restored.PortalLine = row.PortalLine;
+            rundownRows[i] = restored;
             FinishRundownEdit(null);
         }
     }
@@ -197,8 +199,12 @@ public partial class MainWindow
                     last));
         }
 
-        // Un conducteur chargé du portail réserve la place de l'écran : il la prend (POR-11).
-        if (current.Count == 0 && ScreenPlaceholder(item.Id) is { } placeholder)
+        // Un conducteur chargé du portail réserve la place de l'écran : il la prend et la garde (POR-11).
+        var placeholder = current.Count == 0 ? ScreenPlaceholder(item.Id) : null;
+        var portalPlace = placeholder?.PortalLine ?? current.FirstOrDefault()?.PortalLine;
+        foreach (var row in rows)
+            row.PortalLine = portalPlace;
+        if (placeholder is not null)
             ReplaceAdBreak([placeholder], rows, null);
         else if (current.Count == 0)
             ReplaceAdBreak(current, rows, AdBreaks.Place(ForecastWithout(current, now), item.DueAt));
@@ -207,7 +213,7 @@ public partial class MainWindow
             if (current[0].Failed || !StartsSoon(current[0], now))
                 ReplaceAdBreak(current, rows, rundownRows.IndexOf(current[0]));
         }
-        else if (AdBreaks.MoveLater(ForecastWithout(current, now), rundownRows.IndexOf(current[0]), item.DueAt) is { } later)
+        else if (portalPlace is null && AdBreaks.MoveLater(ForecastWithout(current, now), rundownRows.IndexOf(current[0]), item.DueAt) is { } later)
             ReplaceAdBreak(current, rows, later);
     }
 

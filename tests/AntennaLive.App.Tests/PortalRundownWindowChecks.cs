@@ -62,6 +62,9 @@ internal static class PortalRundownWindowChecks
             Assert.Equal(["Cinéma", "spot 0", "Accueil"], Titles());
 
             await session.AddTrackAsync("Ajout", 2);
+            // Dû dans 20 min : hors conducteur du portail, il serait repoussé en fin de liste (ADR-85).
+            session.Window.RefreshAdBreaks();
+            Assert.Equal(["Cinéma", "spot 0", "Accueil", "Ajout"], Titles());
             await Session.ReadyAsync(played);
             session.Click("StartRundownButton");
             await FaderStudio.UntilAsync(() => played.IsPlayed, "chronique jouée");
