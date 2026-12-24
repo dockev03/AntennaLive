@@ -246,6 +246,8 @@ public sealed class RundownWindowTests
             await RemoteWindowChecks.VerifyAsync(HideFromDesktop);
             Enter("portail");
             await PortalWindowChecks.VerifyAsync(HideFromDesktop);
+            Enter("écrans publicitaires");
+            await AdBreakWindowChecks.VerifyAsync(HideFromDesktop);
             Enter("remplacement rapide et ajustement à l'heure fixe");
             await RundownFitWindowChecks.VerifyAsync(HideFromDesktop);
             Enter("heures fixes dures");

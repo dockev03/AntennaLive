@@ -38,7 +38,7 @@ public partial class MainWindow
 
     private void RundownFixedClick(object sender, RoutedEventArgs e)
     {
-        if (RundownList.SelectedItem is not RundownRow { IsTrack: true, IsPlayed: false } row || AskFixedTime(row) is not { } answer)
+        if (RundownList.SelectedItem is not RundownRow { IsTrack: true, IsPlayed: false, IsAdBreak: false } row || AskFixedTime(row) is not { } answer)
             return;
         ObserveRundownStarts(); // La lecture a pu avancer pendant la saisie.
         if (rundownRows.IndexOf(row) < rundownNext)
@@ -80,7 +80,8 @@ public partial class MainWindow
         RundownRow? due = null;
         foreach (var point in fixedPoints)
         {
-            if (point.At <= now && !rundownRows[point.Index].Failed)
+            // L'écran en cours va à son terme ; l'heure due prend la suite à son dernier son (ADR-85).
+            if (point.At <= now && !rundownRows[point.Index].Failed && !AdBreakContinues)
             {
                 due = rundownRows[point.Index];
                 break;
@@ -94,7 +95,10 @@ public partial class MainWindow
             rundownPreparingAfterEdit = true;
     }
 
-    /// <summary>Vrai si ce titre est calé à une heure dure qui n'est pas encore là : lui seul ne part pas en avance.</summary>
+    /// <summary>
+    /// Vrai si ce titre est calé à une heure dure qui n'est pas encore là : lui seul ne part pas en avance. Un écran souple
+    /// attend aussi, tant que son heure est loin.
+    /// </summary>
     private bool WaitsForHour(int index)
     {
         if (rundownMode == RundownMode.Manual)
@@ -102,7 +106,8 @@ public partial class MainWindow
         foreach (var point in fixedPoints)
         {
             if (point.Index == index)
-                return point.Mode == FixedTimeMode.Hard && point.At > rundownClock.Now;
+                return point.Mode == FixedTimeMode.Hard ? point.At > rundownClock.Now
+                    : rundownRows[index].IsAdBreak && point.At - rundownClock.Now > AdBreaks.EarlyLimit;
         }
         return false;
     }
@@ -110,7 +115,7 @@ public partial class MainWindow
     private void RefreshFixedTimes()
     {
         UpdateFixedPoints();
-        if (!fixedArmed || rundownMode == RundownMode.Manual || panic.Phase != PanicPhase.Idle)
+        if (!fixedArmed || rundownMode == RundownMode.Manual || AdBreakContinues || panic.Phase != PanicPhase.Idle)
         {
             PublishFixed(null, default);
             return;
@@ -130,6 +135,8 @@ public partial class MainWindow
             if (row.Audio is null && rundownPreparation is null)
                 _ = PrepareRundownAsync(row, rundownSource?.Deck == PlayerId.DeckA ? PlayerId.DeckB : PlayerId.DeckA, lifetime.Token);
         }
+        if (AdBreakOnAir)
+            hard = null; // Préparée, mais elle attend la fin du dernier son.
         PublishFixed(hard is { } next ? rundownRows[next.Index].Audio : null, hard is { } target ? target.At - now : default);
     }
 

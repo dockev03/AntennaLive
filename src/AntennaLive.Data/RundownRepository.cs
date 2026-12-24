@@ -14,7 +14,8 @@ public sealed record RundownInfo(long Id, string Name, DateOnly? AirDate, DateTi
 /// <param name="Fixed">Heure à laquelle la ligne est calée (CON-14).</param>
 public sealed record RundownItem(Guid Id, RundownItemKind Kind, long? MediaId, string Title, string? Artist,
     TimeSpan Duration, RundownTransition Transition, DateTimeOffset? StartedAt, FixedTime? Fixed = null, string? SourcePath = null,
-    RundownPriority Priority = RundownPriority.Normal, OnAirDeskOrigin? OnAirDesk = null);
+    RundownPriority Priority = RundownPriority.Normal, OnAirDeskOrigin? OnAirDesk = null,
+    AdBreakOrigin? AdBreak = null);
 
 /// <summary>Conducteurs enregistrés (CON-16). Une liste de lignes est toujours écrite en entier, dans une transaction.</summary>
 public sealed class RundownRepository(StudioDatabase database, TimeProvider time)
@@ -61,13 +62,18 @@ public sealed class RundownRepository(StudioDatabase database, TimeProvider time
         public string? OnAirDeskEndpoint { get; set; }
         public string? OnAirDeskRundownId { get; set; }
         public string? OnAirDeskItemId { get; set; }
+        public string? AdBreakId { get; set; }
+        public string? AdBreakMediaId { get; set; }
+        public long? AdBreakPosition { get; set; }
 
         public RundownItem ToItem() => new(Guid.Parse(Id), (RundownItemKind)Kind, MediaId, Title, Artist,
             TimeSpan.FromTicks(DurationTicks), (RundownTransition)Transition, StartedAt is null ? null : ParseTime(StartedAt),
             FixedTime is null ? null : new(TimeOnly.ParseExact(FixedTime, TimeFormat, CultureInfo.InvariantCulture),
                 (FixedTimeMode)FixedMode!.Value), SourcePath, (RundownPriority)Priority,
             OnAirDeskEndpoint is { } endpoint && OnAirDeskRundownId is { } rundown && OnAirDeskItemId is { } item
-                ? new(endpoint, rundown, item) : null);
+                ? new(endpoint, rundown, item) : null,
+            AdBreakId is { } adBreak && AdBreakMediaId is { } sound && AdBreakPosition is { } place
+                ? new(Guid.Parse(adBreak), Guid.Parse(sound), (int)place) : null);
     }
 
     /// <summary>Les plus récents d'abord, ceux sans date à la fin.</summary>
@@ -102,7 +108,10 @@ public sealed class RundownRepository(StudioDatabase database, TimeProvider time
     public Task<bool> DeleteAsync(long id, CancellationToken token) =>
         database.RunAsync(connection => connection.Execute("DELETE FROM rundown WHERE id = @id", new { id }) == 1, token);
 
-    /// <summary>Copie un conducteur avec ses lignes, remises à « non jouées ». Nul si l'original n'existe plus.</summary>
+    /// <summary>
+    /// Copie un conducteur avec ses lignes, remises à « non jouées ». Nul si l'original n'existe plus. Les écrans publicitaires
+    /// ne sont pas copiés : ils viennent toujours du plan (POR-04).
+    /// </summary>
     public Task<RundownInfo?> DuplicateAsync(long id, string name, DateOnly? airDate, CancellationToken token) =>
         database.RunAsync(connection =>
         {
@@ -111,6 +120,7 @@ public sealed class RundownRepository(StudioDatabase database, TimeProvider time
                 return null;
             long copy = Insert(connection, name, airDate, transaction);
             Write(connection, copy, Read(connection, id, transaction)
+                .Where(item => item.AdBreak is null)
                 .Select(item => item with { Id = Guid.NewGuid(), StartedAt = null, OnAirDesk = null }), transaction, token);
             var info = Find(connection, copy, transaction);
             transaction.Commit();
@@ -119,6 +129,12 @@ public sealed class RundownRepository(StudioDatabase database, TimeProvider time
 
     public Task<List<RundownItem>> ListItemsAsync(long id, CancellationToken token) =>
         database.RunAsync(connection => Read(connection, id, null), token);
+
+    /// <summary>Écrans publicitaires déjà commencés, tous conducteurs confondus (POR-04).</summary>
+    public Task<List<Guid>> ListStartedAdBreaksAsync(CancellationToken token) =>
+        database.RunAsync(connection => connection.Query<string>(new CommandDefinition("""
+            SELECT DISTINCT ad_break_id FROM rundown_item WHERE ad_break_id IS NOT NULL AND started_at IS NOT NULL
+            """, cancellationToken: token)).Select(Guid.Parse).AsList(), token);
 
     /// <summary>Remplace toutes les lignes. Faux si le conducteur a été supprimé entre-temps.</summary>
     public Task<bool> SaveItemsAsync(long id, IReadOnlyList<RundownItem> items, CancellationToken token) =>
@@ -156,7 +172,8 @@ public sealed class RundownRepository(StudioDatabase database, TimeProvider time
                    duration_ticks AS DurationTicks, transition AS Transition, started_at AS StartedAt,
                    fixed_time AS FixedTime, fixed_mode AS FixedMode, source_path AS SourcePath, priority AS Priority,
                    onair_desk_endpoint AS OnAirDeskEndpoint, onair_desk_rundown_id AS OnAirDeskRundownId,
-                   onair_desk_item_id AS OnAirDeskItemId
+                   onair_desk_item_id AS OnAirDeskItemId, ad_break_id AS AdBreakId, ad_break_media_id AS AdBreakMediaId,
+                   ad_break_position AS AdBreakPosition
             FROM rundown_item WHERE rundown_id = @id ORDER BY position
             """, new { id }, transaction).Select(row => row.ToItem()).AsList();
 
@@ -171,10 +188,12 @@ public sealed class RundownRepository(StudioDatabase database, TimeProvider time
             connection.Execute("""
                 INSERT INTO rundown_item(id, rundown_id, position, kind, media_id, title, artist, duration_ticks,
                                          transition, started_at, fixed_time, fixed_mode, source_path, priority,
-                                         onair_desk_endpoint, onair_desk_rundown_id, onair_desk_item_id)
+                                         onair_desk_endpoint, onair_desk_rundown_id, onair_desk_item_id,
+                                         ad_break_id, ad_break_media_id, ad_break_position)
                 VALUES (@ItemId, @id, @position, @Kind, (SELECT id FROM media WHERE id = @MediaId), @Title, @Artist,
                         @Ticks, @Transition, @StartedAt, @FixedTime, @FixedMode, @SourcePath, @Priority,
-                        @OnAirDeskEndpoint, @OnAirDeskRundownId, @OnAirDeskItemId)
+                        @OnAirDeskEndpoint, @OnAirDeskRundownId, @OnAirDeskItemId,
+                        @AdBreakId, @AdBreakMediaId, @AdBreakPosition)
                 """, new
             {
                 ItemId = item.Id.ToString("D"),
@@ -188,6 +207,9 @@ public sealed class RundownRepository(StudioDatabase database, TimeProvider time
                 OnAirDeskEndpoint = item.OnAirDesk?.Endpoint,
                 OnAirDeskRundownId = item.OnAirDesk?.RundownId,
                 OnAirDeskItemId = item.OnAirDesk?.ItemId,
+                AdBreakId = item.AdBreak?.ItemId.ToString("D"),
+                AdBreakMediaId = item.AdBreak?.MediaId.ToString("D"),
+                AdBreakPosition = item.AdBreak?.Position,
                 Priority = (int)item.Priority,
                 item.Duration.Ticks,
                 Transition = (int)item.Transition,

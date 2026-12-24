@@ -124,7 +124,7 @@ Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différé
 | [ ] | 26d | Rapport PDF d'émission : titres, heures réelles, incidents et temps de parole | STA-05 |
 | [x] | 27a | Supervision locale de l'audio, de la X32 et d'AzuraCast | INS-14 |
 | [x] | 29a | Portail : association, horloge, plan et copies des sons | POR-01 POR-02 POR-03 |
-| [ ] | 29b 🧠 | Portail : écrans publicitaires au conducteur | POR-04 |
+| [x] | 29b 🧠 | Portail : écrans publicitaires au conducteur | POR-04 |
 | [ ] | 29c 🧠 | Portail : passages réels et état du studio. Pas de mise en service du portail avant cette étape | POR-05 POR-06 |
 | [ ] | 19a ⏳ | Touches User Assign, déclenchement par touche ON de tranche | X32-06 X32-07 |
 | [ ] | 19b 🧠 ⏳ | Enregistrement de l'émission depuis la sortie programme X32 | ANI-06 |

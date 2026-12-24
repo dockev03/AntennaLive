@@ -1,0 +1,227 @@
+using AntennaLive.Audio;
+using AntennaLive.Core;
+using AntennaLive.Integrations.Portal;
+using Serilog;
+
+namespace AntennaLive.App;
+
+/// <summary>
+/// Écrans publicitaires du portail au conducteur (POR-04, ADR-85). Relu chaque seconde : un écran entre une heure avant son
+/// heure, suit le plan tant qu'il n'a pas commencé, puis va à son terme. Rien ici n'attend le réseau.
+/// </summary>
+public partial class MainWindow
+{
+    private const string SpotRole = "spot";
+    private static readonly TimeSpan StartedRetry = TimeSpan.FromSeconds(5);
+
+    /// <summary>Écrans déjà commencés, tous conducteurs confondus : jamais reproposés.</summary>
+    private readonly HashSet<Guid> startedAdBreaks = [];
+    /// <summary>Copies conformes que le lecteur n'a pas su ouvrir.</summary>
+    private readonly HashSet<Guid> unreadableSounds = [];
+    private bool startedAdBreaksLoaded;
+    /// <summary>L'écran en cours s'enchaîne seul, même en Manuel, jusqu'à un arrêt demandé par l'animateur.</summary>
+    private bool adBreakChained;
+    private (Guid Id, IDisposable Copies)? heldAdBreak;
+
+    private bool CurrentRowIsAdBreak => rundownNext > 0 && rundownRows[rundownNext - 1].IsAdBreak;
+
+    /// <summary>Vrai s'il reste des sons à enchaîner dans l'écran commencé.</summary>
+    private bool AdBreakContinues => adBreakChained && CurrentRowIsAdBreak && NextInOrder is var index &&
+        index < rundownRows.Count && AdBreaks.SameBlock(rundownRows[rundownNext - 1], rundownRows[index]);
+
+    private bool AdBreakOnAir => AdBreakContinues || (CurrentRowIsAdBreak && RundownOnAir);
+
+    private async Task LoadStartedAdBreaksAsync(CancellationToken token)
+    {
+        try
+        {
+            while (!startedAdBreaksLoaded)
+            {
+                try
+                {
+                    if (rundownStore is not null)
+                        startedAdBreaks.UnionWith(await rundownStore.Rundowns.ListStartedAdBreaksAsync(token));
+                    startedAdBreaksLoaded = true;
+                }
+                catch (Exception error) when (error is not OperationCanceledException)
+                {
+                    Log.Warning("Portail : écrans déjà passés illisibles ({ErrorType})", error.GetType().Name);
+                    await Task.Delay(StartedRetry, token);
+                }
+            }
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    /// <summary>Un titre vient de partir ; un son d'écran retient ses copies et la suite de l'écran.</summary>
+    private void AdBreakStarted(RundownRow row)
+    {
+        adBreakChained = row.IsAdBreak;
+        if (row.AdBreak is not { } origin)
+            return;
+        if (!rehearsing)
+            startedAdBreaks.Add(origin.ItemId);
+        if (portalService is null || heldAdBreak?.Id == origin.ItemId)
+            return;
+        heldAdBreak?.Copies.Dispose();
+        heldAdBreak = (origin.ItemId, portalService.Pin(Sounds(origin.ItemId).Select(sound => sound.AdBreak!.MediaId)));
+    }
+
+    private IEnumerable<RundownRow> Sounds(Guid adBreak) => rundownRows.Where(row => row.AdBreak?.ItemId == adBreak);
+
+    internal void RefreshAdBreaks()
+    {
+        if (portalService is not { } portal || openingRundown || replacingRundown || changingRehearsal)
+            return;
+        ObserveRundownStarts();
+        if (heldAdBreak is { } held && !AdBreakOnAir && !rundownRows.Skip(rundownNext).Any(row => row.AdBreak?.ItemId == held.Id))
+        {
+            held.Copies.Dispose();
+            heldAdBreak = null;
+        }
+        var items = portal.Plan?.Items ?? [];
+        RestoreSounds(portal, items);
+        if (rehearsing || !startedAdBreaksLoaded)
+            return;
+
+        foreach (var row in rundownRows.Skip(rundownNext))
+        {
+            if (row is { AdBreak: { } origin, Failed: true, IsMissing: false })
+                unreadableSounds.Add(origin.MediaId);
+        }
+        var now = rundownClock.Now;
+        var wanted = new List<(PortalPlanItem Item, FixedTime Fixed, PortalMedia[] Sounds)>();
+        foreach (var item in items.OrderBy(item => item.DueAt))
+        {
+            if (startedAdBreaks.Contains(item.Id) || !AdBreaks.IsOpen(item.DueAt, item.WindowEnd, now) ||
+                AdBreaks.FixedAt(item.DueAt, item.Mode == PortalMode.Strict, openRundown?.AirDate, now, time.LocalTimeZone) is not { } at)
+                continue;
+            var sounds = item.Media.Where(sound => !unreadableSounds.Contains(sound.Id) && portal.PlayablePath(sound) is not null)
+                .ToArray();
+            if (sounds.Any(sound => sound.Role == SpotRole))
+                wanted.Add((item, at, sounds));
+        }
+
+        var upcoming = rundownRows.Skip(rundownNext).Select(row => row.AdBreak?.ItemId).OfType<Guid>().Distinct().ToList();
+        foreach (var id in upcoming)
+        {
+            if (!wanted.Exists(adBreak => adBreak.Item.Id == id) && !Sounds(id).Any(row => row.HasStarted))
+                ReplaceAdBreak(Pending(id), [], null);
+        }
+        foreach (var (item, at, sounds) in wanted)
+            UpdateAdBreak(portal, item, at, sounds, now);
+    }
+
+    private List<RundownRow> Pending(Guid adBreak) =>
+        [.. rundownRows.Skip(rundownNext).Where(row => row.AdBreak?.ItemId == adBreak)];
+
+    /// <summary>Conducteur rouvert : ses sons retrouvent leur copie, une fois contrôlée.</summary>
+    private void RestoreSounds(PortalService portal, IReadOnlyList<PortalPlanItem> items)
+    {
+        for (int i = rundownNext; i < rundownRows.Count; i++)
+        {
+            if (rundownRows[i] is not { IsMissing: true, AdBreak: { } origin } row ||
+                items.FirstOrDefault(item => item.Id == origin.ItemId)?.Media
+                    .FirstOrDefault(sound => sound.Id == origin.MediaId) is not { } media ||
+                portal.PlayablePath(media) is not { } path)
+                continue;
+            BeginRundownEdit(i);
+            if (i < rundownNext)
+                return;
+            rundownRows[i] = AdBreakRow(row.Id, origin, media, path, row.Fixed, row.Transition == RundownTransition.Auto);
+            FinishRundownEdit(null);
+        }
+    }
+
+    private static RundownRow AdBreakRow(Guid id, AdBreakOrigin origin, PortalMedia sound, string path, FixedTime? at, bool last)
+    {
+        var media = new MediaItem(0, path, sound.Title, sound.Artist, null, null, null, sound.Duration.Ticks, null);
+        var row = RundownRow.ForAdBreak(id, origin, media, sound.Title, sound.Artist, sound.Duration, last);
+        row.Fixed = at;
+        return row;
+    }
+
+    private void UpdateAdBreak(PortalService portal, PortalPlanItem item, FixedTime at, PortalMedia[] sounds, DateTimeOffset now)
+    {
+        var current = Pending(item.Id);
+        var rows = new List<RundownRow>(sounds.Length);
+        for (int i = 0; i < sounds.Length; i++)
+        {
+            var sound = sounds[i];
+            if (portal.PlayablePath(sound) is not { } path)
+                return; // Purgée entre-temps : revu au prochain passage.
+            var origin = new AdBreakOrigin(item.Id, sound.Id, sound.Position);
+            FixedTime? start = i == 0 ? at : null;
+            bool last = i == sounds.Length - 1;
+            var known = current.Find(row => row.AdBreak == origin);
+            rows.Add(known is { Failed: false } && known.Fixed == start && known.Media.Path == path &&
+                known.Display.Title == sound.Title && known.Display.Artist == sound.Artist &&
+                known.Transition == (last ? RundownTransition.Auto : RundownTransition.Cut)
+                ? known : AdBreakRow(known?.Id ?? Guid.NewGuid(), origin, sound, path, start, last));
+        }
+
+        if (current.Count == 0)
+            ReplaceAdBreak(current, rows, AdBreaks.Place(ForecastWithout(current, now), item.DueAt));
+        else if (!current.SequenceEqual(rows))
+        {
+            if (current[0].Failed || !StartsSoon(current[0], now))
+                ReplaceAdBreak(current, rows, rundownRows.IndexOf(current[0]));
+        }
+        else if (AdBreaks.MoveLater(ForecastWithout(current, now), rundownRows.IndexOf(current[0]), item.DueAt) is { } later)
+            ReplaceAdBreak(current, rows, later);
+    }
+
+    /// <summary>Prévision du conducteur sans les lignes <paramref name="removed"/>, toutes à venir.</summary>
+    private RundownForecastInput ForecastWithout(List<RundownRow> removed, DateTimeOffset now)
+    {
+        var input = CurrentForecastInput(out _);
+        var rows = rundownRows.Except(removed).ToList();
+        return input with
+        {
+            Entries = rows,
+            Points = RundownFixedTimes.Points(rows, rundownNext, openRundown?.AirDate, now, fixedSince, time.LocalTimeZone),
+            SkipTrack = index => rows[index] is { IsAdBreak: true, Failed: true } ||
+                (rundownMode == RundownMode.Auto && IsOutsideValidity(rows[index]))
+        };
+    }
+
+    /// <summary>Trop près de son départ, un écran prêt n'est plus modifié.</summary>
+    private bool StartsSoon(RundownRow first, DateTimeOffset now)
+    {
+        if (rundownStartRequested || (NextRundownRow == first && rundownSource is { } source &&
+            SnapshotFor(source) is var snapshot && IsPlaying(snapshot) && snapshot.Remaining <= FixedSafety))
+            return true;
+        foreach (var point in fixedPoints)
+        {
+            if (rundownRows[point.Index] == first)
+                return (point.At - now).Duration() <= FixedSafety;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Remplace les lignes d'un écran par <paramref name="rows"/>, posées en <paramref name="index"/> du conducteur sans cet
+    /// écran. Un départ pris par le rendu entre-temps reste acquis : rien ne change alors.
+    /// </summary>
+    private void ReplaceAdBreak(List<RundownRow> current, List<RundownRow> rows, int? index)
+    {
+        foreach (var row in current)
+            ReleaseFixed(row);
+        int first = current.Count > 0 ? rundownRows.IndexOf(current[0]) : index!.Value;
+        BeginRundownEdit(Math.Min(first, index ?? first));
+        if (!current.Exists(row => row.HasStarted) && !((index ?? first) < rundownNext))
+        {
+            foreach (var row in current)
+            {
+                row.Audio?.Cancel();
+                if (row.Audio?.Started != true)
+                    row.Audio = null;
+                rundownRows.Remove(row);
+            }
+            int at = index ?? first;
+            foreach (var row in rows)
+                rundownRows.Insert(at++, row);
+        }
+        FinishRundownEdit(null);
+    }
+}

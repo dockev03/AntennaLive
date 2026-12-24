@@ -12,6 +12,8 @@ public interface IRundownEntry
     TimeSpan? Crossfade { get; }
     /// <summary>Heure à laquelle la ligne est calée (CON-14), nulle pour une ligne qui passe à son rang.</summary>
     FixedTime? Fixed => null;
+    /// <summary>Écran publicitaire auquel la ligne appartient (POR-04) : ses sons se suivent, une heure fixe ne les coupe pas.</summary>
+    Guid? Block => null;
 }
 
 /// <summary>Titre en cours : sa position n'est connue que pendant la lecture ou la pause.</summary>
@@ -116,6 +118,9 @@ public static class RundownSequence
                     forecast = new(point, at - point.At);
                 if (!skip && mode != RundownMode.Manual) // En Manuel, une heure fixe ne fait qu'alerter.
                     Align(point);
+                if (!skip && mode != RundownMode.Manual && entry.Block is not null && point.Mode == FixedTimeMode.Soft &&
+                    at < point.At - AdBreaks.EarlyLimit)
+                    at = point.At - AdBreaks.EarlyLimit;
             }
             upcoming.Add(new(at, provisional, skip));
             if (skip)
@@ -140,13 +145,23 @@ public static class RundownSequence
             while (skipped < upcoming.Count && (upcoming[skipped].Skipped || upcoming[skipped].At < point.At ||
                 entries[next + skipped].Kind != RundownItemKind.Track))
                 skipped++;
+            // Un écran commencé va à son terme : l'heure l'attend (ADR-85).
+            while (skipped < upcoming.Count && Before(skipped) is { } before &&
+                AdBreaks.SameBlock(before, entries[next + skipped]))
+                skipped++;
             if (skipped < upcoming.Count)
                 (at, provisional) = (upcoming[skipped].At, upcoming[skipped].Provisional);
             for (int i = skipped; i < upcoming.Count; i++)
                 upcoming[i] = upcoming[i] with { Skipped = true };
             if (point.Mode == FixedTimeMode.Hard)
-                (at, provisional) = (point.At > now ? point.At : now, !fixedArmed);
+            {
+                var from = Before(skipped)?.Block is not null && at > now ? at : now;
+                (at, provisional) = (point.At > from ? point.At : from, !fixedArmed);
+            }
         }
+
+        // Dernière ligne qui passera avant celle de rang donné : une ligne à venir, ou le titre en cours.
+        IRundownEntry? Before(int rank) => rank > 0 ? entries[next + rank - 1] : current?.Entry;
     }
 
     private static bool Holds(RundownItemKind kind, RundownMode mode) =>

@@ -106,6 +106,7 @@ public partial class MainWindow : Window
         {
             players.SynchronizeMediaValidity();
             RefreshRundownEstimates();
+            RefreshAdBreaks();
         };
         estimatesTimer.Start();
     }
