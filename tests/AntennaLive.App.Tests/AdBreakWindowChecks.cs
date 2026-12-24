@@ -21,6 +21,7 @@ internal static class AdBreakWindowChecks
         await VerifyPlanAndLockAsync(hide);
         await VerifyManualPlaysTheWholeBreakAsync(hide);
         await VerifyStopInterruptsTheBreakAsync(hide);
+        await VerifyNothingStartsAfterTheWindowAsync(hide);
         await VerifyHardHourWaitsForTheBreakAsync(hide);
         await VerifyStrictBreakStartsOnTimeAsync(hide);
     }
@@ -191,6 +192,13 @@ internal static class AdBreakWindowChecks
             session.Click("StartRundownButton");
             await FaderStudio.UntilAsync(() => rows[0].StartedAt is not null, "écran lancé");
 
+            // Vitesse bloquée, volume ramené vers la cible sans rien couper du son.
+            var deck = session.Find<DeckView>(rows[0].Audio!.Deck == PlayerId.DeckA ? "DeckA" : "DeckB");
+            await FaderStudio.UntilAsync(() => !Assert.IsAssignableFrom<UIElement>(deck.FindName("SpeedPanel")).IsEnabled, "vitesse bloquée");
+            Assert.NotNull(rows[0].Media.Loudness.PeakDbfs); // Son constant : une crête, mais pas de volume.
+            Assert.Equal((default, null), (rows[0].Media.AutoCues, rows[0].Media.Grid));
+            Assert.Equal(TimeSpan.FromSeconds(.5), rows[0].Duration);
+
             // Commencé, il ne dépend plus du plan, et un autre conducteur attend sa fin.
             await portal.PublishAsync(session);
             var second = await session.Rundowns.AddAsync("Suite", null, default);
@@ -235,6 +243,33 @@ internal static class AdBreakWindowChecks
         Assert.Null(rows[1].StartedAt);
         session.Click("StartRundownButton");
         await FaderStudio.UntilAsync(() => rows[1].StartedAt is not null, "écran repris");
+    }
+
+    /// <summary>Fenêtre finie : l'écran en cours continue, mais arrêté par l'animateur il ne repart plus.</summary>
+    private static async Task VerifyNothingStartsAfterTheWindowAsync(Action<Window> hide)
+    {
+        await using var studio = new FaderStudio();
+        await studio.StartAsync(online: false);
+        await using var portal = new Portal(studio);
+        portal.Fake.Window = TimeSpan.FromSeconds(4);
+        await portal.PairAsync();
+        var spot = portal.Fake.AddSound(portal.Wave(4));
+        await using var session = await Session.StartAsync(hide, studio, RundownMode.Manual);
+        var end = DateTimeOffset.Now + portal.Fake.Window;
+        var rows = await ProposeAsync(portal, session, portal.Fake.Screen(Guid.NewGuid(), end - portal.Fake.Window, "soft",
+            (spot, "spot", 4), (spot, "spot", 4), (spot, "spot", 4)), 3);
+        await session.AddTrackAsync("Après", 1);
+        await Session.ReadyAsync(rows[0]);
+        session.Click("StartRundownButton");
+        await FaderStudio.UntilAsync(() => rows[0].StartedAt is not null, "écran lancé");
+        await FaderStudio.UntilAsync(() => rows[1].StartedAt is not null, "suite de l'écran en cours");
+        Assert.True(rows[1].StartedAt > end);
+        var deck = session.Find<DeckView>(rows[1].Audio!.Deck == PlayerId.DeckA ? "DeckA" : "DeckB");
+        Assert.IsType<Button>(deck.FindName("StopButton")).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+        await Task.Delay(100); // Laisse passer un relevé de la file.
+        session.Click("StartRundownButton");
+        await FaderStudio.UntilAsync(() => session.Rows[^1].StartedAt is not null, "titre suivant lancé");
+        Assert.True(rows[2].IsSkipped);
     }
 
     private static async Task VerifyHardHourWaitsForTheBreakAsync(Action<Window> hide)

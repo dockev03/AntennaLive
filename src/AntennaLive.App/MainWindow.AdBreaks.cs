@@ -29,6 +29,13 @@ public partial class MainWindow
     private bool AdBreakContinues => adBreakChained && CurrentRowIsAdBreak && NextInOrder is var index &&
         index < rundownRows.Count && AdBreaks.SameBlock(rundownRows[rundownNext - 1], rundownRows[index]);
 
+    /// <summary>
+    /// Vrai si la fenêtre de l'écran est finie : ce son ne part plus. La suite d'un écran en cours passe quand même, pas celle
+    /// d'un écran arrêté par l'animateur (ADR-85).
+    /// </summary>
+    private bool AdBreakExpired(RundownRow row) => row.AdBreakUntil <= rundownClock.Now &&
+        !(adBreakChained && CurrentRowIsAdBreak && AdBreaks.SameBlock(rundownRows[rundownNext - 1], row));
+
     private bool AdBreakOnAir => AdBreakContinues || (CurrentRowIsAdBreak && RundownOnAir);
 
     private async Task LoadStartedAdBreaksAsync(CancellationToken token)
@@ -121,23 +128,30 @@ public partial class MainWindow
         for (int i = rundownNext; i < rundownRows.Count; i++)
         {
             if (rundownRows[i] is not { IsMissing: true, AdBreak: { } origin } row ||
-                items.FirstOrDefault(item => item.Id == origin.ItemId)?.Media
-                    .FirstOrDefault(sound => sound.Id == origin.MediaId) is not { } media ||
+                items.FirstOrDefault(item => item.Id == origin.ItemId) is not { } screen ||
+                screen.Media.FirstOrDefault(sound => sound.Id == origin.MediaId) is not { } media ||
                 portal.PlayablePath(media) is not { } path)
                 continue;
             BeginRundownEdit(i);
             if (i < rundownNext)
                 return;
-            rundownRows[i] = AdBreakRow(row.Id, origin, media, path, row.Fixed, row.Transition == RundownTransition.Auto);
+            rundownRows[i] = AdBreakRow(row.Id, origin, media, path, portal.Loudness(media.Id), screen.WindowEnd, row.Fixed,
+                row.Transition == RundownTransition.Auto);
             FinishRundownEdit(null);
         }
     }
 
-    private static RundownRow AdBreakRow(Guid id, AdBreakOrigin origin, PortalMedia sound, string path, FixedTime? at, bool last)
+    /// <summary>Ligne d'un son : volume mesuré, mais ni cue ni grille de temps, le son passe en entier.</summary>
+    private static RundownRow AdBreakRow(Guid id, AdBreakOrigin origin, PortalMedia sound, string path, MediaLoudness loudness,
+        DateTimeOffset until, FixedTime? at, bool last)
     {
-        var media = new MediaItem(0, path, sound.Title, sound.Artist, null, null, null, sound.Duration.Ticks, null);
+        var media = new MediaItem(0, path, sound.Title, sound.Artist, null, null, null, sound.Duration.Ticks, null)
+        {
+            Loudness = loudness
+        };
         var row = RundownRow.ForAdBreak(id, origin, media, sound.Title, sound.Artist, sound.Duration, last);
         row.Fixed = at;
+        row.AdBreakUntil = until;
         return row;
     }
 
@@ -153,11 +167,14 @@ public partial class MainWindow
             var origin = new AdBreakOrigin(item.Id, sound.Id, sound.Position);
             FixedTime? start = i == 0 ? at : null;
             bool last = i == sounds.Length - 1;
+            var loudness = portal.Loudness(sound.Id);
             var known = current.Find(row => row.AdBreak == origin);
             rows.Add(known is { Failed: false } && known.Fixed == start && known.Media.Path == path &&
+                known.Media.Loudness == loudness && known.AdBreakUntil == item.WindowEnd &&
                 known.Display.Title == sound.Title && known.Display.Artist == sound.Artist &&
                 known.Transition == (last ? RundownTransition.Auto : RundownTransition.Cut)
-                ? known : AdBreakRow(known?.Id ?? Guid.NewGuid(), origin, sound, path, start, last));
+                ? known : AdBreakRow(known?.Id ?? Guid.NewGuid(), origin, sound, path, loudness, item.WindowEnd, start,
+                    last));
         }
 
         if (current.Count == 0)
@@ -176,11 +193,12 @@ public partial class MainWindow
     {
         var input = CurrentForecastInput(out _);
         var rows = rundownRows.Except(removed).ToList();
+        // Les règles de saut portent sur la ligne : la liste n'a plus les mêmes index.
         return input with
         {
             Entries = rows,
             Points = RundownFixedTimes.Points(rows, rundownNext, openRundown?.AirDate, now, fixedSince, time.LocalTimeZone),
-            SkipTrack = index => rows[index] is { IsAdBreak: true, Failed: true } ||
+            SkipTrack = index => rows[index] is { IsAdBreak: true, Failed: true } || AdBreakExpired(rows[index]) ||
                 (rundownMode == RundownMode.Auto && IsOutsideValidity(rows[index]))
         };
     }

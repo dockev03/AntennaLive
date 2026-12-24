@@ -37,6 +37,31 @@ public sealed class VarispeedTests : IAsyncDisposable
         Assert.Equal((snapshot.Duration - snapshot.Position) / speed, snapshot.Remaining);
     }
 
+    /// <summary>Son d'un écran publicitaire (POR-04) : curseur et master tempo bougés, sa durée jouée reste la sienne.</summary>
+    [Fact]
+    public async Task AFixedSpeedTrackIgnoresEverySpeedGesture()
+    {
+        player.Speed = 1.08; // Réglage laissé par ce qui précède.
+        await LoadAsync(1, new("Spot") { FixedSpeed = true });
+        player.Speed = 1.04;
+        Assert.True(player.TryPlay());
+        for (int i = 0; i < 50; i++)
+        {
+            player.Speed = i % 2 == 0 ? 1.04 : .92;
+            player.MasterTempo = i % 3 == 0;
+            Assert.NotEqual(PlayerState.Played, player.Snapshot.State);
+            RenderBlocks(1);
+            Assert.Equal(((i + 1) * Block, 1d), (player.Snapshot.Frames, player.Snapshot.Speed));
+        }
+        RenderBlocks(1);
+        Assert.Equal(PlayerState.Played, player.Snapshot.State);
+
+        await LoadAsync(1);
+        RenderBlocks(1); // Le rendu prend le nouveau titre : le réglage sert de nouveau.
+        player.Speed = 1.04;
+        Assert.Equal(1.04, player.Speed);
+    }
+
     [Theory]
     [InlineData(1.08, 475)]
     [InlineData(0.92, 405)]
@@ -209,7 +234,7 @@ public sealed class VarispeedTests : IAsyncDisposable
 
     private static float Tone(long frame) => (float)(0.5 * Math.Sin(2 * Math.PI * 440 * frame / Player.SampleRate));
 
-    private async Task LoadAsync(double seconds)
+    private async Task LoadAsync(double seconds, PlaybackDisplay? display = null)
     {
         string path = Path.Combine(directory.FullName, Guid.NewGuid() + ".wav");
         using (var writer = new WaveFileWriter(path, WaveFormat.CreateIeeeFloatWaveFormat(Player.SampleRate, 2)))
@@ -221,7 +246,7 @@ public sealed class VarispeedTests : IAsyncDisposable
                 writer.WriteSample(-Tone(frame));
             }
         }
-        await player.LoadAsync(path, CancellationToken.None);
+        await player.LoadAsync(path, CancellationToken.None, display: display);
         RenderBlocks(1); // La commande de chargement passe au rendu : le titre est prêt, à sa vitesse d'origine.
     }
 

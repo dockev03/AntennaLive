@@ -65,7 +65,8 @@
           "default": {
             "$ref": "#/components/responses/Problem"
           }
-        }
+        },
+        "description": "Au démarrage, toutes les heures et après un 422. Écart avec serverTime, dans les deux sens : avertir à partir de 30 s, alerter à partir de 5 min."
       }
     },
     "/plan": {
@@ -256,7 +257,7 @@
     "/plays/{eventId}": {
       "put": {
         "summary": "Passage réel",
-        "description": "Même corps : 204. Corps différent : 409 event_conflict. startedAt à plus de 5 min dans le futur : 422 clock_skew, à renvoyer plus tard. Corps invalide : 400 invalid_request. Soit planItemId, mediaId et mediaPosition ensemble, soit title et artist (artist peut être vide) sans les trois premiers.",
+        "description": "Même corps : 204. Corps différent : 409 event_conflict. startedAt à plus de 5 min dans le futur : 422 clock_skew, à renvoyer plus tard. Corps invalide : 400 invalid_request. Soit planItemId, mediaId et mediaPosition ensemble, soit title et artist (artist peut être vide) sans les trois premiers. Seuls 400 et 409 sont définitifs, tout autre échec est réessayé. Un passage est reconnu par station et eventId, pas par appareil.",
         "parameters": [
           {
             "name": "eventId",
@@ -470,7 +471,8 @@
                   "enum": [
                     "soft",
                     "strict"
-                  ]
+                  ],
+                  "description": "strict : heure fixe Dure. soft : heure fixe Souple. Aucun départ après windowEnd."
                 },
                 "locked": {
                   "type": "boolean"
@@ -531,7 +533,8 @@
                       "durationMs",
                       "sha256"
                     ]
-                  }
+                  },
+                  "description": "Sons joués en entier, dans l'ordre et à vitesse normale."
                 }
               },
               "required": [
@@ -574,7 +577,7 @@
           "pendingPlays": {
             "type": "integer",
             "minimum": 0,
-            "description": "Passages terminés, pas encore accusés par le portail. À 0, le journal du studio est complet."
+            "description": "Passages terminés qui seront encore renvoyés, sans ceux refusés par 400 ou 409. À 0, le journal du studio est complet."
           },
           "nowPlaying": {
             "type": [
@@ -617,7 +620,8 @@
           },
           "endedAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "description": "startedAt + durée réellement entendue, pauses non comptées. Application arrêtée pendant un son : dernière position écrite, jamais la durée prévue."
           },
           "planItemId": {
             "type": [

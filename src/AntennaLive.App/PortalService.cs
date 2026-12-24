@@ -1,6 +1,9 @@
+using System.Collections.Concurrent;
 using System.IO;
 using System.Reflection;
 using System.Text.Json;
+using AntennaLive.Audio;
+using AntennaLive.Core;
 using AntennaLive.Integrations.Portal;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -44,6 +47,7 @@ internal sealed class PortalService(PortalPreferences preferences, PortalClient 
     private readonly object publication = new();
     private readonly Dictionary<Guid, (int Failures, DateTimeOffset NextTry)> retries = [];
     private readonly HashSet<Guid> rejected = [];
+    private readonly ConcurrentDictionary<Guid, MediaLoudness> loudness = [];
     private PortalSnapshot snapshot = new();
     private StoredPortalPlan? stored;
     private DateTimeOffset nextHello;
@@ -60,6 +64,9 @@ internal sealed class PortalService(PortalPreferences preferences, PortalClient 
 
     /// <summary>Copie contrôlée d'un son du plan, nulle si elle n'est pas encore jouable.</summary>
     public string? PlayablePath(PortalMedia sound) => media.PlayablePath(sound);
+
+    /// <summary>Volume mesuré sur la copie, vide tant qu'il ne l'est pas : le son passe alors sans gain.</summary>
+    public MediaLoudness Loudness(Guid sound) => loudness.GetValueOrDefault(sound);
 
     /// <summary>Protège des copies de la purge jusqu'à la libération.</summary>
     public IDisposable Pin(IEnumerable<Guid> sounds) => media.Pin(sounds);
@@ -270,6 +277,35 @@ internal sealed class PortalService(PortalPreferences preferences, PortalClient 
         if (ReferenceEquals(plan, Volatile.Read(ref stored)))
             media.Purge(plan.Plan.DistinctMedia.Select(m => m.Id).ToHashSet());
         CountSounds();
+        await MeasureAsync(plan, token).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Mesure le volume des copies contrôlées (POR-04), après les téléchargements : un spot n'attend jamais sa mesure. Les
+    /// silences de bord et le tempo trouvés par l'analyse ne servent pas, un son du plan passe en entier.
+    /// </summary>
+    private async Task MeasureAsync(StoredPortalPlan plan, CancellationToken token)
+    {
+        var sounds = plan.Plan.DistinctMedia.ToArray();
+        foreach (var gone in loudness.Keys.Except(sounds.Select(sound => sound.Id)).ToArray())
+            loudness.TryRemove(gone, out _);
+        foreach (var sound in sounds)
+        {
+            if (!ReferenceEquals(plan, Volatile.Read(ref stored)))
+                return; // Les copies du nouveau plan d'abord.
+            if (loudness.ContainsKey(sound.Id) || media.PlayablePath(sound) is not { } path)
+                continue;
+            try
+            {
+                var analysis = await AudioAnalyzer.AnalyzeAsync(path, token).ConfigureAwait(false);
+                loudness[sound.Id] = new(analysis.LoudnessLufs, analysis.PeakDbfs);
+            }
+            catch (Exception error) when (!token.IsCancellationRequested)
+            {
+                loudness[sound.Id] = default;
+                logger.LogWarning("Portail : volume du son {MediaId} non mesuré ({ErrorType})", sound.Id, error.GetType().Name);
+            }
+        }
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)

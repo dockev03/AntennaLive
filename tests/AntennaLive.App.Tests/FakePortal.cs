@@ -25,6 +25,8 @@ internal sealed class FakePortal(ManualTime time) : HttpMessageHandler
     public TimeSpan ServerAhead { get; set; }
     /// <summary>Coupe le prochain téléchargement après ce nombre d'octets.</summary>
     public int? CutAfter { get; set; }
+    /// <summary>Durée de la fenêtre des écrans à une heure choisie.</summary>
+    public TimeSpan Window { get; set; } = TimeSpan.FromMinutes(15);
     public string? PlanOverride { get; set; }
     public List<string> Requests { get; } = [];
     public List<long?> Ranges { get; } = [];
@@ -66,14 +68,14 @@ internal sealed class FakePortal(ManualTime time) : HttpMessageHandler
         }).ToArray()
     };
 
-    /// <summary>Écran à une heure choisie, avec quinze minutes de fenêtre.</summary>
+    /// <summary>Écran à une heure choisie, avec la fenêtre <see cref="Window"/>.</summary>
     public object Screen(Guid id, DateTimeOffset dueAt, string mode, params (Guid Sound, string Role, double Seconds)[] media) => new
     {
         id,
         kind = "ad_break",
         label = "Écran",
         dueAt,
-        windowEnd = dueAt.AddMinutes(15),
+        windowEnd = dueAt + Window,
         mode,
         locked = true,
         intro = (string?)null,

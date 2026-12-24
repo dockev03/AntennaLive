@@ -1,6 +1,6 @@
 # POR : Liaison AzuraPortail
 
-Contrat : [studio-v1.md](../api/studio-v1.md), [précisions](../api/studio-v1-reponses.md). Colonnes : ID · Cx (complexité 1-5) · Fonctionnalité.
+Contrat : [studio-v1.md](../api/studio-v1.md). Colonnes : ID · Cx (complexité 1-5) · Fonctionnalité.
 
 ## V1
 
@@ -11,4 +11,4 @@ Contrat : [studio-v1.md](../api/studio-v1.md), [précisions](../api/studio-v1-re
 - **POR-05** (Cx 4) **Passages réels** : écrans et titres de la catégorie Musiques partis pendant une prise d'antenne, sans perte ni doublon.
 - **POR-06** (Cx 2) **État du studio** : direct, passages en attente, révision du plan, sons manquants.
 
-**Livré en 29a** (ADR-84) : POR-01 à POR-03. **Livré en 29b** (ADR-85) : POR-04. **Pas de mise en service avant 29c** : un écran diffusé sans remontée serait déclaré manqué.
+**Livré en 29a** (ADR-84) : POR-01 à POR-03. **Livré en 29b** (ADR-85) : POR-04, puis vitesse bloquée, volume mesuré et fin de fenêtre. **Pas de mise en service avant 29c** : un écran diffusé sans remontée serait déclaré manqué.
