@@ -25,6 +25,9 @@ internal sealed record PortalSnapshot(PortalStatus Status = PortalStatus.NotPair
     public PortalPlayCounts Plays { get; init; }
     /// <summary>Un passage a été refusé depuis le démarrage.</summary>
     public bool PlayRefused { get; init; }
+    /// <summary>File des marqueurs (POR-15).</summary>
+    public PortalMarkerCounts Markers { get; init; }
+    public bool MarkerRefused { get; init; }
 
     public static readonly TimeSpan ClockWarning = TimeSpan.FromSeconds(30);
     public static readonly TimeSpan ClockAlert = TimeSpan.FromMinutes(5);
@@ -52,6 +55,7 @@ internal sealed class PortalService(PortalPreferences preferences, PortalClient 
 
     private readonly SemaphoreSlim gate = new(1, 1);
     private readonly SemaphoreSlim planChanged = new(0, 1);
+    private readonly SemaphoreSlim planRequested = new(0, 1);
     private readonly object publication = new();
     private readonly Dictionary<Guid, (int Failures, DateTimeOffset NextTry)> retries = [];
     private readonly HashSet<Guid> rejected = [];
@@ -60,6 +64,9 @@ internal sealed class PortalService(PortalPreferences preferences, PortalClient 
     private readonly HashSet<long> unmeasurable = [];
     private volatile bool planDropped;
     private PortalSnapshot snapshot = new();
+    private (PortalPlan Plan, int Missing)? inLibrary;
+    private (PortalPlan Plan, int Missing)? inRundown;
+    private (long Revision, int Missing)? applied;
     private StoredPortalPlan? stored;
     private DateTimeOffset nextHello;
     private volatile bool revoked;
@@ -73,6 +80,45 @@ internal sealed class PortalService(PortalPreferences preferences, PortalClient 
 
     /// <summary>Plan appliqué : le dernier reçu, même hors ligne. Nul tant qu'aucun n'a été reçu.</summary>
     public PortalPlan? Plan => Volatile.Read(ref stored)?.Plan;
+
+    /// <summary>
+    /// Dernière révision réellement en place au conducteur et en médiathèque, avec ses sons sans copie valide (POR-14).
+    /// Nulle tant qu'aucun plan n'a été appliqué : un plan seulement lu n'est pas annoncé.
+    /// </summary>
+    public (long Revision, int Missing)? Applied
+    {
+        get { lock (publication) return applied; }
+    }
+
+    /// <summary>Le conducteur suit <paramref name="plan"/>, avec <paramref name="missing"/> sons sans copie jouable.</summary>
+    internal void RundownApplied(PortalPlan plan, int missing)
+    {
+        lock (publication)
+        {
+            inRundown = (plan, missing);
+            Promote();
+        }
+    }
+
+    private void LibraryApplied(PortalPlan plan, int missing)
+    {
+        lock (publication)
+        {
+            inLibrary = (plan, missing);
+            Promote();
+        }
+    }
+
+    private void Promote()
+    {
+        if (inLibrary is { } library && inRundown is { } rundown && ReferenceEquals(library.Plan, rundown.Plan))
+            applied = (library.Plan.Revision, Math.Max(library.Missing, rundown.Missing));
+    }
+
+    /// <summary>Relit le plan sans attendre le prochain tour (message d'une révision plus haute, POR-13).</summary>
+    public void RequestPlan() => Release(planRequested);
+
+    internal bool IsPlanRequested => planRequested.CurrentCount > 0;
 
     /// <summary>Copie contrôlée d'un son du plan, nulle si elle n'est pas encore jouable.</summary>
     public string? PlayablePath(PortalMedia sound) => media.PlayablePath(sound);
@@ -109,6 +155,10 @@ internal sealed class PortalService(PortalPreferences preferences, PortalClient 
     internal void ReportPlays(PortalPlayCounts counts) => Publish(s => s with { Plays = counts });
 
     internal void ReportRefusedPlay() => Publish(s => s with { PlayRefused = true });
+
+    internal void ReportMarkers(PortalMarkerCounts counts) => Publish(s => s with { Markers = counts });
+
+    internal void ReportRefusedMarker() => Publish(s => s with { MarkerRefused = true });
 
     internal async Task LoadAsync(CancellationToken token)
     {
@@ -363,9 +413,15 @@ internal sealed class PortalService(PortalPreferences preferences, PortalClient 
     /// </summary>
     internal async Task SynchronizeLibraryAsync(CancellationToken token)
     {
-        if (library is null)
-            return;
         var plan = Volatile.Read(ref stored)?.Plan;
+        // Compté avant d'écrire la médiathèque : une copie arrivée entre-temps n'y est pas encore.
+        int missing = plan?.DistinctMedia.Count(sound => media.PlayablePath(sound) is null) ?? 0;
+        if (library is null)
+        {
+            if (plan is not null)
+                LibraryApplied(plan, missing);
+            return;
+        }
         if (plan is not null)
             planDropped = false;
         else if (!planDropped && (preferences.LoadFailed || preferences.Current.IsPaired))
@@ -385,11 +441,14 @@ internal sealed class PortalService(PortalPreferences preferences, PortalClient 
             entries.Add(new(new(null, sound.Id, 0, PortalSound.Free, sound.Title, null, null, null, sound.ExpiresAt, true),
                 sound.Title, null, sound.Duration, media.PlayablePath(sound) ?? ""));
         }
-        var changed = await library.ApplyAsync(entries, BusyMedia(), time.GetUtcNow(), token).ConfigureAwait(false);
-        if (changed.Count == 0)
-            return;
-        await PublishGatesAsync(token).ConfigureAwait(false);
-        LibraryChanged?.Invoke(changed);
+        var (changed, deferred) = await library.ApplyAsync(entries, BusyMedia(), time.GetUtcNow(), token).ConfigureAwait(false);
+        if (changed.Count > 0)
+        {
+            await PublishGatesAsync(token).ConfigureAwait(false);
+            LibraryChanged?.Invoke(changed);
+        }
+        if (plan is not null && !deferred)
+            LibraryApplied(plan, missing);
     }
 
     private async Task MeasureLibraryAsync(CancellationToken token)
@@ -529,11 +588,11 @@ internal sealed class PortalService(PortalPreferences preferences, PortalClient 
 
         async Task PlanLoopAsync()
         {
-            using var timer = new PeriodicTimer(Interval, time);
-            do
+            while (!stoppingToken.IsCancellationRequested)
             {
                 await GuardAsync(SynchronizePlanAsync).ConfigureAwait(false);
-            } while (await timer.WaitForNextTickAsync(stoppingToken).ConfigureAwait(false));
+                await planRequested.WaitAsync(Interval, stoppingToken).ConfigureAwait(false);
+            }
         }
 
         async Task RundownLoopAsync()
@@ -573,6 +632,7 @@ internal sealed class PortalService(PortalPreferences preferences, PortalClient 
     {
         gate.Dispose();
         planChanged.Dispose();
+        planRequested.Dispose();
         base.Dispose();
     }
 
@@ -580,6 +640,11 @@ internal sealed class PortalService(PortalPreferences preferences, PortalClient 
     {
         planDropped = true; // Autre station ou dissociation : ses chroniques ne valent plus.
         Volatile.Write(ref stored, null);
+        lock (publication)
+        {
+            inLibrary = inRundown = null;
+            applied = null;
+        }
         try { store.Delete(); }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
@@ -623,9 +688,11 @@ internal sealed class PortalService(PortalPreferences preferences, PortalClient 
         retries[id] = (failures, time.GetUtcNow() + (wait < RetryLimit ? wait : RetryLimit));
     }
 
-    private void Signal()
+    private void Signal() => Release(planChanged);
+
+    private static void Release(SemaphoreSlim signal)
     {
-        try { planChanged.Release(); }
+        try { signal.Release(); }
         catch (SemaphoreFullException) { /* Déjà signalé. */ }
     }
 

@@ -65,9 +65,9 @@ public sealed class PortalLibraryRepository(StudioDatabase database)
     /// <summary>
     /// Met la médiathèque à jour d'après le dernier plan et les conducteurs gardés. Une chronique absente de la liste est
     /// désactivée, jamais supprimée tant qu'elle sert. Les médias <paramref name="busy"/>, en lecture ou en pause, ne sont
-    /// pas touchés. Renvoie les médias dont quelque chose a changé.
+    /// pas touchés. Renvoie les médias dont quelque chose a changé, et vrai si un changement attend la fin d'une lecture.
     /// </summary>
-    public Task<IReadOnlyList<long>> ApplyAsync(IReadOnlyList<PortalLibraryEntry> entries, IReadOnlySet<long> busy,
+    public Task<(IReadOnlyList<long> Changed, bool Deferred)> ApplyAsync(IReadOnlyList<PortalLibraryEntry> entries, IReadOnlySet<long> busy,
         DateTimeOffset now, CancellationToken token) =>
         database.RunAsync(connection =>
         {
@@ -75,6 +75,7 @@ public sealed class PortalLibraryRepository(StudioDatabase database)
             var changed = new List<long>();
             var known = connection.Query<Row>(Select, transaction: transaction).ToDictionary(row => row.Key);
             var listed = new HashSet<string>();
+            bool deferred = false;
             long? category = entries.Count == 0 ? null : EnsureCategory(connection, transaction);
             foreach (var entry in entries.DistinctBy(entry => entry.Key))
             {
@@ -84,9 +85,13 @@ public sealed class PortalLibraryRepository(StudioDatabase database)
                 long ticks = Math.Max(1, entry.Duration.Ticks);
                 if (known.TryGetValue(entry.Key, out var row))
                 {
-                    if (busy.Contains(row.MediaId) ||
-                        (row.Sound == sound && row.Path == entry.Path && row.Title == entry.Title && row.Artist == entry.Artist))
+                    if (row.Sound == sound && row.Path == entry.Path && row.Title == entry.Title && row.Artist == entry.Artist)
                         continue;
+                    if (busy.Contains(row.MediaId))
+                    {
+                        deferred = true;
+                        continue;
+                    }
                     // Autre fichier : les mesures de l'ancien ne valent plus.
                     bool replaced = row.Sound.SoundId != sound.SoundId;
                     connection.Execute("""
@@ -116,6 +121,8 @@ public sealed class PortalLibraryRepository(StudioDatabase database)
                 changed.Add(id);
             }
 
+            deferred |= known.Values.Any(row => !listed.Contains(row.Key) && busy.Contains(row.MediaId) &&
+                row.PlanItemId is not null && row.Active != 0);
             foreach (var row in known.Values.Where(row => !listed.Contains(row.Key) && !busy.Contains(row.MediaId)))
             {
                 // Un son libre reste utilisable par le conducteur du studio qui l'a chargé.
@@ -131,7 +138,7 @@ public sealed class PortalLibraryRepository(StudioDatabase database)
             }
             token.ThrowIfCancellationRequested();
             transaction.Commit();
-            return (IReadOnlyList<long>)changed;
+            return ((IReadOnlyList<long>)changed, deferred);
         }, token);
 
     /// <summary>Ce que le moteur doit savoir de chaque son du portail.</summary>

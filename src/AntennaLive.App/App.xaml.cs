@@ -124,7 +124,8 @@ public partial class App : Application
                 host.Services.GetRequiredService<OnAirDeskPlaySync>());
             window.InitializeOnAirDeskRegie(host.Services.GetRequiredService<OnAirDeskRegieSync>());
             window.InitializePortal(host.Services.GetRequiredService<PortalService>(),
-                host.Services.GetRequiredService<PortalPreferences>(), host.Services.GetRequiredService<PortalReporter>());
+                host.Services.GetRequiredService<PortalPreferences>(), host.Services.GetRequiredService<PortalReporter>(),
+                host.Services.GetRequiredService<PortalInboxService>(), host.Services.GetRequiredService<PortalMarkers>());
             window.InitializePortalLibrary(host.Services.GetRequiredService<PortalLibraryRepository>(),
                 host.Services.GetRequiredService<MediaRepository>());
             window.InitializeH24Return(host.Services.GetRequiredService<H24ReturnService>(),
@@ -242,6 +243,11 @@ public partial class App : Application
         builder.Services.AddHostedService(services => services.GetRequiredService<PortalService>());
         builder.Services.AddSingleton<PortalReporter>();
         builder.Services.AddHostedService(services => services.GetRequiredService<PortalReporter>());
+        builder.Services.AddSingleton<PortalNoticeRepository>();
+        builder.Services.AddSingleton(new PortalInboxStore(portal));
+        builder.Services.AddSingleton<PortalInboxService>();
+        builder.Services.AddHostedService(services => services.GetRequiredService<PortalInboxService>());
+        builder.Services.AddSingleton<PortalMarkers>();
         builder.Services.AddSingleton<WebhookPreferences>();
         builder.Services.AddSingleton<WebhookService>();
         builder.Services.AddSingleton<OnAirDeskSync>();

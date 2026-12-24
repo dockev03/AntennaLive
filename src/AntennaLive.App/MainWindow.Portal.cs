@@ -9,8 +9,18 @@ public partial class MainWindow
     private PortalReporter? portalReporter;
     private PortalWindow? portalWindow;
 
-    internal void InitializePortal(PortalService service, PortalPreferences preferences, PortalReporter? reporter = null)
+    internal void InitializePortal(PortalService service, PortalPreferences preferences, PortalReporter? reporter = null,
+        PortalInboxService? inbox = null, PortalMarkers? markers = null)
     {
+        if (inbox is not null && markers is not null)
+        {
+            bannerModel.Notices.Attach(inbox, markers);
+            inbox.Changed += QueueAlerts;
+            Closed += (_, _) => inbox.Changed -= QueueAlerts;
+            bannerModel.Notices.Refresh();
+
+            void QueueAlerts() => Dispatcher.InvokeAsync(bannerModel.Notices.Refresh);
+        }
         portalService = service;
         portalPreferences = preferences;
         portalReporter = reporter;
@@ -28,6 +38,7 @@ public partial class MainWindow
     private void PublishPortalState(RundownRow? current)
     {
         bool live = bannerModel.AzuraCastPanel.LiveExpected && !rehearsing;
+        bannerModel.Notices.SetState(portalPreferences?.Current.IsPaired == true, live);
         portalReporter?.Publish(!live ? new() : new(true, micOnAir.State == MicState.Open,
             current is { IsTrack: true, StartedAt: { } started }
                 ? new(current.Display.Title, current.Display.Artist ?? "", started) : null));

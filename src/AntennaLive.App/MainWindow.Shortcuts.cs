@@ -26,6 +26,7 @@ public partial class MainWindow
                 StopSource(index);
         });
         shortcuts.Register(ShortcutCatalog.CartWallStopAll, () => cartWallModel?.Stop());
+        shortcuts.Register(ShortcutCatalog.PortalMarker, bannerModel.Notices.Mark);
         foreach (var lane in CartLanes.All)
             shortcuts.Register(ShortcutCatalog.CartWallLaneStop(lane), () => cartWallModel?.StopLane(lane));
         for (int number = 1; number <= CartGridLayout.MaxSize * CartGridLayout.MaxSize; number++)

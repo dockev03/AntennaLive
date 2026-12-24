@@ -35,8 +35,8 @@ public partial class PortalWindow : Window
             snapshot.LastSync?.ToLocalTime().ToString("g", CultureInfo.CurrentCulture) ?? PortalText.Never);
         Sounds.Text = PortalText.Sounds(snapshot);
         Plays.Text = PortalText.Plays(snapshot);
-        ElsewhereNote.Text = PortalText.PlaysElsewhere(snapshot.Plays.Elsewhere);
-        Elsewhere.Visibility = snapshot.Plays.Elsewhere > 0 && reporter is not null && preferences.Current.IsPaired
+        ElsewhereNote.Text = PortalText.Elsewhere(snapshot.Plays.Elsewhere, snapshot.Markers.Elsewhere);
+        Elsewhere.Visibility = snapshot.Plays.Elsewhere + snapshot.Markers.Elsewhere > 0 && reporter is not null && preferences.Current.IsPaired
             ? Visibility.Visible : Visibility.Collapsed;
         Clock.Text = snapshot is { Drift: not ClockDrift.None, ClockOffset: { } offset } ? PortalText.ClockGap(offset) : "";
         Dissociate.IsEnabled = preferences.Current.IsPaired;

@@ -26,6 +26,8 @@ public static class ShortcutText
     public static string GroupCartWall => Resources.GetString(nameof(GroupCartWall))!;
     public static string GroupCartWallButtons => Resources.GetString(nameof(GroupCartWallButtons))!;
     public static string GroupCartridges => Resources.GetString(nameof(GroupCartridges))!;
+    public static string GroupPortal => Resources.GetString(nameof(GroupPortal))!;
+    public static string PortalMarker => Resources.GetString(nameof(PortalMarker))!;
     public static string RundownStart => Resources.GetString(nameof(RundownStart))!;
     public static string RundownStop => Resources.GetString(nameof(RundownStop))!;
     public static string Panic => Resources.GetString(nameof(Panic))!;

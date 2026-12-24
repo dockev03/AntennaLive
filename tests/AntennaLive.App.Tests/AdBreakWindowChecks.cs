@@ -107,6 +107,8 @@ internal static class AdBreakWindowChecks
                 return session.Rows.Length == 4;
             }, "écran proposé");
             Assert.Equal(["Avant", "jingle 0", "spot 2", "Après"], Titles(session));
+            // POR-14 : annoncée une fois au conducteur, avec ses sons manquants.
+            Assert.Equal((portal.Service.Plan!.Revision, 1), portal.Service.Applied);
             portal.Fake.Repair(late);
             await portal.SyncAsync(session);
             Assert.Equal(["Avant", "jingle 0", "spot 1", "spot 2", "Après"], Titles(session));

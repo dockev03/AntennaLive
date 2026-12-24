@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Resources;
+using AntennaLive.Integrations.Portal;
 
 namespace AntennaLive.App;
 
@@ -64,6 +65,27 @@ public static class PortalText
     public static string SendPlays => Get(nameof(SendPlays));
     public static string BadPlay => Get(nameof(BadPlay));
     public static string BadPlayDetail => Get(nameof(BadPlayDetail));
+
+    public static string Seen => Get(nameof(Seen));
+    public static string Marker => Get(nameof(Marker));
+    public static string MarkerHelp => Get(nameof(MarkerHelp));
+    public static string MarkerLabel => Get(nameof(MarkerLabel));
+    public static string MarkerValidate => Get(nameof(MarkerValidate));
+    public static string MarkerAbandon => Get(nameof(MarkerAbandon));
+    public static string MarkerFailed => Get(nameof(MarkerFailed));
+    public static string BadMarker => Get(nameof(BadMarker));
+    public static string BadMarkerDetail => Get(nameof(BadMarkerDetail));
+
+    internal static string Alert(PortalChange change, string label, DateTimeOffset dueAt) =>
+        string.Format(CultureInfo.CurrentCulture, Get("Alert" + change), dueAt, label);
+
+    /// <summary>Envois gardés pour une autre adresse : passages, marqueurs, ou les deux.</summary>
+    internal static string Elsewhere(int plays, int markers) => string.Join(" ",
+        new[]
+        {
+            plays > 0 ? PlaysElsewhere(plays) : null,
+            markers > 0 ? string.Format(CultureInfo.CurrentCulture, Get("MarkersElsewhere"), markers) : null
+        }.OfType<string>());
 
     internal static string Plays(PortalSnapshot portal)
     {

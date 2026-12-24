@@ -74,4 +74,17 @@
   <data name="ScreenMissing" xml:space="preserve"><value>Écran absent du plan : {0}</value></data>
   <data name="StrictAt" xml:space="preserve"><value>heure stricte {0:dd/MM HH:mm}</value></data>
   <data name="StartBefore" xml:space="preserve"><value>départ avant {0:HH:mm}</value></data>
+  <data name="AlertAdded" xml:space="preserve"><value>AJOUTÉ · {0:HH:mm} · {1}</value></data>
+  <data name="AlertReplaced" xml:space="preserve"><value>REMPLACÉ · {0:HH:mm} · {1}</value></data>
+  <data name="AlertWithdrawn" xml:space="preserve"><value>RETIRÉ · {0:HH:mm} · {1}</value></data>
+  <data name="Seen" xml:space="preserve"><value>Vu</value></data>
+  <data name="Marker" xml:space="preserve"><value>Marqueur</value></data>
+  <data name="MarkerHelp" xml:space="preserve"><value>Note l'instant présent ; le libellé se saisit ensuite.</value></data>
+  <data name="MarkerLabel" xml:space="preserve"><value>Libellé du marqueur (facultatif)</value></data>
+  <data name="MarkerValidate" xml:space="preserve"><value>Valider</value></data>
+  <data name="MarkerAbandon" xml:space="preserve"><value>Sans libellé</value></data>
+  <data name="MarkerFailed" xml:space="preserve"><value>Marqueur de {0:HH:mm:ss} non enregistré.</value></data>
+  <data name="BadMarker" xml:space="preserve"><value>MARQUEUR REFUSÉ</value></data>
+  <data name="BadMarkerDetail" xml:space="preserve"><value>Un marqueur a été refusé par le portail : il est gardé ici mais ne sera plus renvoyé.</value></data>
+  <data name="MarkersElsewhere" xml:space="preserve"><value>{0} marqueur(s) attendent pour une autre adresse de portail.</value></data>
 </root>

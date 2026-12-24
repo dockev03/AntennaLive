@@ -29,4 +29,6 @@
   <data name="CartWallButton" xml:space="preserve"><value>Case {0}</value></data>
   <data name="CartridgePlay" xml:space="preserve"><value>Cartouche {0} : lecture / pause</value></data>
   <data name="CartridgeEject" xml:space="preserve"><value>Cartouche {0} : éjecter</value></data>
+  <data name="GroupPortal" xml:space="preserve"><value>Portail</value></data>
+  <data name="PortalMarker" xml:space="preserve"><value>Portail : poser un marqueur (antenne prise)</value></data>
 </root>

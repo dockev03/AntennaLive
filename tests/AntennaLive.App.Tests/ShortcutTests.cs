@@ -103,6 +103,22 @@ public sealed class ShortcutTests : IDisposable
     }
 
     [Fact]
+    public async Task AKeyChosenBeforeTheMarkerDefaultKeepsItsAction()
+    {
+        var (settings, preferences) = await OpenAsync();
+        var f9 = new ShortcutChord(Key.F9, ModifierKeys.None);
+        preferences.Map.TryAssign(ShortcutCatalog.PortalMarker, null, out _);
+        preferences.Map.TryAssign(ShortcutCatalog.CartWallButton(1), f9, out _);
+        // Réglage d'avant le marqueur : aucune entrée pour lui.
+        await settings.SetAsync("shortcuts.v1", $"{{\"{ShortcutCatalog.CartWallButton(1)}\":\"F9\"}}", default);
+
+        var other = new ShortcutPreferences(settings);
+        Assert.True(await other.LoadAsync(default));
+        Assert.Equal(f9, other.Map.ChordOf(ShortcutCatalog.CartWallButton(1)));
+        Assert.Null(other.Map.ChordOf(ShortcutCatalog.PortalMarker));
+    }
+
+    [Fact]
     public async Task ASwapBetweenTwoActionsSurvivesTheRoundTrip()
     {
         var (settings, preferences) = await OpenAsync();

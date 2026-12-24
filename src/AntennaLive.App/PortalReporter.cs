@@ -9,11 +9,12 @@ namespace AntennaLive.App;
 internal sealed record PortalStudio(bool Live = false, bool MicOpen = false, PortalNowPlaying? NowPlaying = null);
 
 /// <summary>
-/// Envoie au portail les passages réels puis l'état du studio (POR-05, POR-06, ADR-86). Une seule boucle garde l'ordre
-/// demandé par le contrat. Portail injoignable : la file attend en base, l'antenne n'en sait rien.
+/// Envoie au portail les passages réels, les marqueurs puis l'état du studio (POR-05, POR-06, POR-15, ADR-86, ADR-90).
+/// Une seule boucle garde l'ordre demandé par le contrat. Portail injoignable : la file attend en base, l'antenne n'en sait rien.
 /// </summary>
 internal sealed class PortalReporter(PortalPlayRepository plays, AsRunService journal, PortalService portal,
-    PortalPreferences preferences, PortalClient client, TimeProvider time, ILogger<PortalReporter> logger) : BackgroundService
+    PortalPreferences preferences, PortalClient client, TimeProvider time, ILogger<PortalReporter> logger,
+    PortalNoticeRepository? notices = null) : BackgroundService
 {
     internal static readonly TimeSpan Interval = TimeSpan.FromSeconds(1);
     /// <summary>Renvoi de l'état inchangé : le contrat demande 15 s au plus, délai réseau compris.</summary>
@@ -41,7 +42,11 @@ internal sealed class PortalReporter(PortalPlayRepository plays, AsRunService jo
     public async Task RedirectAsync(CancellationToken token)
     {
         if (preferences.Current is { IsPaired: true, Address: { } address })
+        {
             await plays.RedirectAsync(address.AbsoluteUri, token).ConfigureAwait(false);
+            if (notices is not null)
+                await notices.RedirectMarkersAsync(address.AbsoluteUri, token).ConfigureAwait(false);
+        }
     }
 
     internal async Task SynchronizeAsync(CancellationToken token)
@@ -50,6 +55,8 @@ internal sealed class PortalReporter(PortalPlayRepository plays, AsRunService jo
         if (!recovered)
         {
             await plays.RecoverAsync(journal.Session, token).ConfigureAwait(false);
+            if (notices is not null)
+                await notices.RecoverMarkersAsync(journal.Session, token).ConfigureAwait(false);
             recovered = true;
         }
         var settings = preferences.Current;
@@ -69,34 +76,67 @@ internal sealed class PortalReporter(PortalPlayRepository plays, AsRunService jo
         var studio = Volatile.Read(ref latest);
         bool adBreakOpen = journal.IsAdBreakOpen;
         if (settings.IsPaired && !portal.IsRevoked)
+        {
             await SendPlaysAsync(settings, address, token).ConfigureAwait(false);
+            await SendMarkersAsync(settings, address, token).ConfigureAwait(false);
+        }
 
         int unsaved = journal.UnsavedPortalPlays;
         var counts = await plays.CountAsync(address.AbsoluteUri, token).ConfigureAwait(false);
         if (!ReferenceEquals(settings, preferences.Current))
             return;
         portal.ReportPlays(counts);
+        if (notices is not null)
+            portal.ReportMarkers(await notices.CountMarkersAsync(address.AbsoluteUri, token).ConfigureAwait(false));
         if (settings.IsPaired && !portal.IsRevoked && !AwaitsAdBreak(studio, adBreakOpen))
             await SendStateAsync(settings, address, studio, counts.Pending + unsaved, token).ConfigureAwait(false);
     }
+
+    /// <summary>Élément d'une file : envoi, retrait ou mise à l'écart, et signalement d'un refus.</summary>
+    private sealed record Outgoing(Guid Id, Func<Uri, string, Task<PortalCall>> Send, Func<int?, Task> Complete, Action Refused);
 
     private async Task SendPlaysAsync(PortalSettings settings, Uri address, CancellationToken token)
     {
         if (IsDelayed(Everything))
             return;
-        string secret = preferences.ReadToken(settings);
-        int failures = 0;
-        foreach (var play in await plays.ListPendingAsync(address.AbsoluteUri, token).ConfigureAwait(false))
+        var queue = (await plays.ListPendingAsync(address.AbsoluteUri, token).ConfigureAwait(false)).Select(play =>
         {
             var id = Guid.Parse(play.EventId);
+            var started = DateTimeOffset.FromUnixTimeMilliseconds(play.StartedUtcMs);
+            var body = new PortalPlay(id, started, started.AddMilliseconds(play.HeardMs), play.PlanItemId, play.MediaId,
+                play.MediaPosition, play.Title, play.Artist, play.Isrc, play.Source);
+            return new Outgoing(id, (target, secret) => client.SendPlayAsync(target, secret, body, token),
+                rejection => plays.CompleteAsync(play.EventId, address.AbsoluteUri, rejection, token), portal.ReportRefusedPlay);
+        });
+        await SendAsync(settings, address, "passage", queue).ConfigureAwait(false);
+    }
+
+    private async Task SendMarkersAsync(PortalSettings settings, Uri address, CancellationToken token)
+    {
+        if (notices is null || IsDelayed(Everything))
+            return;
+        var queue = (await notices.ListPendingMarkersAsync(address.AbsoluteUri, token).ConfigureAwait(false)).Select(marker =>
+        {
+            var id = Guid.Parse(marker.EventId);
+            var body = new PortalMarker(id, DateTimeOffset.FromUnixTimeMilliseconds(marker.AtUtcMs), marker.Label);
+            return new Outgoing(id, (target, secret) => client.SendMarkerAsync(target, secret, body, token),
+                rejection => notices.CompleteMarkerAsync(marker.EventId, rejection, token), portal.ReportRefusedMarker);
+        });
+        await SendAsync(settings, address, "marqueur", queue).ConfigureAwait(false);
+    }
+
+    private async Task SendAsync(PortalSettings settings, Uri address, string kind, IEnumerable<Outgoing> queue)
+    {
+        string secret = preferences.ReadToken(settings);
+        int failures = 0;
+        foreach (var item in queue)
+        {
+            var id = item.Id;
             if (IsDelayed(id))
                 continue;
             if (!ReferenceEquals(settings, preferences.Current))
                 return;
-            var started = DateTimeOffset.FromUnixTimeMilliseconds(play.StartedUtcMs);
-            var result = await client.SendPlayAsync(address, secret, new PortalPlay(id, started,
-                started.AddMilliseconds(play.HeardMs), play.PlanItemId, play.MediaId, play.MediaPosition, play.Title,
-                play.Artist, play.Isrc, play.Source), token).ConfigureAwait(false);
+            var result = await item.Send(address, secret).ConfigureAwait(false);
             if (result is not (PortalCall.Unreachable or PortalCall.TooManyAttempts))
                 retries.Remove(Everything);
             switch (result)
@@ -121,7 +161,7 @@ internal sealed class PortalReporter(PortalPlayRepository plays, AsRunService jo
                     Delay(id);
                     break;
                 default:
-                    // Un passage qui échoue seul ne bloque pas les autres ; plusieurs de suite, le portail est en panne.
+                    // Un envoi qui échoue seul ne bloque pas les autres ; plusieurs de suite, le portail est en panne.
                     Delay(id);
                     if (++failures == FailuresPerPass)
                         return;
@@ -131,14 +171,14 @@ internal sealed class PortalReporter(PortalPlayRepository plays, AsRunService jo
             Task CompleteAsync(int? rejection)
             {
                 retries.Remove(id);
-                return plays.CompleteAsync(play.EventId, address.AbsoluteUri, rejection, token);
+                return item.Complete(rejection);
             }
 
             async Task RefuseAsync(int code)
             {
                 await CompleteAsync(code).ConfigureAwait(false);
-                logger.LogWarning("Portail : passage {EventId} refusé ({Code})", id, code);
-                portal.ReportRefusedPlay();
+                logger.LogWarning("Portail : {Kind} {EventId} refusé ({Code})", kind, id, code);
+                item.Refused();
             }
         }
     }
@@ -161,8 +201,9 @@ internal sealed class PortalReporter(PortalPlayRepository plays, AsRunService jo
     private async Task SendStateAsync(PortalSettings settings, Uri address, PortalStudio studio, int pending,
         CancellationToken token)
     {
-        var state = new PortalState(studio.Live, studio.MicOpen, portal.Plan?.Revision ?? 0, portal.Snapshot.Missing,
-            pending, studio.NowPlaying);
+        // Révision et sons manquants d'un même plan appliqué (POR-14) ; 0 tant qu'aucun ne l'est.
+        var (revision, missing) = portal.Applied ?? (0, portal.Snapshot.Missing);
+        var state = new PortalState(studio.Live, studio.MicOpen, revision, missing, pending, studio.NowPlaying);
         var now = time.GetUtcNow();
         if (now < nextState && (stateRefused || delivered is null || state == delivered))
             return;

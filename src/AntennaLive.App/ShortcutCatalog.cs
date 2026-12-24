@@ -23,6 +23,7 @@ internal static class ShortcutCatalog
     public const string RundownStop = "rundown.stop";
     public const string Panic = "panic.hold";
     public const string CartWallStopAll = "cartwall.stopall";
+    public const string PortalMarker = "portal.marker";
 
     public static string CartWallLaneStop(CartLane lane) => $"cartwall.lane.{lane}.stop";
 
@@ -43,6 +44,7 @@ internal static class ShortcutCatalog
         [RundownStart] = new(Key.F5, ModifierKeys.None),
         [RundownStop] = new(Key.F6, ModifierKeys.None),
         [CartWallStopAll] = new(Key.F8, ModifierKeys.None),
+        [PortalMarker] = new(Key.F9, ModifierKeys.None),
         [Panic] = new(Key.F12, ModifierKeys.None)
     };
 
@@ -59,7 +61,8 @@ internal static class ShortcutCatalog
             new(RundownStart, ShortcutGroups.Rundown, ShortcutText.RundownStart),
             new(RundownStop, ShortcutGroups.Rundown, ShortcutText.RundownStop),
             new(Panic, ShortcutGroups.Panic, ShortcutText.Panic, ShortcutKind.Hold),
-            new(CartWallStopAll, ShortcutGroups.CartWall, ShortcutText.CartWallStopAll)
+            new(CartWallStopAll, ShortcutGroups.CartWall, ShortcutText.CartWallStopAll),
+            new(PortalMarker, ShortcutGroups.Portal, ShortcutText.PortalMarker)
         };
         foreach (var lane in new[] { CartLane.A, CartLane.B, CartLane.C, CartLane.D })
             all.Add(new(CartWallLaneStop(lane), ShortcutGroups.CartWall, string.Format(ShortcutText.CartWallLaneStop, lane)));
@@ -81,4 +84,5 @@ internal static class ShortcutGroups
     public static string CartWall => ShortcutText.GroupCartWall;
     public static string CartWallButtons => ShortcutText.GroupCartWallButtons;
     public static string Cartridges => ShortcutText.GroupCartridges;
+    public static string Portal => ShortcutText.GroupPortal;
 }

@@ -110,5 +110,12 @@ public partial class StudioBanner : UserControl
         e.Handled = true;
     }
 
+    /// <summary>Le libellé prend le focus sur l'écran où l'animateur vient de marquer ; les touches F restent actives.</summary>
+    private void MarkerLabelShown(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (e.NewValue is true && Window.GetWindow(this) is { IsActive: true })
+            Dispatcher.InvokeAsync(MarkerLabel.Focus, DispatcherPriority.Input);
+    }
+
     private void StopBackupClick(object sender, RoutedEventArgs e) => Model?.Panic.StopBackup();
 }
