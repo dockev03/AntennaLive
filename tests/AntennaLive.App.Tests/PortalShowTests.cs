@@ -156,6 +156,22 @@ public sealed class PortalShowTests : IAsyncLifetime
         Assert.False(studio.CanStartMedia(track.Id));
     }
 
+    /// <summary>Contrat studio-v1 : aucun départ après la fenêtre, même à la main (POR-09).</summary>
+    [Fact]
+    public async Task ChronicleDoesNotStartAfterItsWindow()
+    {
+        var (service, studio) = await StartAsync();
+        var sound = portal.AddSound(Wave(1));
+        portal.Publish(portal.Chronicle(Guid.NewGuid(), "segment", "strict", time.GetUtcNow(), null, sound));
+        await SyncAsync(service);
+        var track = Assert.Single(await ChroniclesAsync());
+        Assert.True(track.Portal!.Strict);
+        Assert.True(studio.CanStartMedia(track.Id));
+
+        time.Advance(portal.Window.TotalSeconds);
+        Assert.False(studio.CanStartMedia(track.Id));
+    }
+
     [Fact]
     public async Task ReplacedSoundKeepsTheLibraryEntry()
     {

@@ -164,7 +164,7 @@ public sealed class RundownStore(RundownRepository rundowns, MediaRepository med
     }
 
     internal static PortalRundownLink LinkOf(PortalRundown rundown, DateOnly date) =>
-        new(rundown.BlockKey, date, rundown.Fingerprint, [.. rundown.Lines.Select(line => line.Id)]);
+        new(rundown.Id, date, rundown.Fingerprint, [.. rundown.Lines.Select(line => line.Id)]);
 
     internal Task<RundownInfo> ImportPortalAsync(PortalRundown rundown, DateOnly date, IReadOnlyList<RundownItem> items,
         TimeZoneInfo zone, CancellationToken token)

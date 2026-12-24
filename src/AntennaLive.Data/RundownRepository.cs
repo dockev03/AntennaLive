@@ -19,7 +19,7 @@ public sealed record RundownItem(Guid Id, RundownItemKind Kind, long? MediaId, s
     AdBreakOrigin? AdBreak = null, PortalLineRef? PortalLine = null);
 
 /// <summary>Conducteur chargé depuis le portail (POR-11) : ce qui a été chargé.</summary>
-public sealed record PortalRundownLink(Guid BlockKey, DateOnly Date, string Fingerprint, IReadOnlyList<Guid> Lines);
+public sealed record PortalRundownLink(Guid PortalId, DateOnly Date, string Fingerprint, IReadOnlyList<Guid> Lines);
 
 /// <summary>Conducteurs enregistrés (CON-16). Une liste de lignes est toujours écrite en entier, dans une transaction.</summary>
 public sealed class RundownRepository(StudioDatabase database, TimeProvider time)
@@ -165,9 +165,9 @@ public sealed class RundownRepository(StudioDatabase database, TimeProvider time
         }, token);
 
     public Task<PortalRundownLink?> GetPortalLinkAsync(long id, CancellationToken token) =>
-        database.RunAsync(connection => connection.Query<(string BlockKey, string Date, string Fingerprint, string Lines)>(
-            "SELECT block_key, date, fingerprint, line_ids FROM rundown_portal WHERE rundown_id = @id", new { id })
-            .Select(row => new PortalRundownLink(Guid.Parse(row.BlockKey),
+        database.RunAsync(connection => connection.Query<(string PortalId, string Date, string Fingerprint, string Lines)>(
+            "SELECT portal_id, date, fingerprint, line_ids FROM rundown_portal WHERE rundown_id = @id", new { id })
+            .Select(row => new PortalRundownLink(Guid.Parse(row.PortalId),
                 DateOnly.ParseExact(row.Date, "yyyy-MM-dd", CultureInfo.InvariantCulture), row.Fingerprint,
                 JsonSerializer.Deserialize<Guid[]>(row.Lines)!))
             .SingleOrDefault(), token);
@@ -175,12 +175,12 @@ public sealed class RundownRepository(StudioDatabase database, TimeProvider time
     private static void SaveLink(SqliteConnection connection, System.Data.IDbTransaction transaction, long id,
         PortalRundownLink link) =>
         connection.Execute("""
-            INSERT OR REPLACE INTO rundown_portal(rundown_id, block_key, date, fingerprint, line_ids)
-            VALUES (@id, @BlockKey, @Date, @Fingerprint, @Lines)
+            INSERT OR REPLACE INTO rundown_portal(rundown_id, portal_id, date, fingerprint, line_ids)
+            VALUES (@id, @PortalId, @Date, @Fingerprint, @Lines)
             """, new
         {
             id,
-            BlockKey = link.BlockKey.ToString("D"),
+            PortalId = link.PortalId.ToString("D"),
             Date = link.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             link.Fingerprint,
             Lines = JsonSerializer.Serialize(link.Lines)

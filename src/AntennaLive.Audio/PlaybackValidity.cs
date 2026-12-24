@@ -77,8 +77,8 @@ internal sealed class PlaybackValidity(TimeProvider time, IClock? clock)
             var (from, until) = deadlines.TryGetValue(id, out var period) ? period : (long.MinValue, long.MaxValue);
             if (!gate.Active)
                 until = long.MinValue;
-            else if (gate.ExpiresAt is { } expires)
-                until = Math.Min(until, Ticks(expires));
+            else if (gate.Until is { } end)
+                until = Math.Min(until, Ticks(end));
             deadlines[id] = (from, until);
         }
         Volatile.Write(ref bounds, deadlines);

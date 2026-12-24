@@ -59,6 +59,8 @@ public static class PortalText
     public static string SoundUnavailable => Get(nameof(SoundUnavailable));
     public static string ScreenPending => Get(nameof(ScreenPending));
     public static string ScreenMissing => Get(nameof(ScreenMissing));
+    public static string StrictAt => Get(nameof(StrictAt));
+    public static string StartBefore => Get(nameof(StartBefore));
     public static string SendPlays => Get(nameof(SendPlays));
     public static string BadPlay => Get(nameof(BadPlay));
     public static string BadPlayDetail => Get(nameof(BadPlayDetail));

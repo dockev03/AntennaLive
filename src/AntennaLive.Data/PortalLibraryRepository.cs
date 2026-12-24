@@ -44,10 +44,11 @@ public sealed class PortalLibraryRepository(StudioDatabase database)
         public long? WindowEnd { get; set; }
         public long? ExpiresAt { get; set; }
         public long Active { get; set; }
+        public long Strict { get; set; }
         public long HasLoudness { get; set; }
 
         public PortalSound Sound => new(PlanItemId is null ? null : Guid.Parse(PlanItemId), Guid.Parse(SoundId), (int)Position,
-            Kind, Label, Intro, Time(DueAt), Time(WindowEnd), Time(ExpiresAt), Active != 0);
+            Kind, Label, Intro, Time(DueAt), Time(WindowEnd), Time(ExpiresAt), Active != 0, Strict != 0);
 
         private static DateTimeOffset? Time(long? ms) => ms is { } value ? DateTimeOffset.FromUnixTimeMilliseconds(value) : null;
     }
@@ -56,7 +57,7 @@ public sealed class PortalLibraryRepository(StudioDatabase database)
         SELECT media.id AS MediaId, media.path_key AS Key, media.path AS Path, media.title AS Title, media.artist AS Artist,
                media.duration_ticks AS DurationTicks, p.plan_item_id AS PlanItemId, p.position AS Position,
                p.sound_id AS SoundId, p.kind AS Kind, p.item_label AS Label, p.intro AS Intro, p.due_at_ms AS DueAt,
-               p.window_end_ms AS WindowEnd, p.expires_at_ms AS ExpiresAt, p.active AS Active,
+               p.window_end_ms AS WindowEnd, p.expires_at_ms AS ExpiresAt, p.active AS Active, p.strict AS Strict,
                media.loudness_lufs IS NOT NULL AS HasLoudness
         FROM media_portal p JOIN media ON media.id = p.media_id
         """;
@@ -136,7 +137,11 @@ public sealed class PortalLibraryRepository(StudioDatabase database)
     /// <summary>Ce que le moteur doit savoir de chaque son du portail.</summary>
     public Task<Dictionary<long, PortalGate>> ListGatesAsync(CancellationToken token) =>
         database.RunAsync(connection => connection.Query<Row>(Select).ToDictionary(row => row.MediaId,
-            row => new PortalGate(row.Sound.Origin, row.Sound.ExpiresAt, row.Sound.Active && row.Path.Length > 0)), token);
+            row => new PortalGate(row.Sound.Origin, Until(row.Sound), row.Sound.Active && row.Path.Length > 0)), token);
+
+    /// <summary>Dernier instant de départ : péremption du son ou fin de fenêtre, même à la main (contrat studio-v1).</summary>
+    private static DateTimeOffset? Until(PortalSound sound) =>
+        sound.WindowEnd is { } end && !(sound.ExpiresAt <= end) ? end : sound.ExpiresAt;
 
     /// <summary>Médias d'une chronique par élément du plan, dans l'ordre des sons.</summary>
     public Task<Dictionary<Guid, long[]>> ListItemMediaAsync(CancellationToken token) =>
@@ -171,11 +176,12 @@ public sealed class PortalLibraryRepository(StudioDatabase database)
     private static void Write(SqliteConnection connection, SqliteTransaction transaction, long id, PortalSound sound) =>
         connection.Execute("""
             INSERT INTO media_portal(media_id, plan_item_id, position, sound_id, kind, item_label, intro, due_at_ms,
-                window_end_ms, expires_at_ms, active)
-            VALUES (@id, @Item, @Position, @SoundId, @Kind, @Label, @Intro, @DueAt, @WindowEnd, @ExpiresAt, @Active)
+                window_end_ms, expires_at_ms, active, strict)
+            VALUES (@id, @Item, @Position, @SoundId, @Kind, @Label, @Intro, @DueAt, @WindowEnd, @ExpiresAt, @Active, @Strict)
             ON CONFLICT(media_id) DO UPDATE SET sound_id = excluded.sound_id, kind = excluded.kind,
                 item_label = excluded.item_label, intro = excluded.intro, due_at_ms = excluded.due_at_ms,
-                window_end_ms = excluded.window_end_ms, expires_at_ms = excluded.expires_at_ms, active = excluded.active
+                window_end_ms = excluded.window_end_ms, expires_at_ms = excluded.expires_at_ms, active = excluded.active,
+                strict = excluded.strict
             """, new
         {
             id,
@@ -188,7 +194,8 @@ public sealed class PortalLibraryRepository(StudioDatabase database)
             DueAt = sound.DueAt?.ToUnixTimeMilliseconds(),
             WindowEnd = sound.WindowEnd?.ToUnixTimeMilliseconds(),
             ExpiresAt = sound.ExpiresAt?.ToUnixTimeMilliseconds(),
-            sound.Active
+            sound.Active,
+            sound.Strict
         }, transaction);
 
     private static long EnsureCategory(SqliteConnection connection, SqliteTransaction transaction)

@@ -67,7 +67,9 @@ public sealed record MediaRow(MediaItem Track, CategoryChoice Category)
             if (!sound.Active)
                 parts.Add(PortalText.Unavailable);
             if (sound.DueAt is { } due)
-                parts.Add(string.Format(PortalText.DueAt, due.ToLocalTime()));
+                parts.Add(string.Format(sound.Strict ? PortalText.StrictAt : PortalText.DueAt, due.ToLocalTime()));
+            if (sound.WindowEnd is { } last)
+                parts.Add(string.Format(PortalText.StartBefore, last.ToLocalTime()));
             if (sound.ExpiresAt is { } end)
                 parts.Add(string.Format(PortalText.ExpiresAt, end.ToLocalTime()));
             return string.Join(" · ", parts);

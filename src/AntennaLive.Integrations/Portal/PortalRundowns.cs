@@ -13,13 +13,14 @@ public sealed record PortalRundownLine(Guid Id, string Type, string Label, strin
     public const string NoteType = "note";
 }
 
-public sealed record PortalRundown(Guid BlockKey, string Show, string Kind, DateTimeOffset Start, DateTimeOffset End,
+/// <param name="Id">Identifiant stable du conducteur ; <paramref name="BlockKey"/>, le créneau, peut changer.</param>
+public sealed record PortalRundown(Guid Id, Guid BlockKey, string Show, string Kind, DateTimeOffset Start, DateTimeOffset End,
     bool Orphan, IReadOnlyList<PortalRundownLine> Lines)
 {
     /// <summary>Empreinte du contenu : elle change dès qu'une ligne ou l'émission change au portail.</summary>
     [System.Text.Json.Serialization.JsonIgnore] // Sinon elle se sérialise elle-même, sans fin.
     public string Fingerprint => Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(
-        JsonSerializer.SerializeToUtf8Bytes(this)));
+        JsonSerializer.SerializeToUtf8Bytes(this with { BlockKey = default }))); // Un créneau remplacé ne change rien.
 }
 
 /// <summary>Conducteurs d'un jour (POR-10, contrat studio-v1).</summary>
@@ -38,7 +39,7 @@ public sealed record PortalRundownDay(DateOnly Date, IReadOnlyList<PortalRundown
             if (root.GetProperty("version").GetInt32() != PortalPlan.Version)
                 throw new JsonException("Version de conducteur inconnue.");
             var rundowns = root.GetProperty("rundowns").EnumerateArray().Select(rundown => new PortalRundown(
-                rundown.GetProperty("blockKey").GetGuid(), Text(rundown, "show"), Text(rundown, "kind"),
+                rundown.GetProperty("id").GetGuid(), rundown.GetProperty("blockKey").GetGuid(), Text(rundown, "show"), Text(rundown, "kind"),
                 rundown.GetProperty("start").GetDateTimeOffset(), rundown.GetProperty("end").GetDateTimeOffset(),
                 rundown.GetProperty("orphan").GetBoolean(),
                 [.. rundown.GetProperty("lines").EnumerateArray().Select(ParseLine)])).ToArray();
@@ -61,7 +62,11 @@ public sealed record PortalRundownDay(DateOnly Date, IReadOnlyList<PortalRundown
         var id = line.GetProperty("id").GetGuid();
         string label = Text(line, "label");
         var duration = TimeSpan.FromSeconds(Math.Max(0, line.GetProperty("durationSeconds").GetInt32()));
-        return new(id, Text(line, "type"), label, line.GetProperty("artist").GetString(), duration,
+        string type = Text(line, "type");
+        // L'identifiant d'une ligne d'écran peut changer au portail : son écran la désigne (contrat studio-v1).
+        if (type == PortalRundownLine.AdBreakType && item.ValueKind != JsonValueKind.Null)
+            id = item.GetGuid();
+        return new(id, type, label, line.GetProperty("artist").GetString(), duration,
             fixedAt.ValueKind == JsonValueKind.Null ? null : fixedAt.GetDateTimeOffset(),
             line.GetProperty("toCut").GetBoolean(),
             item.ValueKind == JsonValueKind.Null ? null : item.GetGuid(),
