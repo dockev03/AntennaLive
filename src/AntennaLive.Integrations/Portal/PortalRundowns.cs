@@ -17,6 +17,7 @@ public sealed record PortalRundown(Guid BlockKey, string Show, string Kind, Date
     bool Orphan, IReadOnlyList<PortalRundownLine> Lines)
 {
     /// <summary>Empreinte du contenu : elle change dès qu'une ligne ou l'émission change au portail.</summary>
+    [System.Text.Json.Serialization.JsonIgnore] // Sinon elle se sérialise elle-même, sans fin.
     public string Fingerprint => Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(
         JsonSerializer.SerializeToUtf8Bytes(this)));
 }
