@@ -14,6 +14,8 @@ public sealed record PlaybackDisplay(string Title, string? Artist = null, string
     public bool IsBackup { get; init; }
     /// <summary>Passage toujours joué à vitesse normale (son d'un écran publicitaire, POR-04) : les réglages sont ignorés.</summary>
     public bool FixedSpeed { get; init; }
+    /// <summary>Son du plan du portail, à citer dans le passage réel envoyé (POR-05).</summary>
+    public AdBreakOrigin? AdBreak { get; init; }
     /// <summary>Groupe exclusif du cart wall (CW-12), 0 = aucun : lu par l'interface, jamais par le rendu.</summary>
     public int ExclusiveGroup { get; init; }
 }
@@ -24,6 +26,10 @@ public readonly record struct PlayerSnapshot(PlayerState State, long Frames, Tim
     public TimeSpan Position => TimeSpan.FromSeconds((double)Frames / Player.SampleRate);
     public PlaybackDisplay? Display { get; init; }
     public long StartOrder { get; init; }
+    /// <summary>Passage journalisé en cours, 0 sinon (POR-05) ; le même après une pause.</summary>
+    public long Passage { get; init; }
+    /// <summary>Trames du passage réellement sorties, à toute vitesse, sans les pauses ni les trous.</summary>
+    public long Heard { get; init; }
     public TimeSpan? IntroLength { get; init; }
     /// <summary>Le titre peut boucler son intro (MED-09) et ne l'a pas encore dépassée.</summary>
     public bool CanLoopIntro { get; init; }
@@ -178,6 +184,10 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
     private static long playbackOrder;
     private long startOrder;
     private bool starting;
+    private long passage;
+    private long heard;
+    // Un passage ne s'ouvre que dans Render, qui commence par vider cette place : une seule suffit.
+    private PlaybackEnd? closed;
 
     public PlayerSnapshot Snapshot
     {
@@ -390,9 +400,11 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
         IClock? clock = null, TimeProvider? time = null)
     {
         int bytes = 0;
+        FlushEnd(starts);
         bool failed = track?.Failed == true;
         if (failed)
         {
+            ClosePassage();
             transition.Reset();
             state = PlayerState.Empty;
         }
@@ -438,15 +450,21 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
             {
                 startOrder = Interlocked.Increment(ref playbackOrder);
                 starting = false;
-                if (first == 0 && starts is not null && track.Display is { } display)
-                    starts.Record(new(id, display, clock?.UtcNow ?? time!.GetUtcNow(), track.RundownId));
+                if (first == 0 && passage == 0 && starts is not null && track.Display is { } display)
+                {
+                    passage = startOrder;
+                    starts.Record(new(id, display, clock?.UtcNow ?? time!.GetUtcNow(), track.RundownId) { Passage = passage });
+                }
             }
+            if (passage != 0)
+                heard += samples / 2;
             bytes = samples * sizeof(float);
             if (ended)
             {
                 if (!transition.HasNaturalTail)
                     transition.Reset();
                 state = PlayerState.Played;
+                ClosePassage();
             }
             else if (pcm.Complete)
                 state = PlayerState.Ending;
@@ -467,6 +485,7 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
             bassSwap.Process(MemoryMarshal.Cast<byte, float>(buffer[..(buffer.Length - buffer.Length % WaveFormat.BlockAlign)]));
         if (audible)
             Levels.Add(MemoryMarshal.Cast<byte, float>(buffer[..(buffer.Length - buffer.Length % WaveFormat.BlockAlign)]));
+        FlushEnd(starts); // Avant l'instantané : qui voit un autre passage trouve déjà la fin du précédent.
         Interlocked.Increment(ref version);
         snapshot = new(state, frames, track?.Duration ?? TimeSpan.Zero, underruns, failed)
         {
@@ -475,11 +494,27 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
             CanLoopIntro = track is { CanLoopIntro: true, IntroLength: { } intro } && frames < FadeSettings.Frames(intro),
             MicLoop = track?.MicLoop == true,
             StartOrder = startOrder,
+            Passage = passage,
+            Heard = heard,
             Speed = speed,
             MasterTempo = corrected && track?.CanCorrectPitch == true
         };
         Volatile.Write(ref version, unchecked(version + 1));
         return audible;
+    }
+
+    private void ClosePassage()
+    {
+        if (passage != 0)
+            closed = new(passage, heard);
+        passage = heard = 0;
+    }
+
+    private void FlushEnd(PlaybackStarts? starts)
+    {
+        if (closed is { } end)
+            starts?.RecordEnd(end);
+        closed = null;
     }
 
     // Vitesse tenue pendant le fondu, puis rampe linéaire vers 1 ; un geste de l'animateur l'arrête là où elle est.
@@ -583,6 +618,7 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
         {
             transition.Reset();
             state = PlayerState.Played;
+            ClosePassage();
         }
     }
 
@@ -590,6 +626,7 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
 
     private void BeginTrack(DecodedTrack next)
     {
+        ClosePassage();
         track = next;
         IntroHold.Manual = false;
         NewPassage();
@@ -607,6 +644,7 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
             case CommandKind.PlayPreview:
             case CommandKind.Load:
             case CommandKind.Unload:
+                ClosePassage();
                 transition.Reset();
                 IsRundownTail = false;
                 track?.Retire();
@@ -677,6 +715,7 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
 
     private void Reset()
     {
+        ClosePassage();
         transition.Reset();
         bassSwap.Reset();
         varispeed.Reset();
