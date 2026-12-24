@@ -55,6 +55,8 @@
   <data name="BadgeSkipped" xml:space="preserve"><value>SAUTÉ</value></data>
   <data name="BadgeHard" xml:space="preserve"><value>FIXE {0}</value></data>
   <data name="BadgeSoft" xml:space="preserve"><value>SOUPLE {0}</value></data>
+  <data name="BadgeAdBreak" xml:space="preserve"><value>PUB</value></data>
+  <data name="AdBreakOnAir" xml:space="preserve"><value>Écran publicitaire en cours : ouvrir un autre conducteur après sa fin.</value></data>
   <data name="WillSkip" xml:space="preserve"><value>saut prévu</value></data>
   <data name="SetFixed" xml:space="preserve"><value>Heure fixe…</value></data>
   <data name="FixedTitle" xml:space="preserve"><value>Heure fixe</value></data>

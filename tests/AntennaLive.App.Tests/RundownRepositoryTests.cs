@@ -46,6 +46,28 @@ public sealed class RundownRepositoryTests : IDisposable
         DateTimeOffset? started = null) => new(Guid.NewGuid(), kind, mediaId, title, null, TimeSpan.FromSeconds(seconds),
             RundownTransition.Cut, started);
 
+    /// <summary>Écrans du portail (POR-04, migration 032) : gardés avec le conducteur, connus de tous, jamais copiés.</summary>
+    [Fact]
+    public async Task AdBreaksAreKeptButNeverDuplicated()
+    {
+        var (rundowns, _) = await OpenAsync();
+        var rundown = await rundowns.AddAsync("Matinale", null, default);
+        var played = new AdBreakOrigin(Guid.NewGuid(), Guid.NewGuid(), 0);
+        var waiting = new AdBreakOrigin(Guid.NewGuid(), Guid.NewGuid(), 2);
+        RundownItem[] items =
+        [
+            Item(RundownItemKind.Track, "Spot", null, 30, Started) with { AdBreak = played },
+            Item(RundownItemKind.Note, "Texte"),
+            Item(RundownItemKind.Track, "Spot", null, 30) with { AdBreak = waiting }
+        ];
+        Assert.True(await rundowns.SaveItemsAsync(rundown.Id, items, default));
+
+        Assert.Equal(items, await rundowns.ListItemsAsync(rundown.Id, default));
+        Assert.Equal([played.ItemId], await rundowns.ListStartedAdBreaksAsync(default));
+        var copy = await rundowns.DuplicateAsync(rundown.Id, "Copie", null, default);
+        Assert.Equal(["Texte"], (await rundowns.ListItemsAsync(copy!.Id, default)).Select(item => item.Title));
+    }
+
     [Fact]
     public async Task ItemsKeepTheirOrderIdentifierAndContent()
     {

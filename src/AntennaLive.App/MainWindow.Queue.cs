@@ -31,12 +31,16 @@ public partial class MainWindow
     private int NextEligibleTrack(int index)
     {
         index = RundownSequence.NextTrack(rundownRows, index);
-        while (rundownMode == RundownMode.Auto && index < rundownRows.Count && SkipOutsideValidity(index))
+        while (index < rundownRows.Count && SkipsTrack(index))
             index = RundownSequence.NextTrack(rundownRows, index + 1);
         return index;
     }
 
     private bool IsOutsideValidity(RundownRow row) => !players.CanStartMedia(row.Display.MediaId);
+
+    /// <summary>Titre à passer sans l'attendre : hors validité en Auto, ou son illisible d'un écran publicitaire (POR-04).</summary>
+    private bool SkipsTrack(int index) => rundownRows[index] is { IsAdBreak: true, Failed: true } ||
+        (rundownMode == RundownMode.Auto && SkipOutsideValidity(index));
 
     private bool SkipOutsideValidity(int index)
     {
@@ -67,7 +71,7 @@ public partial class MainWindow
     /// <summary>Vrai si une ligne Stop ou Micro attend l'animateur avant le prochain titre (CON-13).</summary>
     private bool RundownHeld => RundownSequence.Holds(rundownRows, rundownNext, NextInOrder, rundownMode);
 
-    private bool RundownOwnsDecks => (rundownArmed && NextRundownRow != null) || rundownStartRequested ||
+    private bool RundownOwnsDecks => ((rundownArmed || AdBreakContinues) && NextRundownRow != null) || rundownStartRequested ||
         (rundownSource is { } source && SnapshotFor(source).State is PlayerState.Playing or PlayerState.Ending or PlayerState.Paused);
 
     private PlayerSnapshot SnapshotFor(RundownAudio audio)
@@ -152,13 +156,19 @@ public partial class MainWindow
         ObserveRundownStarts();
         if (rundownSource is { Failed: true })
         {
-            rundownArmed = rundownStartRequested = false;
+            // Un son d'écran illisible en pleine lecture ne prive pas l'antenne des suivants (POR-04).
+            bool resume = AdBreakContinues;
+            rundownArmed = resume && rundownMode != RundownMode.Manual;
+            rundownStartRequested = resume;
             rundownSource = null;
         }
+        while (NextRundownRow is { IsAdBreak: true, Audio.Failed: true } unreadable)
+            unreadable.MarkFailed();
 
         RefreshFixedTimes();
         int nextIndex = NextTrackIndex;
         bool waits = WaitsForHour(nextIndex);
+        bool continues = AdBreakContinues;
         var next = NextRundownRow;
         if (next is { Audio.Failed: true })
             next.MarkFailed();
@@ -174,7 +184,7 @@ public partial class MainWindow
             publishedLaunch is { } previous && !players.CanStartMedia(previous.Next.TrackDisplay?.MediaId))
             rundownPreparingAfterEdit = true;
         if (currentOnDeck && snapshot.State == PlayerState.Played && !queued && !rundownStartRequested &&
-            !rundownPreparingAfterEdit && (!waits || RundownHeld))
+            !rundownPreparingAfterEdit && !continues && (!waits || RundownHeld))
             rundownArmed = false;
         if (currentOnDeck && next?.Audio?.Deck == current!.Deck)
             MoveFixedToFreeDeck(next, snapshot);
@@ -185,11 +195,12 @@ public partial class MainWindow
         if (next is { Audio: { } audio, Failed: false } && loadingIndex is not (0 or 1))
         {
             bool autoInitial = rundownArmed && !waits && current is null && RundownTiming.CanStartFromIdle(rundownMode);
-            if (!IsOutsideValidity(next) && (rundownStartRequested || autoInitial ||
+            if (!IsOutsideValidity(next) && (rundownStartRequested || autoInitial || (continues && currentOnDeck) ||
                 (rundownArmed && !waits && currentOnDeck && RundownTiming.CanAdvance(rundownMode, transition) && !RundownHeld)))
             {
-                var following = rundownArmed && RundownTiming.CanAdvance(rundownMode, next.Transition) &&
-                    followingIndex < rundownRows.Count && !WaitsForHour(followingIndex) &&
+                var following = followingIndex < rundownRows.Count &&
+                    ((rundownArmed && RundownTiming.CanAdvance(rundownMode, next.Transition)) ||
+                        AdBreaks.SameBlock(next, rundownRows[followingIndex])) && !WaitsForHour(followingIndex) &&
                     !RundownSequence.Holds(rundownRows, nextIndex + 1, followingIndex, rundownMode) &&
                     rundownRows[followingIndex].Audio is { Failed: false } prepared
                     ? new RundownLaunch(audio, prepared, next.Transition, false) : null;
@@ -241,13 +252,15 @@ public partial class MainWindow
                     startedAt, startedAt, time.LocalTimeZone);
                 var plan = RundownSequence.Schedule(rundownRows, index + 1, new(row, TimeSpan.Zero, true),
                     startedAt, rundownMode, true, players.DefaultFades.Crossfade, points, fixedArmed: true,
-                    skipTrack: rundownMode == RundownMode.Auto ? SkipOutsideValidity : null);
+                    skipTrack: SkipsTrack);
                 rundownReference = new(rundownRows, index + 1, plan);
             }
             row.StartedAt = startedAt;
             if (audio.BeatMixOutcome is { } beatMix)
                 Log.Information("Enchaînement calé (AUD-18) : {Outcome}", beatMix);
-            webhooks?.TrackStarted(row.Display.Title, row.Display.Artist);
+            AdBreakStarted(row);
+            if (!row.IsAdBreak)
+                webhooks?.TrackStarted(row.Display.Title, row.Display.Artist);
             if (rundownNext > 0)
             {
                 var previous = rundownRows[rundownNext - 1];
@@ -326,7 +339,7 @@ public partial class MainWindow
     {
         rundownSuspended = true;
         rundownPreparingAfterEdit = false;
-        rundownArmed = rundownStartRequested = false;
+        rundownArmed = rundownStartRequested = adBreakChained = false;
         PublishRundown(null);
         rundownPreparation?.Cancel();
         rundownPreparation = null;
@@ -358,7 +371,7 @@ public partial class MainWindow
     private void DisarmRundown()
     {
         rundownPreparingAfterEdit = false;
-        rundownArmed = rundownStartRequested = false;
+        rundownArmed = rundownStartRequested = adBreakChained = false;
         PublishRundown(null);
     }
 
@@ -377,7 +390,7 @@ public partial class MainWindow
             };
         UpdateFixedPoints();
         return new(rundownRows, rundownNext, playback, now, rundownMode, rundownArmed, players.DefaultFades.Crossfade,
-            fixedPoints, fixedArmed, rundownMode == RundownMode.Auto ? SkipOutsideValidity : null);
+            fixedPoints, fixedArmed, SkipsTrack);
     }
 
     private void RefreshRundownEstimates()

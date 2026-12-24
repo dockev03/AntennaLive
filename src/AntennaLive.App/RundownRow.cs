@@ -40,12 +40,25 @@ public sealed class RundownRow : ObservableObject, IRundownEntry
         CategoryBrush = ThemeApplier.FromHex(track.Category.Value?.Color, ThemeApplier.Accent());
     }
 
+    /// <summary>
+    /// Son d'un écran publicitaire (POR-04) : verrouillé, sans fondu vers le son suivant, absent de la médiathèque.
+    /// <paramref name="media"/> est nul si sa copie n'est pas utilisable : la ligne reste visible et sera sautée.
+    /// </summary>
+    internal static RundownRow ForAdBreak(Guid id, AdBreakOrigin origin, MediaItem? media, string title, string? artist,
+        TimeSpan duration, bool last) => new(id, RundownItemKind.Track, title, artist, duration)
+        {
+            AdBreak = origin,
+            track = media is null ? null : new(media, new(null, "", "")),
+            transition = last ? RundownTransition.Auto : RundownTransition.Cut,
+            priority = RundownPriority.Required
+        };
+
     private RundownRow(Guid id, RundownItemKind kind, string title, string? artist, TimeSpan duration,
         OnAirDeskOrigin? origin = null)
     {
         Id = id;
         Kind = kind;
-        Display = new(title, artist) { OnAirDesk = origin };
+        Display = new(title, artist) { OnAirDesk = origin, RundownItemId = kind == RundownItemKind.Track ? id : null };
         storedDuration = duration;
         CategoryBrush = Brushes.Transparent; // Le XAML donne sa couleur au liseré d'une ligne spéciale.
     }
@@ -59,6 +72,16 @@ public sealed class RundownRow : ObservableObject, IRundownEntry
     /// <summary>Ligne relue en base. <paramref name="media"/> est nul si le titre n'est plus dans la médiathèque.</summary>
     internal static RundownRow Restore(RundownItem item, MediaRow? media)
     {
+        if (item.AdBreak is { } adBreak)
+        {
+            // La copie est contrôlée à chaque démarrage : la ligne la retrouve au premier passage de RefreshAdBreaks.
+            var sound = ForAdBreak(item.Id, adBreak, null, item.Title, item.Artist, item.Duration, last: false);
+            sound.transition = item.Transition;
+            sound.startedAt = item.StartedAt;
+            sound.fixedTime = item.Fixed;
+            sound.isPlayed = item.StartedAt is not null;
+            return sound;
+        }
         var row = item.Kind == RundownItemKind.Track && media is not null
             ? new RundownRow(item.Id, media, item.OnAirDesk)
             : new RundownRow(item.Id, item.Kind, item.Title, item.Artist, item.Duration, item.OnAirDesk);
@@ -71,12 +94,16 @@ public sealed class RundownRow : ObservableObject, IRundownEntry
         return row;
     }
 
-    internal RundownItem ToItem() => new(Id, Kind, track?.Track.Id, Display.Title, Display.Artist, Duration, Transition,
-        StartedAt, Fixed, sourcePath, Priority, Display.OnAirDesk);
+    internal RundownItem ToItem() => new(Id, Kind, Display.MediaId, Display.Title, Display.Artist, Duration, Transition,
+        StartedAt, Fixed, sourcePath, Priority, Display.OnAirDesk, AdBreak);
 
     /// <summary>Identifiant enregistré, stable tant que la ligne existe.</summary>
     public Guid Id { get; }
     public RundownItemKind Kind { get; }
+    /// <summary>Son du plan du portail que joue cette ligne (POR-04), nul pour une ligne ordinaire.</summary>
+    public AdBreakOrigin? AdBreak { get; private init; }
+    public bool IsAdBreak => AdBreak is not null;
+    Guid? IRundownEntry.Block => AdBreak?.ItemId;
     public bool IsTrack => Kind == RundownItemKind.Track;
     /// <summary>Titre dont le média n'est plus dans la médiathèque : visible, mais il ne peut pas être lancé.</summary>
     public bool IsMissing => IsTrack && track is null;
@@ -99,7 +126,7 @@ public sealed class RundownRow : ObservableObject, IRundownEntry
         RundownItemKind.Note => RundownText.BadgeNote,
         RundownItemKind.Comment => RundownText.BadgeComment,
         _ => IsSkipped ? RundownText.BadgeSkipped : IsMissing ? RundownText.BadgeMissing :
-            Fixed is { } wanted ? string.Format(wanted.Mode == FixedTimeMode.Hard ? RundownText.BadgeHard : RundownText.BadgeSoft,
+            IsAdBreak && Fixed is null ? RundownText.BadgeAdBreak : Fixed is { } wanted ? string.Format(wanted.Mode == FixedTimeMode.Hard ? RundownText.BadgeHard : RundownText.BadgeSoft,
                 FormatFixed(wanted.Time)) : ""
     };
     /// <summary>Heure à laquelle la ligne est calée (CON-14).</summary>

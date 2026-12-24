@@ -58,6 +58,12 @@ internal sealed class PortalService(PortalPreferences preferences, PortalClient 
     /// <summary>Plan appliqué : le dernier reçu, même hors ligne. Nul tant qu'aucun n'a été reçu.</summary>
     public PortalPlan? Plan => Volatile.Read(ref stored)?.Plan;
 
+    /// <summary>Copie contrôlée d'un son du plan, nulle si elle n'est pas encore jouable.</summary>
+    public string? PlayablePath(PortalMedia sound) => media.PlayablePath(sound);
+
+    /// <summary>Protège des copies de la purge jusqu'à la libération.</summary>
+    public IDisposable Pin(IEnumerable<Guid> sounds) => media.Pin(sounds);
+
     public event Action? Changed;
 
     /// <summary>Redemande l'heure du portail au prochain tour (après un refus d'horloge).</summary>

@@ -50,7 +50,8 @@ public sealed class RundownStore(RundownRepository rundowns, MediaRepository med
     {
         if (await rundowns.GetAsync(id, token) is not { } info)
             return false;
-        var items = await rundowns.ListItemsAsync(id, token);
+        // Les écrans publicitaires viennent toujours du plan (POR-04).
+        var items = (await rundowns.ListItemsAsync(id, token)).Where(item => item.AdBreak is null).ToList();
         var paths = (await media.FindAsync([.. items.Select(item => item.MediaId).OfType<long>().Distinct()], token))
             .ToDictionary(track => track.Id, track => track.Path);
         RundownFile file = new(RundownFile.CurrentVersion, info.Name, info.AirDate,

@@ -239,6 +239,9 @@
                                     <DataTemplate>
                                         <Border x:Name="Edge" Background="{Binding CategoryBrush}" Width="6" CornerRadius="3" Margin="0,6" HorizontalAlignment="Left"/>
                                         <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding IsAdBreak}" Value="True">
+                                                <Setter TargetName="Edge" Property="Background" Value="{StaticResource OrangeBrush}"/>
+                                            </DataTrigger>
                                             <DataTrigger Binding="{Binding Kind}" Value="Stop">
                                                 <Setter TargetName="Edge" Property="Background" Value="{StaticResource ErrorBrush}"/>
                                             </DataTrigger>
@@ -323,6 +326,9 @@
                                             <ComboBox.Style>
                                                 <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
                                                     <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsAdBreak}" Value="True">
+                                                            <Setter Property="IsEnabled" Value="False"/>
+                                                        </DataTrigger>
                                                         <DataTrigger Binding="{Binding IsPlayed}" Value="True">
                                                             <Setter Property="IsEnabled" Value="False"/>
                                                         </DataTrigger>

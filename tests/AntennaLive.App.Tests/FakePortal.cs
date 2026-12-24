@@ -66,6 +66,29 @@ internal sealed class FakePortal(ManualTime time) : HttpMessageHandler
         }).ToArray()
     };
 
+    /// <summary>Écran à une heure choisie, avec quinze minutes de fenêtre.</summary>
+    public object Screen(Guid id, DateTimeOffset dueAt, string mode, params (Guid Sound, string Role, double Seconds)[] media) => new
+    {
+        id,
+        kind = "ad_break",
+        label = "Écran",
+        dueAt,
+        windowEnd = dueAt.AddMinutes(15),
+        mode,
+        locked = true,
+        intro = (string?)null,
+        media = media.Select((sound, position) => new
+        {
+            id = sound.Sound,
+            position,
+            role = sound.Role,
+            title = $"{sound.Role} {position}",
+            artist = (string?)null,
+            durationMs = (int)(sound.Seconds * 1000),
+            sha256 = Convert.ToHexStringLower(SHA256.HashData(sounds[sound.Sound]))
+        }).ToArray()
+    };
+
     public void Publish(params object[] screens)
     {
         items = screens;

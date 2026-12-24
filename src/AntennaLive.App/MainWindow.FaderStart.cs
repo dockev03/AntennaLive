@@ -43,6 +43,7 @@ public partial class MainWindow
     private void ArmAfterFader()
     {
         faderLaunch = null;
+        adBreakChained = CurrentRowIsAdBreak;
         rundownArmed = rundownMode != RundownMode.Manual;
     }
 

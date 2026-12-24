@@ -29,7 +29,7 @@ public partial class MainWindow
     }
 
     private RundownRow? GetRundownDragRow(object source) =>
-        GridDrag.Cell(RundownList, source) is { Column.IsReadOnly: true, DataContext: RundownRow row } &&
+        GridDrag.Cell(RundownList, source) is { Column.IsReadOnly: true, DataContext: RundownRow { IsAdBreak: false } row } &&
         (row.IsPlayed || !row.HasStarted) ? row : null;
 
     private void RundownDragOver(object sender, DragEventArgs e)
@@ -84,7 +84,7 @@ public partial class MainWindow
             var choices = byId.ToDictionary(item => item.Id, item => new CategoryChoice(item, item.Name, item.Name));
             if (tracks.Count > 0)
             {
-                index = Math.Clamp(index, rundownNext, rundownRows.Count);
+                index = InsertionIndex(index);
                 RecordRundownUndo();
                 BeginRundownEdit(index);
                 RundownRow? last = null;
@@ -92,7 +92,7 @@ public partial class MainWindow
                 {
                     var choice = track.CategoryId is long id ? choices.GetValueOrDefault(id, unclassified) : unclassified;
                     last = new RundownRow(new(track, choice));
-                    index = Math.Max(index, rundownNext);
+                    index = InsertionIndex(index);
                     rundownRows.Insert(index++, last);
                 }
                 FinishRundownEdit(last);
@@ -130,6 +130,8 @@ public partial class MainWindow
 
     internal void DropRundownRow(RundownRow row, int index)
     {
+        if (row.IsAdBreak)
+            return;
         if (!row.IsPlayed)
             MoveRundownRow(row, index);
         else if (index >= rundownNext && rundownRows.Contains(row))
@@ -138,12 +140,16 @@ public partial class MainWindow
 
     internal void InsertRundownTrack(MediaRow track, int index) => InsertRundownRow(new RundownRow(track), index);
 
+    /// <summary>Place permise la plus proche : après la lecture, jamais entre deux sons d'un écran (POR-04).</summary>
+    private int InsertionIndex(int index) =>
+        AdBreaks.Outside(rundownRows, Math.Clamp(index, rundownNext, rundownRows.Count));
+
     private void InsertRundownRow(RundownRow row, int index)
     {
-        index = Math.Clamp(index, rundownNext, rundownRows.Count);
+        index = InsertionIndex(index);
         RecordRundownUndo();
         BeginRundownEdit(index);
-        rundownRows.Insert(Math.Max(index, rundownNext), row);
+        rundownRows.Insert(InsertionIndex(index), row);
         FinishRundownEdit(row);
     }
 
@@ -151,10 +157,9 @@ public partial class MainWindow
     {
         ObserveRundownStarts();
         int index = rundownRows.IndexOf(row);
-        if (index < rundownNext)
+        if (index < rundownNext || row.IsAdBreak)
             return;
-        int destination = Math.Clamp(insertionIndex > index ? insertionIndex - 1 : insertionIndex,
-            rundownNext, rundownRows.Count - 1);
+        int destination = Destination();
         if (index == destination)
             return;
 
@@ -162,11 +167,13 @@ public partial class MainWindow
         BeginRundownEdit(Math.Min(index, destination));
         if (index >= rundownNext)
         {
-            rundownRows.Move(index, Math.Max(destination, rundownNext));
+            rundownRows.Move(index, Destination());
             FinishRundownEdit(row);
         }
         else
             FinishRundownEdit(null);
+
+        int Destination() => InsertionIndex(insertionIndex) is var at && at > index ? at - 1 : at;
     }
 
     private void RundownFirstClick(object sender, RoutedEventArgs e)
@@ -204,7 +211,7 @@ public partial class MainWindow
     private void TogglePriority(RundownPriority priority)
     {
         ObserveRundownStarts();
-        if (RundownList.SelectedItem is not RundownRow { HasStarted: false } row ||
+        if (RundownList.SelectedItem is not RundownRow { HasStarted: false, IsAdBreak: false } row ||
             rundownRows.IndexOf(row) < rundownNext ||
             (priority == RundownPriority.CutCandidate && row.Priority == RundownPriority.Required))
             return;
@@ -269,14 +276,15 @@ public partial class MainWindow
         bool selected = RundownList.SelectedItem is RundownRow;
         int index = selected ? rundownRows.IndexOf((RundownRow)RundownList.SelectedItem) : -1;
         bool editable = selected && index >= rundownNext && RundownList.SelectedItem is RundownRow { HasStarted: false };
-        RundownFirst.IsEnabled = editable && index > rundownNext;
+        bool locked = RundownList.SelectedItem is RundownRow { IsAdBreak: true }; // Écran du portail : rien ne s'y change.
+        RundownFirst.IsEnabled = editable && !locked && index > rundownNext;
         var priority = (RundownList.SelectedItem as RundownRow)?.Priority;
         RundownRemove.IsEnabled = editable && priority != RundownPriority.Required;
-        RundownRequired.IsEnabled = editable;
+        RundownRequired.IsEnabled = editable && !locked;
         RundownRequired.Content = priority == RundownPriority.Required ? RundownText.Unlock : RundownText.Lock;
         RundownCutCandidate.IsEnabled = editable && priority != RundownPriority.Required;
         RundownCutCandidate.Content = priority == RundownPriority.CutCandidate ? RundownText.UnmarkCut : RundownText.MarkCut;
-        RundownFixed.IsEnabled = editable && RundownList.SelectedItem is RundownRow { IsTrack: true };
+        RundownFixed.IsEnabled = editable && !locked && RundownList.SelectedItem is RundownRow { IsTrack: true };
         RundownReplace.IsEnabled = rundownStore is not null && RundownList.SelectedItem is RundownRow candidate && CanReplace(candidate);
         RundownFitTime.IsEnabled = rundownStore is not null && rundownNext < rundownRows.Count;
         RefreshRundownHistory();

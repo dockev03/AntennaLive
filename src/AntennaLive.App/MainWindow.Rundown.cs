@@ -99,7 +99,10 @@ public partial class MainWindow
         bool accepted = player.TryPlay();
         Report(accepted);
         if (accepted && resuming && rundownSource?.Deck == (PlayerId)index)
+        {
             rundownArmed = rundownMode != RundownMode.Manual;
+            adBreakChained = CurrentRowIsAdBreak;
+        }
         if (accepted && !resuming && index <= 1)
             SourcePicker.SelectedIndex = 1 - index;
     }

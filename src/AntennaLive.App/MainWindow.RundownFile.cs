@@ -78,6 +78,11 @@ public partial class MainWindow : IRundownHost
             NotifyRehearsal(RehearsalText.OpenRefused); // L'original est rechargé à la fin de la répétition, pas avant.
             return false;
         }
+        if (AdBreakOnAir)
+        {
+            RundownSaveStatus.Text = RundownText.AdBreakOnAir;
+            return false;
+        }
         if (RundownOnAir && !ConfirmRundown(RundownText.ConfirmOpen))
             return false;
         openingRundown = true;

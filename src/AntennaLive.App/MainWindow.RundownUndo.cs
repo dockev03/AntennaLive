@@ -33,9 +33,12 @@ public partial class MainWindow
         RefreshRundownHistory();
     }
 
-    /// <summary>Lignes à venir seulement : ce qui est joué ou à l'antenne ne s'annule jamais.</summary>
+    /// <summary>
+    /// Lignes à venir seulement : ce qui est joué ou à l'antenne ne s'annule jamais. Les écrans publicitaires suivent le plan,
+    /// pas l'historique (POR-04) : verrouillés, ils restent en place.
+    /// </summary>
     private RundownLineState[] CaptureRundown() =>
-        [.. rundownRows.Skip(rundownNext).Select(row => new RundownLineState(row, row.Transition, row.Fixed, row.Priority))];
+        [.. rundownRows.Skip(rundownNext).Where(row => !row.IsAdBreak).Select(row => new RundownLineState(row, row.Transition, row.Fixed, row.Priority))];
 
     private void ForgetRundownHistory()
     {

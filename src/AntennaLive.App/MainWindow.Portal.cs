@@ -15,6 +15,7 @@ public partial class MainWindow
         service.Changed += Queue;
         Closed += (_, _) => service.Changed -= Queue;
         Refresh();
+        _ = LoadStartedAdBreaksAsync(lifetime.Token);
 
         void Queue() => Dispatcher.InvokeAsync(Refresh);
         void Refresh() => bannerModel.SetPortal(service.Snapshot);

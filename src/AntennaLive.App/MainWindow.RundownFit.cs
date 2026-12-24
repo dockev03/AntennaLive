@@ -256,7 +256,7 @@ public partial class MainWindow
         List<PlaylistPlay> plays = [];
         foreach (var row in rundownRows)
         {
-            if (row == except || !row.IsPlayable)
+            if (row == except || !row.IsPlayable || row.IsAdBreak)
                 continue;
             if ((row.StartedAt ?? EstimatedStart(row)) is not { } at)
                 continue;
