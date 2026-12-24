@@ -6,10 +6,17 @@ public enum PortalMode { Soft, Strict }
 
 /// <summary>Son d'un élément du plan. <see cref="Id"/> désigne toujours le même fichier, <see cref="Sha256"/> le prouve.</summary>
 public sealed record PortalMedia(Guid Id, int Position, string Role, string Title, string? Artist, TimeSpan Duration,
-    string Sha256);
+    string Sha256, DateTimeOffset? ExpiresAt = null);
 
 public sealed record PortalPlanItem(Guid Id, string Label, DateTimeOffset DueAt, DateTimeOffset WindowEnd, PortalMode Mode,
-    bool Locked, IReadOnlyList<PortalMedia> Media);
+    bool Locked, IReadOnlyList<PortalMedia> Media, string Kind = PortalPlanItem.AdBreak, string? Intro = null)
+{
+    public const string AdBreak = "ad_break";
+    public const string Segment = "segment";
+    public const string Fallback = "fallback";
+
+    public bool IsAdBreak => Kind == AdBreak;
+}
 
 public sealed record PortalPlan(long Revision, IReadOnlyList<PortalPlanItem> Items)
 {
@@ -19,8 +26,8 @@ public sealed record PortalPlan(long Revision, IReadOnlyList<PortalPlanItem> Ite
     public IEnumerable<PortalMedia> DistinctMedia => Items.SelectMany(item => item.Media).DistinctBy(media => media.Id);
 
     /// <summary>
-    /// Lit la réponse de <c>GET /plan</c> (contrat studio-v1). Seuls les écrans (<c>ad_break</c>) sont gardés : les autres
-    /// <c>kind</c> et les champs inconnus sont ignorés. Un écran illisible refuse tout le plan (<see cref="JsonException"/>) :
+    /// Lit la réponse de <c>GET /plan</c> (contrat studio-v1) : écrans, chroniques et secours. Les autres <c>kind</c> et les
+    /// champs inconnus sont ignorés. Un élément illisible refuse tout le plan (<see cref="JsonException"/>) :
     /// le plan précédent sert encore, plutôt qu'un plan amputé.
     /// </summary>
     public static PortalPlan Parse(ReadOnlyMemory<byte> json)
@@ -34,13 +41,18 @@ public sealed record PortalPlan(long Revision, IReadOnlyList<PortalPlanItem> Ite
             var items = new List<PortalPlanItem>();
             foreach (var item in root.GetProperty("items").EnumerateArray())
             {
-                if (item.GetProperty("kind").GetString() != "ad_break")
+                if (item.GetProperty("kind").GetString() is not
+                    (PortalPlanItem.AdBreak or PortalPlanItem.Segment or PortalPlanItem.Fallback))
                     continue;
-                var media = item.GetProperty("media").EnumerateArray().Select(ParseMedia).OrderBy(m => m.Position).ToArray();
-                items.Add(new(item.GetProperty("id").GetGuid(), item.GetProperty("label").GetString() ?? "",
-                    item.GetProperty("dueAt").GetDateTimeOffset(), item.GetProperty("windowEnd").GetDateTimeOffset(),
-                    item.GetProperty("mode").GetString() == "strict" ? PortalMode.Strict : PortalMode.Soft,
-                    item.GetProperty("locked").GetBoolean(), media));
+                try
+                {
+                    items.Add(ParseItem(item));
+                }
+                catch (Exception error) when (item.GetProperty("kind").GetString() != PortalPlanItem.AdBreak &&
+                    error is KeyNotFoundException or InvalidOperationException or FormatException or JsonException)
+                {
+                    // Une chronique illisible est écartée : elle ne doit pas retirer les écrans publicitaires.
+                }
             }
             return new(root.GetProperty("revision").GetInt64(), items);
         }
@@ -50,7 +62,17 @@ public sealed record PortalPlan(long Revision, IReadOnlyList<PortalPlanItem> Ite
         }
     }
 
-    private static PortalMedia ParseMedia(JsonElement media)
+    private static PortalPlanItem ParseItem(JsonElement item)
+    {
+        var media = item.GetProperty("media").EnumerateArray().Select(ParseMedia).OrderBy(m => m.Position).ToArray();
+        return new(item.GetProperty("id").GetGuid(), item.GetProperty("label").GetString() ?? "",
+            item.GetProperty("dueAt").GetDateTimeOffset(), item.GetProperty("windowEnd").GetDateTimeOffset(),
+            item.GetProperty("mode").GetString() == "strict" ? PortalMode.Strict : PortalMode.Soft,
+            item.GetProperty("locked").GetBoolean(), media, item.GetProperty("kind").GetString()!,
+            item.TryGetProperty("intro", out var intro) ? intro.GetString() : null);
+    }
+
+    internal static PortalMedia ParseMedia(JsonElement media)
     {
         string sha256 = media.GetProperty("sha256").GetString() ?? "";
         if (sha256.Length != 64 || !sha256.All(char.IsAsciiHexDigit))
@@ -58,6 +80,11 @@ public sealed record PortalPlan(long Revision, IReadOnlyList<PortalPlanItem> Ite
         return new(media.GetProperty("id").GetGuid(), media.GetProperty("position").GetInt32(),
             media.GetProperty("role").GetString() ?? "", media.GetProperty("title").GetString() ?? "",
             media.GetProperty("artist").GetString(),
-            TimeSpan.FromMilliseconds(media.GetProperty("durationMs").GetInt32()), sha256.ToLowerInvariant());
+            TimeSpan.FromMilliseconds(media.GetProperty("durationMs").GetInt32()), sha256.ToLowerInvariant(),
+            ParseExpiry(media));
     }
+
+    /// <summary>Champ absent ou nul : le son ne périme pas.</summary>
+    internal static DateTimeOffset? ParseExpiry(JsonElement sound) =>
+        sound.TryGetProperty("expiresAt", out var at) && at.ValueKind != JsonValueKind.Null ? at.GetDateTimeOffset() : null;
 }

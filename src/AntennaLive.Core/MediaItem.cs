@@ -4,6 +4,8 @@ public sealed record MediaItem(long Id, string Path, string Title, string? Artis
     long? Year, string? Genre, long DurationTicks, long? CategoryId)
 {
     public MediaValidity Validity { get; init; }
+    /// <summary>Son venu du portail, nul pour un média de la médiathèque.</summary>
+    public PortalSound? Portal { get; init; }
     public long? TrackNumber { get; init; }
     public long? TrackCount { get; init; }
     public long? DiscNumber { get; init; }

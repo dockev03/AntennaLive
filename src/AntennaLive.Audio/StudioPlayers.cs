@@ -87,6 +87,12 @@ public sealed class StudioPlayers : IWaveProvider, IAsyncDisposable
 
     public void SynchronizeMediaValidity() => validity.Synchronize();
 
+    /// <summary>Sons du portail en médiathèque (POR-08), depuis n'importe quel thread sauf celui du rendu.</summary>
+    public void SetPortalSounds(IReadOnlyDictionary<long, PortalGate> sounds) => validity.SetPortal(sounds);
+
+    /// <summary>Origine d'une chronique, nulle pour tout autre média.</summary>
+    public AdBreakOrigin? PortalOrigin(long? mediaId) => validity.OriginOf(mediaId);
+
     public bool CanStartMedia(long? mediaId, TimeSpan delay = default) => validity.Allows(mediaId, delay);
 
     public Player this[PlayerId id] => players[(int)id];

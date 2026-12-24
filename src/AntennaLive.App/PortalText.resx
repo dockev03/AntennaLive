@@ -49,4 +49,27 @@
   <data name="SendPlays" xml:space="preserve"><value>Envoyer ces passages ici</value></data>
   <data name="BadPlay" xml:space="preserve"><value>PASSAGE REFUSÉ</value></data>
   <data name="BadPlayDetail" xml:space="preserve"><value>Un passage réel a été refusé par le portail : il est gardé ici mais ne sera plus renvoyé.</value></data>
+  <data name="Fallback" xml:space="preserve"><value>Secours</value></data>
+  <data name="Unavailable" xml:space="preserve"><value>Indisponible</value></data>
+  <data name="DueAt" xml:space="preserve"><value>prévu {0:dd/MM HH:mm}</value></data>
+  <data name="ExpiresAt" xml:space="preserve"><value>valide jusqu’au {0:dd/MM HH:mm}</value></data>
+  <data name="ScheduleColumn" xml:space="preserve"><value>Portail</value></data>
+  <data name="IntroColumn" xml:space="preserve"><value>Lancement</value></data>
+  <data name="Locked" xml:space="preserve"><value>Ce son vient du portail : il se modifie au portail.</value></data>
+  <data name="LoadRundown" xml:space="preserve"><value>Charger le conducteur du portail</value></data>
+  <data name="ReloadRundown" xml:space="preserve"><value>Recharger le conducteur du portail</value></data>
+  <data name="RundownChanged" xml:space="preserve"><value>Le conducteur a changé au portail.</value></data>
+  <data name="RundownOrphan" xml:space="preserve"><value>Attention : le créneau de cette émission n’est plus dans la grille.</value></data>
+  <data name="OrphanMark" xml:space="preserve"><value>créneau modifié</value></data>
+  <data name="ChooseRundown" xml:space="preserve"><value>Choisissez l’émission à charger.</value></data>
+  <data name="Load" xml:space="preserve"><value>Charger</value></data>
+  <data name="CancelLoad" xml:space="preserve"><value>Annuler</value></data>
+  <data name="NoRundown" xml:space="preserve"><value>Aucun conducteur du portail pour hier ou aujourd’hui.</value></data>
+  <data name="RundownLoaded" xml:space="preserve"><value>Conducteur du portail chargé.</value></data>
+  <data name="RundownReloaded" xml:space="preserve"><value>Conducteur rechargé. « Annuler » revient en arrière.</value></data>
+  <data name="RundownFailed" xml:space="preserve"><value>Chargement du conducteur impossible.</value></data>
+  <data name="ConfirmReload" xml:space="preserve"><value>{0} ligne(s) modifiée(s), déplacée(s) ou retirée(s) au studio seront remplacées par le portail. Les lignes ajoutées au studio et les lignes jouées sont gardées. Recharger ?</value></data>
+  <data name="SoundUnavailable" xml:space="preserve"><value>Son indisponible : {0}</value></data>
+  <data name="ScreenPending" xml:space="preserve"><value>Écran publicitaire : {0}</value></data>
+  <data name="ScreenMissing" xml:space="preserve"><value>Écran absent du plan : {0}</value></data>
 </root>

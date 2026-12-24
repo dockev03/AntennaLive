@@ -377,6 +377,8 @@
                         <Button x:Name="RundownAddComment" Content="{x:Static local:RundownText.AddComment}" Click="RundownAddCommentClick"/>
                         <Button local:SimplifiedView.IsAdvanced="True" x:Name="ImportOnAirDesk" IsEnabled="False" Content="{x:Static local:RundownText.OnAirDeskImport}"
                                 Click="ImportOnAirDeskClick"/>
+                        <Button x:Name="ImportPortalRundown" Content="{x:Static local:PortalText.LoadRundown}" Visibility="Collapsed"
+                                Click="ImportPortalRundownClick"/>
                         <CheckBox local:SimplifiedView.IsAdvanced="True" x:Name="RundownShowComments" Content="{x:Static local:RundownText.ShowComments}" IsChecked="True"
                                   Click="RundownShowCommentsClick" Margin="12,0,0,0" Foreground="{StaticResource TextBrush}"/>
                     </WrapPanel>
@@ -393,6 +395,12 @@
                             </Style>
                         </StackPanel.Resources>
                         <TextBlock x:Name="OnAirDeskImportStatus" Foreground="{StaticResource MutedBrush}"/>
+                        <WrapPanel x:Name="PortalRundownPanel" Visibility="Collapsed">
+                            <TextBlock x:Name="PortalRundownNotice" Foreground="{StaticResource WarningBrush}" TextWrapping="Wrap"
+                                       VerticalAlignment="Center" Margin="4,0,8,0"/>
+                            <Button x:Name="ReloadPortalRundown" Content="{x:Static local:PortalText.ReloadRundown}"
+                                    Click="ReloadPortalRundownClick"/>
+                        </WrapPanel>
                         <TextBlock x:Name="OnAirDeskPlayStatus" Foreground="{StaticResource WarningBrush}"/>
                     </StackPanel>
                     <WrapPanel Margin="0,0,0,10">

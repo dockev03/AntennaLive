@@ -15,6 +15,7 @@ internal sealed class FakePortal(ManualTime time) : HttpMessageHandler
 
     private readonly Dictionary<Guid, byte[]> sounds = [];
     private readonly Dictionary<Guid, byte[]> served = [];
+    private readonly Dictionary<string, object[]> rundowns = [];
     private object[] items = [];
     private long revision;
 
@@ -31,6 +32,7 @@ internal sealed class FakePortal(ManualTime time) : HttpMessageHandler
     public List<string> Requests { get; } = [];
     public List<long?> Ranges { get; } = [];
     public int NotModified { get; private set; }
+    public int RundownsNotModified { get; private set; }
 
     /// <summary>Passages enregistrés, par événement, avec leur corps exact.</summary>
     public Dictionary<Guid, string> Plays { get; } = [];
@@ -101,6 +103,62 @@ internal sealed class FakePortal(ManualTime time) : HttpMessageHandler
         }).ToArray()
     };
 
+    /// <summary>Chronique ou secours du plan : un son par identifiant.</summary>
+    public object Chronicle(Guid id, string kind, DateTimeOffset dueAt, DateTimeOffset? expiresAt, params Guid[] media) => new
+    {
+        id,
+        kind,
+        label = "Chronique cinéma",
+        dueAt,
+        windowEnd = dueAt + Window,
+        mode = "soft",
+        locked = false,
+        intro = "Place au cinéma.",
+        media = media.Select((sound, position) => new
+        {
+            id = sound,
+            position,
+            role = "chronicle",
+            title = "Cinéma",
+            artist = (string?)null,
+            durationMs = 90000,
+            sha256 = Hash(sound),
+            expiresAt
+        }).ToArray()
+    };
+
+    /// <summary>Ligne d'un conducteur du portail.</summary>
+    public object Line(Guid id, string type, string label, Guid? planItemId = null, Guid? sound = null, int seconds = 0,
+        DateTimeOffset? fixedAt = null, bool toCut = false, string? artist = null) => new
+        {
+            id,
+            type,
+            label,
+            artist,
+            durationSeconds = seconds,
+            fixedAt,
+            toCut,
+            planItemId,
+            sound = sound is { } free
+            ? new { id = free, role = "chronicle", durationMs = 60000, sha256 = Hash(free), expiresAt = "2030-01-01T00:00:00Z" }
+            : null
+        };
+
+    public object Show(Guid blockKey, DateTimeOffset start, bool orphan, params object[] lines) => new
+    {
+        blockKey,
+        show = "La Matinale",
+        kind = "live",
+        start,
+        end = start.AddHours(2),
+        orphan,
+        lines
+    };
+
+    public void PublishRundowns(DateOnly date, params object[] shows) => rundowns[date.ToString("yyyy-MM-dd")] = shows;
+
+    private string Hash(Guid sound) => Convert.ToHexStringLower(SHA256.HashData(sounds[sound]));
+
     public void Publish(params object[] screens)
     {
         items = screens;
@@ -133,6 +191,20 @@ internal sealed class FakePortal(ManualTime time) : HttpMessageHandler
             if (request.Headers.IfNoneMatch.Contains(etag))
             {
                 NotModified++;
+                return new(HttpStatusCode.NotModified);
+            }
+            var response = new HttpResponseMessage { Content = new StringContent(json, Encoding.UTF8, "application/json") };
+            response.Headers.ETag = etag;
+            return response;
+        }
+        if (route.StartsWith("rundowns/", StringComparison.Ordinal))
+        {
+            string date = route["rundowns/".Length..];
+            string json = JsonSerializer.Serialize(new { version = 1, date, rundowns = rundowns.GetValueOrDefault(date, []) });
+            var etag = new EntityTagHeaderValue($"\"{Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(json)))}\"");
+            if (request.Headers.IfNoneMatch.Contains(etag))
+            {
+                RundownsNotModified++;
                 return new(HttpStatusCode.NotModified);
             }
             var response = new HttpResponseMessage { Content = new StringContent(json, Encoding.UTF8, "application/json") };

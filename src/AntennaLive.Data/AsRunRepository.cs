@@ -66,6 +66,7 @@ public sealed class AsRunRepository(StudioDatabase database)
                            WHERE media_tag.media_id = media.id AND tag.name_key = @Tag) AS French
             FROM as_run log
             JOIN media ON media.id = log.media_id
+                AND NOT EXISTS (SELECT 1 FROM media_portal p WHERE p.media_id = media.id)
             LEFT JOIN tree ON tree.id = media.category_id
             LEFT JOIN rundown ON rundown.id = log.rundown_id
             WHERE log.started_utc_ticks >= @From AND log.started_utc_ticks < @Until

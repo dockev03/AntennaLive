@@ -76,7 +76,9 @@ public partial class MainWindow
         var now = rundownClock.Now;
         fixedPoints = RundownFixedTimes.Points(rundownRows, rundownNext, openRundown?.AirDate, now, fixedSince, time.LocalTimeZone);
         if (rundownMode != RundownMode.Manual)
-            fixedPoints = [.. fixedPoints.Where(point => CanStartAtFixedTime(point, now))];
+            fixedPoints = [.. fixedPoints.Where(point => CanStartAtFixedTime(point, now) &&
+                !(rundownRows[point.Index] is { IsPlayable: true } row && row.Media.Portal is { WindowEnd: { } end } &&
+                    end <= (point.At > now ? point.At : now)))];
         RundownRow? due = null;
         foreach (var point in fixedPoints)
         {

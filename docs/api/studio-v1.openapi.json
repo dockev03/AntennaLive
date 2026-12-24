@@ -150,14 +150,13 @@
             "$ref": "#/components/responses/Problem"
           }
         },
-        "description": "id est celui d'un son du plan. Hors du plan : 404 not_found. Formats : mp3, wav, flac, aac, ogg, annoncés par Content-Type. ETag : le sha256. N'utiliser le fichier qu'après contrôle du sha256."
+        "description": "Sert les sons du plan et les sons libres des conducteurs proposés, sinon 404."
       }
     },
     "/rundowns/{date}": {
       "get": {
-        "x-status": "planned",
-        "x-step": "06c",
         "summary": "Conducteurs du jour, avec ETag",
+        "description": "Conducteurs préparés dont le créneau commence à cette date, heure de la station. D'hier à 13 jours après aujourd'hui ; hors de cette plage, la liste est vide. Renvoyer l'ETag reçu dans If-None-Match.",
         "parameters": [
           {
             "name": "date",
@@ -171,7 +170,17 @@
         ],
         "responses": {
           "200": {
-            "description": "Schéma défini à l'étape"
+            "description": "Conducteurs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Rundowns"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Conducteurs inchangés"
           },
           "default": {
             "$ref": "#/components/responses/Problem"
@@ -522,6 +531,14 @@
                       "sha256": {
                         "type": "string",
                         "description": "Hexadécimal, en minuscules"
+                      },
+                      "expiresAt": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "format": "date-time",
+                        "description": "Fin de validité du son. null : il ne périme pas."
                       }
                     },
                     "required": [
@@ -728,6 +745,182 @@
         },
         "required": [
           "code"
+        ]
+      },
+      "Rundowns": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "rundowns": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "blockKey": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "Stable pour ce conducteur à cette date"
+                },
+                "show": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "live",
+                    "recorded"
+                  ]
+                },
+                "start": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "end": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "orphan": {
+                  "type": "boolean",
+                  "description": "Son créneau n'est plus dans la grille publiée"
+                },
+                "lines": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "sound",
+                          "mic",
+                          "title",
+                          "ad_break",
+                          "note"
+                        ]
+                      },
+                      "label": {
+                        "type": "string"
+                      },
+                      "artist": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "durationSeconds": {
+                        "type": "integer"
+                      },
+                      "start": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "Heure calculée"
+                      },
+                      "fixedAt": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "format": "date-time",
+                        "description": "Heure imposée"
+                      },
+                      "toCut": {
+                        "type": "boolean"
+                      },
+                      "planItemId": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "format": "uuid",
+                        "description": "Écran ou chronique : le son est celui de cet élément du plan"
+                      },
+                      "sound": {
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "description": "Fichier précis, à lire par GET /media/{id}"
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "segment",
+                              "spot",
+                              "jingle",
+                              "music",
+                              "fallback"
+                            ]
+                          },
+                          "durationMs": {
+                            "type": "integer"
+                          },
+                          "sha256": {
+                            "type": "string",
+                            "description": "Hexadécimal, en minuscules"
+                          },
+                          "expiresAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "role",
+                          "durationMs",
+                          "sha256",
+                          "expiresAt"
+                        ],
+                        "description": "Son libre, hors du plan. Jamais avec planItemId."
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "type",
+                      "label",
+                      "artist",
+                      "durationSeconds",
+                      "start",
+                      "fixedAt",
+                      "toCut",
+                      "planItemId",
+                      "sound"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "blockKey",
+                "show",
+                "kind",
+                "start",
+                "end",
+                "orphan",
+                "lines"
+              ]
+            }
+          }
+        },
+        "required": [
+          "version",
+          "date",
+          "rundowns"
         ]
       }
     }

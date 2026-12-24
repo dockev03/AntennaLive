@@ -53,6 +53,28 @@ public sealed record MediaRow(MediaItem Track, CategoryChoice Category)
     public string TagDisplay => string.Join(", ", Track.Tags);
 
     public bool HasIntroEnd => Track.Markers.IntroEnd.HasValue;
+
+    /// <summary>Chronique du portail (POR-08) : heure prévue, secours, validité. Vide pour un média local.</summary>
+    public string PortalInfo
+    {
+        get
+        {
+            if (Track.Portal is not { IsChronicle: true } sound)
+                return "";
+            var parts = new List<string>();
+            if (sound.Kind == PortalSound.Fallback)
+                parts.Add(PortalText.Fallback);
+            if (!sound.Active)
+                parts.Add(PortalText.Unavailable);
+            if (sound.DueAt is { } due)
+                parts.Add(string.Format(PortalText.DueAt, due.ToLocalTime()));
+            if (sound.ExpiresAt is { } end)
+                parts.Add(string.Format(PortalText.ExpiresAt, end.ToLocalTime()));
+            return string.Join(" · ", parts);
+        }
+    }
+
+    public string PortalIntro => Track.Portal?.Intro ?? "";
 }
 
 public sealed partial class LibraryViewModel(MediaRepository media, CategoryRepository categories,
@@ -430,8 +452,9 @@ public sealed partial class LibraryViewModel(MediaRepository media, CategoryRepo
         }
 
         var byId = choices.Skip(1).ToDictionary(c => c.Value!.Id);
-        var tracks = await media.ListAsync(token);
-        var fileStates = await MediaFileAvailability.CheckAsync(tracks, token);
+        var local = await media.ListAsync(token);
+        var fileStates = await MediaFileAvailability.CheckAsync(local, token);
+        var tracks = local.Concat(await media.ListChroniclesAsync(token)).ToList();
         var (rows, tags, decades) = await Task.Run(() =>
         {
             var versionCounts = tracks.Where(t => t.WorkId is not null).GroupBy(t => t.WorkId!.Value)

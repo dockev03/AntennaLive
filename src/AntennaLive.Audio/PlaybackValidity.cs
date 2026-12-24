@@ -8,6 +8,8 @@ internal sealed class PlaybackValidity(TimeProvider time, IClock? clock)
     private readonly Lock control = new();
     private Dictionary<long, MediaValidity> periods = [];
     private Dictionary<long, (long From, long Until)> bounds = [];
+    private Dictionary<long, PortalGate> gates = [];
+    private Dictionary<long, AdBreakOrigin> origins = [];
     private (DateTimeOffset Utc, long Timestamp, TimeZoneInfo Zone)? reference;
 
     public void Replace(IEnumerable<KeyValuePair<long, MediaValidity>> values)
@@ -31,12 +33,27 @@ internal sealed class PlaybackValidity(TimeProvider time, IClock? clock)
         }
     }
 
+    /// <summary>Sons du portail : retiré ou périmé, il ne se lance plus ; son origine bloque sa vitesse (POR-09).</summary>
+    public void SetPortal(IReadOnlyDictionary<long, PortalGate> sounds)
+    {
+        lock (control)
+        {
+            gates = new(sounds);
+            Volatile.Write(ref origins, sounds.Where(pair => pair.Value.Origin is not null)
+                .ToDictionary(pair => pair.Key, pair => pair.Value.Origin!));
+            UpdateDeadlines();
+        }
+    }
+
+    public AdBreakOrigin? OriginOf(long? mediaId) =>
+        mediaId is { } id && Volatile.Read(ref origins).TryGetValue(id, out var origin) ? origin : null;
+
     // L'interface recale les échéances si l'heure ou le fuseau du poste a changé.
     public void Synchronize()
     {
         lock (control)
         {
-            if (periods.Count > 0 && reference is { } sample &&
+            if (bounds.Count > 0 && reference is { } sample &&
                 (!ReferenceEquals(sample.Zone, time.LocalTimeZone) ||
                  ((UtcNow - sample.Utc) - time.GetElapsedTime(sample.Timestamp)).Duration() > TimeSpan.FromSeconds(1)))
                 UpdateDeadlines();
@@ -55,7 +72,22 @@ internal sealed class PlaybackValidity(TimeProvider time, IClock? clock)
         foreach (var (id, period) in periods)
             deadlines[id] = (Deadline(period.From == DateOnly.MinValue ? null : period.From, long.MinValue),
                 Deadline(period.To == DateOnly.MaxValue ? null : period.To?.AddDays(1), long.MaxValue));
+        foreach (var (id, gate) in gates)
+        {
+            var (from, until) = deadlines.TryGetValue(id, out var period) ? period : (long.MinValue, long.MaxValue);
+            if (!gate.Active)
+                until = long.MinValue;
+            else if (gate.ExpiresAt is { } expires)
+                until = Math.Min(until, Ticks(expires));
+            deadlines[id] = (from, until);
+        }
         Volatile.Write(ref bounds, deadlines);
+
+        long Ticks(DateTimeOffset at)
+        {
+            double distance = (at - now).TotalSeconds * time.TimestampFrequency;
+            return (long)Math.Clamp(distance, long.MinValue / 2d, long.MaxValue / 2d) + timestamp;
+        }
 
         long Deadline(DateOnly? date, long unbounded)
         {
@@ -68,8 +100,7 @@ internal sealed class PlaybackValidity(TimeProvider time, IClock? clock)
             var offset = zone.IsAmbiguousTime(local)
                 ? zone.GetAmbiguousTimeOffsets(local).Max()
                 : zone.GetUtcOffset(local);
-            double distance = (new DateTimeOffset(local, offset) - now).TotalSeconds * time.TimestampFrequency;
-            return (long)Math.Clamp(distance, long.MinValue / 2d, long.MaxValue / 2d) + timestamp;
+            return Ticks(new DateTimeOffset(local, offset));
         }
     }
 

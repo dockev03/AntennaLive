@@ -49,4 +49,27 @@
   <data name="SendPlays" xml:space="preserve"><value>Send these plays here</value></data>
   <data name="BadPlay" xml:space="preserve"><value>PLAY REFUSED</value></data>
   <data name="BadPlayDetail" xml:space="preserve"><value>The portal refused an actual play: it is kept here but will not be sent again.</value></data>
+  <data name="Fallback" xml:space="preserve"><value>Fallback</value></data>
+  <data name="Unavailable" xml:space="preserve"><value>Unavailable</value></data>
+  <data name="DueAt" xml:space="preserve"><value>due {0:dd/MM HH:mm}</value></data>
+  <data name="ExpiresAt" xml:space="preserve"><value>valid until {0:dd/MM HH:mm}</value></data>
+  <data name="ScheduleColumn" xml:space="preserve"><value>Portal</value></data>
+  <data name="IntroColumn" xml:space="preserve"><value>Intro text</value></data>
+  <data name="Locked" xml:space="preserve"><value>This sound comes from the portal: change it there.</value></data>
+  <data name="LoadRundown" xml:space="preserve"><value>Load portal rundown</value></data>
+  <data name="ReloadRundown" xml:space="preserve"><value>Reload portal rundown</value></data>
+  <data name="RundownChanged" xml:space="preserve"><value>The rundown changed on the portal.</value></data>
+  <data name="RundownOrphan" xml:space="preserve"><value>Warning: this show slot is no longer on the schedule.</value></data>
+  <data name="OrphanMark" xml:space="preserve"><value>slot changed</value></data>
+  <data name="ChooseRundown" xml:space="preserve"><value>Choose the show to load.</value></data>
+  <data name="Load" xml:space="preserve"><value>Load</value></data>
+  <data name="CancelLoad" xml:space="preserve"><value>Cancel</value></data>
+  <data name="NoRundown" xml:space="preserve"><value>No portal rundown for yesterday or today.</value></data>
+  <data name="RundownLoaded" xml:space="preserve"><value>Portal rundown loaded.</value></data>
+  <data name="RundownReloaded" xml:space="preserve"><value>Rundown reloaded. Undo restores it.</value></data>
+  <data name="RundownFailed" xml:space="preserve"><value>Could not load the rundown.</value></data>
+  <data name="ConfirmReload" xml:space="preserve"><value>{0} line(s) changed, moved or removed in the studio will be replaced by the portal version. Lines added in the studio and played lines are kept. Reload?</value></data>
+  <data name="SoundUnavailable" xml:space="preserve"><value>Sound unavailable: {0}</value></data>
+  <data name="ScreenPending" xml:space="preserve"><value>Ad break: {0}</value></data>
+  <data name="ScreenMissing" xml:space="preserve"><value>Ad break not in the plan: {0}</value></data>
 </root>

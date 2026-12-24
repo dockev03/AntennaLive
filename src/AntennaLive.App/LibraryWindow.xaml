@@ -215,6 +215,17 @@
             <DataGrid.Columns>
                 <DataGridTextColumn Header="{x:Static local:LibraryText.Title}" Binding="{Binding Track.Title}" Width="2*" MinWidth="150"/>
                 <DataGridTextColumn Header="{x:Static local:LibraryText.Artist}" Binding="{Binding Track.Artist}" Width="*" MinWidth="120"/>
+                <DataGridTextColumn x:Name="PortalColumn" Header="{x:Static local:PortalText.ScheduleColumn}" Binding="{Binding PortalInfo}"
+                                    Width="220" MinWidth="160" Visibility="Collapsed"/>
+                <DataGridTextColumn x:Name="IntroColumn" Header="{x:Static local:PortalText.IntroColumn}" Binding="{Binding PortalIntro}"
+                                    Width="260" MinWidth="160" Visibility="Collapsed">
+                    <DataGridTextColumn.ElementStyle>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                            <Setter Property="ToolTip" Value="{Binding PortalIntro}"/>
+                        </Style>
+                    </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
                 <DataGridTextColumn Header="{x:Static local:DuplicatesText.VersionsColumn}" Binding="{Binding VersionDisplay}"
                                     SortMemberPath="Track.WorkId" Width="130" MinWidth="100"/>
                 <DataGridTextColumn Header="{x:Static local:LibraryText.Duration}" Binding="{Binding Track.Duration, StringFormat=hh\\:mm\\:ss\\.f}" Width="104" MinWidth="104"/>

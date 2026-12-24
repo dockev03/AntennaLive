@@ -147,8 +147,26 @@ public partial class MainWindow : Window
         if (first >= 0)
             BeginRundownEdit(first);
 
-        foreach (var row in rundownRows)
+        for (int i = 0; i < rundownRows.Count; i++)
+        {
+            var row = rundownRows[i];
+            if (track.Portal is not null && row.IsPlayable && row.Media.Id == track.Id && !row.HasStarted && !row.IsPlayed)
+            {
+                // Préparée avec l'ancien fichier : à refaire. Un titre changé par le plan remplace la ligne.
+                row.Audio?.Cancel();
+                if (row.Audio?.Started != true)
+                    row.Audio = null;
+                if (row.Display.Title != track.Title || row.Display.Artist != track.Artist)
+                {
+                    var replaced = RundownRow.Restore(row.ToItem() with { Title = track.Title, Artist = track.Artist },
+                        new MediaRow(track, new(null, "", "")));
+                    replaced.CategoryBrush = row.CategoryBrush;
+                    rundownRows[i] = replaced;
+                    continue;
+                }
+            }
             row.Relink(track);
+        }
         if (first >= 0)
             FinishRundownEdit(null);
         return Task.CompletedTask;
