@@ -1,0 +1,248 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Text;
+using System.Text.Json;
+
+namespace AntennaLive.Integrations.Portal;
+
+/// <summary>Issue d'un appel au portail.</summary>
+public enum PortalCall
+{
+    Ok,
+    NotModified,
+    /// <summary>Jeton inconnu ou révoqué : une nouvelle association est nécessaire.</summary>
+    Unauthorized,
+    PairingInvalid,
+    TooManyAttempts,
+    /// <summary>Réseau, certificat, délai, ou réponse inattendue : nouvel essai plus tard.</summary>
+    Failed
+}
+
+public sealed record PortalPairing(string Token, string Name, string Kind)
+{
+    public const string AntennaLiveKind = "antenna_live";
+
+    public override string ToString() => $"{Name} ({Kind})"; // Le jeton ne doit atteindre aucun journal.
+}
+
+public sealed record PortalHello(DateTimeOffset ServerTime, string StationName);
+
+/// <param name="ClockOffset">Heure du serveur moins heure du PC, au milieu de l'aller-retour : négatif si le PC avance.</param>
+public sealed record PortalHelloResult(PortalCall Status, PortalHello? Hello = null, TimeSpan ClockOffset = default);
+
+public sealed record PortalPlanResult(PortalCall Status, byte[]? Body = null, string? ETag = null);
+
+public sealed record PortalPairResult(PortalCall Status, PortalPairing? Pairing = null);
+
+/// <summary>Réponse de <c>GET /media/{id}</c>, à fermer après lecture.</summary>
+public sealed class PortalDownload(HttpResponseMessage? response, Stream? content) : IDisposable
+{
+    public PortalCall Status { get; init; }
+    /// <summary>Vrai pour un 206 : la suite du fichier partiel. Faux : le fichier entier.</summary>
+    public bool Partial { get; init; }
+    /// <summary>Extension déduite du <c>Content-Type</c> ; nulle pour un format inconnu.</summary>
+    public string? Extension { get; init; }
+    public Stream Content => content ?? Stream.Null;
+
+    public void Dispose()
+    {
+        content?.Dispose();
+        response?.Dispose();
+    }
+}
+
+/// <summary>Adresse du portail : HTTPS public ou privé, certificat validé normalement, sans option pour l'ignorer.</summary>
+public static class PortalAddress
+{
+    public static Uri? Parse(string text)
+    {
+        text = text.Trim();
+        if (text.Length == 0)
+            return null;
+        if (!text.Contains("://", StringComparison.Ordinal))
+            text = "https://" + text;
+        if (!text.EndsWith('/'))
+            text += "/";
+        return Uri.TryCreate(text, UriKind.Absolute, out var address) && IsValid(address) ? address : null;
+    }
+
+    public static bool IsValid(Uri address) =>
+        address.IsAbsoluteUri && address.Scheme == Uri.UriSchemeHttps && address.Host.Length > 0 &&
+        address.UserInfo.Length == 0 && address.Query.Length == 0 && address.Fragment.Length == 0 &&
+        address.AbsolutePath.EndsWith('/');
+}
+
+/// <summary>
+/// Client du contrat studio-v1 d'AzuraPortail. Connecteur distinct de celui d'OnAir-Desk, réservé au réseau interne.
+/// Les redirections sont refusées pour que le jeton ne parte jamais ailleurs.
+/// </summary>
+public sealed class PortalClient : IDisposable
+{
+    private const string Prefix = "api/studio/v1/";
+    private const int MaxJsonBytes = 8 * 1024 * 1024;
+    internal static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
+
+    private readonly HttpClient http;
+    private readonly TimeProvider time;
+
+    public PortalClient() : this(new SocketsHttpHandler
+    {
+        AllowAutoRedirect = false,
+        UseCookies = false,
+        PooledConnectionLifetime = TimeSpan.FromMinutes(5)
+    }, TimeProvider.System)
+    { }
+
+    public PortalClient(HttpMessageHandler handler, TimeProvider time)
+    {
+        this.time = time;
+        http = new HttpClient(handler) { Timeout = System.Threading.Timeout.InfiniteTimeSpan };
+    }
+
+    public async Task<PortalPairResult> PairAsync(Uri address, string code, string version, CancellationToken token)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(address, Prefix + "pair"))
+        {
+            Content = new StringContent(JsonSerializer.Serialize(new { code, version }), Encoding.UTF8, "application/json")
+        };
+        var (status, body, _) = await JsonAsync(request, token).ConfigureAwait(false);
+        if (body is null)
+            return new(status);
+        try
+        {
+            using var document = JsonDocument.Parse(body);
+            var root = document.RootElement;
+            return root.GetProperty("token").GetString() is { Length: > 0 } secret && secret.All(c => c is > ' ' and < '\x7f')
+                ? new(PortalCall.Ok, new(secret, root.GetProperty("name").GetString() ?? "",
+                    root.GetProperty("kind").GetString() ?? ""))
+                : new(PortalCall.Failed);
+        }
+        catch (Exception error) when (error is JsonException or KeyNotFoundException or InvalidOperationException)
+        {
+            return new(PortalCall.Failed);
+        }
+    }
+
+    public async Task<PortalHelloResult> HelloAsync(Uri address, string secret, CancellationToken token)
+    {
+        using var request = Authorized(HttpMethod.Get, address, "hello", secret);
+        var sent = time.GetUtcNow();
+        long started = time.GetTimestamp();
+        var (status, body, _) = await JsonAsync(request, token).ConfigureAwait(false);
+        var middle = sent + time.GetElapsedTime(started) / 2;
+        if (body is null)
+            return new(status);
+        try
+        {
+            using var document = JsonDocument.Parse(body);
+            var root = document.RootElement;
+            var server = root.GetProperty("serverTime").GetDateTimeOffset();
+            return new(PortalCall.Ok, new(server, root.GetProperty("stationName").GetString() ?? ""), server - middle);
+        }
+        catch (Exception error) when (error is JsonException or KeyNotFoundException or InvalidOperationException or FormatException)
+        {
+            return new(PortalCall.Failed);
+        }
+    }
+
+    public async Task<PortalPlanResult> PlanAsync(Uri address, string secret, string? etag, CancellationToken token)
+    {
+        using var request = Authorized(HttpMethod.Get, address, "plan", secret);
+        if (etag is not null)
+            request.Headers.TryAddWithoutValidation("If-None-Match", etag);
+        var (status, body, tag) = await JsonAsync(request, token).ConfigureAwait(false);
+        return new(status, body, tag);
+    }
+
+    public async Task<PortalDownload> MediaAsync(Uri address, string secret, Guid id, long offset, CancellationToken token)
+    {
+        using var request = Authorized(HttpMethod.Get, address, $"media/{id:D}", secret);
+        if (offset > 0)
+            request.Headers.Range = new RangeHeaderValue(offset, null);
+        using var timeout = new CancellationTokenSource(Timeout, time);
+        using var attempt = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, token);
+        HttpResponseMessage? response = null;
+        try
+        {
+            response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, attempt.Token).ConfigureAwait(false);
+            if (response.StatusCode is not (HttpStatusCode.OK or HttpStatusCode.PartialContent))
+            {
+                var status = response.StatusCode == HttpStatusCode.Unauthorized ? PortalCall.Unauthorized : PortalCall.Failed;
+                // 416 : le fichier partiel ne correspond plus à rien, il sera repris de zéro.
+                bool restart = response.StatusCode == HttpStatusCode.RequestedRangeNotSatisfiable;
+                response.Dispose();
+                return new(null, null) { Status = status, Partial = restart };
+            }
+            var content = await response.Content.ReadAsStreamAsync(attempt.Token).ConfigureAwait(false);
+            bool partial = response.StatusCode == HttpStatusCode.PartialContent;
+            if (partial && response.Content.Headers.ContentRange?.From != offset)
+            {
+                content.Dispose();
+                response.Dispose();
+                return new(null, null) { Status = PortalCall.Failed, Partial = true };
+            }
+            return new(response, content)
+            {
+                Status = PortalCall.Ok,
+                Partial = partial,
+                Extension = response.Content.Headers.ContentType?.MediaType?.ToLowerInvariant() switch
+                {
+                    "audio/mpeg" => ".mp3",
+                    "audio/wav" or "audio/x-wav" => ".wav",
+                    "audio/flac" or "audio/x-flac" => ".flac",
+                    "audio/aac" => ".aac",
+                    "audio/ogg" => ".ogg",
+                    _ => null
+                }
+            };
+        }
+        catch (Exception error) when (error is HttpRequestException or IOException or OperationCanceledException &&
+            !token.IsCancellationRequested)
+        {
+            response?.Dispose();
+            return new(null, null) { Status = PortalCall.Failed };
+        }
+    }
+
+    public void Dispose() => http.Dispose();
+
+    private static HttpRequestMessage Authorized(HttpMethod method, Uri address, string path, string secret)
+    {
+        var request = new HttpRequestMessage(method, new Uri(address, Prefix + path));
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", secret);
+        return request;
+    }
+
+    /// <summary>Corps d'une réponse 200, ou seulement le statut.</summary>
+    private async Task<(PortalCall Status, byte[]? Body, string? ETag)> JsonAsync(HttpRequestMessage request,
+        CancellationToken token)
+    {
+        using var timeout = new CancellationTokenSource(Timeout, time);
+        using var attempt = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, token);
+        try
+        {
+            using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, attempt.Token)
+                .ConfigureAwait(false);
+            if (response.StatusCode == HttpStatusCode.NotModified)
+                return (PortalCall.NotModified, null, null);
+            if (response.StatusCode == HttpStatusCode.Unauthorized)
+                return (PortalCall.Unauthorized, null, null);
+            if (response.StatusCode == HttpStatusCode.TooManyRequests)
+                return (PortalCall.TooManyAttempts, null, null);
+            if (response.StatusCode is not (HttpStatusCode.OK or HttpStatusCode.BadRequest))
+                return (PortalCall.Failed, null, null);
+
+            await response.Content.LoadIntoBufferAsync(MaxJsonBytes, attempt.Token).ConfigureAwait(false);
+            var body = await response.Content.ReadAsByteArrayAsync(attempt.Token).ConfigureAwait(false);
+            if (response.StatusCode == HttpStatusCode.OK)
+                return (PortalCall.Ok, body, response.Headers.ETag?.ToString());
+            return (Encoding.UTF8.GetString(body).Contains("\"pairing_invalid\"", StringComparison.Ordinal)
+                ? PortalCall.PairingInvalid : PortalCall.Failed, null, null);
+        }
+        catch (Exception error) when (error is HttpRequestException or IOException or OperationCanceledException &&
+            !token.IsCancellationRequested)
+        {
+            return (PortalCall.Failed, null, null);
+        }
+    }
+}

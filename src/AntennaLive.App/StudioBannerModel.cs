@@ -28,7 +28,8 @@ public sealed class StudioBannerModel : ObservableObject
         SetSilence(ProgramSilence.Off, false);
         SetRemote(RemoteStatus.Disabled);
         SetHealth(RemoteStatus.Disabled);
-        Lights = [Audio, X32, AzuraCast, OnAirDesk, Silence, Remote, Health];
+        SetPortal(new PortalSnapshot());
+        Lights = [Audio, X32, AzuraCast, OnAirDesk, Silence, Remote, Health, Portal];
         this.x32 = x32;
         RefreshX32();
         if (x32 is not null)
@@ -67,7 +68,30 @@ public sealed class StudioBannerModel : ObservableObject
     public StatusLight Silence { get; } = new("silence", SilenceText.Label);
     public StatusLight Remote { get; } = new("remote", RemoteText.Light);
     public StatusLight Health { get; } = new("health", HealthText.Light);
+    public StatusLight Portal { get; } = new("portal", PortalText.Light);
     public IReadOnlyList<StatusLight> Lights { get; }
+
+    internal void SetPortal(PortalSnapshot portal)
+    {
+        var (light, label, detail) = PortalLight(portal);
+        Portal.Set(light, label, detail);
+    }
+
+    /// <summary>Une horloge fausse passe devant tout le reste : les passages seraient mal datés sans que rien ne le montre.</summary>
+    internal static (LightState Light, string Label, string Detail) PortalLight(PortalSnapshot portal) => portal switch
+    {
+        { Status: PortalStatus.NotPaired } => (LightState.Off, PortalText.Off, PortalText.OffDetail),
+        { Status: PortalStatus.InvalidSettings } => (LightState.Error, PortalText.Invalid, PortalText.InvalidDetail),
+        { Status: PortalStatus.Revoked } => (LightState.Error, PortalText.Revoked, PortalText.RevokedDetail),
+        { Drift: ClockDrift.Alert } => (LightState.Error, PortalText.Clock, PortalText.ClockGap(portal.ClockOffset!.Value)),
+        { Status: PortalStatus.Offline } => (LightState.Error, PortalText.Offline, PortalText.OfflineDetail),
+        { Status: PortalStatus.InvalidPlan } => (LightState.Error, PortalText.BadPlan, PortalText.BadPlanDetail),
+        { Rejected: > 0 } => (LightState.Error, PortalText.BadSound, PortalText.BadSoundDetail),
+        { Drift: ClockDrift.Warning } => (LightState.Warning, PortalText.Clock, PortalText.ClockGap(portal.ClockOffset!.Value)),
+        { Status: PortalStatus.Connecting } => (LightState.Warning, PortalText.Connecting, PortalText.ConnectingDetail),
+        { Missing: > 0 } => (LightState.Warning, PortalText.Copying, PortalText.Sounds(portal)),
+        _ => (LightState.Ok, PortalText.Connected, PortalText.Sounds(portal))
+    };
 
     internal void SetRemote(RemoteStatus status)
     {

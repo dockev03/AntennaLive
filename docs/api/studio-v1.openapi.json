@@ -1,0 +1,731 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "AzuraPortail : studio vers portail",
+    "version": "1.0.0",
+    "description": "HTTPS public, toujours à l'initiative du studio. Les opérations marquées x-status=planned ne sont pas encore servies (404) et peuvent être précisées à leur étape. Ajouter un champ facultatif : même version. Un client ignore les champs inconnus."
+  },
+  "servers": [
+    {
+      "url": "/api/studio/v1"
+    }
+  ],
+  "security": [
+    {
+      "deviceToken": []
+    }
+  ],
+  "paths": {
+    "/pair": {
+      "post": {
+        "summary": "Échange un code contre un jeton",
+        "security": [],
+        "description": "Code à usage unique, valable 10 minutes. Casse, espaces et tirets ignorés. 400 pairing_invalid : faux, expiré, déjà utilisé ou révoqué, sans distinction. 429 too_many_attempts avec Retry-After : 50 essais par adresse sur 15 minutes.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PairRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Associé. Le jeton n'est montré qu'une fois.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PairResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/hello": {
+      "get": {
+        "summary": "Version, heure du serveur, nom de la station",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Hello"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/plan": {
+      "get": {
+        "summary": "Plan de diffusion, avec ETag",
+        "parameters": [
+          {
+            "name": "hours",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 48,
+              "minimum": 1,
+              "maximum": 48
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plan"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Plan inchangé"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "description": "Éléments qui peuvent encore commencer. Un élément absent n'est plus à jouer ; une lecture en cours va à son terme. Renvoyer l'ETag reçu dans If-None-Match."
+      }
+    },
+    "/media/{id}": {
+      "get": {
+        "summary": "Son, reprise par Range",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Fichier",
+            "content": {
+              "audio/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "206": {
+            "description": "Morceau demandé par Range",
+            "content": {
+              "audio/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "416": {
+            "description": "Range hors du fichier"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "description": "id est celui d'un son du plan. Hors du plan : 404 not_found. Formats : mp3, wav, flac, aac, ogg, annoncés par Content-Type. ETag : le sha256. N'utiliser le fichier qu'après contrôle du sha256."
+      }
+    },
+    "/rundowns/{date}": {
+      "get": {
+        "x-status": "planned",
+        "x-step": "06c",
+        "summary": "Conducteurs du jour, avec ETag",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Schéma défini à l'étape"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/inbox": {
+      "get": {
+        "x-status": "planned",
+        "x-step": "06d",
+        "summary": "Alertes et messages modérés",
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Schéma défini à l'étape"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/inbox/{id}/seen": {
+      "post": {
+        "x-status": "planned",
+        "x-step": "06d",
+        "summary": "Accusé « Vu »",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Noté"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/state": {
+      "put": {
+        "summary": "Direct, micro, titre, révision du plan appliquée",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/State"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Reçu"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "description": "Au changement, et toutes les 15 s au plus. live fait foi pendant 45 s."
+      }
+    },
+    "/plays/{eventId}": {
+      "put": {
+        "summary": "Passage réel",
+        "description": "Même corps : 204. Corps différent : 409 event_conflict. startedAt à plus de 5 min dans le futur : 422 clock_skew, à renvoyer plus tard. Corps invalide : 400 invalid_request. Soit planItemId, mediaId et mediaPosition ensemble, soit title et artist (artist peut être vide) sans les trois premiers.",
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Play"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Enregistré"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/events/{eventId}": {
+      "put": {
+        "x-status": "planned",
+        "x-step": "06d",
+        "summary": "Marqueur, incident, micro",
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Schéma défini à l'étape"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/encoder/state": {
+      "put": {
+        "x-status": "planned",
+        "x-step": "11c",
+        "summary": "État de l'encodeur",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EncoderState"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Reçu"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "deviceToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Jeton d'appareil. 401 unauthenticated s'il est inconnu ou révoqué."
+      }
+    },
+    "responses": {
+      "Problem": {
+        "description": "Erreur ProblemDetails avec un code stable",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "PairRequest": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "version": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 50
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "PairResponse": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "deviceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "antenna_live",
+              "encoder"
+            ]
+          }
+        },
+        "required": [
+          "token",
+          "deviceId",
+          "name",
+          "kind"
+        ]
+      },
+      "Hello": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string"
+          },
+          "serverTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "stationName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "serverTime",
+          "stationName"
+        ]
+      },
+      "Plan": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "ad_break",
+                    "segment",
+                    "fallback"
+                  ]
+                },
+                "label": {
+                  "type": "string"
+                },
+                "dueAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "windowEnd": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "mode": {
+                  "type": "string",
+                  "enum": [
+                    "soft",
+                    "strict"
+                  ]
+                },
+                "locked": {
+                  "type": "boolean"
+                },
+                "intro": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "media": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "position": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Place dans l'élément. Un même son peut y figurer deux fois."
+                      },
+                      "role": {
+                        "type": "string",
+                        "enum": [
+                          "segment",
+                          "spot",
+                          "jingle",
+                          "music",
+                          "fallback"
+                        ]
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "artist": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "durationMs": {
+                        "type": "integer"
+                      },
+                      "sha256": {
+                        "type": "string",
+                        "description": "Hexadécimal, en minuscules"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "position",
+                      "role",
+                      "title",
+                      "artist",
+                      "durationMs",
+                      "sha256"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "label",
+                "dueAt",
+                "windowEnd",
+                "mode",
+                "locked",
+                "intro",
+                "media"
+              ]
+            }
+          }
+        },
+        "required": [
+          "version",
+          "revision",
+          "items"
+        ]
+      },
+      "State": {
+        "type": "object",
+        "properties": {
+          "live": {
+            "type": "boolean"
+          },
+          "micOpen": {
+            "type": "boolean"
+          },
+          "planRevision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "missingMedia": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "pendingPlays": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Passages terminés, pas encore accusés par le portail. À 0, le journal du studio est complet."
+          },
+          "nowPlaying": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "artist": {
+                "type": "string"
+              },
+              "startedAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "title",
+              "artist",
+              "startedAt"
+            ]
+          }
+        },
+        "required": [
+          "live",
+          "micOpen",
+          "planRevision",
+          "missingMedia",
+          "pendingPlays"
+        ]
+      },
+      "Play": {
+        "type": "object",
+        "properties": {
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "planItemId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "mediaId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "mediaPosition": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "position du son dans le plan, obligatoire avec planItemId"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Coupé à 300 caractères"
+          },
+          "artist": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Coupé à 300 caractères"
+          },
+          "isrc": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 15
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          }
+        },
+        "required": [
+          "startedAt",
+          "endedAt",
+          "source"
+        ]
+      },
+      "EncoderState": {
+        "type": "object",
+        "properties": {
+          "streaming": {
+            "type": "boolean"
+          },
+          "silence": {
+            "type": "boolean"
+          },
+          "clipping": {
+            "type": "boolean"
+          },
+          "lufs": {
+            "type": "number"
+          },
+          "recording": {
+            "type": "boolean"
+          },
+          "standby": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "streaming",
+          "silence",
+          "clipping",
+          "lufs",
+          "recording",
+          "standby",
+          "version"
+        ]
+      },
+      "Problem": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      }
+    }
+  }
+}

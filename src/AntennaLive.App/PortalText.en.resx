@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Title" xml:space="preserve"><value>Portal</value></data>
+  <data name="Open" xml:space="preserve"><value>Portal…</value></data>
+  <data name="Intro" xml:space="preserve"><value>AzuraPortail link: ad breaks and broadcast log. AntennaLive calls the portal over HTTPS; no port is opened at the studio.</value></data>
+  <data name="Address" xml:space="preserve"><value>Portal address (https)</value></data>
+  <data name="Code" xml:space="preserve"><value>Pairing code (valid for 10 minutes)</value></data>
+  <data name="Pair" xml:space="preserve"><value>Pair</value></data>
+  <data name="Dissociate" xml:space="preserve"><value>Unpair</value></data>
+  <data name="ConfirmDissociate" xml:space="preserve"><value>Unpair this studio from the portal? The stored plan will be discarded and ad breaks will no longer be offered.</value></data>
+  <data name="Station" xml:space="preserve"><value>Station: {0}</value></data>
+  <data name="LastSync" xml:space="preserve"><value>Last synchronisation: {0}</value></data>
+  <data name="Never" xml:space="preserve"><value>never</value></data>
+  <data name="SoundCount" xml:space="preserve"><value>Sounds copied: {0} of {1}</value></data>
+  <data name="SoundRejected" xml:space="preserve"><value>{0} sound(s) rejected: checksum mismatch</value></data>
+  <data name="Ahead" xml:space="preserve"><value>This PC clock is {0} ahead. Set the Windows clock.</value></data>
+  <data name="Behind" xml:space="preserve"><value>This PC clock is {0} behind. Set the Windows clock.</value></data>
+  <data name="Light" xml:space="preserve"><value>PORTAL</value></data>
+  <data name="Off" xml:space="preserve"><value>NOT PAIRED</value></data>
+  <data name="OffDetail" xml:space="preserve"><value>No portal link.</value></data>
+  <data name="Connecting" xml:space="preserve"><value>CONNECTING</value></data>
+  <data name="ConnectingDetail" xml:space="preserve"><value>Waiting for the first portal response.</value></data>
+  <data name="Connected" xml:space="preserve"><value>CONNECTED</value></data>
+  <data name="Copying" xml:space="preserve"><value>COPYING</value></data>
+  <data name="Offline" xml:space="preserve"><value>UNREACHABLE</value></data>
+  <data name="OfflineDetail" xml:space="preserve"><value>Portal unreachable: the last received plan and its copies remain usable.</value></data>
+  <data name="Revoked" xml:space="preserve"><value>PAIR AGAIN</value></data>
+  <data name="RevokedDetail" xml:space="preserve"><value>Device revoked by the portal: request a new code. Copies are kept.</value></data>
+  <data name="BadPlan" xml:space="preserve"><value>BAD PLAN</value></data>
+  <data name="BadPlanDetail" xml:space="preserve"><value>The portal response could not be read: the previous plan is kept.</value></data>
+  <data name="BadSound" xml:space="preserve"><value>BAD SOUND</value></data>
+  <data name="BadSoundDetail" xml:space="preserve"><value>A sound does not match its checksum: it will not be played.</value></data>
+  <data name="Clock" xml:space="preserve"><value>CLOCK</value></data>
+  <data name="Invalid" xml:space="preserve"><value>SETTINGS</value></data>
+  <data name="InvalidDetail" xml:space="preserve"><value>Pairing data unreadable: pair this studio again.</value></data>
+  <data name="Paired" xml:space="preserve"><value>Studio paired.</value></data>
+  <data name="InvalidInput" xml:space="preserve"><value>Invalid https address or code.</value></data>
+  <data name="Refused" xml:space="preserve"><value>Code refused: wrong, expired or already used.</value></data>
+  <data name="WrongKind" xml:space="preserve"><value>This code is for an encoder: create an AntennaLive device in the portal.</value></data>
+  <data name="TooMany" xml:space="preserve"><value>Too many attempts: wait before trying again.</value></data>
+  <data name="Unreachable" xml:space="preserve"><value>Portal unreachable: check the address, network and certificate.</value></data>
+</root>

@@ -1,0 +1,147 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using Xunit;
+
+namespace AntennaLive.App.Tests;
+
+/// <summary>Faux portail écrit d'après studio-v1.openapi.json : association, hello, plan avec ETag, sons avec Range.</summary>
+internal sealed class FakePortal(ManualTime time) : HttpMessageHandler
+{
+    public const string Code = "ABCD-EFGH";
+    public const string Token = "fake-device-token";
+
+    private readonly Dictionary<Guid, byte[]> sounds = [];
+    private readonly Dictionary<Guid, byte[]> served = [];
+    private object[] items = [];
+    private long revision;
+
+    public bool Online { get; set; } = true;
+    public bool Revoked { get; set; }
+    public string Kind { get; set; } = "antenna_live";
+    /// <summary>Avance de l'horloge du serveur sur celle du PC.</summary>
+    public TimeSpan ServerAhead { get; set; }
+    /// <summary>Coupe le prochain téléchargement après ce nombre d'octets.</summary>
+    public int? CutAfter { get; set; }
+    public string? PlanOverride { get; set; }
+    public List<string> Requests { get; } = [];
+    public List<long?> Ranges { get; } = [];
+    public int NotModified { get; private set; }
+
+    public int MediaRequests(Guid id) => Requests.Count(r => r.EndsWith($"media/{id:D}", StringComparison.Ordinal));
+
+    /// <summary>Son annoncé avec l'empreinte de <paramref name="content"/> ; <paramref name="actual"/> est ce qui est servi.</summary>
+    public Guid AddSound(byte[] content, byte[]? actual = null)
+    {
+        var id = Guid.NewGuid();
+        sounds[id] = content;
+        served[id] = actual ?? content;
+        return id;
+    }
+
+    public void Repair(Guid id) => served[id] = sounds[id];
+
+    public object Screen(params Guid[] media) => new
+    {
+        id = Guid.NewGuid(),
+        kind = "ad_break",
+        label = "Écran 7h20",
+        dueAt = "2027-01-11T06:20:00Z",
+        windowEnd = "2027-01-11T06:35:00Z",
+        mode = "soft",
+        locked = true,
+        intro = (string?)null,
+        champInconnu = 1,
+        media = media.Select((id, position) => new
+        {
+            id,
+            position,
+            role = "spot",
+            title = "Spot",
+            artist = (string?)null,
+            durationMs = 30000,
+            sha256 = Convert.ToHexStringLower(SHA256.HashData(sounds[id]))
+        }).ToArray()
+    };
+
+    public void Publish(params object[] screens)
+    {
+        items = screens;
+        revision++;
+    }
+
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        if (!Online)
+            throw new HttpRequestException("coupure");
+        string path = request.RequestUri!.AbsolutePath;
+        Requests.Add(path);
+        Assert.StartsWith("/api/studio/v1/", path, StringComparison.Ordinal);
+        string route = path["/api/studio/v1/".Length..];
+        if (route == "pair")
+        {
+            var body = await request.Content!.ReadAsStringAsync(cancellationToken);
+            return body.Contains(Code, StringComparison.Ordinal)
+                ? Json(new { token = Token, deviceId = Guid.NewGuid(), name = "Studio", kind = Kind })
+                : Problem(HttpStatusCode.BadRequest, "pairing_invalid");
+        }
+        if (Revoked || request.Headers.Authorization is not { Scheme: "Bearer", Parameter: Token })
+            return Problem(HttpStatusCode.Unauthorized, "unauthenticated");
+        if (route == "hello")
+            return Json(new { version = "1", serverTime = time.GetUtcNow() + ServerAhead, stationName = "Radio Test" });
+        if (route == "plan")
+        {
+            string json = PlanOverride ?? JsonSerializer.Serialize(new { version = 1, revision, items });
+            var etag = new EntityTagHeaderValue($"\"{Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(json)))}\"");
+            if (request.Headers.IfNoneMatch.Contains(etag))
+            {
+                NotModified++;
+                return new(HttpStatusCode.NotModified);
+            }
+            var response = new HttpResponseMessage { Content = new StringContent(json, Encoding.UTF8, "application/json") };
+            response.Headers.ETag = etag;
+            return response;
+        }
+        var id = Guid.Parse(route["media/".Length..]);
+        var content = served[id];
+        long? from = request.Headers.Range?.Ranges.Single().From;
+        Ranges.Add(from);
+        if (from >= content.Length)
+            return new(HttpStatusCode.RequestedRangeNotSatisfiable);
+        var bytes = content.AsSpan((int)(from ?? 0)).ToArray();
+        Stream stream = new MemoryStream(bytes);
+        if (CutAfter is { } cut)
+        {
+            CutAfter = null;
+            stream = new CutStream(bytes[..cut]);
+        }
+        var media = new HttpResponseMessage(from is null ? HttpStatusCode.OK : HttpStatusCode.PartialContent)
+        {
+            Content = new StreamContent(stream)
+        };
+        media.Content.Headers.ContentType = new("audio/wav");
+        if (from is { } start)
+            media.Content.Headers.ContentRange = new(start, content.Length - 1, content.Length);
+        return media;
+    }
+
+    private static HttpResponseMessage Json(object value) =>
+        new() { Content = new StringContent(JsonSerializer.Serialize(value), Encoding.UTF8, "application/json") };
+
+    private static HttpResponseMessage Problem(HttpStatusCode status, string code) => new(status)
+    {
+        Content = new StringContent(JsonSerializer.Serialize(new { code }), Encoding.UTF8, "application/problem+json")
+    };
+
+    /// <summary>Rend le début du fichier, puis la connexion tombe.</summary>
+    private sealed class CutStream(byte[] head) : MemoryStream(head)
+    {
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            int read = await base.ReadAsync(buffer, cancellationToken);
+            return read > 0 ? read : throw new IOException("coupure");
+        }
+    }
+}
