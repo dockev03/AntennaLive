@@ -37,7 +37,7 @@ public sealed record PortalNowPlaying(string Title, string Artist, DateTimeOffse
 
 /// <summary>État du studio (POR-06).</summary>
 public sealed record PortalState(bool Live, bool MicOpen, long PlanRevision, int MissingMedia, int PendingPlays,
-    PortalNowPlaying? NowPlaying);
+    PortalNowPlaying? NowPlaying, IReadOnlyList<Guid>? KeptItems = null);
 
 /// <summary>Marqueur posé par l'animateur (POR-15). L'heure est à la milliseconde : un renvoi porte le même corps.</summary>
 public sealed record PortalMarker(Guid EventId, DateTimeOffset At, string? Label);
@@ -232,6 +232,7 @@ public sealed class PortalClient : IDisposable
             planRevision = state.PlanRevision,
             missingMedia = state.MissingMedia,
             pendingPlays = state.PendingPlays,
+            keptItems = state.KeptItems ?? [],
             nowPlaying = state.NowPlaying is { } playing
                 ? new { title = playing.Title, artist = playing.Artist, startedAt = Utc(playing.StartedAt) } : null
         }, token);

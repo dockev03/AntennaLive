@@ -65,8 +65,10 @@ internal sealed class PortalService(PortalPreferences preferences, PortalClient 
     private volatile bool planDropped;
     private PortalSnapshot snapshot = new();
     private (PortalPlan Plan, int Missing)? inLibrary;
-    private (PortalPlan Plan, int Missing)? inRundown;
-    private (long Revision, int Missing)? applied;
+    private (PortalPlan Plan, int Missing, IReadOnlyList<Guid> Kept)? inRundown;
+    private (long Revision, int Missing, IReadOnlyList<Guid> Kept)? applied;
+    private readonly Dictionary<Guid, PortalScreenVersion> screens = [];
+    private Task screensSaved = Task.CompletedTask;
     private StoredPortalPlan? stored;
     private DateTimeOffset nextHello;
     private volatile bool revoked;
@@ -85,18 +87,63 @@ internal sealed class PortalService(PortalPreferences preferences, PortalClient 
     /// Dernière révision réellement en place au conducteur et en médiathèque, avec ses sons sans copie valide (POR-14).
     /// Nulle tant qu'aucun plan n'a été appliqué : un plan seulement lu n'est pas annoncé.
     /// </summary>
-    public (long Revision, int Missing)? Applied
+    public (long Revision, int Missing, IReadOnlyList<Guid> Kept)? Applied
     {
         get { lock (publication) return applied; }
     }
 
-    /// <summary>Le conducteur suit <paramref name="plan"/>, avec <paramref name="missing"/> sons sans copie jouable.</summary>
-    internal void RundownApplied(PortalPlan plan, int missing)
+    /// <summary>
+    /// Le conducteur suit <paramref name="plan"/>, avec <paramref name="missing"/> sons sans copie jouable. Parmi les écrans
+    /// <paramref name="started"/>, ceux que le plan change ou retire gardent leur ancienne version (<c>keptItems</c>).
+    /// </summary>
+    internal void RundownApplied(PortalPlan plan, int missing, IEnumerable<Guid>? started = null)
     {
+        var received = Volatile.Read(ref stored)?.ReceivedAt ?? time.GetUtcNow();
         lock (publication)
         {
-            inRundown = (plan, missing);
+            var kept = (started ?? []).Where(id => screens.TryGetValue(id, out var version) &&
+                (plan.Items.FirstOrDefault(item => item.Id == id) is { } item
+                    ? PortalScreenVersion.Of(item) != version : version.WindowEnd > received));
+            // Pour un même plan, la liste ne perd rien ; l'instance ne change qu'avec son contenu (état renvoyé au changement).
+            var previous = inRundown is { } last && ReferenceEquals(last.Plan, plan) ? last.Kept : applied?.Kept ?? [];
+            Guid[] next = [.. (inRundown is { } same && ReferenceEquals(same.Plan, plan) ? kept.Union(same.Kept) : kept).Order()];
+            inRundown = (plan, missing, next.SequenceEqual(previous) ? previous : next);
             Promote();
+        }
+    }
+
+    /// <summary>Le conducteur porte désormais cette version de l'écran, qui n'a pas commencé.</summary>
+    internal void ScreenPlaced(PortalPlanItem item)
+    {
+        var version = PortalScreenVersion.Of(item);
+        lock (publication)
+        {
+            if (screens.TryGetValue(item.Id, out var known) && known == version)
+                return;
+            screens[item.Id] = version;
+            var old = time.GetUtcNow().AddDays(-2);
+            foreach (var id in screens.Where(screen => screen.Value.WindowEnd < old).Select(screen => screen.Key).ToList())
+                screens.Remove(id);
+            screensSaved = SaveScreensAsync(screensSaved, new(screens));
+        }
+    }
+
+    internal Task ScreensSaved
+    {
+        get { lock (publication) return screensSaved; }
+    }
+
+    /// <summary>Écritures à la suite, hors du fil appelant.</summary>
+    private async Task SaveScreensAsync(Task previous, Dictionary<Guid, PortalScreenVersion> versions)
+    {
+        await previous.ConfigureAwait(false);
+        try
+        {
+            await Task.Run(() => store.SaveScreensAsync(versions, CancellationToken.None)).ConfigureAwait(false);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            logger.LogWarning("Portail : versions des écrans non gardées ({ErrorType})", error.GetType().Name);
         }
     }
 
@@ -112,7 +159,7 @@ internal sealed class PortalService(PortalPreferences preferences, PortalClient 
     private void Promote()
     {
         if (inLibrary is { } library && inRundown is { } rundown && ReferenceEquals(library.Plan, rundown.Plan))
-            applied = (library.Plan.Revision, Math.Max(library.Missing, rundown.Missing));
+            applied = (library.Plan.Revision, Math.Max(library.Missing, rundown.Missing), rundown.Kept);
     }
 
     /// <summary>Relit le plan sans attendre le prochain tour (message d'une révision plus haute, POR-13).</summary>
@@ -160,13 +207,33 @@ internal sealed class PortalService(PortalPreferences preferences, PortalClient 
 
     internal void ReportRefusedMarker() => Publish(s => s with { MarkerRefused = true });
 
+    private async Task LoadScreensAsync(CancellationToken token)
+    {
+        try
+        {
+            var versions = await store.LoadScreensAsync(token).ConfigureAwait(false);
+            lock (publication)
+            {
+                foreach (var (id, version) in versions)
+                    screens.TryAdd(id, version);
+            }
+        }
+        catch (Exception error) when (error is JsonException or IOException or UnauthorizedAccessException)
+        {
+            logger.LogWarning("Portail : versions des écrans illisibles ({ErrorType})", error.GetType().Name);
+        }
+    }
+
     internal async Task LoadAsync(CancellationToken token)
     {
         try
         {
             var loaded = await store.LoadAsync(token).ConfigureAwait(false);
             if (loaded is not null && loaded.Address == preferences.Current.Address)
+            {
+                await LoadScreensAsync(token).ConfigureAwait(false);
                 Volatile.Write(ref stored, loaded);
+            }
         }
         catch (Exception error) when (error is JsonException or IOException or UnauthorizedAccessException)
         {
@@ -642,8 +709,10 @@ internal sealed class PortalService(PortalPreferences preferences, PortalClient 
         Volatile.Write(ref stored, null);
         lock (publication)
         {
-            inLibrary = inRundown = null;
+            inLibrary = null;
+            inRundown = null;
             applied = null;
+            screens.Clear();
         }
         try { store.Delete(); }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)

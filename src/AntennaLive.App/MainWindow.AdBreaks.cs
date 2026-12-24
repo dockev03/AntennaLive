@@ -128,7 +128,7 @@ public partial class MainWindow
             !startedAdBreaks.Contains(origin.ItemId) && !wanted.Exists(adBreak => adBreak.Item.Id == origin.ItemId) &&
             !Sounds(origin.ItemId).Any(sound => sound.HasStarted));
         if (plan is not null && upToDate)
-            portal.RundownApplied(plan, missing);
+            portal.RundownApplied(plan, missing, startedAdBreaks);
     }
 
     private RundownRow? ScreenPlaceholder(Guid adBreak) =>
@@ -228,6 +228,10 @@ public partial class MainWindow
         }
         else if (portalPlace is null && AdBreaks.MoveLater(ForecastWithout(current, now), rundownRows.IndexOf(current[0]), item.DueAt) is { } later)
             ReplaceAdBreak(current, rows, later);
+        // Un départ pris entre-temps laisse l'ancienne version en place : revu au prochain passage.
+        if (!rows.TrueForAll(rundownRows.Contains))
+            return false;
+        portal.ScreenPlaced(item);
         return true;
     }
 
