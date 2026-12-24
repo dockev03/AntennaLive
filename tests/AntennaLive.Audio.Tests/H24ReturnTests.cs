@@ -4,6 +4,7 @@ using Xunit;
 namespace AntennaLive.Audio.Tests;
 
 /// <summary>Retour H24 (AZC-12, ADR-48) : connexion, réserve d'une seconde et isolation du programme dans le moteur.</summary>
+[Collection(nameof(RenderProbe))]
 public sealed class H24ReturnTests
 {
     private const int Frames = 256;

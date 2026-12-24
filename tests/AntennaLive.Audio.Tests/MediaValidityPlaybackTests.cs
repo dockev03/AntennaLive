@@ -5,6 +5,7 @@ using Xunit;
 
 namespace AntennaLive.Audio.Tests;
 
+[Collection(nameof(RenderProbe))]
 public sealed class MediaValidityPlaybackTests : IAsyncDisposable
 {
     private static readonly DateOnly Day = new(2026, 12, 18);

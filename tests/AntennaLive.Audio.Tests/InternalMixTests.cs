@@ -5,6 +5,7 @@ using Xunit;
 namespace AntennaLive.Audio.Tests;
 
 /// <summary>Mixage interne (AUD-10) et niveaux (AUD-08).</summary>
+[Collection(nameof(RenderProbe))]
 public sealed class InternalMixTests : IAsyncDisposable
 {
     private readonly DirectoryInfo directory = Directory.CreateTempSubdirectory();

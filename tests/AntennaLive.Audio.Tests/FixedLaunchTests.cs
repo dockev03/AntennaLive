@@ -6,6 +6,7 @@ using Xunit;
 namespace AntennaLive.Audio.Tests;
 
 /// <summary>Heure dure tenue par le rendu (CON-14) : horloge à une unité par trame, avancée à la main.</summary>
+[Collection(nameof(RenderProbe))]
 public sealed class FixedLaunchTests : IAsyncDisposable
 {
     private const int Release = 14_400; // 300 ms

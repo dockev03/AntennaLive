@@ -6,6 +6,7 @@ using Xunit;
 namespace AntennaLive.Audio.Tests;
 
 /// <summary>Gain de normalisation (MED-10) et boucle d'intro (MED-09), appliqués par le décodeur, jamais au rendu.</summary>
+[Collection(nameof(RenderProbe))]
 public sealed class IntroLoopTests : IAsyncDisposable
 {
     private const float Intro = 0.25f;

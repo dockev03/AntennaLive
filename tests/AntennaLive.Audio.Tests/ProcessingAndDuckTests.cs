@@ -6,6 +6,7 @@ using Xunit;
 namespace AntennaLive.Audio.Tests;
 
 // Traitement par catégorie (AUD-14) et atténuation par jingle (CW-13).
+[Collection(nameof(RenderProbe))]
 public sealed class ProcessingAndDuckTests : IAsyncDisposable
 {
     private const int Chunk = 2400; // 50 ms

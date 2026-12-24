@@ -5,6 +5,7 @@ using Xunit;
 namespace AntennaLive.Audio.Tests;
 
 /// <summary>Limiteur de sécurité des sorties (AUD-13).</summary>
+[Collection(nameof(RenderProbe))]
 public sealed class OutputLimiterTests : IAsyncDisposable
 {
     private const int Lookahead = OutputLimiter.LookaheadFrames;
