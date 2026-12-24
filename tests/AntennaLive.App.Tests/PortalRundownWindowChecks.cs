@@ -84,6 +84,9 @@ internal static class PortalRundownWindowChecks
             Assert.Single(session.Rows, row => row.IsAdBreak);
             Assert.Equal(TimeSpan.FromSeconds(30), session.Rows.Single(row => row.Title == "Accueil").Duration);
 
+            // Rien ne doit plus écrire dans la base quand le dossier du studio est supprimé.
+            Assert.True(await ((IRundownHost)session.Window).FlushAsync());
+
             string[] Titles() => [.. session.Rows.Select(row => row.Title)];
         }
         finally
