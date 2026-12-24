@@ -97,19 +97,24 @@ public sealed class RundownRow : ObservableObject, IRundownEntry
         row.sourcePath = item.SourcePath;
         row.priority = item.Priority;
         row.isPlayed = item.StartedAt is not null;
+        row.PortalLine = item.PortalLine;
         return row;
     }
 
     internal RundownItem ToItem() => new(Id, Kind, Display.MediaId, Display.Title, Display.Artist, Duration, Transition,
-        StartedAt, Fixed, sourcePath, Priority, Display.OnAirDesk, AdBreak);
+        StartedAt, Fixed, sourcePath, Priority, Display.OnAirDesk, AdBreak, PortalLine);
 
     /// <summary>Identifiant enregistré, stable tant que la ligne existe.</summary>
     public Guid Id { get; }
     public RundownItemKind Kind { get; }
     /// <summary>Son du plan du portail que joue cette ligne (POR-04), nul pour une ligne ordinaire.</summary>
     public AdBreakOrigin? AdBreak { get; }
+    /// <summary>Ligne du conducteur du portail d'où elle vient (POR-11), nulle pour une ligne du studio.</summary>
+    internal PortalLineRef? PortalLine { get; set; }
     /// <summary>Fin de la fenêtre de l'écran : aucun départ après, sauf la suite d'un écran en cours.</summary>
     internal DateTimeOffset? AdBreakUntil { get; set; }
+    /// <summary>Fin de validité du son d'écran : passé cet instant, il ne part plus.</summary>
+    internal DateTimeOffset? SoundExpiresAt { get; set; }
     public bool IsAdBreak => AdBreak is not null;
     Guid? IRundownEntry.Block => AdBreak?.ItemId;
     public bool IsTrack => Kind == RundownItemKind.Track;
@@ -119,7 +124,7 @@ public sealed class RundownRow : ObservableObject, IRundownEntry
     public MediaItem Media => track?.Track ?? throw new InvalidOperationException("This row has no media.");
     public PlaybackDisplay Display { get; }
     /// <summary>Liseré de catégorie ; la couleur vient de la médiathèque, l'accent du thème sert de repli.</summary>
-    public Brush CategoryBrush { get; }
+    public Brush CategoryBrush { get; internal set; }
     public bool IsOutsideValidity { get; internal set => SetProperty(ref field, value); }
     public RundownRowState State { get => state; internal set => SetProperty(ref state, value); }
     /// <summary>Avancement de la lecture (0 à 1), significatif sur la ligne en cours seulement.</summary>

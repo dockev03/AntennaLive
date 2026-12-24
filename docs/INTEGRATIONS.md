@@ -118,12 +118,14 @@ Point de santé HTTPS d'AntennaLive, port 8444 par défaut, désactivé par déf
 
 **Recette au studio.** Activer, accepter la demande Windows, vérifier que le réseau du poste est « Privé », noter le jeton, créer les sondes depuis le serveur de supervision, puis débrancher la X32, couper AzuraCast et déconnecter l'audio.
 
-## AzuraPortail (POR, ADR-84 à ADR-86)
+## AzuraPortail (POR, ADR-84 à ADR-88)
 
-Portail hébergé à distance. AntennaLive est le client : HTTPS sortant, aucun port ouvert au studio. Contrat : [api/studio-v1.md](api/studio-v1.md) (copie du portail, commit `3a14c0c`). Réglage dans **Outils → Intégrations → Portail** ; voyant PORTAIL au bandeau. Portail injoignable : dernier plan et copies gardés, aucun effet sur l'antenne.
+Portail hébergé à distance. AntennaLive est le client : HTTPS sortant, aucun port ouvert au studio. Contrat : [api/studio-v1.md](api/studio-v1.md) (copie du portail reçue le 24/12/2026, avec chroniques et conducteurs). Réglage dans **Outils → Intégrations → Portail** ; voyant PORTAIL au bandeau. Portail injoignable : dernier plan et copies gardés, aucun effet sur l'antenne.
 
 Passages réels : écrans et catégorie Musiques, antenne prise seulement. Ils attendent en base pendant une coupure ; la fenêtre Portail montre ceux en attente et ceux refusés. **Renommer la catégorie Musiques arrête l'envoi des titres.** Après un plantage, reprendre l'antenne pour que l'envoi reprenne.
 
+Chroniques (ADR-87) : visibles en médiathèque, catégorie Chroniques, lancées à la main. Conducteurs (ADR-88) : **Charger le conducteur du portail** au-dessus du conducteur, rechargement proposé quand le portail change.
+
 Tests : faux portail `tests/AntennaLive.App.Tests/FakePortal.cs`.
 
-**Recette.** Créer un appareil AntennaLive dans le portail, associer, vérifier le nom de la station et le nombre de sons copiés ; couper Internet et redémarrer ; révoquer l'appareil puis réassocier ; décaler l'horloge de Windows de 1 min puis de 6 min. Planifier un écran souple puis un strict : ils entrent au conducteur 1 h avant, verrouillés, et se jouent en entier. Antenne prise, diffuser un écran et un titre avec une pause : durées exactes dans le portail. Couper Internet pendant un écran puis le rétablir ; tuer `AntennaLive.App` pendant un spot puis relancer ; rendre l'antenne pendant un spot : aucun doublon, aucun écran déclaré manqué à tort.
+**Recette.** Créer un appareil AntennaLive dans le portail, associer, vérifier le nom de la station et le nombre de sons copiés ; couper Internet et redémarrer ; révoquer l'appareil puis réassocier ; décaler l'horloge de Windows de 1 min puis de 6 min. Planifier un écran souple puis un strict : ils entrent au conducteur 1 h avant, verrouillés, et se jouent en entier. Antenne prise, diffuser un écran et un titre avec une pause : durées exactes dans le portail. Couper Internet pendant un écran puis le rétablir ; tuer `AntennaLive.App` pendant un spot puis relancer ; rendre l'antenne pendant un spot : aucun doublon, aucun écran déclaré manqué à tort. Planifier une chronique : elle apparaît avec son lancement et sa validité ; la retirer pendant sa lecture : elle finit puis se grise ; la lancer depuis la médiathèque antenne prise : un seul passage. Charger un conducteur, couper Internet 2 h, puis le modifier au portail et recharger : rien de joué n'est perdu, pas d'écran en double.

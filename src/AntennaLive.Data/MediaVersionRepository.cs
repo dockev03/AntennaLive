@@ -11,11 +11,13 @@ public sealed class MediaVersionRepository(StudioDatabase database)
     public Task<List<DuplicateCandidate>> DuplicateCandidatesAsync(CancellationToken token) =>
         database.RunAsync(connection => connection.Query<DuplicateCandidate>("""
             SELECT id, artist, title, duration_ticks AS DurationTicks, waveform FROM media
+            WHERE NOT EXISTS (SELECT 1 FROM media_portal p WHERE p.media_id = media.id)
             """).AsList(), token);
 
     public Task<List<VersionCandidate>> VersionCandidatesAsync(CancellationToken token) =>
         database.RunAsync(connection => connection.Query<VersionCandidate>("""
             SELECT id, artist, title, work_id AS WorkId FROM media
+            WHERE NOT EXISTS (SELECT 1 FROM media_portal p WHERE p.media_id = media.id)
             """).AsList(), token);
 
     public Task<HashSet<(long, long)>> NotDuplicatesAsync(CancellationToken token) =>

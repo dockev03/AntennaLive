@@ -40,8 +40,13 @@ public partial class MainWindow
 
     /// <summary>Titre à passer sans l'attendre : hors validité en Auto, son d'écran illisible ou hors fenêtre (POR-04).</summary>
     private bool SkipsTrack(int index) => rundownRows[index] is { IsAdBreak: true, Failed: true } ||
-        AdBreakExpired(rundownRows[index]) ||
+        AdBreakExpired(rundownRows[index]) || rundownRows[index].SoundExpiresAt <= rundownClock.Now ||
+        (rundownMode != RundownMode.Manual && ChronicleWindowClosed(rundownRows[index])) ||
         (rundownMode == RundownMode.Auto && SkipOutsideValidity(index));
+
+    /// <summary>Aucun départ automatique d'une chronique après sa fenêtre ; l'animateur peut encore la lancer (POR-09).</summary>
+    private bool ChronicleWindowClosed(RundownRow row) =>
+        row.IsPlayable && row.Media.Portal is { IsChronicle: true, WindowEnd: { } end } && end <= rundownClock.Now;
 
     private bool SkipOutsideValidity(int index)
     {
@@ -226,10 +231,11 @@ public partial class MainWindow
         if (rundownPreparation is null && next is not null)
         {
             var firstDeck = current?.Deck == PlayerId.DeckA ? PlayerId.DeckB : PlayerId.DeckA;
-            if (next.Audio is null && !next.Failed)
+            if (next.Audio is null && !next.Failed && !(next.IsPlayable && next.Media.Path.Length == 0))
                 _ = PrepareRundownAsync(next, firstDeck, lifetime.Token);
             else if (next.Audio is not null && followingIndex < rundownRows.Count &&
-                rundownRows[followingIndex] is { Audio: null, Failed: false } following)
+                rundownRows[followingIndex] is { Audio: null, Failed: false } following &&
+                !(following.IsPlayable && following.Media.Path.Length == 0))
                 _ = PrepareRundownAsync(following,
                     firstDeck == PlayerId.DeckB ? PlayerId.DeckA : PlayerId.DeckB,
                     lifetime.Token);

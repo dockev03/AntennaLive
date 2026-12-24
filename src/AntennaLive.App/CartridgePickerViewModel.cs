@@ -51,7 +51,7 @@ public sealed class CartridgePickerViewModel(MediaRepository media, CategoryRepo
             foreach (var category in list)
                 names[category.Id] = category.ParentId is long parent && byId.TryGetValue(parent, out var root)
                     ? string.Format(LibraryText.Hierarchy, root.Name, category.Name) : category.Name;
-            var tracks = await media.ListAsync(token);
+            var tracks = (await media.ListAsync(token)).Concat(await media.ListChroniclesAsync(token)).ToArray();
             all = tracks.Select(t => new PickerRow(t, t.CategoryId is long id && names.TryGetValue(id, out var name)
                 ? name : LibraryText.Unclassified)).ToArray();
             await (SearchTask = FilterAsync());

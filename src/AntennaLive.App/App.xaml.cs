@@ -85,6 +85,9 @@ public partial class App : Application
             ShutdownMode = ShutdownMode.OnLastWindowClose;
             host.Services.GetRequiredService<StudioPlayers>().SetMediaValidity(
                 await host.Services.GetRequiredService<MediaRepository>().ListValidityAsync(CancellationToken.None));
+            // Chroniques périmées ou retirées : non lançables dès le démarrage, même hors ligne (POR-08).
+            host.Services.GetRequiredService<StudioPlayers>().SetPortalSounds(
+                await host.Services.GetRequiredService<PortalLibraryRepository>().ListGatesAsync(CancellationToken.None));
             var integrations = host.Services.GetRequiredService<IntegrationPreferences>();
             await integrations.LoadAsync(CancellationToken.None);
             await host.Services.GetRequiredService<AzuraCastLibraryPreferences>().LoadAsync(CancellationToken.None);
@@ -122,6 +125,8 @@ public partial class App : Application
             window.InitializeOnAirDeskRegie(host.Services.GetRequiredService<OnAirDeskRegieSync>());
             window.InitializePortal(host.Services.GetRequiredService<PortalService>(),
                 host.Services.GetRequiredService<PortalPreferences>(), host.Services.GetRequiredService<PortalReporter>());
+            window.InitializePortalLibrary(host.Services.GetRequiredService<PortalLibraryRepository>(),
+                host.Services.GetRequiredService<MediaRepository>());
             window.InitializeH24Return(host.Services.GetRequiredService<H24ReturnService>(),
                 host.Services.GetRequiredService<H24ReturnPreferences>(), host.Services.GetRequiredService<X32Preferences>());
             window.InitializeAccess(access, wallPreferences);
@@ -231,6 +236,8 @@ public partial class App : Application
         builder.Services.AddSingleton(_ => new PortalClient());
         builder.Services.AddSingleton(new PortalPlanStore(portal));
         builder.Services.AddSingleton(new PortalMediaCache(Path.Combine(portal, "media")));
+        builder.Services.AddSingleton<PortalLibraryRepository>();
+        builder.Services.AddSingleton(new PortalRundownStore(portal));
         builder.Services.AddSingleton<PortalService>();
         builder.Services.AddHostedService(services => services.GetRequiredService<PortalService>());
         builder.Services.AddSingleton<PortalReporter>();

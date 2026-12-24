@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using AntennaLive.Core;
 using Dapper;
 using Microsoft.Data.Sqlite;
@@ -15,7 +16,10 @@ public sealed record RundownInfo(long Id, string Name, DateOnly? AirDate, DateTi
 public sealed record RundownItem(Guid Id, RundownItemKind Kind, long? MediaId, string Title, string? Artist,
     TimeSpan Duration, RundownTransition Transition, DateTimeOffset? StartedAt, FixedTime? Fixed = null, string? SourcePath = null,
     RundownPriority Priority = RundownPriority.Normal, OnAirDeskOrigin? OnAirDesk = null,
-    AdBreakOrigin? AdBreak = null);
+    AdBreakOrigin? AdBreak = null, PortalLineRef? PortalLine = null);
+
+/// <summary>Conducteur chargé depuis le portail (POR-11) : ce qui a été chargé.</summary>
+public sealed record PortalRundownLink(Guid BlockKey, DateOnly Date, string Fingerprint, IReadOnlyList<Guid> Lines);
 
 /// <summary>Conducteurs enregistrés (CON-16). Une liste de lignes est toujours écrite en entier, dans une transaction.</summary>
 public sealed class RundownRepository(StudioDatabase database, TimeProvider time)
@@ -65,6 +69,9 @@ public sealed class RundownRepository(StudioDatabase database, TimeProvider time
         public string? AdBreakId { get; set; }
         public string? AdBreakMediaId { get; set; }
         public long? AdBreakPosition { get; set; }
+        public string? PortalLineId { get; set; }
+        public string? PortalState { get; set; }
+        public string? PortalScreenId { get; set; }
 
         public RundownItem ToItem() => new(Guid.Parse(Id), (RundownItemKind)Kind, MediaId, Title, Artist,
             TimeSpan.FromTicks(DurationTicks), (RundownTransition)Transition, StartedAt is null ? null : ParseTime(StartedAt),
@@ -73,7 +80,9 @@ public sealed class RundownRepository(StudioDatabase database, TimeProvider time
             OnAirDeskEndpoint is { } endpoint && OnAirDeskRundownId is { } rundown && OnAirDeskItemId is { } item
                 ? new(endpoint, rundown, item) : null,
             AdBreakId is { } adBreak && AdBreakMediaId is { } sound && AdBreakPosition is { } place
-                ? new(Guid.Parse(adBreak), Guid.Parse(sound), (int)place) : null);
+                ? new(Guid.Parse(adBreak), Guid.Parse(sound), (int)place) : null,
+            PortalLineId is { } line
+                ? new(Guid.Parse(line), PortalState ?? "", PortalScreenId is null ? null : Guid.Parse(PortalScreenId)) : null);
     }
 
     /// <summary>Les plus récents d'abord, ceux sans date à la fin.</summary>
@@ -121,7 +130,8 @@ public sealed class RundownRepository(StudioDatabase database, TimeProvider time
             long copy = Insert(connection, name, airDate, transaction);
             Write(connection, copy, Read(connection, id, transaction)
                 .Where(item => item.AdBreak is null)
-                .Select(item => item with { Id = Guid.NewGuid(), StartedAt = null, OnAirDesk = null }), transaction, token);
+                .Select(item => item with { Id = Guid.NewGuid(), StartedAt = null, OnAirDesk = null, PortalLine = null }),
+                transaction, token);
             var info = Find(connection, copy, transaction);
             transaction.Commit();
             return info;
@@ -129,6 +139,52 @@ public sealed class RundownRepository(StudioDatabase database, TimeProvider time
 
     public Task<List<RundownItem>> ListItemsAsync(long id, CancellationToken token) =>
         database.RunAsync(connection => Read(connection, id, null), token);
+
+    /// <summary>Crée un conducteur chargé du portail et son lien, d'un bloc.</summary>
+    public Task<RundownInfo> ImportPortalAsync(string name, DateOnly date, IReadOnlyList<RundownItem> items,
+        PortalRundownLink link, CancellationToken token) =>
+        database.RunAsync(connection =>
+        {
+            using var transaction = connection.BeginTransaction();
+            long id = Insert(connection, name, date, transaction);
+            Write(connection, id, items, transaction, token);
+            SaveLink(connection, transaction, id, link);
+            var info = Find(connection, id, transaction)!;
+            token.ThrowIfCancellationRequested();
+            transaction.Commit();
+            return info;
+        }, token);
+
+    public Task SavePortalLinkAsync(long id, PortalRundownLink link, CancellationToken token) =>
+        database.RunAsync(connection =>
+        {
+            using var transaction = connection.BeginTransaction();
+            SaveLink(connection, transaction, id, link);
+            transaction.Commit();
+            return true;
+        }, token);
+
+    public Task<PortalRundownLink?> GetPortalLinkAsync(long id, CancellationToken token) =>
+        database.RunAsync(connection => connection.Query<(string BlockKey, string Date, string Fingerprint, string Lines)>(
+            "SELECT block_key, date, fingerprint, line_ids FROM rundown_portal WHERE rundown_id = @id", new { id })
+            .Select(row => new PortalRundownLink(Guid.Parse(row.BlockKey),
+                DateOnly.ParseExact(row.Date, "yyyy-MM-dd", CultureInfo.InvariantCulture), row.Fingerprint,
+                JsonSerializer.Deserialize<Guid[]>(row.Lines)!))
+            .SingleOrDefault(), token);
+
+    private static void SaveLink(SqliteConnection connection, System.Data.IDbTransaction transaction, long id,
+        PortalRundownLink link) =>
+        connection.Execute("""
+            INSERT OR REPLACE INTO rundown_portal(rundown_id, block_key, date, fingerprint, line_ids)
+            VALUES (@id, @BlockKey, @Date, @Fingerprint, @Lines)
+            """, new
+        {
+            id,
+            BlockKey = link.BlockKey.ToString("D"),
+            Date = link.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            link.Fingerprint,
+            Lines = JsonSerializer.Serialize(link.Lines)
+        }, transaction);
 
     /// <summary>Écrans publicitaires déjà commencés, tous conducteurs confondus (POR-04).</summary>
     public Task<List<Guid>> ListStartedAdBreaksAsync(CancellationToken token) =>
@@ -173,7 +229,8 @@ public sealed class RundownRepository(StudioDatabase database, TimeProvider time
                    fixed_time AS FixedTime, fixed_mode AS FixedMode, source_path AS SourcePath, priority AS Priority,
                    onair_desk_endpoint AS OnAirDeskEndpoint, onair_desk_rundown_id AS OnAirDeskRundownId,
                    onair_desk_item_id AS OnAirDeskItemId, ad_break_id AS AdBreakId, ad_break_media_id AS AdBreakMediaId,
-                   ad_break_position AS AdBreakPosition
+                   ad_break_position AS AdBreakPosition, portal_line_id AS PortalLineId, portal_state AS PortalState,
+                   portal_screen_id AS PortalScreenId
             FROM rundown_item WHERE rundown_id = @id ORDER BY position
             """, new { id }, transaction).Select(row => row.ToItem()).AsList();
 
@@ -189,11 +246,12 @@ public sealed class RundownRepository(StudioDatabase database, TimeProvider time
                 INSERT INTO rundown_item(id, rundown_id, position, kind, media_id, title, artist, duration_ticks,
                                          transition, started_at, fixed_time, fixed_mode, source_path, priority,
                                          onair_desk_endpoint, onair_desk_rundown_id, onair_desk_item_id,
-                                         ad_break_id, ad_break_media_id, ad_break_position)
+                                         ad_break_id, ad_break_media_id, ad_break_position,
+                                         portal_line_id, portal_state, portal_screen_id)
                 VALUES (@ItemId, @id, @position, @Kind, (SELECT id FROM media WHERE id = @MediaId), @Title, @Artist,
                         @Ticks, @Transition, @StartedAt, @FixedTime, @FixedMode, @SourcePath, @Priority,
                         @OnAirDeskEndpoint, @OnAirDeskRundownId, @OnAirDeskItemId,
-                        @AdBreakId, @AdBreakMediaId, @AdBreakPosition)
+                        @AdBreakId, @AdBreakMediaId, @AdBreakPosition, @PortalLineId, @PortalState, @PortalScreenId)
                 """, new
             {
                 ItemId = item.Id.ToString("D"),
@@ -210,6 +268,9 @@ public sealed class RundownRepository(StudioDatabase database, TimeProvider time
                 AdBreakId = item.AdBreak?.ItemId.ToString("D"),
                 AdBreakMediaId = item.AdBreak?.MediaId.ToString("D"),
                 AdBreakPosition = item.AdBreak?.Position,
+                PortalLineId = item.PortalLine?.LineId.ToString("D"),
+                PortalState = item.PortalLine?.State,
+                PortalScreenId = item.PortalLine?.ScreenId?.ToString("D"),
                 Priority = (int)item.Priority,
                 item.Duration.Ticks,
                 Transition = (int)item.Transition,

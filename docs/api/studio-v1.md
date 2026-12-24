@@ -1,6 +1,6 @@
 # Contrat : studio vers portail, version 1
 
-HTTPS public, toujours à l'initiative du studio. Préfixe `/api/studio/v1`. En-tête `Authorization: Bearer <jeton d'appareil>`. Erreurs `ProblemDetails` avec `code`. Le fichier [`studio-v1.openapi.json`](studio-v1.openapi.json) fait foi ; ce document l'explique. Étape 06b : `pair`, `hello`, `plan`, `media`, `state` et `plays` sont servies. Les autres routes sont marquées `planned` et répondent 404.
+HTTPS public, toujours à l'initiative du studio. Préfixe `/api/studio/v1`. En-tête `Authorization: Bearer <jeton d'appareil>`. Erreurs `ProblemDetails` avec `code`. Le fichier [`studio-v1.openapi.json`](studio-v1.openapi.json) fait foi ; ce document l'explique. Étapes 06b et 06c : `pair`, `hello`, `plan`, `media`, `rundowns`, `state` et `plays` sont servies. Les autres routes sont marquées `planned` et répondent 404.
 
 | Route | Appareil | Rythme | Rôle |
 |---|---|---|---|
@@ -43,8 +43,8 @@ Le portail refuse un passage à plus de 5 min dans le futur, mais ne voit pas un
       "locked": true,
       "intro": null,
       "media": [
-        { "id": "0194f3c2-0001-7000-8000-000000000001", "position": 0, "role": "jingle", "title": "Ouverture pub", "artist": null, "durationMs": 4000, "sha256": "…" },
-        { "id": "0194f3c2-0002-7000-8000-000000000002", "position": 1, "role": "spot", "title": "Boulangerie Martin, version A", "artist": "Boulangerie Martin", "durationMs": 30000, "sha256": "…" }
+        { "id": "0194f3c2-0001-7000-8000-000000000001", "position": 0, "role": "jingle", "title": "Ouverture pub", "artist": null, "durationMs": 4000, "sha256": "…", "expiresAt": null },
+        { "id": "0194f3c2-0002-7000-8000-000000000002", "position": 1, "role": "spot", "title": "Boulangerie Martin, version A", "artist": "Boulangerie Martin", "durationMs": 30000, "sha256": "…", "expiresAt": "2027-02-01T00:00:00Z" }
       ]
     }
   ]
@@ -54,11 +54,53 @@ Le portail refuse un passage à plus de 5 min dans le futur, mais ne voit pas un
 - `revision` augmente à chaque changement du plan, et à chaque envoi au plugin. L'`ETag` suit toute la réponse : à renvoyer dans `If-None-Match`, 304 si rien n'a changé.
 - `hours` : de 1 à 48. Seuls les éléments qui peuvent encore commencer sont donnés, sans ceux déjà passés en H24.
 - `media[].id` désigne un fichier précis, toujours le même contenu. Un même son peut être deux fois dans un élément, à deux `position`.
-- `GET /media/{id}` ne sert que les sons du plan, sinon 404. Format donné par `Content-Type` : MP3, WAV, FLAC, AAC ou Ogg.
+- `media[].expiresAt` : fin de validité du son, `null` s'il ne périme pas. Passé cet instant, ne plus le lancer.
+- Chroniques (`segment`) et secours (`fallback`) : seuls ceux programmés dans les `hours` demandées sont donnés. Un secours remplacé par la chronique attendue garde son `id`, avec un autre son et un autre `kind`.
+- `GET /media/{id}` sert les sons du plan et les sons libres des conducteurs, sinon 404. Format donné par `Content-Type` : MP3, WAV, FLAC, AAC ou Ogg.
 - Un son n'est utilisable qu'après contrôle du `sha256`.
 - Un élément absent de la réponse n'est plus à jouer. Une lecture en cours va à son terme.
 - `mode` au studio : `strict` est une heure fixe Dure, `soft` une heure fixe Souple, avec les règles d'AntennaLive en Manuel, Assisté et Auto. Dans les deux cas, aucun départ après `windowEnd`.
 - Un son du plan est joué en entier et à vitesse normale : ni varispeed, ni master tempo, ni enchaînement calé, ni repères de début ou de fin ajoutés, ni fondu qui écourte la fin. Le gain à la lecture est permis.
+
+## `GET /rundowns/{date}`
+```json
+{
+  "version": 1,
+  "date": "2027-01-11",
+  "rundowns": [
+    {
+      "blockKey": "0194f3c2-0100-7000-8000-000000000001",
+      "show": "Matinale",
+      "kind": "live",
+      "start": "2027-01-11T06:00:00Z",
+      "end": "2027-01-11T08:00:00Z",
+      "orphan": false,
+      "lines": [
+        {
+          "id": "0194f3c2-0200-7000-8000-000000000001",
+          "type": "sound",
+          "label": "Météo",
+          "artist": null,
+          "durationSeconds": 45,
+          "start": "2027-01-11T06:00:00Z",
+          "fixedAt": null,
+          "toCut": false,
+          "planItemId": "0194f3c2-7b1e-7c4a-9d57-1f0f6f1b2a10",
+          "sound": null
+        }
+      ]
+    }
+  ]
+}
+```
+- Conducteurs préparés dans le portail, sur la grille publiée. `date` : jour où commence le créneau, heure de la station. D'hier à 13 jours après aujourd'hui, liste vide sinon. Une émission qui passe minuit reste à sa date de début.
+- Relire toutes les 60 s avec `If-None-Match`. Les instants sont en UTC, `start` est calculé par le portail.
+- `type` : `sound`, `mic`, `title`, `ad_break`, `note`. `fixedAt` : heure imposée. `toCut` : à sacrifier si l'émission déborde.
+- `planItemId` : écran pub ou chronique. Le son, sa validité et le texte de lancement sont ceux de l'élément du plan, et le passage se prouve comme tout son du plan. Élément absent du plan : ligne affichée sans son.
+- `sound` : son libre (jingle de la station, son propre à l'émission), avec `id`, `role`, `durationMs`, `sha256`, `expiresAt`. À copier par `GET /media/{id}` et à contrôler comme les autres. Il ne s'envoie pas en passage : il n'est pas au plan.
+- `planItemId` et `sound` nuls tous les deux sur une ligne `sound` : son pas encore validé, retiré ou périmé. Rien à jouer.
+- Une ligne `title` n'a pas de fichier.
+- `orphan` : le créneau n'est plus dans la grille. Le conducteur reste lisible.
 
 ## `PUT /plays/{eventId}`
 ```json

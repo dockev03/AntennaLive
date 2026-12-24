@@ -248,6 +248,8 @@ public sealed class RundownWindowTests
             await PortalWindowChecks.VerifyAsync(HideFromDesktop);
             Enter("écrans publicitaires");
             await AdBreakWindowChecks.VerifyAsync(HideFromDesktop);
+            Enter("conducteur du portail");
+            await PortalRundownWindowChecks.VerifyAsync(HideFromDesktop);
             Enter("remplacement rapide et ajustement à l'heure fixe");
             await RundownFitWindowChecks.VerifyAsync(HideFromDesktop);
             Enter("heures fixes dures");

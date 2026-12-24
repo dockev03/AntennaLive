@@ -86,7 +86,19 @@ internal sealed class FaderStudio : IAsyncDisposable
         await Output.DisposeAsync();
         await Players.DisposeAsync();
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
-        folder.Delete(true);
+        // Une lecture lancée par une fenêtre juste fermée peut encore tenir la base un instant : on lui laisse 5 s au plus.
+        for (int attempt = 0; ; attempt++)
+        {
+            try
+            {
+                folder.Delete(true);
+                return;
+            }
+            catch (IOException) when (attempt < 500)
+            {
+                await Task.Delay(10);
+            }
+        }
     }
 }
 

@@ -42,11 +42,13 @@ internal sealed record PortalSnapshot(PortalStatus Status = PortalStatus.NotPair
 /// Rien ici ne touche l'audio : portail injoignable = voyant et dernier plan gardé (ADR-84).
 /// </summary>
 internal sealed class PortalService(PortalPreferences preferences, PortalClient client, PortalPlanStore store,
-    PortalMediaCache media, TimeProvider time, ILogger<PortalService> logger) : BackgroundService
+    PortalMediaCache media, TimeProvider time, ILogger<PortalService> logger, PortalLibraryRepository? library = null,
+    StudioPlayers? players = null, PortalRundownStore? rundownStore = null) : BackgroundService
 {
     internal static readonly TimeSpan Interval = TimeSpan.FromSeconds(15);
     internal static readonly TimeSpan HelloInterval = TimeSpan.FromHours(1);
     internal static readonly TimeSpan RetryLimit = TimeSpan.FromMinutes(10);
+    internal static readonly TimeSpan RundownInterval = TimeSpan.FromSeconds(60);
 
     private readonly SemaphoreSlim gate = new(1, 1);
     private readonly SemaphoreSlim planChanged = new(0, 1);
@@ -54,6 +56,9 @@ internal sealed class PortalService(PortalPreferences preferences, PortalClient 
     private readonly Dictionary<Guid, (int Failures, DateTimeOffset NextTry)> retries = [];
     private readonly HashSet<Guid> rejected = [];
     private readonly ConcurrentDictionary<Guid, MediaLoudness> loudness = [];
+    private readonly ConcurrentDictionary<DateOnly, StoredPortalRundowns> days = [];
+    private readonly HashSet<long> unmeasurable = [];
+    private volatile bool planDropped;
     private PortalSnapshot snapshot = new();
     private StoredPortalPlan? stored;
     private DateTimeOffset nextHello;
@@ -79,6 +84,14 @@ internal sealed class PortalService(PortalPreferences preferences, PortalClient 
     public IDisposable Pin(IEnumerable<Guid> sounds) => media.Pin(sounds);
 
     public event Action? Changed;
+
+    /// <summary>Entrées de médiathèque des chroniques et sons libres modifiées (POR-08).</summary>
+    public event Action<IReadOnlyList<long>>? LibraryChanged;
+
+    /// <summary>Conducteurs d'hier et d'aujourd'hui, même hors ligne (POR-10).</summary>
+    public IReadOnlyList<PortalRundownDay> Rundowns => [.. days.Values.Select(day => day.Day).OrderBy(day => day.Date)];
+
+    private DateOnly Today => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(time.GetUtcNow(), time.LocalTimeZone).DateTime);
 
     /// <summary>Redemande l'heure du portail au prochain tour (après un refus d'horloge).</summary>
     public void CheckClock() => clockRequested = true;
@@ -109,10 +122,25 @@ internal sealed class PortalService(PortalPreferences preferences, PortalClient 
         {
             logger.LogWarning("Portail : plan gardé illisible ({ErrorType})", error.GetType().Name);
         }
+        foreach (var date in new[] { Today.AddDays(-1), Today })
+        {
+            try
+            {
+                if (rundownStore is not null && await rundownStore.LoadAsync(date, token).ConfigureAwait(false) is { } day &&
+                    day.Address == preferences.Current.Address)
+                    days[date] = day;
+            }
+            catch (Exception error) when (error is JsonException or IOException or UnauthorizedAccessException)
+            {
+                logger.LogWarning("Portail : conducteurs gardés illisibles ({ErrorType})", error.GetType().Name);
+            }
+        }
         var status = preferences.LoadFailed ? PortalStatus.InvalidSettings
             : preferences.Current.IsPaired ? PortalStatus.Connecting : PortalStatus.NotPaired;
         Publish(s => s with { Status = status, LastSync = stored?.ReceivedAt });
         CountSounds();
+        // Avant tout départ : un son périmé ou retiré ne doit pas redevenir lançable au redémarrage.
+        await PublishGatesAsync(token).ConfigureAwait(false);
     }
 
     public async Task<PortalPairOutcome> PairAsync(string addressText, string code, CancellationToken token)
@@ -241,15 +269,167 @@ internal sealed class PortalService(PortalPreferences preferences, PortalClient 
         finally { gate.Release(); }
     }
 
+    internal async Task SynchronizeRundownsAsync(CancellationToken token)
+    {
+        var settings = preferences.Current;
+        if (!settings.IsPaired || revoked)
+            return;
+        int started = generation;
+        var address = settings.Address!;
+        string secret = preferences.ReadToken(settings);
+        var today = Today;
+        foreach (var date in new[] { today.AddDays(-1), today })
+        {
+            days.TryGetValue(date, out var current);
+            var result = await client.RundownsAsync(address, secret, date, current?.ETag, token).ConfigureAwait(false);
+            await gate.WaitAsync(token).ConfigureAwait(false);
+            try
+            {
+                if (started != generation)
+                    return;
+                if (result.Status == PortalCall.Unauthorized)
+                {
+                    Revoke();
+                    return;
+                }
+                if (result is not { Status: PortalCall.Ok, Body: { } body })
+                    continue; // Inchangé ou injoignable : le dernier reçu sert encore.
+                StoredPortalRundowns next;
+                try
+                {
+                    next = new(address, result.ETag, body, PortalRundownDay.Parse(body));
+                }
+                catch (JsonException)
+                {
+                    logger.LogWarning("Portail : conducteurs illisibles");
+                    continue;
+                }
+                if (next.Day.Date != date)
+                    continue;
+                days[date] = next;
+                Signal();
+                Changed?.Invoke();
+                if (rundownStore is null)
+                    continue;
+                try
+                {
+                    await rundownStore.SaveAsync(next, token).ConfigureAwait(false);
+                }
+                catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+                {
+                    logger.LogWarning("Portail : conducteurs non enregistrés ({ErrorType})", error.GetType().Name);
+                }
+            }
+            finally { gate.Release(); }
+        }
+        foreach (var old in days.Keys.Where(date => date < today.AddDays(-1)).ToArray())
+            days.TryRemove(old, out _);
+        try { rundownStore?.Keep(today.AddDays(-1), today); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            logger.LogWarning("Portail : anciens conducteurs non supprimés ({ErrorType})", error.GetType().Name);
+        }
+    }
+
+    /// <summary>Sons à copier : ceux du plan, puis les sons libres des conducteurs gardés.</summary>
+    private PortalMedia[] WantedSounds() =>
+        [.. (Volatile.Read(ref stored)?.Plan.DistinctMedia ?? [])
+            .Concat(days.Values.SelectMany(day => day.Day.Sounds)).DistinctBy(sound => sound.Id)];
+
+    private HashSet<long> BusyMedia()
+    {
+        var busy = new HashSet<long>();
+        if (players is null)
+            return busy;
+        foreach (var id in Enum.GetValues<PlayerId>())
+        {
+            var snapshot = players[id].Snapshot;
+            if (snapshot.State is PlayerState.Playing or PlayerState.Ending or PlayerState.Paused &&
+                snapshot.Display?.MediaId is { } playing)
+                busy.Add(playing);
+        }
+        return busy;
+    }
+
+    private async Task PublishGatesAsync(CancellationToken token)
+    {
+        if (library is not null && players is not null)
+            players.SetPortalSounds(await library.ListGatesAsync(token).ConfigureAwait(false));
+    }
+
+    /// <summary>
+    /// Met la médiathèque au niveau du dernier plan et des conducteurs gardés (POR-08). Un portail injoignable ne change
+    /// rien ; un plan gardé illisible non plus.
+    /// </summary>
+    internal async Task SynchronizeLibraryAsync(CancellationToken token)
+    {
+        if (library is null)
+            return;
+        var plan = Volatile.Read(ref stored)?.Plan;
+        if (plan is not null)
+            planDropped = false;
+        else if (!planDropped && (preferences.LoadFailed || preferences.Current.IsPaired))
+            return;
+        var entries = new List<PortalLibraryEntry>();
+        foreach (var item in plan?.Items.Where(item => !item.IsAdBreak) ?? [])
+        {
+            foreach (var sound in item.Media)
+            {
+                entries.Add(new(new(item.Id, sound.Id, sound.Position, item.Kind, item.Label, item.Intro, item.DueAt,
+                    item.WindowEnd, sound.ExpiresAt, true), sound.Title, sound.Artist, sound.Duration,
+                    media.PlayablePath(sound) ?? ""));
+            }
+        }
+        foreach (var sound in days.Values.SelectMany(day => day.Day.Sounds).DistinctBy(sound => sound.Id))
+        {
+            entries.Add(new(new(null, sound.Id, 0, PortalSound.Free, sound.Title, null, null, null, sound.ExpiresAt, true),
+                sound.Title, null, sound.Duration, media.PlayablePath(sound) ?? ""));
+        }
+        var changed = await library.ApplyAsync(entries, BusyMedia(), time.GetUtcNow(), token).ConfigureAwait(false);
+        if (changed.Count == 0)
+            return;
+        await PublishGatesAsync(token).ConfigureAwait(false);
+        LibraryChanged?.Invoke(changed);
+    }
+
+    private async Task MeasureLibraryAsync(CancellationToken token)
+    {
+        if (library is null)
+            return;
+        var measured = new List<long>();
+        foreach (var (id, path) in await library.ListUnmeasuredAsync(token).ConfigureAwait(false))
+        {
+            if (unmeasurable.Contains(id) || !File.Exists(path))
+                continue;
+            try
+            {
+                var analysis = await AudioAnalyzer.AnalyzeAsync(path, token).ConfigureAwait(false);
+                if (analysis.LoudnessLufs is null)
+                    unmeasurable.Add(id);
+                await library.SaveLoudnessAsync(id, new(analysis.LoudnessLufs, analysis.PeakDbfs), token).ConfigureAwait(false);
+                measured.Add(id);
+            }
+            catch (Exception error) when (!token.IsCancellationRequested)
+            {
+                unmeasurable.Add(id);
+                logger.LogWarning("Portail : volume du média {MediaId} non mesuré ({ErrorType})", id, error.GetType().Name);
+            }
+        }
+        if (measured.Count > 0)
+            LibraryChanged?.Invoke(measured);
+    }
+
     /// <summary>
     /// Contrôle les copies présentes, télécharge les manquantes, puis purge. Fonctionne sans réseau et sans association
     /// pour les sons déjà copiés.
     /// </summary>
     internal async Task SynchronizeMediaAsync(CancellationToken token)
     {
-        if (Volatile.Read(ref stored) is not { } plan)
-            return;
-        foreach (var sound in plan.Plan.DistinctMedia)
+        var plan = Volatile.Read(ref stored);
+        // La médiathèque d'abord : une chronique retirée se grise sans attendre les téléchargements.
+        await SynchronizeLibraryAsync(token).ConfigureAwait(false);
+        var wanted = WantedSounds();
+        foreach (var sound in wanted)
         {
             if (!ReferenceEquals(plan, Volatile.Read(ref stored)))
                 return; // Nouveau plan : il sera repris aussitôt.
@@ -261,7 +441,7 @@ internal sealed class PortalService(PortalPreferences preferences, PortalClient 
                     continue;
                 }
                 var settings = preferences.Current;
-                if (!settings.IsPaired || revoked || settings.Address != plan.Address ||
+                if (!settings.IsPaired || revoked || (plan is not null && settings.Address != plan.Address) ||
                     retries.TryGetValue(sound.Id, out var retry) && time.GetUtcNow() < retry.NextTry)
                     continue;
                 int started = generation;
@@ -271,6 +451,7 @@ internal sealed class PortalService(PortalPreferences preferences, PortalClient 
                 {
                     case PortalCopy.Ready:
                         Succeeded(sound.Id);
+                        await SynchronizeLibraryAsync(token).ConfigureAwait(false);
                         break;
                     case PortalCopy.Unauthorized:
                         if (started == generation)
@@ -296,10 +477,18 @@ internal sealed class PortalService(PortalPreferences preferences, PortalClient 
             }
             CountSounds();
         }
-        if (ReferenceEquals(plan, Volatile.Read(ref stored)))
-            media.Purge(plan.Plan.DistinctMedia.Select(m => m.Id).ToHashSet());
+        await SynchronizeLibraryAsync(token).ConfigureAwait(false);
+        if (plan is not null && ReferenceEquals(plan, Volatile.Read(ref stored)))
+        {
+            var keep = WantedSounds().Select(sound => sound.Id).ToHashSet();
+            if (library is not null)
+                keep.UnionWith(await library.ListUsedSoundsAsync(BusyMedia(), token).ConfigureAwait(false));
+            media.Purge(keep);
+        }
         CountSounds();
-        await MeasureAsync(plan, token).ConfigureAwait(false);
+        if (plan is not null)
+            await MeasureAsync(plan, token).ConfigureAwait(false);
+        await MeasureLibraryAsync(token).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -308,7 +497,8 @@ internal sealed class PortalService(PortalPreferences preferences, PortalClient 
     /// </summary>
     private async Task MeasureAsync(StoredPortalPlan plan, CancellationToken token)
     {
-        var sounds = plan.Plan.DistinctMedia.ToArray();
+        // Les chroniques sont mesurées à part, leur volume va en médiathèque.
+        var sounds = plan.Plan.Items.Where(item => item.IsAdBreak).SelectMany(item => item.Media).DistinctBy(s => s.Id).ToArray();
         foreach (var gone in loudness.Keys.Except(sounds.Select(sound => sound.Id)).ToArray())
             loudness.TryRemove(gone, out _);
         foreach (var sound in sounds)
@@ -334,7 +524,8 @@ internal sealed class PortalService(PortalPreferences preferences, PortalClient 
     {
         await Task.Yield();
         await LoadAsync(stoppingToken).ConfigureAwait(false);
-        await Task.WhenAll(Task.Run(PlanLoopAsync, stoppingToken), Task.Run(MediaLoopAsync, stoppingToken)).ConfigureAwait(false);
+        await Task.WhenAll(Task.Run(PlanLoopAsync, stoppingToken), Task.Run(MediaLoopAsync, stoppingToken),
+            Task.Run(RundownLoopAsync, stoppingToken)).ConfigureAwait(false);
 
         async Task PlanLoopAsync()
         {
@@ -342,6 +533,15 @@ internal sealed class PortalService(PortalPreferences preferences, PortalClient 
             do
             {
                 await GuardAsync(SynchronizePlanAsync).ConfigureAwait(false);
+            } while (await timer.WaitForNextTickAsync(stoppingToken).ConfigureAwait(false));
+        }
+
+        async Task RundownLoopAsync()
+        {
+            using var timer = new PeriodicTimer(RundownInterval, time);
+            do
+            {
+                await GuardAsync(SynchronizeRundownsAsync).ConfigureAwait(false);
             } while (await timer.WaitForNextTickAsync(stoppingToken).ConfigureAwait(false));
         }
 
@@ -378,11 +578,18 @@ internal sealed class PortalService(PortalPreferences preferences, PortalClient 
 
     private void DropPlan()
     {
+        planDropped = true; // Autre station ou dissociation : ses chroniques ne valent plus.
         Volatile.Write(ref stored, null);
         try { store.Delete(); }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             logger.LogWarning("Portail : plan gardé non supprimé ({ErrorType})", error.GetType().Name);
+        }
+        days.Clear();
+        try { rundownStore?.Keep(); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            logger.LogWarning("Portail : conducteurs gardés non supprimés ({ErrorType})", error.GetType().Name);
         }
         Publish(s => s with { LastSync = null });
     }
@@ -428,7 +635,7 @@ internal sealed class PortalService(PortalPreferences preferences, PortalClient 
         int missing = sounds.Count(sound => media.PlayablePath(sound) is null);
         int refused;
         lock (rejected)
-            refused = sounds.Count(sound => rejected.Contains(sound.Id));
+            refused = WantedSounds().Count(sound => rejected.Contains(sound.Id)); // Sons libres compris : signalés.
         Publish(s => s with { Sounds = sounds.Length, Missing = missing, Rejected = refused });
     }
 

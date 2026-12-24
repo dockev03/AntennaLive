@@ -173,6 +173,18 @@ public sealed class PortalClient : IDisposable
         return new(status, body, tag);
     }
 
+    /// <summary>Conducteurs d'un jour, avec <c>ETag</c> (POR-10).</summary>
+    public async Task<PortalPlanResult> RundownsAsync(Uri address, string secret, DateOnly date, string? etag,
+        CancellationToken token)
+    {
+        using var request = Authorized(HttpMethod.Get, address,
+            "rundowns/" + date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), secret);
+        if (etag is not null)
+            request.Headers.TryAddWithoutValidation("If-None-Match", etag);
+        var (status, body, tag) = await JsonAsync(request, token).ConfigureAwait(false);
+        return new(status, body, tag);
+    }
+
     public Task<PortalCall> SendPlayAsync(Uri address, string secret, PortalPlay play, CancellationToken token) =>
         PutAsync(address, $"plays/{play.EventId:D}", secret, new
         {

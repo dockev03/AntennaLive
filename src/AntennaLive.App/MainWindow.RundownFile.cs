@@ -167,6 +167,7 @@ public partial class MainWindow : IRundownHost
         RundownEndGoal.Text = info.TargetEndAt is { } goal
             ? string.Format(RundownText.OnAirDeskEndGoal, TimeZoneInfo.ConvertTime(goal, time.LocalTimeZone)) : "";
         // Le nom par défaut contient déjà la date : ne pas l'afficher deux fois.
+        _ = RefreshPortalRundownAsync();
         RundownName.Text = info.AirDate is { } date && RundownStore.Format(date) is var day && !info.Name.Contains(day)
             ? string.Format(RundownText.NameAndDate, info.Name, day) : info.Name;
     }

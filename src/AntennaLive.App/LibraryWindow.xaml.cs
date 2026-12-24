@@ -52,6 +52,12 @@ public partial class LibraryWindow : Window
         ProcessingButton.Visibility = SimplifiedView.Resolve(processing is not null, ProcessingButton);
         Preview = new StudioPreview(output);
         DataContext = this.model = model;
+        model.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(LibraryViewModel.Rows))
+                PortalColumn.Visibility = IntroColumn.Visibility =
+                    model.Rows.Any(row => row.Track.Portal is not null) ? Visibility.Visible : Visibility.Collapsed;
+        };
         GridDrag.EnableTouch(Tracks, source => GridDrag.Cell(Tracks, source)?.DataContext as MediaRow, (row, screen) =>
         {
             if (!new Rect(RenderSize).Contains(PointFromScreen(screen)))
@@ -99,6 +105,9 @@ public partial class LibraryWindow : Window
 
     internal void RefreshCatalog() => catalogRefreshRequested = true;
 
+    /// <summary>Le portail a changé des chroniques : relire au prochain tour.</summary>
+    internal void RequestCatalogRefresh() => catalogRefreshRequested = true;
+
     private async void CheckFilesClick(object sender, RoutedEventArgs e)
     {
         var selected = (Tracks.SelectedItem as MediaRow)?.Track.Id;
@@ -108,6 +117,8 @@ public partial class LibraryWindow : Window
 
     private async void RelinkClick(object sender, RoutedEventArgs e)
     {
+        if (RefusePortal())
+            return;
         if (Tracks.SelectedItem is not MediaRow { IsFileMissing: true } row || Tracks.SelectedItems.Count != 1)
             return;
 
@@ -217,6 +228,8 @@ public partial class LibraryWindow : Window
 
     private async void EditValidityClick(object sender, RoutedEventArgs e)
     {
+        if (RefusePortal())
+            return;
         if (Tracks.SelectedItem is not MediaRow row)
         {
             model.Status = LibraryText.SelectTracks;
@@ -232,6 +245,8 @@ public partial class LibraryWindow : Window
 
     private async void EditRightsClick(object sender, RoutedEventArgs e)
     {
+        if (RefusePortal())
+            return;
         if (Tracks.SelectedItems.Count != 1 || Tracks.SelectedItem is not MediaRow row)
         {
             model.Status = LibraryText.SelectOneTrack;
@@ -244,6 +259,8 @@ public partial class LibraryWindow : Window
 
     private async void DetectBpmClick(object sender, RoutedEventArgs e)
     {
+        if (RefusePortal())
+            return;
         var selected = Tracks.SelectedItems.Cast<MediaRow>().Select(row => row.Track).ToArray();
         if (selected.Length == 0)
         {
@@ -272,11 +289,17 @@ public partial class LibraryWindow : Window
         duplicatesWindow.Show();
     }
 
-    private async void GroupVersionsClick(object sender, RoutedEventArgs e) =>
-        await model.GroupVersionsAsync(Tracks.SelectedItems.Cast<MediaRow>().Select(row => row.Track.Id).ToArray());
+    private async void GroupVersionsClick(object sender, RoutedEventArgs e)
+    {
+        if (!RefusePortal())
+            await model.GroupVersionsAsync(Tracks.SelectedItems.Cast<MediaRow>().Select(row => row.Track.Id).ToArray());
+    }
 
-    private async void UngroupVersionsClick(object sender, RoutedEventArgs e) =>
-        await model.UngroupVersionsAsync(Tracks.SelectedItems.Cast<MediaRow>().Select(row => row.Track.Id).ToArray());
+    private async void UngroupVersionsClick(object sender, RoutedEventArgs e)
+    {
+        if (!RefusePortal())
+            await model.UngroupVersionsAsync(Tracks.SelectedItems.Cast<MediaRow>().Select(row => row.Track.Id).ToArray());
+    }
 
     private async void PreviewStartClick(object sender, RoutedEventArgs e) => await PreviewAsync(PreviewPoint.Start);
 
@@ -329,6 +352,15 @@ public partial class LibraryWindow : Window
         _ => null
     };
 
+    /// <summary>Un son du portail suit le portail : rien ne s'y modifie au studio.</summary>
+    private bool RefusePortal()
+    {
+        if (!Tracks.SelectedItems.OfType<MediaRow>().Any(row => row.Track.Portal is not null))
+            return false;
+        model.Status = PortalText.Locked;
+        return true;
+    }
+
     private void AddToRundownClick(object sender, RoutedEventArgs e)
     {
         var selected = Tracks.SelectedItems.Cast<MediaRow>().ToHashSet();
@@ -349,6 +381,8 @@ public partial class LibraryWindow : Window
 
     private async void EditTagsClick(object sender, RoutedEventArgs e)
     {
+        if (RefusePortal())
+            return;
         if (Tracks.SelectedItems.Count != 1 || Tracks.SelectedItem is not MediaRow row)
         {
             model.Status = LibraryText.SelectOneTrack;
@@ -360,9 +394,17 @@ public partial class LibraryWindow : Window
             Tracks.SelectedItem = updated;
     }
 
-    private async void MarkFrenchClick(object sender, RoutedEventArgs e) => await SetFrenchAsync(true);
+    private async void MarkFrenchClick(object sender, RoutedEventArgs e)
+    {
+        if (!RefusePortal())
+            await SetFrenchAsync(true);
+    }
 
-    private async void UnmarkFrenchClick(object sender, RoutedEventArgs e) => await SetFrenchAsync(false);
+    private async void UnmarkFrenchClick(object sender, RoutedEventArgs e)
+    {
+        if (!RefusePortal())
+            await SetFrenchAsync(false);
+    }
 
     private async Task SetFrenchAsync(bool french)
     {
@@ -400,6 +442,8 @@ public partial class LibraryWindow : Window
 
     private async void EditMarkersClick(object sender, RoutedEventArgs e)
     {
+        if (RefusePortal())
+            return;
         if (Tracks.SelectedItems.Count != 1 || Tracks.SelectedItem is not MediaRow row)
         {
             PreviewStatus.Text = LibraryText.SelectOneTrack;
@@ -554,8 +598,11 @@ public partial class LibraryWindow : Window
             await model.ImportCommand.ExecuteAsync(dialog.FolderNames);
     }
 
-    private async void AssignClick(object sender, RoutedEventArgs e) =>
-        await model.AssignAsync(Tracks.SelectedItems.Cast<MediaRow>().Select(r => r.Track.Id).ToArray());
+    private async void AssignClick(object sender, RoutedEventArgs e)
+    {
+        if (!RefusePortal())
+            await model.AssignAsync(Tracks.SelectedItems.Cast<MediaRow>().Select(r => r.Track.Id).ToArray());
+    }
 
     private async void CategoryClick(object sender, RoutedEventArgs e)
     {

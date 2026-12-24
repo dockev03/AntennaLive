@@ -108,17 +108,18 @@ public sealed class AsRunService(StudioPlayers players, AsRunRepository reposito
                 continue; // Répétition (CON-26) : rien n'entre dans le journal de diffusion.
             var display = start.Display;
             string source = display.IsBackup ? "Backup" : start.Player.ToString();
+            var origin = display.AdBreak ?? players.PortalOrigin(display.MediaId); // Écran, ou chronique (POR-09).
             var entry = new AsRunEntry(Guid.NewGuid().ToString("D"), start.At.UtcTicks, source, display.MediaId,
                 start.RundownId, display.RundownItemId?.ToString("D"), display.Title, display.Artist)
             {
                 OnAirDesk = start.RundownId is not null ? display.OnAirDesk : null,
                 Portal = start.OnAir && (display.AdBreak is not null || display.MediaId is not null) &&
                     portalPlays is not null && PortalAddress?.Invoke() is { } address
-                    ? new(address, Session, PortalSource(source), display.AdBreak) : null
+                    ? new(address, Session, PortalSource(source), origin) : null
             };
             pending.Add(entry);
             if (entry.Portal is not null)
-                open.Add(new(entry.EventId, start.Player, start.Passage, display.AdBreak is not null));
+                open.Add(new(entry.EventId, start.Player, start.Passage, origin is not null));
         }
     }
 

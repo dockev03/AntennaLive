@@ -159,7 +159,11 @@ public sealed class CartButtonViewModel(int number, int row, int column) : Obser
     internal void Relink(MediaItem track)
     {
         if (Slot is { } slot && slot.MediaId == track.Id)
+        {
             Slot = slot with { Path = track.Path, Duration = track.Duration, Loudness = track.Loudness };
+            if (track.Portal is not null) // La chronique suit le plan, son titre compris.
+                ShowTags(track.Title, track.Artist);
+        }
     }
 
     internal void ShowTags(string title, string? artist)

@@ -43,19 +43,33 @@ public sealed class MediaRepository(StudioDatabase database)
                isrc AS Isrc, label AS Label, bpm_manual AS BpmManual, bpm_detected AS BpmDetected,
                valid_from AS ValidFrom, valid_to AS ValidTo, work_id AS WorkId,
                beat_bpm AS BeatBpm, beat_anchor_ticks AS BeatAnchorTicks, beat_confidence AS BeatConfidence,
-               beat_manual_bpm AS BeatManualBpm, beat_manual_anchor_ticks AS BeatManualAnchorTicks
+               beat_manual_bpm AS BeatManualBpm, beat_manual_anchor_ticks AS BeatManualAnchorTicks,
+               (SELECT json_object('ItemId', p.plan_item_id, 'SoundId', p.sound_id, 'Position', p.position, 'Kind', p.kind,
+                    'Label', p.item_label, 'Intro', p.intro, 'DueAt', p.due_at_ms, 'WindowEnd', p.window_end_ms,
+                    'ExpiresAt', p.expires_at_ms, 'Active', p.active)
+                FROM media_portal p WHERE p.media_id = media.id) AS PortalJson
         FROM media
         """;
 
+    /// <summary>Écarte les sons du portail : ni doublons, ni export, ni génération, ni synchronisation.</summary>
+    internal const string Local = "NOT EXISTS (SELECT 1 FROM media_portal p WHERE p.media_id = media.id)";
+
     public Task<List<MediaItem>> ListAsync(CancellationToken token) =>
-        QueryAsync(" ORDER BY title COLLATE NOCASE, id", null, token);
+        QueryAsync(" WHERE " + Local + " ORDER BY title COLLATE NOCASE, id", null, token);
+
+    /// <summary>Chroniques du portail (POR-08), grisées comprises, dans l'ordre prévu.</summary>
+    public Task<List<MediaItem>> ListChroniclesAsync(CancellationToken token) =>
+        QueryAsync("""
+             JOIN media_portal chronicle ON chronicle.media_id = media.id AND chronicle.plan_item_id IS NOT NULL
+            ORDER BY chronicle.due_at_ms, chronicle.plan_item_id, chronicle.position
+            """, null, token);
 
     public Task<List<MediaIdentityRow>> ListIdentitiesAsync(CancellationToken token) =>
         database.RunAsync(connection => connection.Query<MediaIdentityRow>(
-            "SELECT path, artist, title FROM media WHERE artist IS NOT NULL").AsList(), token);
+            "SELECT path, artist, title FROM media WHERE artist IS NOT NULL AND " + Local).AsList(), token);
 
     public Task<List<MediaItem>> ListByIdAsync(int limit, CancellationToken token) =>
-        QueryAsync(" ORDER BY id LIMIT @limit", new { limit }, token);
+        QueryAsync(" WHERE " + Local + " ORDER BY id LIMIT @limit", new { limit }, token);
 
     /// <summary>Les médias encore présents parmi ces identifiants, sans ordre garanti.</summary>
     public Task<List<MediaItem>> FindAsync(IReadOnlyCollection<long> ids, CancellationToken token) =>
@@ -98,7 +112,8 @@ public sealed class MediaRepository(StudioDatabase database)
                 DetectedGrid = BeatGrid.FromStored(tags.BeatBpm, tags.BeatAnchorTicks),
                 GridConfidence = tags.BeatConfidence,
                 ManualGrid = BeatGrid.FromStored(tags.BeatManualBpm, tags.BeatManualAnchorTicks),
-                Tags = tags.Names
+                Tags = tags.Names,
+                Portal = ReadPortal(tags.PortalJson)
             }, parameters, splitOn: "MediaId,AnalysisId,TagMediaId").AsList(), token);
 
     private sealed record MarkerRow(long MediaId, long? CueIn, long? IntroEnd, long? Segue,
@@ -139,6 +154,19 @@ public sealed class MediaRepository(StudioDatabase database)
         new(from is long start ? DateOnly.FromDayNumber((int)start) : null,
             to is long end ? DateOnly.FromDayNumber((int)end) : null);
 
+    private sealed record PortalRow(Guid? ItemId, Guid SoundId, int Position, string Kind, string Label, string? Intro,
+        long? DueAt, long? WindowEnd, long? ExpiresAt, int Active);
+
+    private static PortalSound? ReadPortal(string? json)
+    {
+        if (json is null || JsonSerializer.Deserialize<PortalRow>(json) is not { } row)
+            return null;
+        return new(row.ItemId, row.SoundId, row.Position, row.Kind, row.Label, row.Intro, Time(row.DueAt), Time(row.WindowEnd),
+            Time(row.ExpiresAt), row.Active != 0);
+
+        static DateTimeOffset? Time(long? ms) => ms is { } value ? DateTimeOffset.FromUnixTimeMilliseconds(value) : null;
+    }
+
     private sealed record ValidityRow(long Id, long? ValidFrom, long? ValidTo);
 
     private sealed class TagRow
@@ -164,6 +192,7 @@ public sealed class MediaRepository(StudioDatabase database)
         public double? BeatConfidence { get; set; }
         public double? BeatManualBpm { get; set; }
         public long? BeatManualAnchorTicks { get; set; }
+        public string? PortalJson { get; set; }
 
         public IReadOnlyList<string> Names => TagsJson is null or "[]"
             ? [] : Array.AsReadOnly(JsonSerializer.Deserialize<string[]>(TagsJson)!);
@@ -414,7 +443,8 @@ public sealed class MediaRepository(StudioDatabase database)
     public Task<List<PendingAnalysis>> PendingAnalysisAsync(CancellationToken token) =>
         database.RunAsync(connection => connection.Query<PendingRow>("""
             SELECT id AS Id, path AS Path, revision AS Revision, COALESCE(bpm_manual, bpm) AS BpmHint FROM media
-            WHERE revision <> analyzed_revision ORDER BY id LIMIT 32
+            WHERE revision <> analyzed_revision AND NOT EXISTS (SELECT 1 FROM media_portal p WHERE p.media_id = media.id)
+            ORDER BY id LIMIT 32
             """).Select(row => new PendingAnalysis(row.Id, row.Path, row.Revision, row.BpmHint)).ToList(), token);
 
     // Une expression nulle n'a pas de type pour SQLite : le constructeur du record ne peut pas la recevoir.

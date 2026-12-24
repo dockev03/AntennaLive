@@ -64,6 +64,10 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
 
     public bool CanStartMedia(long? mediaId) => validity?.Allows(mediaId) != false;
 
+    /// <summary>Son du plan du portail : entier, à vitesse normale, sans repères ni fondu (contrat studio-v1).</summary>
+    public bool IsPlanSound(PlaybackDisplay? display) =>
+        display is not null && (display.FixedSpeed || validity?.OriginOf(display.MediaId) is not null);
+
     private readonly EngineCommandQueue commands = new();
     private readonly Lock control = new();
     private readonly List<DecodedTrack> owned = [];
@@ -121,7 +125,7 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
         get => Volatile.Read(ref requestedSpeed);
         set
         {
-            if (Snapshot.Display?.FixedSpeed == true)
+            if (IsPlanSound(Snapshot.Display))
                 return;
             Volatile.Write(ref requestedSpeed, Varispeed.Clamp(value));
             Interlocked.Increment(ref speedGestures); // Un geste reprend la main sur le retour au tempo (AUD-18).
@@ -223,9 +227,11 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
         CancellationToken token)
     {
         var processing = await ProcessingAsync(media.Id, token).ConfigureAwait(false);
-        var next = await DecodedTrack.OpenAsync(media.Path, DefaultFades, token, media.PlayMarkers, null, display,
-            gain: Loudness.Gain(media.Loudness), hold: IntroHold, micLoop: media.IntroLoop, processing: processing,
-            grid: media.Grid, gridReliable: media.GridIsReliable, tempo: true).ConfigureAwait(false);
+        bool plan = IsPlanSound(display);
+        var next = await DecodedTrack.OpenAsync(media.Path, plan ? FadeSettings.None : DefaultFades, token,
+            plan ? default : media.PlayMarkers, null, display, gain: Loudness.Gain(media.Loudness), hold: IntroHold,
+            micLoop: !plan && media.IntroLoop, processing: processing, grid: plan ? null : media.Grid,
+            gridReliable: !plan && media.GridIsReliable, tempo: true).ConfigureAwait(false);
         try
         {
             lock (control)
@@ -250,8 +256,11 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
         long? mediaId = null)
     {
         var processing = await ProcessingAsync(mediaId ?? display?.MediaId, token).ConfigureAwait(false);
-        var next = await DecodedTrack.OpenAsync(path, fades ?? DefaultFades, token, markers, preview, display,
-            gain: gain, hold: hold, micLoop: micLoop, processing: processing, tempo: true).ConfigureAwait(false);
+        // La préécoute choisit son propre extrait ; à l'antenne, un son du plan passe en entier.
+        bool plan = preview is null && IsPlanSound(display);
+        var next = await DecodedTrack.OpenAsync(path, plan ? FadeSettings.None : fades ?? DefaultFades, token,
+            plan ? default : markers, preview, display, gain: gain, hold: hold, micLoop: !plan && micLoop,
+            processing: processing, tempo: true).ConfigureAwait(false);
         DecodedTrack[] previous;
         try
         {
@@ -342,6 +351,7 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
             throw new InvalidOperationException("The media is outside its broadcast dates.");
         var fades = new FadeSettings(TimeSpan.Zero, TimeSpan.Zero, TimeSpan.Zero, DefaultFades.Curve);
         var processing = await ProcessingAsync(display?.MediaId, token).ConfigureAwait(false);
+        loop &= !IsPlanSound(display); // Un son du plan ne boucle pas.
         var next = await DecodedTrack.OpenAsync(path, fades, token, default, null, display, loop,
             Loudness.Gain(loudness) * CartButtonGain.Linear(gainDb), processing: processing, ducks: ducks)
             .ConfigureAwait(false);
@@ -577,7 +587,7 @@ public sealed class Player : IWaveProvider, IAsyncDisposable
     }
 
     // Le verrou se lit sur le titre du rendu : un réglage demandé juste avant son départ ne passe pas non plus.
-    internal double RenderSpeed => track?.Display?.FixedSpeed == true ? 1 : Volatile.Read(ref requestedSpeed);
+    internal double RenderSpeed => IsPlanSound(track?.Display) ? 1 : Volatile.Read(ref requestedSpeed);
 
     internal bool BassSwapActive => bassSwap.Active;
 

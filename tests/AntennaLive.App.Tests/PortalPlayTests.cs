@@ -167,6 +167,24 @@ public sealed class PortalPlayTests : IAsyncLifetime
         return (play.GetProperty("endedAt").GetDateTimeOffset() - play.GetProperty("startedAt").GetDateTimeOffset()).TotalSeconds;
     }
 
+    /// <summary>Chronique lancée depuis le cart wall : un seul passage, avec son origine (POR-09).</summary>
+    [Fact]
+    public async Task ChronicleKeepsItsOriginWhereverItStarts()
+    {
+        var studio = await StartAsync();
+        var origin = new AdBreakOrigin(Guid.NewGuid(), Guid.NewGuid(), 2);
+        studio.Players.SetPortalSounds(new Dictionary<long, PortalGate> { [jingle] = new(origin, null, true) });
+        studio.Live = true;
+        await studio.PlayAsync(new("Chronique") { MediaId = jingle }, .1, PlayerId.WallA);
+        studio.Render(.2);
+        await studio.Journal.DrainAsync(default);
+        await studio.SyncAsync();
+
+        var play = JsonDocument.Parse(Assert.Single(portal.Plays.Values)).RootElement;
+        Assert.Equal((origin.ItemId, origin.MediaId, 2), (play.GetProperty("planItemId").GetGuid(),
+            play.GetProperty("mediaId").GetGuid(), play.GetProperty("mediaPosition").GetInt32()));
+    }
+
     [Fact]
     public async Task OnlyScreensAndMusicStartedOnAirAreSent()
     {
