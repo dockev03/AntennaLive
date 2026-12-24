@@ -176,7 +176,7 @@ public sealed class ShortcutTests : IDisposable
         Assert.True(service.OnKeyDown(f5, true, false));
         Assert.True(service.OnKeyDown(f5, true, false));
         Assert.Equal(1, runs);
-        Assert.False(service.OnKeyDown(new ShortcutChord(Key.F9, ModifierKeys.None), false, false));
+        Assert.False(service.OnKeyDown(new ShortcutChord(Key.F13, ModifierKeys.None), false, false));
     }
 
     [Fact]
