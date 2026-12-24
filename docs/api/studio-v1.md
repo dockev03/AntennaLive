@@ -1,6 +1,6 @@
 # Contrat : studio vers portail, version 1
 
-HTTPS public, toujours à l'initiative du studio. Préfixe `/api/studio/v1`. En-tête `Authorization: Bearer <jeton d'appareil>`. Erreurs `ProblemDetails` avec `code`. Le fichier [`studio-v1.openapi.json`](studio-v1.openapi.json) fait foi ; ce document l'explique. Étapes 06b et 06c : `pair`, `hello`, `plan`, `media`, `rundowns`, `state` et `plays` sont servies. Les autres routes sont marquées `planned` et répondent 404.
+HTTPS public, toujours à l'initiative du studio. Préfixe `/api/studio/v1`. En-tête `Authorization: Bearer <jeton d'appareil>`. Erreurs `ProblemDetails` avec `code`. Le fichier [`studio-v1.openapi.json`](studio-v1.openapi.json) fait foi ; ce document l'explique. Étapes 06b à 06d : toutes les routes sont servies, sauf `PUT /encoder/state`, marquée `planned`, qui répond 404.
 
 | Route | Appareil | Rythme | Rôle |
 |---|---|---|---|
@@ -9,11 +9,11 @@ HTTPS public, toujours à l'initiative du studio. Préfixe `/api/studio/v1`. En-
 | `GET /plan?hours=48` | AntennaLive | 15 s, `ETag` | Écrans, chroniques, sons de secours |
 | `GET /media/{id}` | AntennaLive | au besoin | Son, reprise par `Range` |
 | `GET /rundowns/{date}` | AntennaLive | 60 s, `ETag` | Conducteurs du jour |
-| `GET /inbox?after=` | AntennaLive | 5 s en direct, 30 s sinon | Alertes et messages modérés |
+| `GET /inbox` | AntennaLive | 5 s en direct, 30 s sinon, `ETag` | Changements de dernière minute |
 | `POST /inbox/{id}/seen` | AntennaLive | | Accusé « Vu » |
 | `PUT /state` | AntennaLive | au changement, 15 s au plus | Direct, micro, titre, révision du plan appliquée |
 | `PUT /plays/{eventId}` | AntennaLive | à la fin du son | Passage réel |
-| `PUT /events/{eventId}` | AntennaLive | | Marqueur, incident, micro |
+| `PUT /events/{eventId}` | AntennaLive | au clic | Marqueur |
 | `PUT /encoder/state` | encodeur | 15 s | État de l'encodeur |
 
 ## Association
@@ -107,6 +107,47 @@ Le portail refuse un passage à plus de 5 min dans le futur, mais ne voit pas un
 - Une ligne `title` n'a pas de fichier.
 - `orphan` : le créneau n'est plus dans la grille. Le conducteur reste lisible.
 
+## `GET /inbox`
+```json
+{
+  "version": 1,
+  "messages": [
+    {
+      "id": "0194f3c2-0300-7000-8000-000000000001",
+      "type": "plan_change",
+      "change": "replaced",
+      "planItemId": "0194f3c2-7b1e-7c4a-9d57-1f0f6f1b2a10",
+      "label": "Matinale : La chronique éco",
+      "dueAt": "2027-01-11T06:20:00Z",
+      "windowEnd": "2027-01-11T06:35:00Z",
+      "createdAt": "2027-01-11T05:52:10Z",
+      "revision": 1843,
+      "seenAt": null
+    }
+  ]
+}
+```
+- Un message naît quand un élément prévu dans l'heure (ou dont la fenêtre est encore ouverte) est ajouté, remplacé ou retiré : `change` vaut `added`, `replaced` ou `withdrawn`.
+- Un changement d'heure ou une chronique à revalider donne `withdrawn`, puis `added` avec un autre `planItemId` une fois le nouvel élément au plan.
+- La réponse est la liste complète : le dernier message de chaque élément, tant que `windowEnd` n'est pas passé. Reconnaître les messages par `id` ; un `id` nouveau est à signaler à l'animateur.
+- Le message n'est qu'un avertissement : **le plan reste la seule source** de ce qui se joue.
+- `revision` : révision du plan qui porte le changement. Le relire tout de suite si la révision connue est plus basse.
+- `POST /inbox/{id}/seen` : sur action de l'animateur seulement. 204, à renvoyer sans risque. 404 `not_found` : ne plus insister.
+- Ignorer les `type` inconnus.
+
+### « Appliqué »
+Le portail affiche « Studio : appliqué » quand `PUT /state` annonce `planRevision` au moins égale à `revision` **et** `missingMedia` à 0. N'annoncer une révision qu'une fois le plan réellement en place au conducteur et en médiathèque.
+
+## `PUT /events/{eventId}`
+```json
+{ "type": "marker", "at": "2027-01-11T06:42:10.500Z", "label": "Fou rire" }
+```
+- `eventId` : UUID créé par AntennaLive. Même corps : 204. Corps différent : 409 `event_conflict`.
+- `label` facultatif, coupé au-delà de 200 caractères. `at` est gardé à la milliseconde.
+- `type` : `marker` seulement. 400 `invalid_request` sinon.
+- Seuls 400 et 409 sont définitifs. Comme un passage, un marqueur attend pendant une coupure ; `at` à plus de 5 min dans le futur : 422 `clock_skew`.
+- Un marqueur n'entre pas dans `pendingPlays`.
+
 ## `PUT /plays/{eventId}`
 ```json
 {
@@ -143,7 +184,7 @@ Le portail refuse un passage à plus de 5 min dans le futur, mais ne voit pas un
 
 `pendingPlays` : passages terminés qui seront encore renvoyés, donc sans ceux refusés par 400 ou 409. Au redémarrage, reprendre les passages interrompus avant le premier état. À 0, le journal du studio est complet à cet instant. Un élément prévu pendant un direct n'est déclaré manqué qu'après ce signal, ou 24 h plus tard. En fin de direct : envoyer les passages, puis l'état avec `live: false`.
 
-Le micro, le titre, la révision et les sons manquants sont contrôlés, pas encore gardés (06d, 11c). Un seul AntennaLive actif par station : le dernier état reçu l'emporte.
+La révision et les sons manquants servent à dire si un changement de dernière minute est appliqué. Le micro et le titre sont contrôlés, pas encore gardés (11c). Un seul AntennaLive actif par station : le dernier état reçu l'emporte.
 
 ## `PUT /encoder/state`
 ```json

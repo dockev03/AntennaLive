@@ -24,7 +24,9 @@ public enum PortalCall
     /// <summary>409 : même événement déjà reçu avec un autre corps, définitif.</summary>
     Conflict,
     /// <summary>422 : l'heure du passage est trop loin dans le futur.</summary>
-    ClockSkew
+    ClockSkew,
+    /// <summary>404 à un envoi : le portail ne connaît pas ou plus la ressource.</summary>
+    NotFound
 }
 
 /// <summary>Passage réel (POR-05). Les heures sont à la milliseconde : un renvoi porte exactement le même corps.</summary>
@@ -36,6 +38,9 @@ public sealed record PortalNowPlaying(string Title, string Artist, DateTimeOffse
 /// <summary>État du studio (POR-06).</summary>
 public sealed record PortalState(bool Live, bool MicOpen, long PlanRevision, int MissingMedia, int PendingPlays,
     PortalNowPlaying? NowPlaying);
+
+/// <summary>Marqueur posé par l'animateur (POR-15). L'heure est à la milliseconde : un renvoi porte le même corps.</summary>
+public sealed record PortalMarker(Guid EventId, DateTimeOffset At, string? Label);
 
 public sealed record PortalPairing(string Token, string Name, string Kind)
 {
@@ -173,6 +178,26 @@ public sealed class PortalClient : IDisposable
         return new(status, body, tag);
     }
 
+    /// <summary>Changements de dernière minute, avec <c>ETag</c> (POR-13).</summary>
+    public async Task<PortalPlanResult> InboxAsync(Uri address, string secret, string? etag, CancellationToken token)
+    {
+        using var request = Authorized(HttpMethod.Get, address, "inbox", secret);
+        if (etag is not null)
+            request.Headers.TryAddWithoutValidation("If-None-Match", etag);
+        var (status, body, tag) = await JsonAsync(request, token).ConfigureAwait(false);
+        return new(status, body, tag);
+    }
+
+    public async Task<PortalCall> MarkSeenAsync(Uri address, string secret, Guid message, CancellationToken token)
+    {
+        using var request = Authorized(HttpMethod.Post, address, $"inbox/{message:D}/seen", secret);
+        return await SendAsync(request, token).ConfigureAwait(false);
+    }
+
+    public Task<PortalCall> SendMarkerAsync(Uri address, string secret, PortalMarker marker, CancellationToken token) =>
+        PutAsync(address, $"events/{marker.EventId:D}", secret,
+            new { type = "marker", at = Utc(marker.At), label = marker.Label }, token);
+
     /// <summary>Conducteurs d'un jour, avec <c>ETag</c> (POR-10).</summary>
     public async Task<PortalPlanResult> RundownsAsync(Uri address, string secret, DateOnly date, string? etag,
         CancellationToken token)
@@ -218,6 +243,11 @@ public sealed class PortalClient : IDisposable
     {
         using var request = Authorized(HttpMethod.Put, address, path, secret);
         request.Content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json");
+        return await SendAsync(request, token).ConfigureAwait(false);
+    }
+
+    private async Task<PortalCall> SendAsync(HttpRequestMessage request, CancellationToken token)
+    {
         using var timeout = new CancellationTokenSource(Timeout, time);
         using var attempt = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, token);
         try
@@ -229,6 +259,7 @@ public sealed class PortalClient : IDisposable
                 HttpStatusCode.NoContent or HttpStatusCode.OK => PortalCall.Ok,
                 HttpStatusCode.BadRequest => PortalCall.Invalid,
                 HttpStatusCode.Unauthorized => PortalCall.Unauthorized,
+                HttpStatusCode.NotFound => PortalCall.NotFound,
                 HttpStatusCode.Conflict => PortalCall.Conflict,
                 HttpStatusCode.UnprocessableEntity => PortalCall.ClockSkew,
                 HttpStatusCode.TooManyRequests => PortalCall.TooManyAttempts,

@@ -456,8 +456,15 @@ public sealed class PortalPlayTests : IAsyncLifetime
         portal.Publish(portal.Screen(portal.AddSound([1, 2, 3])));
         await studio.Service.SynchronizePlanAsync(default);
         await studio.SyncAsync();
-        var state = Assert.Single(portal.States);
-        Assert.Equal((1, 1), (state.GetProperty("planRevision").GetInt32(), state.GetProperty("missingMedia").GetInt32()));
+        // Lu, pas encore appliqué : la révision n'est pas annoncée (POR-14).
+        Assert.Equal((0, 1), Reported());
+        await studio.Service.SynchronizeMediaAsync(default);
+        studio.Service.RundownApplied(studio.Service.Plan!, 1);
+        await studio.SyncAsync();
+        Assert.Equal((1, 1), Reported());
+
+        (int, int) Reported() => (portal.States[^1].GetProperty("planRevision").GetInt32(),
+            portal.States[^1].GetProperty("missingMedia").GetInt32());
     }
 
     [Theory]

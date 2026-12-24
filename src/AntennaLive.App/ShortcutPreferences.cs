@@ -50,6 +50,10 @@ internal sealed class ShortcutPreferences(SettingRepository settings)
         }
         foreach (var id in wanted.Keys)
             Map.TryAssign(id, null, out _);
+        // Touche par défaut arrivée après le réglage enregistré (POR-15) : le choix de l'utilisateur la garde.
+        if (!wanted.ContainsKey(ShortcutCatalog.PortalMarker) &&
+            wanted.ContainsValue(ShortcutCatalog.Defaults[ShortcutCatalog.PortalMarker]))
+            Map.TryAssign(ShortcutCatalog.PortalMarker, null, out _);
         foreach (var (id, chord) in wanted)
         {
             if (chord is not { } value)

@@ -7,7 +7,8 @@ using Xunit;
 
 namespace AntennaLive.App.Tests;
 
-/// <summary>Faux portail écrit d'après studio-v1.openapi.json : association, hello, plan avec ETag, sons avec Range, passages et état.</summary>
+/// <summary>Faux portail écrit d'après studio-v1.openapi.json : association, hello, plan avec ETag, sons avec Range, passages, état,
+/// messages avec ETag, « Vu » et marqueurs.</summary>
 internal sealed class FakePortal(ManualTime time) : HttpMessageHandler
 {
     public const string Code = "ABCD-EFGH";
@@ -43,6 +44,42 @@ internal sealed class FakePortal(ManualTime time) : HttpMessageHandler
     public Func<Guid, HttpStatusCode?>? PlayAnswer { get; set; }
     /// <summary>Le passage est enregistré mais la réponse se perd.</summary>
     public bool LoseNextAnswer { get; set; }
+
+    private object[] messages = [];
+    private readonly HashSet<Guid> knownMessages = [];
+
+    public int InboxReads { get; private set; }
+    public int InboxNotModified { get; private set; }
+    /// <summary>« Vu » reçus, dans l'ordre.</summary>
+    public List<Guid> Seen { get; } = [];
+    /// <summary>Marqueurs enregistrés, avec leur corps exact.</summary>
+    public Dictionary<Guid, string> Markers { get; } = [];
+    public int MarkerRequests { get; private set; }
+    public Func<Guid, HttpStatusCode?>? MarkerAnswer { get; set; }
+
+    public object Message(Guid id, string change, long messageRevision, DateTimeOffset dueAt, string label = "La chronique éco",
+        DateTimeOffset? seenAt = null, string type = "plan_change") => new
+        {
+            id,
+            type,
+            change,
+            planItemId = Guid.NewGuid(),
+            label,
+            dueAt,
+            windowEnd = dueAt + Window,
+            createdAt = time.GetUtcNow(),
+            revision = messageRevision,
+            seenAt
+        };
+
+    public void PublishInbox(params object[] published)
+    {
+        messages = published;
+        foreach (var message in published)
+            knownMessages.Add(JsonSerializer.SerializeToElement(message).GetProperty("id").GetGuid());
+    }
+
+    public void ForgetMessages() => knownMessages.Clear();
 
     public int MediaRequests(Guid id) => Requests.Count(r => r.EndsWith($"media/{id:D}", StringComparison.Ordinal));
 
@@ -224,6 +261,36 @@ internal sealed class FakePortal(ManualTime time) : HttpMessageHandler
             States.Add(JsonDocument.Parse(await request.Content!.ReadAsStringAsync(cancellationToken)).RootElement);
             return new(HttpStatusCode.NoContent);
         }
+        if (route == "inbox")
+        {
+            Assert.Equal(HttpMethod.Get, request.Method);
+            InboxReads++;
+            string json = JsonSerializer.Serialize(new { version = 1, messages });
+            var etag = new EntityTagHeaderValue($"\"{Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(json)))}\"");
+            if (request.Headers.IfNoneMatch.Contains(etag))
+            {
+                InboxNotModified++;
+                return new(HttpStatusCode.NotModified);
+            }
+            var response = new HttpResponseMessage { Content = new StringContent(json, Encoding.UTF8, "application/json") };
+            response.Headers.ETag = etag;
+            return response;
+        }
+        if (route.StartsWith("inbox/", StringComparison.Ordinal))
+        {
+            Assert.Equal(HttpMethod.Post, request.Method);
+            Assert.EndsWith("/seen", route, StringComparison.Ordinal);
+            var message = Guid.Parse(route.Split('/')[1]);
+            if (!knownMessages.Contains(message))
+                return Problem(HttpStatusCode.NotFound, "not_found");
+            Seen.Add(message);
+            return new(HttpStatusCode.NoContent);
+        }
+        if (route.StartsWith("events/", StringComparison.Ordinal))
+        {
+            Assert.Equal(HttpMethod.Put, request.Method);
+            return Marker(Guid.Parse(route["events/".Length..]), await request.Content!.ReadAsStringAsync(cancellationToken));
+        }
         if (route.StartsWith("plays/", StringComparison.Ordinal))
         {
             Assert.Equal(HttpMethod.Put, request.Method);
@@ -267,6 +334,28 @@ internal sealed class FakePortal(ManualTime time) : HttpMessageHandler
         if (Plays.TryGetValue(id, out var known) && known != body)
             return Problem(HttpStatusCode.Conflict, "event_conflict");
         Plays[id] = body;
+        if (LoseNextAnswer)
+        {
+            LoseNextAnswer = false;
+            throw new HttpRequestException("réponse perdue");
+        }
+        return new(HttpStatusCode.NoContent);
+    }
+
+    private HttpResponseMessage Marker(Guid id, string body)
+    {
+        Order.Add("marker");
+        MarkerRequests++;
+        if (MarkerAnswer?.Invoke(id) is { } forced)
+            return Problem(forced, "forced");
+        var marker = JsonDocument.Parse(body).RootElement;
+        if (marker.GetProperty("type").GetString() != "marker")
+            return Problem(HttpStatusCode.BadRequest, "invalid_request");
+        if (marker.GetProperty("at").GetDateTimeOffset() > time.GetUtcNow() + ServerAhead + TimeSpan.FromMinutes(5))
+            return Problem(HttpStatusCode.UnprocessableEntity, "clock_skew");
+        if (Markers.TryGetValue(id, out var known) && known != body)
+            return Problem(HttpStatusCode.Conflict, "event_conflict");
+        Markers[id] = body;
         if (LoseNextAnswer)
         {
             LoseNextAnswer = false;

@@ -74,4 +74,17 @@
   <data name="ScreenMissing" xml:space="preserve"><value>Ad break not in the plan: {0}</value></data>
   <data name="StrictAt" xml:space="preserve"><value>strict time {0:dd/MM HH:mm}</value></data>
   <data name="StartBefore" xml:space="preserve"><value>start before {0:HH:mm}</value></data>
+  <data name="AlertAdded" xml:space="preserve"><value>ADDED · {0:HH:mm} · {1}</value></data>
+  <data name="AlertReplaced" xml:space="preserve"><value>REPLACED · {0:HH:mm} · {1}</value></data>
+  <data name="AlertWithdrawn" xml:space="preserve"><value>WITHDRAWN · {0:HH:mm} · {1}</value></data>
+  <data name="Seen" xml:space="preserve"><value>Seen</value></data>
+  <data name="Marker" xml:space="preserve"><value>Marker</value></data>
+  <data name="MarkerHelp" xml:space="preserve"><value>Records the current moment; the label is typed afterwards.</value></data>
+  <data name="MarkerLabel" xml:space="preserve"><value>Marker label (optional)</value></data>
+  <data name="MarkerValidate" xml:space="preserve"><value>Save</value></data>
+  <data name="MarkerAbandon" xml:space="preserve"><value>No label</value></data>
+  <data name="MarkerFailed" xml:space="preserve"><value>Marker of {0:HH:mm:ss} not saved.</value></data>
+  <data name="BadMarker" xml:space="preserve"><value>MARKER REFUSED</value></data>
+  <data name="BadMarkerDetail" xml:space="preserve"><value>The portal refused a marker: it is kept here but will not be sent again.</value></data>
+  <data name="MarkersElsewhere" xml:space="preserve"><value>{0} marker(s) are waiting for another portal address.</value></data>
 </root>

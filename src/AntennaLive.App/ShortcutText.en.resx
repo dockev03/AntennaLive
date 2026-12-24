@@ -29,4 +29,6 @@
   <data name="CartWallButton" xml:space="preserve"><value>Pad {0}</value></data>
   <data name="CartridgePlay" xml:space="preserve"><value>Cartridge {0}: play / pause</value></data>
   <data name="CartridgeEject" xml:space="preserve"><value>Cartridge {0}: eject</value></data>
+  <data name="GroupPortal" xml:space="preserve"><value>Portal</value></data>
+  <data name="PortalMarker" xml:space="preserve"><value>Portal: place a marker (on air)</value></data>
 </root>

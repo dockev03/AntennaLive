@@ -128,6 +128,7 @@ Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différé
 | [x] | 29c 🧠 | Portail : passages réels et état du studio. Pas de mise en service du portail avant cette étape | POR-05 POR-06 |
 | [x] | 29d 🧠 | Portail : chroniques en médiathèque (livrée avec 29e en une session) | POR-07 POR-08 POR-09 |
 | [x] | 29e 🧠 | Portail : conducteurs du portail | POR-10 POR-11 POR-12 |
+| [x] | 29f 🧠 | Portail : alertes de dernière minute, révision appliquée, marqueurs | POR-13 POR-14 POR-15 |
 | [ ] | 19a ⏳ | Touches User Assign, déclenchement par touche ON de tranche | X32-06 X32-07 |
 | [ ] | 19b 🧠 ⏳ | Enregistrement de l'émission depuis la sortie programme X32 | ANI-06 |
 | [ ] | 23d 🧠 | Enregistreur rapide avec rechargement dans une cartouche | CAR-10 |
@@ -145,7 +146,7 @@ Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différé
 
 Les étapes 21 à 27 couvrent les fonctionnalités reprises de la V2. La recette 20d vérifie le premier périmètre en studio. La recette 28 valide la V1 complète avant publication.
 
-Les étapes 29a à 29e (liaison AzuraPortail) sont ajoutées le 24/12/2026, hors des estimations ci-dessus, et faites avant le bloc reporté.
+Les étapes 29a à 29f (liaison AzuraPortail) sont ajoutées le 24/12/2026, hors des estimations ci-dessus, et faites avant le bloc reporté.
 
 Raisons de l'ordre :
 - **10a d'abord** : sans X-USB, seul le lecteur A était audible (ADR-10). Le mixage interne (ADR-29) permet d'essayer à l'oreille les étapes suivantes avant l'arrivée de la X32.

@@ -190,22 +190,21 @@
     },
     "/inbox": {
       "get": {
-        "x-status": "planned",
-        "x-step": "06d",
-        "summary": "Alertes et messages modérés",
-        "parameters": [
-          {
-            "name": "after",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
+        "summary": "Changements de dernière minute, avec ETag",
+        "description": "Le dernier changement de chaque élément prévu dans l'heure et dont la fenêtre n'est pas finie. Liste complète à chaque lecture : reconnaître les messages par leur id.",
         "responses": {
           "200": {
-            "description": "Schéma défini à l'étape"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Inbox"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Rien de nouveau"
           },
           "default": {
             "$ref": "#/components/responses/Problem"
@@ -215,9 +214,8 @@
     },
     "/inbox/{id}/seen": {
       "post": {
-        "x-status": "planned",
-        "x-step": "06d",
         "summary": "Accusé « Vu »",
+        "description": "À renvoyer sans risque : la première heure est gardée.",
         "parameters": [
           {
             "name": "id",
@@ -300,9 +298,8 @@
     },
     "/events/{eventId}": {
       "put": {
-        "x-status": "planned",
-        "x-step": "06d",
-        "summary": "Marqueur, incident, micro",
+        "summary": "Marqueur",
+        "description": "eventId : UUID créé par l'appareil. Même corps renvoyé : 204. Corps différent : 409 event_conflict. 400 invalid_request. at à plus de 5 min dans le futur : 422 clock_skew.",
         "parameters": [
           {
             "name": "eventId",
@@ -314,9 +311,19 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Event"
+              }
+            }
+          }
+        },
         "responses": {
           "204": {
-            "description": "Schéma défini à l'étape"
+            "description": "Enregistré"
           },
           "default": {
             "$ref": "#/components/responses/Problem"
@@ -928,6 +935,113 @@
           "version",
           "date",
           "rundowns"
+        ]
+      },
+      "Inbox": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer"
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "plan_change"
+                  ],
+                  "description": "D'autres types pourront s'ajouter : ignorer ceux qu'on ne connaît pas."
+                },
+                "change": {
+                  "type": "string",
+                  "enum": [
+                    "added",
+                    "replaced",
+                    "withdrawn"
+                  ]
+                },
+                "planItemId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "dueAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "windowEnd": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "revision": {
+                  "type": "integer",
+                  "description": "Révision du plan qui porte le changement."
+                },
+                "seenAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "id",
+                "type",
+                "change",
+                "planItemId",
+                "label",
+                "dueAt",
+                "windowEnd",
+                "createdAt",
+                "revision",
+                "seenAt"
+              ]
+            }
+          }
+        },
+        "required": [
+          "version",
+          "messages"
+        ]
+      },
+      "Event": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "marker"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Facultatif, coupé au-delà de 200 caractères."
+          }
+        },
+        "required": [
+          "type",
+          "at"
         ]
       }
     }

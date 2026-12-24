@@ -8,6 +8,7 @@
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
             <!-- Ligne 1 : station (PER-03), mode, voyants d'état. Aucun de ces éléments n'est une cible : l'état est dans le texte. -->
             <Grid Grid.Row="0" Margin="0,0,0,2">
@@ -140,6 +141,23 @@
                             </TextBlock>
                         </Border>
                     </StackPanel>
+                    <!-- Marqueur (POR-15) : antenne prise et portail associé seulement. -->
+                    <Button x:Name="MarkerButton" DataContext="{Binding Notices}" Command="{Binding MarkCommand}"
+                            Content="{x:Static local:PortalText.Marker}" Margin="8,0,0,0" Padding="12,2" VerticalAlignment="Center"
+                            MinHeight="{x:Static local:TouchTargets.Minimum}" ToolTip="{x:Static local:PortalText.MarkerHelp}"
+                            AutomationProperties.Name="{x:Static local:PortalText.Marker}"
+                            AutomationProperties.HelpText="{x:Static local:PortalText.MarkerHelp}">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding CanMark}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
                     <!-- Retour H24 (AZC-12) : visible seulement quand le flux est perdu pendant l'écoute ; aucun effet sur le direct. -->
                     <Border x:Name="H24ReturnBadge" DataContext="{Binding H24ReturnPanel}" CornerRadius="10" Padding="8,1" Margin="8,0,0,0"
                             VerticalAlignment="Center" Background="{StaticResource ErrorBrush}" AutomationProperties.Name="{Binding Alert}">
@@ -342,6 +360,62 @@
                                FontSize="{StaticResource FontSizeSection}" TextWrapping="Wrap" VerticalAlignment="Center"/>
                 </DockPanel>
             </Border>
+            <!-- Ligne 4 : changements de dernière minute (POR-13) et libellé du marqueur (POR-15). Rien de modal, aucun son. -->
+            <StackPanel x:Name="NoticePanel" Grid.Row="3" DataContext="{Binding Notices}">
+                <StackPanel.Style>
+                    <Style TargetType="StackPanel">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsVisible}" Value="True">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </StackPanel.Style>
+                <ScrollViewer MaxHeight="132" VerticalScrollBarVisibility="Auto" Focusable="False">
+                    <ItemsControl x:Name="AlertList" ItemsSource="{Binding Alerts}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Margin="0,4,0,0" Padding="10,2" CornerRadius="6" Background="{StaticResource WarningSurfaceBrush}">
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Content="{x:Static local:PortalText.Seen}" Command="{Binding Seen}"
+                                                MinHeight="{x:Static local:TouchTargets.Minimum}" MinWidth="80" Margin="12,0,0,0"
+                                                AutomationProperties.Name="{x:Static local:PortalText.Seen}"/>
+                                        <TextBlock Text="{Binding Text}" Foreground="{StaticResource WarningTextBrush}" FontWeight="Bold"
+                                                   FontSize="{StaticResource FontSizeSection}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                    </DockPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+                <DockPanel Margin="0,4,0,0">
+                    <DockPanel.Style>
+                        <Style TargetType="DockPanel">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsNaming}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DockPanel.Style>
+                    <Button DockPanel.Dock="Right" Content="{x:Static local:PortalText.MarkerAbandon}" Command="{Binding AbandonCommand}"
+                            MinHeight="{x:Static local:TouchTargets.Minimum}" Margin="8,0,0,0"/>
+                    <Button DockPanel.Dock="Right" Content="{x:Static local:PortalText.MarkerValidate}" Command="{Binding ValidateCommand}"
+                            MinHeight="{x:Static local:TouchTargets.Minimum}" Margin="8,0,0,0"/>
+                    <TextBox x:Name="MarkerLabel" Text="{Binding Label, UpdateSourceTrigger=PropertyChanged}" MaxLength="200"
+                             Padding="8,6" VerticalContentAlignment="Center" IsVisibleChanged="MarkerLabelShown"
+                             AutomationProperties.Name="{x:Static local:PortalText.MarkerLabel}"
+                             ToolTip="{x:Static local:PortalText.MarkerLabel}">
+                        <TextBox.InputBindings>
+                            <KeyBinding Key="Return" Command="{Binding ValidateCommand}"/>
+                            <KeyBinding Key="Escape" Command="{Binding AbandonCommand}"/>
+                        </TextBox.InputBindings>
+                    </TextBox>
+                </DockPanel>
+                <TextBlock Text="{Binding Error}" Foreground="{StaticResource WarningBrush}" TextWrapping="Wrap"/>
+            </StackPanel>
         </Grid>
     </Border>
 </UserControl>

@@ -86,7 +86,8 @@ public partial class MainWindow
             held.Copies.Dispose();
             heldAdBreak = null;
         }
-        var items = portal.Plan?.Items.Where(item => item.IsAdBreak).ToList() ?? [];
+        var plan = portal.Plan;
+        var items = plan?.Items.Where(item => item.IsAdBreak).ToList() ?? [];
         RestoreSounds(portal, items);
         if (rehearsing || !startedAdBreaksLoaded)
             return;
@@ -98,6 +99,10 @@ public partial class MainWindow
                 unreadableSounds.Add(origin.MediaId);
         }
         var now = rundownClock.Now;
+        // Compté avant de poser les écrans : une copie arrivée pendant ce tour n'y sera qu'au suivant.
+        int missing = plan?.DistinctMedia.Count(sound => portal.PlayablePath(sound) is null ||
+            unreadableSounds.Contains(sound.Id)) ?? 0;
+        bool upToDate = true;
         var wanted = new List<(PortalPlanItem Item, FixedTime Fixed, PortalMedia[] Sounds)>();
         foreach (var item in items.OrderBy(item => item.DueAt))
         {
@@ -117,7 +122,13 @@ public partial class MainWindow
                 ReplaceAdBreak(Pending(id), [], null);
         }
         foreach (var (item, at, sounds) in wanted)
-            UpdateAdBreak(portal, item, at, sounds, now);
+            upToDate &= UpdateAdBreak(portal, item, at, sounds, now);
+        // Un écran retiré qui n'a pas pu l'être : le plan n'est pas encore en place.
+        upToDate &= !rundownRows.Skip(rundownNext).Any(row => row.AdBreak is { } origin &&
+            !startedAdBreaks.Contains(origin.ItemId) && !wanted.Exists(adBreak => adBreak.Item.Id == origin.ItemId) &&
+            !Sounds(origin.ItemId).Any(sound => sound.HasStarted));
+        if (plan is not null && upToDate)
+            portal.RundownApplied(plan, missing);
     }
 
     private RundownRow? ScreenPlaceholder(Guid adBreak) =>
@@ -176,7 +187,8 @@ public partial class MainWindow
         return row;
     }
 
-    private void UpdateAdBreak(PortalService portal, PortalPlanItem item, FixedTime at, PortalMedia[] sounds, DateTimeOffset now)
+    /// <summary>Faux si le conducteur garde encore l'ancienne version de cet écran (POR-14).</summary>
+    private bool UpdateAdBreak(PortalService portal, PortalPlanItem item, FixedTime at, PortalMedia[] sounds, DateTimeOffset now)
     {
         var current = Pending(item.Id);
         var rows = new List<RundownRow>(sounds.Length);
@@ -184,7 +196,7 @@ public partial class MainWindow
         {
             var sound = sounds[i];
             if (portal.PlayablePath(sound) is not { } path)
-                return; // Purgée entre-temps : revu au prochain passage.
+                return false; // Purgée entre-temps : revu au prochain passage.
             var origin = new AdBreakOrigin(item.Id, sound.Id, sound.Position);
             FixedTime? start = i == 0 ? at : null;
             bool last = i == sounds.Length - 1;
@@ -210,11 +222,13 @@ public partial class MainWindow
             ReplaceAdBreak(current, rows, AdBreaks.Place(ForecastWithout(current, now), item.DueAt));
         else if (!current.SequenceEqual(rows))
         {
-            if (current[0].Failed || !StartsSoon(current[0], now))
-                ReplaceAdBreak(current, rows, rundownRows.IndexOf(current[0]));
+            if (!current[0].Failed && StartsSoon(current[0], now))
+                return false;
+            ReplaceAdBreak(current, rows, rundownRows.IndexOf(current[0]));
         }
         else if (portalPlace is null && AdBreaks.MoveLater(ForecastWithout(current, now), rundownRows.IndexOf(current[0]), item.DueAt) is { } later)
             ReplaceAdBreak(current, rows, later);
+        return true;
     }
 
     /// <summary>Prévision du conducteur sans les lignes <paramref name="removed"/>, toutes à venir.</summary>
