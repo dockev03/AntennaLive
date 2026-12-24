@@ -20,3 +20,9 @@ Contrat : [studio-v1.md](../api/studio-v1.md). Colonnes : ID · Cx (complexité 
 - **POR-12** (Cx 4) **Rechargement** : changement signalé (conducteur suivi par son `id`, écran par `planItemId`), lignes jouées et ajouts du studio gardés, confirmation avant d'écraser, annulable.
 
 **Livré en 29d et 29e** (ADR-87, ADR-88) : POR-07 à POR-12. La recette contre le vrai portail reste à faire.
+
+- **POR-13** (Cx 3) **Alertes de dernière minute** : messages du portail au bandeau (libellé, heure prévue, ajouté, remplacé ou retiré), bouton **Vu** gardé pendant une coupure, plan relu sans attendre. Jamais d'effet direct sur le conducteur.
+- **POR-14** (Cx 3) **Révision appliquée** : `planRevision` et `missingMedia` annoncés pour le plan réellement en place au conducteur et en médiathèque.
+- **POR-15** (Cx 2) **Marqueurs** : bouton et raccourci antenne prise, instant figé au clic, libellé facultatif, envoi sans perte ni doublon.
+
+**Livré en 29f** (ADR-89, ADR-90) : POR-13 à POR-15.
