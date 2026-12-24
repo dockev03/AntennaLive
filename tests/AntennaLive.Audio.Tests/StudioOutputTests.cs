@@ -6,6 +6,7 @@ using FakeDevice = AntennaLive.Audio.Tests.WasapiOutputTests.FakeDevice;
 
 namespace AntennaLive.Audio.Tests;
 
+[Collection(nameof(RenderProbe))]
 public sealed class StudioOutputTests
 {
     [Fact]

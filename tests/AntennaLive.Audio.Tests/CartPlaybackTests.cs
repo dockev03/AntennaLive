@@ -5,6 +5,7 @@ using Xunit;
 namespace AntennaLive.Audio.Tests;
 
 // Cart wall engine rules (CW-04, CW-05). Time is counted in rendered frames, never in wall time.
+[Collection(nameof(RenderProbe))]
 public sealed class CartPlaybackTests : IAsyncDisposable
 {
     private const int Fade = 480;

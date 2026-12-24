@@ -4,6 +4,7 @@ using Xunit;
 
 namespace AntennaLive.Audio.Tests;
 
+[Collection(nameof(RenderProbe))]
 public sealed class PlayerTests : IAsyncDisposable
 {
     private readonly DirectoryInfo directory = Directory.CreateTempSubdirectory();
