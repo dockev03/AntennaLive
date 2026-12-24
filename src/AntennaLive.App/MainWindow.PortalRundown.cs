@@ -60,8 +60,9 @@ public partial class MainWindow
 
     /// <summary>Le conducteur du portail qui correspond à celui ouvert, s'il est encore gardé.</summary>
     private (PortalRundown Rundown, DateOnly Date)? PortalSource(PortalRundownLink link) =>
-        portalService?.Rundowns.FirstOrDefault(day => day.Date == link.Date)?.Rundowns
-            .FirstOrDefault(rundown => rundown.BlockKey == link.BlockKey) is { } found ? (found, link.Date) : null;
+        portalService?.Rundowns.SelectMany(day => day.Rundowns.Select(rundown => (Rundown: rundown, day.Date)))
+            .Where(found => found.Rundown.Id == link.PortalId).Select(found => ((PortalRundown, DateOnly)?)found)
+            .FirstOrDefault();
 
     /// <summary>Signale un changement au portail depuis le chargement ; ne touche à aucune ligne.</summary>
     internal async Task RefreshPortalRundownAsync()

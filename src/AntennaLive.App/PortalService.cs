@@ -376,7 +376,7 @@ internal sealed class PortalService(PortalPreferences preferences, PortalClient 
             foreach (var sound in item.Media)
             {
                 entries.Add(new(new(item.Id, sound.Id, sound.Position, item.Kind, item.Label, item.Intro, item.DueAt,
-                    item.WindowEnd, sound.ExpiresAt, true), sound.Title, sound.Artist, sound.Duration,
+                    item.WindowEnd, sound.ExpiresAt, true, item.Mode == PortalMode.Strict), sound.Title, sound.Artist, sound.Duration,
                     media.PlayablePath(sound) ?? ""));
             }
         }

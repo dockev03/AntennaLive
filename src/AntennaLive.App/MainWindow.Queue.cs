@@ -41,10 +41,10 @@ public partial class MainWindow
     /// <summary>Titre à passer sans l'attendre : hors validité en Auto, son d'écran illisible ou hors fenêtre (POR-04).</summary>
     private bool SkipsTrack(int index) => rundownRows[index] is { IsAdBreak: true, Failed: true } ||
         AdBreakExpired(rundownRows[index]) || rundownRows[index].SoundExpiresAt <= rundownClock.Now ||
-        (rundownMode != RundownMode.Manual && ChronicleWindowClosed(rundownRows[index])) ||
+        ChronicleWindowClosed(rundownRows[index]) ||
         (rundownMode == RundownMode.Auto && SkipOutsideValidity(index));
 
-    /// <summary>Aucun départ automatique d'une chronique après sa fenêtre ; l'animateur peut encore la lancer (POR-09).</summary>
+    /// <summary>Aucun départ d'une chronique après sa fenêtre, même à la main (POR-09) ; le moteur la refuse aussi.</summary>
     private bool ChronicleWindowClosed(RundownRow row) =>
         row.IsPlayable && row.Media.Portal is { IsChronicle: true, WindowEnd: { } end } && end <= rundownClock.Now;
 

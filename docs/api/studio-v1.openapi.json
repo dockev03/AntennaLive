@@ -150,7 +150,7 @@
             "$ref": "#/components/responses/Problem"
           }
         },
-        "description": "Sert les sons du plan et les sons libres des conducteurs proposés, sinon 404."
+        "description": "id est celui d'un son du plan, ou d'un son libre d'un conducteur proposé par GET /rundowns. Sinon 404 not_found. Formats : mp3, wav, flac, aac, ogg, annoncés par Content-Type. ETag : le sha256. N'utiliser le fichier qu'après contrôle du sha256."
       }
     },
     "/rundowns/{date}": {
@@ -481,7 +481,7 @@
                     "soft",
                     "strict"
                   ],
-                  "description": "strict : heure fixe Dure. soft : heure fixe Souple. Aucun départ après windowEnd."
+                  "description": "strict : heure fixe Dure. soft : heure fixe Souple. Aucun départ après windowEnd, même à la main. Une chronique ou un secours ne part jamais seul tant que l'animateur ne l'a pas placé."
                 },
                 "locked": {
                   "type": "boolean"
@@ -538,7 +538,7 @@
                           "null"
                         ],
                         "format": "date-time",
-                        "description": "Fin de validité du son. null : il ne périme pas."
+                        "description": "Fin de validité du son. null ou absent : il ne périme pas."
                       }
                     },
                     "required": [
@@ -762,10 +762,15 @@
             "items": {
               "type": "object",
               "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "Identifiant du conducteur, stable même si la grille change"
+                },
                 "blockKey": {
                   "type": "string",
                   "format": "uuid",
-                  "description": "Stable pour ce conducteur à cette date"
+                  "description": "Créneau de la grille. Peut changer si la grille change : suivre le conducteur par id."
                 },
                 "show": {
                   "type": "string"
@@ -796,7 +801,8 @@
                     "properties": {
                       "id": {
                         "type": "string",
-                        "format": "uuid"
+                        "format": "uuid",
+                        "description": "Stable, sauf sur une ligne ad_break : la suivre par planItemId."
                       },
                       "type": {
                         "type": "string",
@@ -831,7 +837,7 @@
                           "null"
                         ],
                         "format": "date-time",
-                        "description": "Heure imposée"
+                        "description": "Heure imposée. Toujours null sur une ligne ad_break : suivre dueAt du plan."
                       },
                       "toCut": {
                         "type": "boolean"
@@ -906,6 +912,7 @@
                 }
               },
               "required": [
+                "id",
                 "blockKey",
                 "show",
                 "kind",

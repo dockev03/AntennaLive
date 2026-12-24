@@ -104,14 +104,17 @@ internal sealed class FakePortal(ManualTime time) : HttpMessageHandler
     };
 
     /// <summary>Chronique ou secours du plan : un son par identifiant.</summary>
-    public object Chronicle(Guid id, string kind, DateTimeOffset dueAt, DateTimeOffset? expiresAt, params Guid[] media) => new
+    public object Chronicle(Guid id, string kind, DateTimeOffset dueAt, DateTimeOffset? expiresAt, params Guid[] media) =>
+        Chronicle(id, kind, "soft", dueAt, expiresAt, media);
+
+    public object Chronicle(Guid id, string kind, string mode, DateTimeOffset dueAt, DateTimeOffset? expiresAt, params Guid[] media) => new
     {
         id,
         kind,
         label = "Chronique cinéma",
         dueAt,
         windowEnd = dueAt + Window,
-        mode = "soft",
+        mode,
         locked = false,
         intro = "Place au cinéma.",
         media = media.Select((sound, position) => new
@@ -144,8 +147,11 @@ internal sealed class FakePortal(ManualTime time) : HttpMessageHandler
             : null
         };
 
-    public object Show(Guid blockKey, DateTimeOffset start, bool orphan, params object[] lines) => new
+    public object Show(Guid id, DateTimeOffset start, bool orphan, params object[] lines) => Show(id, id, start, orphan, lines);
+
+    public object Show(Guid id, Guid blockKey, DateTimeOffset start, bool orphan, params object[] lines) => new
     {
+        id,
         blockKey,
         show = "La Matinale",
         kind = "live",

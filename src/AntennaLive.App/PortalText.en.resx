@@ -72,4 +72,6 @@
   <data name="SoundUnavailable" xml:space="preserve"><value>Sound unavailable: {0}</value></data>
   <data name="ScreenPending" xml:space="preserve"><value>Ad break: {0}</value></data>
   <data name="ScreenMissing" xml:space="preserve"><value>Ad break not in the plan: {0}</value></data>
+  <data name="StrictAt" xml:space="preserve"><value>strict time {0:dd/MM HH:mm}</value></data>
+  <data name="StartBefore" xml:space="preserve"><value>start before {0:HH:mm}</value></data>
 </root>

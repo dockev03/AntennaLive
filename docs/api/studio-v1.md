@@ -54,12 +54,14 @@ Le portail refuse un passage à plus de 5 min dans le futur, mais ne voit pas un
 - `revision` augmente à chaque changement du plan, et à chaque envoi au plugin. L'`ETag` suit toute la réponse : à renvoyer dans `If-None-Match`, 304 si rien n'a changé.
 - `hours` : de 1 à 48. Seuls les éléments qui peuvent encore commencer sont donnés, sans ceux déjà passés en H24.
 - `media[].id` désigne un fichier précis, toujours le même contenu. Un même son peut être deux fois dans un élément, à deux `position`.
-- `media[].expiresAt` : fin de validité du son, `null` s'il ne périme pas. Passé cet instant, ne plus le lancer.
+- `media[].expiresAt` : fin de validité du son, `null` ou absent s'il ne périme pas. Passé cet instant, ne plus le lancer.
 - Chroniques (`segment`) et secours (`fallback`) : seuls ceux programmés dans les `hours` demandées sont donnés. Un secours remplacé par la chronique attendue garde son `id`, avec un autre son et un autre `kind`.
-- `GET /media/{id}` sert les sons du plan et les sons libres des conducteurs, sinon 404. Format donné par `Content-Type` : MP3, WAV, FLAC, AAC ou Ogg.
+- `GET /media/{id}` sert les sons du plan et les sons libres des conducteurs proposés par `GET /rundowns`, sinon 404. `ETag` : le `sha256`. Format donné par `Content-Type` : MP3, WAV, FLAC, AAC ou Ogg.
 - Un son n'est utilisable qu'après contrôle du `sha256`.
 - Un élément absent de la réponse n'est plus à jouer. Une lecture en cours va à son terme.
-- `mode` au studio : `strict` est une heure fixe Dure, `soft` une heure fixe Souple, avec les règles d'AntennaLive en Manuel, Assisté et Auto. Dans les deux cas, aucun départ après `windowEnd`.
+- `mode` au studio : `strict` est une heure fixe Dure, `soft` une heure fixe Souple, avec les règles d'AntennaLive en Manuel, Assisté et Auto. Dans les deux cas, aucun départ après `windowEnd`, même à la main.
+- Une chronique ou un secours ne part jamais seul tant que l'animateur ne l'a pas placé, même en `strict` : signaler l'heure stricte. Non lancé, il sera déclaré manqué.
+- Un élément `segment` ou `fallback` porte aujourd'hui un seul son. S'il en a plusieurs un jour, les enchaîner dans l'ordre.
 - Un son du plan est joué en entier et à vitesse normale : ni varispeed, ni master tempo, ni enchaînement calé, ni repères de début ou de fin ajoutés, ni fondu qui écourte la fin. Le gain à la lecture est permis.
 
 ## `GET /rundowns/{date}`
@@ -69,6 +71,7 @@ Le portail refuse un passage à plus de 5 min dans le futur, mais ne voit pas un
   "date": "2027-01-11",
   "rundowns": [
     {
+      "id": "0194f3c2-0150-7000-8000-000000000001",
       "blockKey": "0194f3c2-0100-7000-8000-000000000001",
       "show": "Matinale",
       "kind": "live",
@@ -95,6 +98,8 @@ Le portail refuse un passage à plus de 5 min dans le futur, mais ne voit pas un
 ```
 - Conducteurs préparés dans le portail, sur la grille publiée. `date` : jour où commence le créneau, heure de la station. D'hier à 13 jours après aujourd'hui, liste vide sinon. Une émission qui passe minuit reste à sa date de début.
 - Relire toutes les 60 s avec `If-None-Match`. Les instants sont en UTC, `start` est calculé par le portail.
+- `id` du conducteur : stable. `blockKey` peut changer si le créneau est retiré ou remplacé dans la grille.
+- `lines[].id` : stable, sauf sur une ligne `ad_break`, dont l'`id` peut changer une fois quand le conducteur est modifié au portail. La suivre par `planItemId`. Son `fixedAt` est toujours `null` : suivre `dueAt` du plan.
 - `type` : `sound`, `mic`, `title`, `ad_break`, `note`. `fixedAt` : heure imposée. `toCut` : à sacrifier si l'émission déborde.
 - `planItemId` : écran pub ou chronique. Le son, sa validité et le texte de lancement sont ceux de l'élément du plan, et le passage se prouve comme tout son du plan. Élément absent du plan : ligne affichée sans son.
 - `sound` : son libre (jingle de la station, son propre à l'émission), avec `id`, `role`, `durationMs`, `sha256`, `expiresAt`. À copier par `GET /media/{id}` et à contrôler comme les autres. Il ne s'envoie pas en passage : il n'est pas au plan.
@@ -133,6 +138,8 @@ Le portail refuse un passage à plus de 5 min dans le futur, mais ne voit pas un
   "nowPlaying": { "title": "Été Indien", "artist": "Joe Dassin", "startedAt": "2027-01-11T06:18:00Z" } }
 ```
 `live` fait foi pendant 45 s. Au-delà, le portail se fie à AzuraCast.
+
+`missingMedia` : sons du plan sans copie valide. Les sons libres des conducteurs ne comptent pas.
 
 `pendingPlays` : passages terminés qui seront encore renvoyés, donc sans ceux refusés par 400 ou 409. Au redémarrage, reprendre les passages interrompus avant le premier état. À 0, le journal du studio est complet à cet instant. Un élément prévu pendant un direct n'est déclaré manqué qu'après ce signal, ou 24 h plus tard. En fin de direct : envoyer les passages, puis l'état avec `live: false`.
 

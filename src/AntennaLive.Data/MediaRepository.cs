@@ -46,7 +46,7 @@ public sealed class MediaRepository(StudioDatabase database)
                beat_manual_bpm AS BeatManualBpm, beat_manual_anchor_ticks AS BeatManualAnchorTicks,
                (SELECT json_object('ItemId', p.plan_item_id, 'SoundId', p.sound_id, 'Position', p.position, 'Kind', p.kind,
                     'Label', p.item_label, 'Intro', p.intro, 'DueAt', p.due_at_ms, 'WindowEnd', p.window_end_ms,
-                    'ExpiresAt', p.expires_at_ms, 'Active', p.active)
+                    'ExpiresAt', p.expires_at_ms, 'Active', p.active, 'Strict', p.strict)
                 FROM media_portal p WHERE p.media_id = media.id) AS PortalJson
         FROM media
         """;
@@ -155,14 +155,14 @@ public sealed class MediaRepository(StudioDatabase database)
             to is long end ? DateOnly.FromDayNumber((int)end) : null);
 
     private sealed record PortalRow(Guid? ItemId, Guid SoundId, int Position, string Kind, string Label, string? Intro,
-        long? DueAt, long? WindowEnd, long? ExpiresAt, int Active);
+        long? DueAt, long? WindowEnd, long? ExpiresAt, int Active, int Strict);
 
     private static PortalSound? ReadPortal(string? json)
     {
         if (json is null || JsonSerializer.Deserialize<PortalRow>(json) is not { } row)
             return null;
         return new(row.ItemId, row.SoundId, row.Position, row.Kind, row.Label, row.Intro, Time(row.DueAt), Time(row.WindowEnd),
-            Time(row.ExpiresAt), row.Active != 0);
+            Time(row.ExpiresAt), row.Active != 0, row.Strict != 0);
 
         static DateTimeOffset? Time(long? ms) => ms is { } value ? DateTimeOffset.FromUnixTimeMilliseconds(value) : null;
     }

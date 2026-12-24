@@ -139,6 +139,9 @@ public sealed class RundownRow : ObservableObject, IRundownEntry
         RundownItemKind.Note => RundownText.BadgeNote,
         RundownItemKind.Comment => RundownText.BadgeComment,
         _ => IsSkipped ? RundownText.BadgeSkipped : IsMissing ? RundownText.BadgeMissing :
+            // Chronique en heure stricte : signalée, jamais calée toute seule (POR-09).
+            Fixed is null && track?.Track.Portal is { Strict: true, DueAt: { } due }
+                ? string.Format(RundownText.BadgeStrict, due.ToLocalTime()) :
             IsAdBreak && Fixed is null ? RundownText.BadgeAdBreak : Fixed is { } wanted ? string.Format(wanted.Mode == FixedTimeMode.Hard ? RundownText.BadgeHard : RundownText.BadgeSoft,
                 FormatFixed(wanted.Time)) : ""
     };
@@ -201,6 +204,7 @@ public sealed class RundownRow : ObservableObject, IRundownEntry
             Retry();
         OnPropertyChanged(nameof(DurationText));
         OnPropertyChanged(nameof(IntroText));
+        OnPropertyChanged(nameof(Badge));
     }
 
     /// <summary>Nouvelle occurrence à jouer, à son rang : l'heure fixe reste sur la ligne d'origine.</summary>
