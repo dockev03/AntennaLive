@@ -17,5 +17,6 @@ Lire **uniquement** le fichier du module concerné.
 | PER | Personnalisation | [per.md](per.md) | 4 | 7 |
 | INS | Installation / exploitation | [ins.md](ins.md) | 5 | 10 |
 | STA | Statistiques et déclarations | [sta.md](sta.md) | 0 | 5 |
+| POR | Liaison AzuraPortail (ajout du 24/12/2026) | [por.md](por.md) | 0 | 6 |
 
 Hors périmètre / à trancher : voir lignes marquées **[Plus tard]**, **[Non]**, **[À discuter]** dans chaque module.

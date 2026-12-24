@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Title" xml:space="preserve"><value>Portail</value></data>
+  <data name="Open" xml:space="preserve"><value>Portail…</value></data>
+  <data name="Intro" xml:space="preserve"><value>Liaison AzuraPortail : écrans publicitaires et journal de diffusion. AntennaLive appelle le portail en HTTPS, aucun port n'est ouvert au studio.</value></data>
+  <data name="Address" xml:space="preserve"><value>Adresse du portail (https)</value></data>
+  <data name="Code" xml:space="preserve"><value>Code d'association (valable 10 minutes)</value></data>
+  <data name="Pair" xml:space="preserve"><value>Associer</value></data>
+  <data name="Dissociate" xml:space="preserve"><value>Dissocier</value></data>
+  <data name="ConfirmDissociate" xml:space="preserve"><value>Dissocier ce studio du portail ? Le plan gardé sera oublié et les écrans ne seront plus proposés.</value></data>
+  <data name="Station" xml:space="preserve"><value>Station : {0}</value></data>
+  <data name="LastSync" xml:space="preserve"><value>Dernière synchronisation : {0}</value></data>
+  <data name="Never" xml:space="preserve"><value>jamais</value></data>
+  <data name="SoundCount" xml:space="preserve"><value>Sons copiés : {0} sur {1}</value></data>
+  <data name="SoundRejected" xml:space="preserve"><value>{0} son(s) refusé(s) : empreinte différente</value></data>
+  <data name="Ahead" xml:space="preserve"><value>L'heure de ce PC avance de {0}. Réglez l'horloge de Windows.</value></data>
+  <data name="Behind" xml:space="preserve"><value>L'heure de ce PC retarde de {0}. Réglez l'horloge de Windows.</value></data>
+  <data name="Light" xml:space="preserve"><value>PORTAIL</value></data>
+  <data name="Off" xml:space="preserve"><value>NON ASSOCIÉ</value></data>
+  <data name="OffDetail" xml:space="preserve"><value>Aucune liaison au portail.</value></data>
+  <data name="Connecting" xml:space="preserve"><value>CONNEXION</value></data>
+  <data name="ConnectingDetail" xml:space="preserve"><value>En attente de la première réponse du portail.</value></data>
+  <data name="Connected" xml:space="preserve"><value>CONNECTÉ</value></data>
+  <data name="Copying" xml:space="preserve"><value>COPIE</value></data>
+  <data name="Offline" xml:space="preserve"><value>INJOIGNABLE</value></data>
+  <data name="OfflineDetail" xml:space="preserve"><value>Portail injoignable : le dernier plan reçu et ses copies restent utilisables.</value></data>
+  <data name="Revoked" xml:space="preserve"><value>À RÉASSOCIER</value></data>
+  <data name="RevokedDetail" xml:space="preserve"><value>Appareil révoqué par le portail : demandez un nouveau code. Les copies sont gardées.</value></data>
+  <data name="BadPlan" xml:space="preserve"><value>PLAN ILLISIBLE</value></data>
+  <data name="BadPlanDetail" xml:space="preserve"><value>La réponse du portail est illisible : le plan précédent est gardé.</value></data>
+  <data name="BadSound" xml:space="preserve"><value>SON REFUSÉ</value></data>
+  <data name="BadSoundDetail" xml:space="preserve"><value>Un son ne correspond pas à son empreinte : il ne sera pas joué.</value></data>
+  <data name="Clock" xml:space="preserve"><value>HORLOGE</value></data>
+  <data name="Invalid" xml:space="preserve"><value>RÉGLAGE</value></data>
+  <data name="InvalidDetail" xml:space="preserve"><value>Association illisible : associez à nouveau ce studio.</value></data>
+  <data name="Paired" xml:space="preserve"><value>Studio associé.</value></data>
+  <data name="InvalidInput" xml:space="preserve"><value>Adresse https ou code invalide.</value></data>
+  <data name="Refused" xml:space="preserve"><value>Code refusé : faux, expiré ou déjà utilisé.</value></data>
+  <data name="WrongKind" xml:space="preserve"><value>Ce code est celui d'un encodeur : créez dans le portail un appareil AntennaLive.</value></data>
+  <data name="TooMany" xml:space="preserve"><value>Trop d'essais : patientez avant de recommencer.</value></data>
+  <data name="Unreachable" xml:space="preserve"><value>Portail injoignable : vérifiez l'adresse, le réseau et le certificat.</value></data>
+</root>

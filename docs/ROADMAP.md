@@ -123,6 +123,9 @@ Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différé
 | [ ] | 26c | Relevés SACEM / SCPP / SPPF après confirmation des formats attendus | STA-04 |
 | [ ] | 26d | Rapport PDF d'émission : titres, heures réelles, incidents et temps de parole | STA-05 |
 | [x] | 27a | Supervision locale de l'audio, de la X32 et d'AzuraCast | INS-14 |
+| [x] | 29a | Portail : association, horloge, plan et copies des sons | POR-01 POR-02 POR-03 |
+| [ ] | 29b 🧠 | Portail : écrans publicitaires au conducteur | POR-04 |
+| [ ] | 29c 🧠 | Portail : passages réels et état du studio. Pas de mise en service du portail avant cette étape | POR-05 POR-06 |
 | [ ] | 19a ⏳ | Touches User Assign, déclenchement par touche ON de tranche | X32-06 X32-07 |
 | [ ] | 19b 🧠 ⏳ | Enregistrement de l'émission depuis la sortie programme X32 | ANI-06 |
 | [ ] | 23d 🧠 | Enregistreur rapide avec rechargement dans une cartouche | CAR-10 |
@@ -139,6 +142,8 @@ Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différé
 | [ ] | 28 ⏳ | Recette finale V1 : rejouer 20d, préparer et répéter un conducteur, vérifier profils, télécommande et échange régie, mesurer l'audio, juger les enchaînements calés et le varispeed à l'oreille sur des titres récents et anciens, valider les périphériques pris en charge et les relevés, puis essayer installation signée, mise à niveau et version portable. Actualiser les guides avant publication. Vérifier les modes dégradés en cours de direct | |
 
 Les étapes 21 à 27 couvrent les fonctionnalités reprises de la V2. La recette 20d vérifie le premier périmètre en studio. La recette 28 valide la V1 complète avant publication.
+
+Les étapes 29a à 29c (liaison AzuraPortail) sont ajoutées le 24/12/2026, hors des estimations ci-dessus, et faites avant le bloc reporté.
 
 Raisons de l'ordre :
 - **10a d'abord** : sans X-USB, seul le lecteur A était audible (ADR-10). Le mixage interne (ADR-29) permet d'essayer à l'oreille les étapes suivantes avant l'arrivée de la X32.

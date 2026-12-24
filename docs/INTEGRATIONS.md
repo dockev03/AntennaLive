@@ -117,3 +117,11 @@ Point de santé HTTPS d'AntennaLive, port 8444 par défaut, désactivé par déf
 **Uptime Kuma.** Une sonde « HTTP(s) » par composant : adresse affichée au studio, en-tête `{"Authorization": "Bearer <jeton>"}`, codes acceptés 200-299, option « Ignorer les erreurs TLS » (certificat auto-signé). Appli arrêtée : connexion refusée, sonde en échec. Grafana lit le même JSON avec une source de données JSON.
 
 **Recette au studio.** Activer, accepter la demande Windows, vérifier que le réseau du poste est « Privé », noter le jeton, créer les sondes depuis le serveur de supervision, puis débrancher la X32, couper AzuraCast et déconnecter l'audio.
+
+## AzuraPortail (POR, ADR-84)
+
+Portail hébergé à distance. AntennaLive est le client : HTTPS sortant, aucun port ouvert au studio. Contrat : [api/studio-v1.md](api/studio-v1.md) et ses [précisions](api/studio-v1-reponses.md). Réglage dans **Outils → Intégrations → Portail** ; voyant PORTAIL au bandeau. Portail injoignable : dernier plan et copies gardés, aucun effet sur l'antenne.
+
+Tests : faux portail `tests/AntennaLive.App.Tests/FakePortal.cs`.
+
+**Recette.** Créer un appareil AntennaLive dans le portail, associer, vérifier le nom de la station et le nombre de sons copiés ; couper Internet et redémarrer ; révoquer l'appareil puis réassocier ; décaler l'horloge de Windows de 1 min puis de 6 min.

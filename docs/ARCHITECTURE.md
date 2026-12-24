@@ -8,7 +8,7 @@ src/
   AntennaLive.Audio        Moteur : players, mixage, routage, fondus, pré-chargement, ASIO/WASAPI (NAudio). Thread audio dédié.
   AntennaLive.Data         SQLite (WAL) + Dapper, migrations SQL versionnées, repositories.
   AntennaLive.Library      Import, tags (TagLib#), analyse en tâche de fond (durée, silences, loudness R128, BPM), dossiers surveillés.
-  AntennaLive.Integrations X32 (OSC), AzuraCast (REST), OnAir-Desk (client), webhooks. Chacun derrière une interface + simulateur.
+  AntennaLive.Integrations X32 (OSC), AzuraCast (REST), OnAir-Desk (client), AzuraPortail (client), webhooks. Chacun derrière une interface + simulateur.
   AntennaLive.Remote       Télécommande web (ANI-10) : serveur HTTPS Kestrel, appairage, certificat, page embarquée. Ne connaît du studio que `IRemoteStudio`.
   AntennaLive.App          WPF / MVVM : fenêtres multi-écrans, ViewModels, DI (Microsoft.Extensions.Hosting). `ScreenLayoutService` place les fenêtres (calcul pur dans `LayoutPlanner`, P/Invoke dans `Win32MonitorProvider`), sur le thread de l'interface uniquement.
   AntennaLive.Supervisor   Exécutable Windows : lancement et relance du studio selon le code de sortie. Aucun accès à l'audio, à la base ou au réseau.

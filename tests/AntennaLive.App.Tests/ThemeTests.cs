@@ -144,7 +144,7 @@ public sealed class StudioBannerLightsTests
     [Fact]
     public void LightsAreListedInTheOrderOfTheBanner()
     {
-        Assert.Equal(["audio", "x32", "azuracast", "onairdesk", "silence", "remote", "health"], Create().Lights.Select(light => light.Id));
+        Assert.Equal(["audio", "x32", "azuracast", "onairdesk", "silence", "remote", "health", "portal"], Create().Lights.Select(light => light.Id));
     }
 
     [Fact]

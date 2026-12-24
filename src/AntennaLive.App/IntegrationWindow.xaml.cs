@@ -12,17 +12,22 @@ public partial class IntegrationWindow : Window
     private readonly OnAirDeskCatalogSync? catalog;
     private WebhookWindow? webhookWindow;
     private readonly Action<Window>? openH24Return;
+    private readonly Action<Window>? openPortal;
 
     internal IntegrationWindow(IntegrationPreferences preferences, WebhookPreferences webhookPreferences,
-        WebhookService webhooks, OnAirDeskCatalogSync? catalog, Action<Window>? openH24Return = null)
+        WebhookService webhooks, OnAirDeskCatalogSync? catalog, Action<Window>? openH24Return = null,
+        Action<Window>? openPortal = null)
     {
         this.openH24Return = openH24Return;
+        this.openPortal = openPortal;
         this.preferences = preferences;
         this.webhookPreferences = webhookPreferences;
         this.webhooks = webhooks;
         this.catalog = catalog;
         InitializeComponent();
         var current = preferences.Current;
+        if (openPortal is null)
+            PortalButton.Visibility = Visibility.Collapsed;
         if (openH24Return is null)
             H24ReturnButton.Visibility = Visibility.Collapsed;
         AzuraCastEnabled.IsChecked = current.AzuraCastEnabled;
@@ -116,6 +121,8 @@ public partial class IntegrationWindow : Window
 
     /// <summary>Retour H24 (AZC-12) : réglage ouvert par la fenêtre principale, qui connaît la console et le routage.</summary>
     private void H24ReturnClick(object sender, RoutedEventArgs e) => openH24Return?.Invoke(this);
+
+    private void PortalClick(object sender, RoutedEventArgs e) => openPortal?.Invoke(this);
 
     private void WebhooksClick(object sender, RoutedEventArgs e)
     {

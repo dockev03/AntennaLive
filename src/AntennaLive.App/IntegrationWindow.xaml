@@ -90,12 +90,13 @@
                        Foreground="{StaticResource MutedBrush}" Margin="20,0,0,6"/>
             <TextBlock x:Name="CatalogStatus" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"/>
             <TextBlock x:Name="Note" TextWrapping="Wrap" Foreground="{StaticResource WarningBrush}" Margin="0,8"/>
-            <StackPanel Orientation="Horizontal">
+            <WrapPanel>
                 <Button Content="{x:Static local:Strings.Apply}" Click="SaveClick" Style="{StaticResource Primary}"
                         Margin="0,0,8,0"/>
                 <Button Content="{x:Static local:WebhookText.Open}" Click="WebhooksClick"/>
+                <Button x:Name="PortalButton" Content="{x:Static local:PortalText.Open}" Click="PortalClick" Margin="8,0,0,0"/>
                 <Button x:Name="H24ReturnButton" Content="{x:Static local:H24ReturnText.Open}" Click="H24ReturnClick" Margin="8,0,0,0"/>
-            </StackPanel>
+            </WrapPanel>
         </StackPanel>
     </ScrollViewer>
 </Window>

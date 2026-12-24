@@ -1,0 +1,62 @@
+using System.Globalization;
+using System.Resources;
+
+namespace AntennaLive.App;
+
+public static class PortalText
+{
+    private static readonly ResourceManager Resources = new("AntennaLive.App.PortalText", typeof(PortalText).Assembly);
+    public static string Title => Get(nameof(Title));
+    public static string Open => Get(nameof(Open));
+    public static string Intro => Get(nameof(Intro));
+    public static string Address => Get(nameof(Address));
+    public static string Code => Get(nameof(Code));
+    public static string Pair => Get(nameof(Pair));
+    public static string Dissociate => Get(nameof(Dissociate));
+    public static string ConfirmDissociate => Get(nameof(ConfirmDissociate));
+    public static string Station => Get(nameof(Station));
+    public static string LastSync => Get(nameof(LastSync));
+    public static string Never => Get(nameof(Never));
+    public static string Light => Get(nameof(Light));
+    public static string Off => Get(nameof(Off));
+    public static string OffDetail => Get(nameof(OffDetail));
+    public static string Connecting => Get(nameof(Connecting));
+    public static string ConnectingDetail => Get(nameof(ConnectingDetail));
+    public static string Connected => Get(nameof(Connected));
+    public static string Copying => Get(nameof(Copying));
+    public static string Offline => Get(nameof(Offline));
+    public static string OfflineDetail => Get(nameof(OfflineDetail));
+    public static string Revoked => Get(nameof(Revoked));
+    public static string RevokedDetail => Get(nameof(RevokedDetail));
+    public static string BadPlan => Get(nameof(BadPlan));
+    public static string BadPlanDetail => Get(nameof(BadPlanDetail));
+    public static string BadSound => Get(nameof(BadSound));
+    public static string BadSoundDetail => Get(nameof(BadSoundDetail));
+    public static string Clock => Get(nameof(Clock));
+    public static string Invalid => Get(nameof(Invalid));
+    public static string InvalidDetail => Get(nameof(InvalidDetail));
+
+    internal static string Sounds(PortalSnapshot portal)
+    {
+        string text = string.Format(CultureInfo.CurrentCulture, Get("SoundCount"), portal.Sounds - portal.Missing, portal.Sounds);
+        return portal.Rejected == 0 ? text
+            : text + " · " + string.Format(CultureInfo.CurrentCulture, Get("SoundRejected"), portal.Rejected);
+    }
+
+    /// <summary>Écart serveur moins PC : négatif quand le PC avance.</summary>
+    internal static string ClockGap(TimeSpan offset)
+    {
+        var gap = offset.Duration();
+        string text = gap < TimeSpan.FromMinutes(1)
+            ? $"{(int)gap.TotalSeconds} s" : $"{(int)gap.TotalMinutes} min {gap.Seconds:00} s";
+        return string.Format(CultureInfo.CurrentCulture, Get(offset < TimeSpan.Zero ? "Ahead" : "Behind"), text);
+    }
+
+    internal static string Outcome(PortalPairOutcome outcome) => Get(outcome switch
+    {
+        PortalPairOutcome.TooManyAttempts => "TooMany",
+        _ => outcome.ToString()
+    });
+
+    private static string Get(string name) => Resources.GetString(name)!;
+}

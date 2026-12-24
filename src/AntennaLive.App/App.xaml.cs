@@ -5,6 +5,7 @@ using AntennaLive.Core;
 using AntennaLive.Data;
 using AntennaLive.Integrations.AzuraCast;
 using AntennaLive.Integrations.OnAirDesk;
+using AntennaLive.Integrations.Portal;
 using AntennaLive.Integrations.X32;
 using AntennaLive.Library;
 using AntennaLive.Remote;
@@ -87,6 +88,7 @@ public partial class App : Application
             var integrations = host.Services.GetRequiredService<IntegrationPreferences>();
             await integrations.LoadAsync(CancellationToken.None);
             await host.Services.GetRequiredService<AzuraCastLibraryPreferences>().LoadAsync(CancellationToken.None);
+            await host.Services.GetRequiredService<PortalPreferences>().LoadAsync(CancellationToken.None);
             var webhookPreferences = host.Services.GetRequiredService<WebhookPreferences>();
             await webhookPreferences.LoadAsync(CancellationToken.None);
             if (!await host.Services.GetRequiredService<H24ReturnPreferences>().LoadAsync(CancellationToken.None))
@@ -118,6 +120,8 @@ public partial class App : Application
             window.InitializeOnAirDeskRundown(host.Services.GetRequiredService<IOnAirDeskRundownTransport>(),
                 host.Services.GetRequiredService<OnAirDeskPlaySync>());
             window.InitializeOnAirDeskRegie(host.Services.GetRequiredService<OnAirDeskRegieSync>());
+            window.InitializePortal(host.Services.GetRequiredService<PortalService>(),
+                host.Services.GetRequiredService<PortalPreferences>());
             window.InitializeH24Return(host.Services.GetRequiredService<H24ReturnService>(),
                 host.Services.GetRequiredService<H24ReturnPreferences>(), host.Services.GetRequiredService<X32Preferences>());
             window.InitializeAccess(access, wallPreferences);
@@ -214,6 +218,14 @@ public partial class App : Application
         builder.Services.AddSingleton<IOnAirDeskRundownTransport, OnAirDeskHttpTransport>();
         builder.Services.AddSingleton<IOnAirDeskCatalogTransport, OnAirDeskHttpTransport>();
         builder.Services.AddSingleton<IOnAirDeskRegieTransport, OnAirDeskHttpTransport>();
+        // Liaison AzuraPortail (POR-01 à POR-03) : connecteur distinct d'OnAir-Desk, plan et copies à côté de la base.
+        var portal = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(databasePath))!, "portal");
+        builder.Services.AddSingleton<PortalPreferences>();
+        builder.Services.AddSingleton(_ => new PortalClient());
+        builder.Services.AddSingleton(new PortalPlanStore(portal));
+        builder.Services.AddSingleton(new PortalMediaCache(Path.Combine(portal, "media")));
+        builder.Services.AddSingleton<PortalService>();
+        builder.Services.AddHostedService(services => services.GetRequiredService<PortalService>());
         builder.Services.AddSingleton<WebhookPreferences>();
         builder.Services.AddSingleton<WebhookService>();
         builder.Services.AddSingleton<OnAirDeskSync>();
