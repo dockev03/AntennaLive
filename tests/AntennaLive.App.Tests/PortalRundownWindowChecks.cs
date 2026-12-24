@@ -48,7 +48,7 @@ internal static class PortalRundownWindowChecks
 
         try
         {
-            await using var session = await Session.StartAsync(hide, studio, RundownMode.Manual, online: false);
+            await using var session = await Session.StartAsync(hide, studio, RundownMode.Manual); // Sortie ouverte : la chronique est jouée.
             session.Window.InitializePortal(service, preferences);
             session.Window.InitializePortalLibrary(library, session.Media);
             session.Window.AskPortalRundown = _ => 0;
