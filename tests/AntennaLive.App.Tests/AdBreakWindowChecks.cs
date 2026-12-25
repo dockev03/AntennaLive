@@ -330,6 +330,8 @@ internal static class AdBreakWindowChecks
             await FaderStudio.UntilAsync(() => session.Rows[^1].StartedAt is not null, "titre suivant");
             Assert.Equal((started, null), (rows[0].StartedAt, rows[1].StartedAt));
             Assert.True(await ((IRundownHost)session.Window).FlushAsync());
+            // Les lecteurs survivent à la fenêtre : sans cette attente, le titre jouerait encore après le redémarrage.
+            await FaderStudio.UntilAsync(() => !studio.IsPlaying(PlayerId.DeckA) && !studio.IsPlaying(PlayerId.DeckB), "titre fini");
         }
 
         await using var restarted = await Session.StartAsync(hide, studio, RundownMode.Manual);

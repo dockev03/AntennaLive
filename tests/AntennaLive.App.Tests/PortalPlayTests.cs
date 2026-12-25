@@ -132,6 +132,7 @@ public sealed partial class PortalPlayTests : IAsyncLifetime
         public async ValueTask DisposeAsync()
         {
             Reporter.Dispose();
+            await Service.Air.FlushAsync(default); // Plus rien n'écrit dans le dossier supprimé.
             Journal.Dispose();
             Service.Dispose();
             client.Dispose();
