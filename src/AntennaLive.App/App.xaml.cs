@@ -114,6 +114,8 @@ public partial class App : Application
             {
                 Log.Warning("Réglages des dossiers surveillés illisibles");
             }
+            // Avant le premier état envoyé au portail (POR-16).
+            await host.Services.GetRequiredService<PortalService>().Air.LoadAsync(CancellationToken.None);
             await host.StartAsync(CancellationToken.None);
             var window = host.Services.GetRequiredService<MainWindow>();
             window.InitializeIntegrations(integrations, host.Services.GetRequiredService<OnAirDeskSync>(),
@@ -326,6 +328,9 @@ public partial class App : Application
                         finally
                         {
                             await running.StopAsync(timeout.Token).ConfigureAwait(false);
+                            // Tout est arrêté et écrit : les derniers passages, puis l'antenne rendue (POR-18).
+                            await running.Services.GetRequiredService<PortalReporter>().FinishAsync(timeout.Token)
+                                .ConfigureAwait(false);
                         }
                     }
                     catch (OperationCanceledException)

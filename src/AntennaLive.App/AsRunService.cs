@@ -13,7 +13,9 @@ public sealed class AsRunService(StudioPlayers players, AsRunRepository reposito
     private readonly Dictionary<long, long> ends = [];
     private int failed;
     private int unsavedPlays;
-    private volatile bool adBreakOpen;
+    private volatile int openPlanSounds;
+    private long drains;
+    private volatile bool complete;
 
     public bool HasWriteError => Volatile.Read(ref failed) != 0;
     public long Dropped => players.Starts.Dropped;
@@ -27,8 +29,14 @@ public sealed class AsRunService(StudioPlayers players, AsRunRepository reposito
     /// <summary>Passages du portail terminés mais pas encore écrits : la file en base n'est pas complète.</summary>
     internal int UnsavedPortalPlays => Volatile.Read(ref unsavedPlays);
 
-    /// <summary>Un son d'écran parti à l'antenne n'est pas terminé.</summary>
-    internal bool IsAdBreakOpen => adBreakOpen;
+    /// <summary>Sons du plan partis à l'antenne et pas encore terminés.</summary>
+    internal int OpenPlanSounds => openPlanSounds;
+
+    /// <summary>Relevés complets, écriture comprise : le deuxième après un instant contient tout ce qui l'a précédé.</summary>
+    internal long Drains => Interlocked.Read(ref drains);
+
+    /// <summary>Le journal est arrêté et tout y est écrit.</summary>
+    internal bool IsComplete => complete;
 
     private sealed record OpenPassage(string EventId, PlayerId Deck, long Passage, bool IsAdBreak)
     {
@@ -59,7 +67,8 @@ public sealed class AsRunService(StudioPlayers players, AsRunRepository reposito
         ObservePositions();
         foreach (var passage in open)
             passage.Ended |= passage.Heard > 0;
-        await SaveProgressAsync(cancellationToken).ConfigureAwait(false);
+        complete = await SaveProgressAsync(cancellationToken).ConfigureAwait(false);
+        PublishOpen();
     }
 
     /// <summary>Faux si la base n'a pas pris les départs : ils restent en mémoire pour le prochain tour.</summary>
@@ -84,7 +93,8 @@ public sealed class AsRunService(StudioPlayers players, AsRunRepository reposito
         if (!saved)
             return false;
         ends.Clear();
-        await SaveProgressAsync(token).ConfigureAwait(false);
+        if (await SaveProgressAsync(token).ConfigureAwait(false))
+            Interlocked.Increment(ref drains);
         return true;
     }
 
@@ -144,7 +154,7 @@ public sealed class AsRunService(StudioPlayers players, AsRunRepository reposito
     private void PublishOpen()
     {
         Volatile.Write(ref unsavedPlays, open.Count(passage => passage.Ended));
-        adBreakOpen = open.Any(passage => passage is { IsAdBreak: true, Ended: false });
+        openPlanSounds = open.Count(passage => passage is { IsAdBreak: true, Ended: false });
     }
 
     private async Task<bool> SaveStartsAsync(CancellationToken token)
@@ -167,11 +177,12 @@ public sealed class AsRunService(StudioPlayers players, AsRunRepository reposito
         }
     }
 
-    private async Task SaveProgressAsync(CancellationToken token)
+    /// <summary>Faux si la base n'a pas pris les positions : elles restent en mémoire.</summary>
+    private async Task<bool> SaveProgressAsync(CancellationToken token)
     {
         var due = open.Where(passage => passage.IsDue).ToArray();
         if (due.Length == 0)
-            return;
+            return true;
         try
         {
             await portalPlays!.ProgressAsync([.. due.Select(passage =>
@@ -181,10 +192,12 @@ public sealed class AsRunService(StudioPlayers players, AsRunRepository reposito
             open.RemoveAll(passage => passage.Ended);
             PublishOpen();
             Volatile.Write(ref failed, 0);
+            return true;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             ReportFailure(ex);
+            return false;
         }
     }
 

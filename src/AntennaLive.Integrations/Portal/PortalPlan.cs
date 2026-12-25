@@ -9,8 +9,12 @@ public sealed record PortalMedia(Guid Id, int Position, string Role, string Titl
     string Sha256, DateTimeOffset? ExpiresAt = null);
 
 public sealed record PortalPlanItem(Guid Id, string Label, DateTimeOffset DueAt, DateTimeOffset WindowEnd, PortalMode Mode,
-    bool Locked, IReadOnlyList<PortalMedia> Media, string Kind = PortalPlanItem.AdBreak, string? Intro = null)
+    bool Locked, IReadOnlyList<PortalMedia> Media, string Kind = PortalPlanItem.AdBreak, string? Intro = null,
+    string? Air = null)
 {
+    public const string AirStudio = "studio";
+    public const string AirH24 = "h24";
+
     public const string AdBreak = "ad_break";
     public const string Segment = "segment";
     public const string Fallback = "fallback";
@@ -69,7 +73,9 @@ public sealed record PortalPlan(long Revision, IReadOnlyList<PortalPlanItem> Ite
             item.GetProperty("dueAt").GetDateTimeOffset(), item.GetProperty("windowEnd").GetDateTimeOffset(),
             item.GetProperty("mode").GetString() == "strict" ? PortalMode.Strict : PortalMode.Soft,
             item.GetProperty("locked").GetBoolean(), media, item.GetProperty("kind").GetString()!,
-            item.TryGetProperty("intro", out var intro) ? intro.GetString() : null);
+            item.TryGetProperty("intro", out var intro) ? intro.GetString() : null,
+            // Absent, nul ou inattendu : écran sans détenteur connu, jamais lançable (POR-16).
+            item.TryGetProperty("air", out var air) && air.ValueKind == JsonValueKind.String ? air.GetString() : null);
     }
 
     internal static PortalMedia ParseMedia(JsonElement media)

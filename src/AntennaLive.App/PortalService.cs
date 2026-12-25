@@ -49,6 +49,8 @@ internal sealed class PortalService(PortalPreferences preferences, PortalClient 
     StudioPlayers? players = null, PortalRundownStore? rundownStore = null) : BackgroundService
 {
     internal static readonly TimeSpan Interval = TimeSpan.FromSeconds(15);
+    /// <summary>Dans la minute qui suit l'accusé de la prise d'antenne (POR-16).</summary>
+    internal static readonly TimeSpan WatchInterval = TimeSpan.FromSeconds(5);
     internal static readonly TimeSpan HelloInterval = TimeSpan.FromHours(1);
     internal static readonly TimeSpan RetryLimit = TimeSpan.FromMinutes(10);
     internal static readonly TimeSpan RundownInterval = TimeSpan.FromSeconds(60);
@@ -62,6 +64,8 @@ internal sealed class PortalService(PortalPreferences preferences, PortalClient 
     private readonly ConcurrentDictionary<Guid, MediaLoudness> loudness = [];
     private readonly ConcurrentDictionary<DateOnly, StoredPortalRundowns> days = [];
     private readonly HashSet<long> unmeasurable = [];
+    private readonly ConcurrentDictionary<Guid, bool> unreadable = [];
+    private StoredPortalPlan? saved;
     private volatile bool planDropped;
     private PortalSnapshot snapshot = new();
     private (PortalPlan Plan, int Missing)? inLibrary;
@@ -74,6 +78,15 @@ internal sealed class PortalService(PortalPreferences preferences, PortalClient 
     private volatile bool revoked;
     private volatile bool clockRequested;
     private int generation;
+
+    /// <summary>Prise d'antenne et droit de lancer les écrans (POR-16).</summary>
+    public PortalAir Air { get; } = new(store, time, logger);
+
+    /// <summary>Délai avant la prochaine lecture du plan.</summary>
+    internal TimeSpan PlanInterval => Air.IsWatching ? WatchInterval : Interval;
+
+    /// <summary>Faux si l'analyse n'a pas su lire cette copie, pourtant conforme : l'écran entier ne part pas (POR-17).</summary>
+    public bool IsReadable(Guid sound) => !unreadable.ContainsKey(sound);
 
     public PortalSnapshot Snapshot
     {
@@ -233,6 +246,7 @@ internal sealed class PortalService(PortalPreferences preferences, PortalClient 
             {
                 await LoadScreensAsync(token).ConfigureAwait(false);
                 Volatile.Write(ref stored, loaded);
+                saved = loaded;
             }
         }
         catch (Exception error) when (error is JsonException or IOException or UnauthorizedAccessException)
@@ -340,6 +354,7 @@ internal sealed class PortalService(PortalPreferences preferences, PortalClient 
         }
 
         var current = stored;
+        var take = Air.PlanRequested(); // Avant la demande : un plan demandé avant l'accusé ne confirme rien.
         var result = await client.PlanAsync(address, secret, current?.ETag, token).ConfigureAwait(false);
         await gate.WaitAsync(token).ConfigureAwait(false);
         try
@@ -363,16 +378,13 @@ internal sealed class PortalService(PortalPreferences preferences, PortalClient 
                     Publish(s => s with { Status = PortalStatus.Connected, LastSync = next.ReceivedAt });
                     CountSounds();
                     Signal();
-                    try
-                    {
-                        await store.SaveAsync(next, token).ConfigureAwait(false);
-                    }
-                    catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-                    {
-                        logger.LogWarning("Portail : plan non enregistré ({ErrorType})", error.GetType().Name);
-                    }
+                    await SavePlanAsync(next, token).ConfigureAwait(false);
+                    Air.PlanReceived(take);
                     break;
                 case PortalCall.NotModified:
+                    if (current is not null)
+                        await SavePlanAsync(current, token).ConfigureAwait(false);
+                    Air.PlanReceived(take); // Inchangé, donc confirmé.
                     Publish(s => s with { Status = PortalStatus.Connected, LastSync = time.GetUtcNow() });
                     break;
                 case PortalCall.Unauthorized:
@@ -384,6 +396,21 @@ internal sealed class PortalService(PortalPreferences preferences, PortalClient 
             }
         }
         finally { gate.Release(); }
+    }
+
+    private async Task SavePlanAsync(StoredPortalPlan plan, CancellationToken token)
+    {
+        if (ReferenceEquals(saved, plan))
+            return;
+        try
+        {
+            await store.SaveAsync(plan, token).ConfigureAwait(false);
+            saved = plan;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            logger.LogWarning("Portail : plan non enregistré ({ErrorType})", error.GetType().Name);
+        }
     }
 
     internal async Task SynchronizeRundownsAsync(CancellationToken token)
@@ -626,7 +653,10 @@ internal sealed class PortalService(PortalPreferences preferences, PortalClient 
         // Les chroniques sont mesurées à part, leur volume va en médiathèque.
         var sounds = plan.Plan.Items.Where(item => item.IsAdBreak).SelectMany(item => item.Media).DistinctBy(s => s.Id).ToArray();
         foreach (var gone in loudness.Keys.Except(sounds.Select(sound => sound.Id)).ToArray())
+        {
             loudness.TryRemove(gone, out _);
+            unreadable.TryRemove(gone, out _);
+        }
         foreach (var sound in sounds)
         {
             if (!ReferenceEquals(plan, Volatile.Read(ref stored)))
@@ -638,9 +668,14 @@ internal sealed class PortalService(PortalPreferences preferences, PortalClient 
                 var analysis = await AudioAnalyzer.AnalyzeAsync(path, token).ConfigureAwait(false);
                 loudness[sound.Id] = new(analysis.LoudnessLufs, analysis.PeakDbfs);
             }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                logger.LogWarning("Portail : son {MediaId} pas encore analysé ({ErrorType})", sound.Id, error.GetType().Name);
+            }
             catch (Exception error) when (!token.IsCancellationRequested)
             {
                 loudness[sound.Id] = default;
+                unreadable[sound.Id] = true;
                 logger.LogWarning("Portail : volume du son {MediaId} non mesuré ({ErrorType})", sound.Id, error.GetType().Name);
             }
         }
@@ -658,7 +693,7 @@ internal sealed class PortalService(PortalPreferences preferences, PortalClient 
             while (!stoppingToken.IsCancellationRequested)
             {
                 await GuardAsync(SynchronizePlanAsync).ConfigureAwait(false);
-                await planRequested.WaitAsync(Interval, stoppingToken).ConfigureAwait(false);
+                await planRequested.WaitAsync(PlanInterval, stoppingToken).ConfigureAwait(false);
             }
         }
 
@@ -707,6 +742,8 @@ internal sealed class PortalService(PortalPreferences preferences, PortalClient 
     {
         planDropped = true; // Autre station ou dissociation : ses chroniques ne valent plus.
         Volatile.Write(ref stored, null);
+        saved = null;
+        Air.Forget();
         lock (publication)
         {
             inLibrary = null;

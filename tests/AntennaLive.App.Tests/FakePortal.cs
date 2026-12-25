@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Xunit;
 
 namespace AntennaLive.App.Tests;
@@ -29,6 +30,18 @@ internal sealed class FakePortal(ManualTime time) : HttpMessageHandler
     public int? CutAfter { get; set; }
     /// <summary>Durée de la fenêtre des écrans à une heure choisie.</summary>
     public TimeSpan Window { get; set; } = TimeSpan.FromMinutes(15);
+    /// <summary>Détenteur donné aux écrans créés ensuite (« Un seul détenteur »), nul pour un écran sans détenteur.</summary>
+    public string? Air { get; set; } = "studio";
+    /// <summary>
+    /// Le portail partage lui-même les écrans, comme le vrai : tout est au H24 jusqu'à <c>live: true</c>, qui confie au studio
+    /// ceux des 4 h à venir ; <c>live: false</c>, file vide, rend au H24 ceux qui n'ont pas commencé.
+    /// </summary>
+    public bool SharesAir { get; set; }
+    /// <summary>Fin de validité des sons d'écran, nulle par défaut.</summary>
+    public Dictionary<Guid, DateTimeOffset> Expiry { get; } = [];
+    /// <summary>Écrans déjà partis dans AzuraCast : ils restent au H24 pendant le direct.</summary>
+    public HashSet<Guid> KeptByH24 { get; } = [];
+    private readonly HashSet<Guid> entrusted = [];
     public string? PlanOverride { get; set; }
     public List<string> Requests { get; } = [];
     public List<long?> Ranges { get; } = [];
@@ -98,6 +111,7 @@ internal sealed class FakePortal(ManualTime time) : HttpMessageHandler
     {
         id = Guid.NewGuid(),
         kind = "ad_break",
+        air = Air,
         label = "Écran 7h20",
         dueAt = "2027-01-11T06:20:00Z",
         windowEnd = "2027-01-11T06:35:00Z",
@@ -122,6 +136,7 @@ internal sealed class FakePortal(ManualTime time) : HttpMessageHandler
     {
         id,
         kind = "ad_break",
+        air = Air,
         label = "Écran",
         dueAt,
         windowEnd = dueAt + Window,
@@ -136,7 +151,8 @@ internal sealed class FakePortal(ManualTime time) : HttpMessageHandler
             title = $"{sound.Role} {position}",
             artist = (string?)null,
             durationMs = (int)(sound.Seconds * 1000),
-            sha256 = Convert.ToHexStringLower(SHA256.HashData(sounds[sound.Sound]))
+            sha256 = Convert.ToHexStringLower(SHA256.HashData(sounds[sound.Sound])),
+            expiresAt = Expiry.TryGetValue(sound.Sound, out var expiry) ? expiry : (DateTimeOffset?)null
         }).ToArray()
     };
 
@@ -158,7 +174,7 @@ internal sealed class FakePortal(ManualTime time) : HttpMessageHandler
         {
             id = sound,
             position,
-            role = "chronicle",
+            role = "segment",
             title = "Cinéma",
             artist = (string?)null,
             durationMs = 90000,
@@ -180,7 +196,7 @@ internal sealed class FakePortal(ManualTime time) : HttpMessageHandler
             toCut,
             planItemId,
             sound = sound is { } free
-            ? new { id = free, role = "chronicle", durationMs = 60000, sha256 = Hash(free), expiresAt = "2030-01-01T00:00:00Z" }
+            ? new { id = free, role = "segment", durationMs = 60000, sha256 = Hash(free), expiresAt = "2030-01-01T00:00:00Z" }
             : null
         };
 
@@ -208,6 +224,37 @@ internal sealed class FakePortal(ManualTime time) : HttpMessageHandler
         revision++;
     }
 
+    private JsonNode[] Items() => [.. items.Select(item =>
+    {
+        var node = JsonSerializer.SerializeToNode(item)!;
+        if (SharesAir && (string?)node["kind"] == "ad_break")
+            node["air"] = entrusted.Contains(node["id"]!.GetValue<Guid>()) ? "studio" : "h24";
+        return node;
+    })];
+
+    private void ShareAir(bool live, int pendingPlays)
+    {
+        if (!SharesAir || (!live && pendingPlays > 0))
+            return;
+        var before = entrusted.ToHashSet();
+        if (live)
+        {
+            var limit = time.GetUtcNow() + TimeSpan.FromHours(4);
+            entrusted.UnionWith(items.Select(item => JsonSerializer.SerializeToElement(item))
+                .Where(item => item.GetProperty("kind").GetString() == "ad_break" && item.GetProperty("dueAt").GetDateTimeOffset() <= limit)
+                .Select(item => item.GetProperty("id").GetGuid()).Where(id => !KeptByH24.Contains(id)));
+        }
+        else
+        {
+            // Une preuve reçue vaut écran commencé.
+            var started = Plays.Values.Select(body => JsonDocument.Parse(body).RootElement.GetProperty("planItemId"))
+                .Where(item => item.ValueKind == JsonValueKind.String).Select(item => item.GetGuid()).ToHashSet();
+            entrusted.IntersectWith(started);
+        }
+        if (!before.SetEquals(entrusted))
+            revision++;
+    }
+
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         if (!Online)
@@ -229,7 +276,7 @@ internal sealed class FakePortal(ManualTime time) : HttpMessageHandler
             return Json(new { version = "1", serverTime = time.GetUtcNow() + ServerAhead, stationName = "Radio Test" });
         if (route == "plan")
         {
-            string json = PlanOverride ?? JsonSerializer.Serialize(new { version = 1, revision, items });
+            string json = PlanOverride ?? JsonSerializer.Serialize(new { version = 1, revision, items = Items() });
             var etag = new EntityTagHeaderValue($"\"{Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(json)))}\"");
             if (request.Headers.IfNoneMatch.Contains(etag))
             {
@@ -258,7 +305,9 @@ internal sealed class FakePortal(ManualTime time) : HttpMessageHandler
         {
             Assert.Equal(HttpMethod.Put, request.Method);
             Order.Add("state");
-            States.Add(JsonDocument.Parse(await request.Content!.ReadAsStringAsync(cancellationToken)).RootElement);
+            var state = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(cancellationToken)).RootElement;
+            States.Add(state);
+            ShareAir(state.GetProperty("live").GetBoolean(), state.GetProperty("pendingPlays").GetInt32());
             return new(HttpStatusCode.NoContent);
         }
         if (route == "inbox")
