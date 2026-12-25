@@ -41,6 +41,7 @@ Le portail refuse un passage à plus de 5 min dans le futur, mais ne voit pas un
       "windowEnd": "2027-01-11T06:35:00Z",
       "mode": "soft",
       "locked": true,
+      "air": "studio",
       "intro": null,
       "media": [
         { "id": "0194f3c2-0001-7000-8000-000000000001", "position": 0, "role": "jingle", "title": "Ouverture pub", "artist": null, "durationMs": 4000, "sha256": "…", "expiresAt": null },
@@ -51,6 +52,7 @@ Le portail refuse un passage à plus de 5 min dans le futur, mais ne voit pas un
 }
 ```
 - `kind` comme dans le contrat du plugin, sans `clock`. `intro` : texte de lancement d'une chronique.
+- `air` : qui passe l'écran, `studio` ou `h24`. Toujours nul hors `ad_break`. Voir « Écrans publicitaires en direct ».
 - `revision` augmente à chaque changement du plan, et à chaque envoi au plugin. L'`ETag` suit toute la réponse : à renvoyer dans `If-None-Match`, 304 si rien n'a changé.
 - `hours` : de 1 à 48. Seuls les éléments qui peuvent encore commencer sont donnés, sans ceux déjà passés en H24.
 - `media[].id` désigne un fichier précis, toujours le même contenu. Un même son peut être deux fois dans un élément, à deux `position`.
@@ -63,6 +65,15 @@ Le portail refuse un passage à plus de 5 min dans le futur, mais ne voit pas un
 - Une chronique ou un secours ne part jamais seul tant que l'animateur ne l'a pas placé, même en `strict` : signaler l'heure stricte. Non lancé, il sera déclaré manqué.
 - Un élément `segment` ou `fallback` porte aujourd'hui un seul son. S'il en a plusieurs un jour, les enchaîner dans l'ordre.
 - Un son du plan est joué en entier et à vitesse normale : ni varispeed, ni master tempo, ni enchaînement calé, ni repères de début ou de fin ajoutés, ni fondu qui écourte la fin. Le gain à la lecture est permis.
+
+### Écrans publicitaires en direct
+Un écran n'a qu'un détenteur (ADR-46). Champ `air`, ajouté à l'étape 07e.
+1. Le studio envoie `live: true`. Le portail retire du H24 les écrans des 4 h à venir, puis les donne avec `air: "studio"`. Le compte avance pendant tout le direct. Relire le plan toutes les 5 s pendant la minute qui suit la prise d'antenne.
+2. Un écran resté `h24` pendant le direct était déjà parti dans AzuraCast, ou AzuraCast ne répondait pas. Le studio ne le lance pas.
+3. Le studio ne lance que les écrans `studio` du dernier plan reçu, entiers, entre `dueAt` et `windowEnd`. Cette valeur tient pendant une coupure : le portail ne reprend pas un écran confié à un studio muet.
+4. `live: false` avec `pendingPlays` à 0 rend au H24 ce qui n'a pas commencé. Le studio ne lance alors plus aucun écran avant un nouveau `live: true` accusé et un plan reçu ensuite. Arrêter ou finir l'écran en cours et envoyer ses passages **avant** cet état.
+5. Studio muet : ses écrans attendent son journal, 24 h au plus, avant d'être jugés manqués. Une preuve plus tardive corrige encore.
+6. Un écran confié ne change plus à moins d'une minute de son heure, ni tant que le studio est muet : sa preuve retrouve toujours ce qui a été joué.
 
 ## `GET /rundowns/{date}`
 ```json
@@ -127,7 +138,7 @@ Le portail refuse un passage à plus de 5 min dans le futur, mais ne voit pas un
   ]
 }
 ```
-- Un message naît quand un élément prévu dans l'heure (ou dont la fenêtre est encore ouverte) est ajouté, remplacé ou retiré : `change` vaut `added`, `replaced` ou `withdrawn`.
+- Un message naît quand un élément prévu dans moins d'une heure (ou dont l'heure est passée), et dont la fenêtre n'est pas finie, est ajouté, remplacé ou retiré : `change` vaut `added`, `replaced` ou `withdrawn`. Un `change` inconnu : alerte générique « modifié ».
 - Un changement d'heure ou une chronique à revalider donne `withdrawn`, puis `added` avec un autre `planItemId` une fois le nouvel élément au plan.
 - La réponse est la liste complète : le dernier message de chaque élément, tant que `windowEnd` n'est pas passé. Reconnaître les messages par `id` ; un `id` nouveau est à signaler à l'animateur.
 - Le message n'est qu'un avertissement : **le plan reste la seule source** de ce qui se joue.
@@ -136,7 +147,9 @@ Le portail refuse un passage à plus de 5 min dans le futur, mais ne voit pas un
 - Ignorer les `type` inconnus.
 
 ### « Appliqué »
-Le portail affiche « Studio : appliqué » quand `PUT /state` annonce `planRevision` au moins égale à `revision` **et** `missingMedia` à 0. N'annoncer une révision qu'une fois le plan réellement en place au conducteur et en médiathèque.
+Le portail affiche « Studio : appliqué » quand `PUT /state` annonce `planRevision` au moins égale à `revision` **et** `missingMedia` à 0. N'annoncer une révision qu'une fois le plan réellement en place au conducteur et en médiathèque. En répétition, ne pas l'avancer.
+
+`keptItems` (facultatif, 100 au plus) : les `planItemId` dont le studio garde l'ancienne version parce qu'ils ont commencé. À envoyer dès le premier état qui annonce la nouvelle `planRevision`, et tant que c'est vrai. Le portail affiche alors « trop tard », jamais « appliqué ».
 
 ## `PUT /events/{eventId}`
 ```json
@@ -147,6 +160,7 @@ Le portail affiche « Studio : appliqué » quand `PUT /state` annonce `planRevi
 - `type` : `marker` seulement. 400 `invalid_request` sinon.
 - Seuls 400 et 409 sont définitifs. Comme un passage, un marqueur attend pendant une coupure ; `at` à plus de 5 min dans le futur : 422 `clock_skew`.
 - Un marqueur n'entre pas dans `pendingPlays`.
+- Comme un passage, il est reconnu par station et `eventId`, pas par appareil : après une nouvelle association, la file repart sans changement.
 
 ## `PUT /plays/{eventId}`
 ```json
@@ -175,14 +189,12 @@ Le portail affiche « Studio : appliqué » quand `PUT /state` annonce `planRevi
 
 ## `PUT /state`
 ```json
-{ "live": true, "micOpen": false, "planRevision": 1842, "missingMedia": 0, "pendingPlays": 0,
+{ "live": true, "micOpen": false, "planRevision": 1842, "missingMedia": 0, "pendingPlays": 0, "keptItems": [],
   "nowPlaying": { "title": "Été Indien", "artist": "Joe Dassin", "startedAt": "2027-01-11T06:18:00Z" } }
 ```
 `live` fait foi pendant 45 s. Au-delà, le portail se fie à AzuraCast.
 
-`keptItems` (facultatif) : `planItemId` des écrans commencés dont le studio garde l'ancienne version, dès le premier état qui annonce la `planRevision`.
-
-`missingMedia` : sons du plan sans copie valide. Les sons libres des conducteurs ne comptent pas.
+`missingMedia` : sons du plan sans copie valide, ou dont la copie, intègre, est illisible. Les sons libres des conducteurs ne comptent pas.
 
 `pendingPlays` : passages terminés qui seront encore renvoyés, donc sans ceux refusés par 400 ou 409. Au redémarrage, reprendre les passages interrompus avant le premier état. À 0, le journal du studio est complet à cet instant. Un élément prévu pendant un direct n'est déclaré manqué qu'après ce signal, ou 24 h plus tard. En fin de direct : envoyer les passages, puis l'état avec `live: false`.
 

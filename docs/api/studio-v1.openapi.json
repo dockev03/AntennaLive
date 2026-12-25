@@ -493,6 +493,18 @@
                 "locked": {
                   "type": "boolean"
                 },
+                "air": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "studio",
+                    "h24",
+                    null
+                  ],
+                  "description": "Qui passe l'écran. studio : confié au studio, retiré du H24. h24 : jamais lançable au studio. Toujours nul hors ad_break."
+                },
                 "intro": {
                   "type": [
                     "string",
@@ -598,14 +610,6 @@
             "type": "integer",
             "minimum": 0
           },
-          "keptItems": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "description": "planItemId des éléments commencés dont le studio garde l'ancienne version pour la planRevision annoncée. Facultatif."
-          },
           "pendingPlays": {
             "type": "integer",
             "minimum": 0,
@@ -633,6 +637,18 @@
               "artist",
               "startedAt"
             ]
+          },
+          "keptItems": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "maxItems": 100,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Éléments dont le studio garde l'ancienne version parce qu'ils ont commencé."
           }
         },
         "required": [
