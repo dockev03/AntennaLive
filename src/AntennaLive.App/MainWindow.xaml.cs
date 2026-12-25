@@ -515,6 +515,7 @@ public partial class MainWindow : Window
         panic.Tick();
         ApplyFaderEvents();
         RefreshRundownQueue();
+        ReleaseAfterAdBreak();
         PublishFaderPlans();
         RefreshRundownActions();
         RefreshRundown();
@@ -547,6 +548,7 @@ public partial class MainWindow : Window
         timer.Stop();
         estimatesTimer.Stop();
         SuspendRundown();
+        ClosePortalAir();
         rundownAutosave?.Close(TimeSpan.FromSeconds(3));
         cartridgeTimer.Stop();
         panic.Dispose();

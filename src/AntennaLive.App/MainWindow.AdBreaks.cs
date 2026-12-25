@@ -7,17 +7,24 @@ namespace AntennaLive.App;
 
 /// <summary>
 /// Écrans publicitaires du portail au conducteur (POR-04, ADR-85). Relu chaque seconde : un écran entre une heure avant son
-/// heure, suit le plan tant qu'il n'a pas commencé, puis va à son terme. Rien ici n'attend le réseau.
+/// heure, suit le plan tant qu'il n'a pas commencé, puis va à son terme. Il passe entier, ou reste affiché avec la raison (ADR-91). Rien ici n'attend le réseau.
 /// </summary>
 public partial class MainWindow
 {
-    private const string SpotRole = "spot";
+    /// <summary>Un départ préparé est retiré ce temps avant la fin de la fenêtre : le rendu ne connaît pas celle-ci.</summary>
+    private static readonly TimeSpan LaunchMargin = TimeSpan.FromMilliseconds(250);
+    /// <summary>Un écran qui ne partira pas est signalé ce temps avant son heure.</summary>
+    private static readonly TimeSpan WarningLead = TimeSpan.FromMinutes(10);
     private static readonly TimeSpan StartedRetry = TimeSpan.FromSeconds(5);
 
     /// <summary>Écrans déjà commencés, tous conducteurs confondus : jamais reproposés.</summary>
     private readonly HashSet<Guid> startedAdBreaks = [];
     /// <summary>Copies conformes que le lecteur n'a pas su ouvrir.</summary>
     private readonly HashSet<Guid> unreadableSounds = [];
+    /// <summary>Écrans souples déplacés par l'animateur : ils partent à leur rang, plus à leur heure (POR-17).</summary>
+    private readonly HashSet<Guid> movedAdBreaks = [];
+    private PortalPlan? screensPlan;
+    private Dictionary<Guid, PortalPlanItem> planScreens = [];
     private bool startedAdBreaksLoaded;
     /// <summary>L'écran en cours s'enchaîne seul, même en Manuel, jusqu'à un arrêt demandé par l'animateur.</summary>
     private bool adBreakChained;
@@ -30,11 +37,83 @@ public partial class MainWindow
         index < rundownRows.Count && AdBreaks.SameBlock(rundownRows[rundownNext - 1], rundownRows[index]);
 
     /// <summary>
-    /// Vrai si la fenêtre de l'écran est finie : ce son ne part plus. La suite d'un écran en cours passe quand même, pas celle
-    /// d'un écran arrêté par l'animateur (ADR-85).
+    /// Pourquoi l'écran de cette ligne ne part pas maintenant. Règle unique d'Auto, du bouton, du fader et de l'heure fixe
+    /// (POR-16, POR-17), relue sur le dernier plan reçu. L'écran en cours va à son terme.
     /// </summary>
-    private bool AdBreakExpired(RundownRow row) => row.AdBreakUntil <= rundownClock.Now &&
-        !(adBreakChained && CurrentRowIsAdBreak && AdBreaks.SameBlock(rundownRows[rundownNext - 1], row));
+    private AdBreakRefusal AdBreakRefusalAt(IReadOnlyList<RundownRow> rows, int index)
+    {
+        var row = rows[index];
+        if (row.AdBreak is not { } origin)
+            return AdBreakRefusal.None;
+        if (adBreakChained && CurrentRowIsAdBreak && AdBreaks.SameBlock(rundownRows[rundownNext - 1], row))
+            return row.Failed ? AdBreakRefusal.UnreadableSound : AdBreakRefusal.None;
+        if (startedAdBreaks.Contains(origin.ItemId))
+            return AdBreakRefusal.AlreadyStarted;
+        if (portalService is not { } portal || PlanScreen(portal, origin.ItemId) is not { } screen)
+            return AdBreakRefusal.NoHolder;
+
+        int first = index;
+        while (first > rundownNext && AdBreaks.SameBlock(rows[first - 1], row))
+            first--;
+        int end = first + screen.Media.Count;
+        // Tous les sons du plan, dans l'ordre, et rien d'autre.
+        bool whole = end <= rows.Count && (end == rows.Count || !AdBreaks.SameBlock(rows[end], row));
+        var sounds = new AdBreakSound[screen.Media.Count];
+        for (int i = 0; i < sounds.Length; i++)
+        {
+            var sound = screen.Media[i];
+            var placed = whole ? rows[first + i] : null;
+            sounds[i] = new(sound.Duration, sound.ExpiresAt,
+                placed?.AdBreak == new AdBreakOrigin(screen.Id, sound.Id, sound.Position) && placed.IsPlayable, placed?.Failed != true);
+        }
+        var holder = screen.Air switch
+        {
+            PortalPlanItem.AirStudio => AdBreakHolder.Studio,
+            PortalPlanItem.AirH24 => AdBreakHolder.H24,
+            _ => AdBreakHolder.Unknown
+        };
+        return AdBreaks.Check(holder, !rehearsing && startedAdBreaksLoaded && portal.Air.CanLaunch, screen.DueAt,
+            screen.WindowEnd - LaunchMargin, sounds, rundownClock.Now);
+    }
+
+    private PortalPlanItem? PlanScreen(PortalService portal, Guid id)
+    {
+        if (portal.Plan is not { } plan)
+            return null;
+        if (!ReferenceEquals(screensPlan, plan))
+        {
+            screensPlan = plan;
+            planScreens = plan.Items.Where(item => item.IsAdBreak).DistinctBy(item => item.Id).ToDictionary(item => item.Id);
+        }
+        return planScreens.GetValueOrDefault(id);
+    }
+
+    /// <summary>Écran à passer sans l'attendre : il ne partira pas, sauf changement du plan.</summary>
+    private bool AdBreakRefused(IReadOnlyList<RundownRow> rows, int index) =>
+        AdBreakRefusalAt(rows, index) is not (AdBreakRefusal.None or AdBreakRefusal.TooEarly);
+
+    /// <summary>Son heure n'est pas venue : rien ne le lance, pas même l'animateur.</summary>
+    private bool AdBreakTooEarly(int index) => index < rundownRows.Count &&
+        AdBreakRefusalAt(rundownRows, index) == AdBreakRefusal.TooEarly;
+
+    /// <summary>Raison montrée sur la ligne, vide si l'écran peut partir ou attend seulement son heure.</summary>
+    private string AdBreakNotice(int index) => AdBreakRefusalAt(rundownRows, index) is var refusal &&
+        refusal is AdBreakRefusal.None or AdBreakRefusal.TooEarly ? ""
+        : PortalText.Refusal(refusal, airTaken: !rehearsing && portalService?.Air.IsTaken == true);
+
+    /// <summary>Premier écran proche qui ne partira pas, avec la raison, pour la ligne d'état du conducteur.</summary>
+    private string AdBreakWarning()
+    {
+        if (rehearsing || portalService is not { } portal)
+            return "";
+        for (int i = rundownNext; i < rundownRows.Count; i++)
+        {
+            if (rundownRows[i] is { IsAdBreakRefused: true, AdBreak: { } origin } row && !startedAdBreaks.Contains(origin.ItemId) &&
+                PlanScreen(portal, origin.ItemId) is { } screen && screen.DueAt - rundownClock.Now < WarningLead)
+                return PortalText.ScreenRefused(screen.DueAt.ToLocalTime(), row.AdBreakNotice);
+        }
+        return "";
+    }
 
     private bool AdBreakOnAir => AdBreakContinues || (CurrentRowIsAdBreak && RundownOnAir);
 
@@ -66,12 +145,28 @@ public partial class MainWindow
         adBreakChained = row.IsAdBreak;
         if (row.AdBreak is not { } origin)
             return;
-        if (!rehearsing)
-            startedAdBreaks.Add(origin.ItemId);
+        if (!rehearsing && startedAdBreaks.Add(origin.ItemId))
+            _ = SaveStartedAdBreakAsync(origin.ItemId, row.StartedAt ?? rundownClock.Now);
         if (portalService is null || heldAdBreak?.Id == origin.ItemId)
             return;
         heldAdBreak?.Copies.Dispose();
         heldAdBreak = (origin.ItemId, portalService.Pin(Sounds(origin.ItemId).Select(sound => sound.AdBreak!.MediaId)));
+    }
+
+    /// <summary>Sur disque dès le départ : un écran commencé ne repart jamais, redémarrage compris (POR-17).</summary>
+    private async Task SaveStartedAdBreakAsync(Guid screen, DateTimeOffset at)
+    {
+        if (rundownStore is not { } store)
+            return;
+        try
+        {
+            await store.Rundowns.SaveStartedAdBreakAsync(screen, at, CancellationToken.None);
+        }
+        catch (Exception error)
+        {
+            // Le conducteur et la file des passages le gardent aussi.
+            Log.Warning("Portail : départ d'écran non enregistré ({ErrorType})", error.GetType().Name);
+        }
     }
 
     private IEnumerable<RundownRow> Sounds(Guid adBreak) => rundownRows.Where(row => row.AdBreak?.ItemId == adBreak);
@@ -86,12 +181,14 @@ public partial class MainWindow
             held.Copies.Dispose();
             heldAdBreak = null;
         }
+        ShowPortalAir();
         var plan = portal.Plan;
         var items = plan?.Items.Where(item => item.IsAdBreak).ToList() ?? [];
         RestoreSounds(portal, items);
         if (rehearsing || !startedAdBreaksLoaded)
             return;
         DropFilledPlaceholders();
+        DropPassedAdBreaks(portal);
 
         foreach (var row in rundownRows.Skip(rundownNext))
         {
@@ -101,7 +198,7 @@ public partial class MainWindow
         var now = rundownClock.Now;
         // Compté avant de poser les écrans : une copie arrivée pendant ce tour n'y sera qu'au suivant.
         int missing = plan?.DistinctMedia.Count(sound => portal.PlayablePath(sound) is null ||
-            unreadableSounds.Contains(sound.Id)) ?? 0;
+            IsUnreadable(portal, sound.Id)) ?? 0;
         bool upToDate = true;
         var wanted = new List<(PortalPlanItem Item, FixedTime Fixed, PortalMedia[] Sounds)>();
         foreach (var item in items.OrderBy(item => item.DueAt))
@@ -109,10 +206,9 @@ public partial class MainWindow
             if (startedAdBreaks.Contains(item.Id) || !AdBreaks.IsOpen(item.DueAt, item.WindowEnd, now) ||
                 AdBreaks.FixedAt(item.DueAt, item.Mode == PortalMode.Strict, openRundown?.AirDate, now, time.LocalTimeZone) is not { } at)
                 continue;
-            var sounds = item.Media.Where(sound => !unreadableSounds.Contains(sound.Id) && portal.PlayablePath(sound) is not null &&
-                !(sound.ExpiresAt <= now)).ToArray();
-            if (sounds.Any(sound => sound.Role == SpotRole))
-                wanted.Add((item, at, sounds));
+            // Entier, même s'il ne peut pas partir : l'animateur le voit, avec la raison (POR-17).
+            if (item.Media.Count > 0)
+                wanted.Add((item, at, [.. item.Media]));
         }
 
         var upcoming = rundownRows.Skip(rundownNext).Select(row => row.AdBreak?.ItemId).OfType<Guid>().Distinct().ToList();
@@ -148,6 +244,28 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>
+    /// Écran dépassé par un titre avant d'avoir pu partir (tenu par le H24, son manquant) : il est reposé plus bas tant que sa
+    /// fenêtre est ouverte, le plan peut encore le rendre au studio.
+    /// </summary>
+    private void DropPassedAdBreaks(PortalService portal)
+    {
+        bool dropped = false;
+        for (int i = rundownNext - 2; i >= 0; i--)
+        {
+            if (rundownRows[i] is not { AdBreak: { } origin, HasStarted: false } || startedAdBreaks.Contains(origin.ItemId) ||
+                PlanScreen(portal, origin.ItemId) is not { } screen || screen.WindowEnd <= rundownClock.Now)
+                continue;
+            rundownNext--;
+            rundownRows.RemoveAt(i);
+            dropped = true;
+        }
+        if (dropped)
+            FinishRundownEdit(null);
+    }
+
+    private bool IsUnreadable(PortalService portal, Guid sound) => unreadableSounds.Contains(sound) || !portal.IsReadable(sound);
+
     private List<RundownRow> Pending(Guid adBreak) =>
         [.. rundownRows.Skip(rundownNext).Where(row => row.AdBreak?.ItemId == adBreak)];
 
@@ -164,8 +282,10 @@ public partial class MainWindow
             BeginRundownEdit(i);
             if (i < rundownNext)
                 return;
-            var restored = AdBreakRow(row.Id, origin, media, path, portal.Loudness(media.Id), screen.WindowEnd, row.Fixed,
+            var restored = AdBreakRow(row.Id, origin, media, path, portal.Loudness(media.Id), row.Fixed,
                 row.Transition == RundownTransition.Auto);
+            if (IsUnreadable(portal, media.Id))
+                restored.MarkFailed();
             restored.PortalLine = row.PortalLine;
             rundownRows[i] = restored;
             FinishRundownEdit(null);
@@ -173,17 +293,15 @@ public partial class MainWindow
     }
 
     /// <summary>Ligne d'un son : volume mesuré, mais ni cue ni grille de temps, le son passe en entier.</summary>
-    private static RundownRow AdBreakRow(Guid id, AdBreakOrigin origin, PortalMedia sound, string path, MediaLoudness loudness,
-        DateTimeOffset until, FixedTime? at, bool last)
+    private static RundownRow AdBreakRow(Guid id, AdBreakOrigin origin, PortalMedia sound, string? path, MediaLoudness loudness,
+        FixedTime? at, bool last)
     {
-        var media = new MediaItem(0, path, sound.Title, sound.Artist, null, null, null, sound.Duration.Ticks, null)
+        var media = path is null ? null : new MediaItem(0, path, sound.Title, sound.Artist, null, null, null, sound.Duration.Ticks, null)
         {
             Loudness = loudness
         };
         var row = RundownRow.ForAdBreak(id, origin, media, sound.Title, sound.Artist, sound.Duration, last);
         row.Fixed = at;
-        row.AdBreakUntil = until;
-        row.SoundExpiresAt = sound.ExpiresAt;
         return row;
     }
 
@@ -191,24 +309,37 @@ public partial class MainWindow
     private bool UpdateAdBreak(PortalService portal, PortalPlanItem item, FixedTime at, PortalMedia[] sounds, DateTimeOffset now)
     {
         var current = Pending(item.Id);
+        bool moved = movedAdBreaks.Contains(item.Id);
+        if (moved && (at.Mode == FixedTimeMode.Hard || current.Count == 0 ||
+            AdBreaks.Reached(ForecastWithout(current, now), rundownRows.IndexOf(current[0])) >= item.WindowEnd))
+        {
+            // Son tour viendrait trop tard, ou l'écran est devenu strict : il retrouve son heure.
+            movedAdBreaks.Remove(item.Id);
+            moved = false;
+        }
         var rows = new List<RundownRow>(sounds.Length);
         for (int i = 0; i < sounds.Length; i++)
         {
             var sound = sounds[i];
-            if (portal.PlayablePath(sound) is not { } path)
-                return false; // Purgée entre-temps : revu au prochain passage.
+            string? path = portal.PlayablePath(sound);
+            bool unreadable = path is not null && IsUnreadable(portal, sound.Id);
             var origin = new AdBreakOrigin(item.Id, sound.Id, sound.Position);
-            FixedTime? start = i == 0 ? at : null;
+            FixedTime? start = i == 0 && !moved ? at : null;
             bool last = i == sounds.Length - 1;
             var loudness = portal.Loudness(sound.Id);
             var known = current.Find(row => row.AdBreak == origin);
-            rows.Add(known is { Failed: false } && known.Fixed == start && known.Media.Path == path &&
-                known.Media.Loudness == loudness && known.AdBreakUntil == item.WindowEnd &&
+            bool same = known is not null && known.Fixed == start && known.IsPlayable == path is not null &&
+                known.Failed == (path is null || unreadable) &&
+                (path is null || (known.Media.Path == path && known.Media.Loudness == loudness)) &&
                 known.Display.Title == sound.Title && known.Display.Artist == sound.Artist &&
-                known.SoundExpiresAt == sound.ExpiresAt &&
-                known.Transition == (last ? RundownTransition.Auto : RundownTransition.Cut)
-                ? known : AdBreakRow(known?.Id ?? Guid.NewGuid(), origin, sound, path, loudness, item.WindowEnd, start,
-                    last));
+                known.Transition == (last ? RundownTransition.Auto : RundownTransition.Cut);
+            if (!same)
+            {
+                known = AdBreakRow(known?.Id ?? Guid.NewGuid(), origin, sound, path, loudness, start, last);
+                if (unreadable)
+                    known.MarkFailed();
+            }
+            rows.Add(known!);
         }
 
         // Un conducteur chargé du portail réserve la place de l'écran : il la prend et la garde (POR-11).
@@ -226,7 +357,9 @@ public partial class MainWindow
                 return false;
             ReplaceAdBreak(current, rows, rundownRows.IndexOf(current[0]));
         }
-        else if (portalPlace is null && AdBreaks.MoveLater(ForecastWithout(current, now), rundownRows.IndexOf(current[0]), item.DueAt) is { } later)
+        // Dans un conducteur du portail, l'écran garde sa place jusqu'à son tour ; venu trop tôt, il laisse passer la suite.
+        else if (rundownRows.IndexOf(current[0]) is var place && (portalPlace is null || place == NextInOrder) &&
+            !AdBreakRefused(rundownRows, place) && AdBreaks.MoveLater(ForecastWithout(current, now), place, item.DueAt) is { } later)
             ReplaceAdBreak(current, rows, later);
         // Un départ pris entre-temps laisse l'ancienne version en place : revu au prochain passage.
         if (!rows.TrueForAll(rundownRows.Contains))
@@ -245,9 +378,44 @@ public partial class MainWindow
         {
             Entries = rows,
             Points = RundownFixedTimes.Points(rows, rundownNext, openRundown?.AirDate, now, fixedSince, time.LocalTimeZone),
-            SkipTrack = index => rows[index] is { IsAdBreak: true, Failed: true } || AdBreakExpired(rows[index]) ||
+            SkipTrack = index => AdBreakRefused(rows, index) ||
                 (rundownMode == RundownMode.Auto && IsOutsideValidity(rows[index]))
         };
+    }
+
+    /// <summary>
+    /// Déplace un écran souple d'un bloc : il part alors à son rang. Refusé si son tour y viendrait hors de sa fenêtre.
+    /// </summary>
+    private void MoveAdBreak(RundownRow row, int insertionIndex)
+    {
+        ObserveRundownStarts();
+        if (row.AdBreak is not { } origin || portalService is not { } portal || PlanScreen(portal, origin.ItemId) is not { } screen ||
+            rundownRows.IndexOf(row) < rundownNext || Sounds(origin.ItemId).Any(sound => sound.HasStarted))
+            return;
+        if (screen.Mode == PortalMode.Strict)
+        {
+            Error.Text = PortalText.ScreenStrict;
+            return;
+        }
+        var now = rundownClock.Now;
+        var current = Pending(origin.ItemId);
+        if (StartsSoon(current[0], now))
+            return;
+        var input = ForecastWithout(current, now);
+        int at = insertionIndex - current.Count(sound => rundownRows.IndexOf(sound) < insertionIndex);
+        at = AdBreaks.Outside(input.Entries, Math.Clamp(at, rundownNext, input.Entries.Count));
+        if (at == rundownRows.IndexOf(current[0]))
+            return;
+        if (!AdBreaks.FitsWindow(AdBreaks.Reached(input, at), screen.DueAt, screen.WindowEnd))
+        {
+            Error.Text = PortalText.ScreenOutside(screen.DueAt.ToLocalTime(), screen.WindowEnd.ToLocalTime());
+            return;
+        }
+        Error.Text = "";
+        movedAdBreaks.Add(origin.ItemId);
+        ReleaseFixed(current[0]);
+        current[0].Fixed = null;
+        ReplaceAdBreak(current, current, at);
     }
 
     /// <summary>Trop près de son départ, un écran prêt n'est plus modifié.</summary>

@@ -3,13 +3,65 @@ namespace AntennaLive.Core;
 /// <summary>Son d'un écran publicitaire du portail : élément du plan, fichier et place dans l'écran (POR-04).</summary>
 public sealed record AdBreakOrigin(Guid ItemId, Guid MediaId, int Position);
 
+/// <summary>Qui passe un écran selon le dernier plan reçu (POR-16) ; inconnu si le portail ne le dit pas.</summary>
+public enum AdBreakHolder { Unknown, Studio, H24 }
+
+/// <summary>Raison pour laquelle un écran ne part pas (POR-16, POR-17).</summary>
+public enum AdBreakRefusal
+{
+    None,
+    /// <summary>Son heure n'est pas venue : il attend, d'autres titres peuvent passer devant.</summary>
+    TooEarly,
+    H24,
+    NoHolder,
+    /// <summary>Le portail n'a pas confirmé la prise d'antenne, ou l'antenne est rendue.</summary>
+    NotConfirmed,
+    MissingSound,
+    UnreadableSound,
+    /// <summary>Un son aura péri avant son tour.</summary>
+    ExpiredSound,
+    WindowClosed,
+    /// <summary>Déjà commencé : un écran arrêté ne reprend pas.</summary>
+    AlreadyStarted
+}
+
+/// <summary>Son d'un écran, tel qu'il est au studio.</summary>
+public readonly record struct AdBreakSound(TimeSpan Duration, DateTimeOffset? ExpiresAt, bool Copied, bool Readable);
+
 /// <summary>Règles des écrans publicitaires du conducteur (POR-04, ADR-85). Fonctions pures : l'heure est passée en argument.</summary>
 public static class AdBreaks
 {
     /// <summary>Un écran entre au conducteur ce temps avant son heure.</summary>
     public static readonly TimeSpan Lead = TimeSpan.FromHours(1);
-    /// <summary>Un écran souple ne part jamais seul plus tôt que cela avant son heure.</summary>
-    public static readonly TimeSpan EarlyLimit = TimeSpan.FromMinutes(5);
+    /// <summary>Atteint si peu avant son heure, un écran l'attend au lieu de laisser passer un titre entier.</summary>
+    public static readonly TimeSpan Patience = TimeSpan.FromSeconds(2);
+
+    /// <summary>
+    /// Peut-il partir à <paramref name="now"/> ? Entier ou pas du tout (POR-17) : chaque son doit être copié, lisible, et
+    /// encore valide à son tour.
+    /// </summary>
+    public static AdBreakRefusal Check(AdBreakHolder holder, bool confirmed, DateTimeOffset dueAt, DateTimeOffset windowEnd,
+        IReadOnlyList<AdBreakSound> sounds, DateTimeOffset now)
+    {
+        if (holder != AdBreakHolder.Studio)
+            return holder == AdBreakHolder.H24 ? AdBreakRefusal.H24 : AdBreakRefusal.NoHolder;
+        if (now >= windowEnd)
+            return AdBreakRefusal.WindowClosed;
+        if (sounds.Count == 0)
+            return AdBreakRefusal.MissingSound;
+        var at = now > dueAt ? now : dueAt;
+        foreach (var sound in sounds)
+        {
+            if (!sound.Copied)
+                return AdBreakRefusal.MissingSound;
+            if (!sound.Readable)
+                return AdBreakRefusal.UnreadableSound;
+            if (sound.ExpiresAt <= at)
+                return AdBreakRefusal.ExpiredSound;
+            at += sound.Duration;
+        }
+        return !confirmed ? AdBreakRefusal.NotConfirmed : now < dueAt ? AdBreakRefusal.TooEarly : AdBreakRefusal.None;
+    }
 
     /// <summary>Vrai tant que l'écran peut entrer au conducteur ou y rester sans avoir commencé.</summary>
     public static bool IsOpen(DateTimeOffset dueAt, DateTimeOffset windowEnd, DateTimeOffset now) =>
@@ -20,6 +72,8 @@ public static class AdBreaks
     /// </summary>
     public static FixedTime? FixedAt(DateTimeOffset dueAt, bool strict, DateOnly? airDate, DateTimeOffset now, TimeZoneInfo zone)
     {
+        // À la seconde suivante : un écran ne part jamais avant son heure, même d'une fraction (POR-17).
+        dueAt = new((dueAt.Ticks + TimeSpan.TicksPerSecond - 1) / TimeSpan.TicksPerSecond * TimeSpan.TicksPerSecond, dueAt.Offset);
         var local = TimeOnly.FromDateTime(TimeZoneInfo.ConvertTime(dueAt, zone).DateTime);
         var time = new TimeOnly(local.Hour, local.Minute, local.Second);
         return (RundownFixedTimes.Resolve(time, airDate, now, zone) - dueAt).Duration() < TimeSpan.FromSeconds(1)
@@ -34,14 +88,23 @@ public static class AdBreaks
 
     /// <summary>
     /// Nouvelle place d'un écran posé en <paramref name="index"/>, nulle s'il est bien placé : il ne bouge que s'il serait
-    /// atteint bien avant son heure alors que d'autres lignes peuvent passer devant.
+    /// atteint avant son heure alors que d'autres lignes peuvent passer devant.
     /// </summary>
     public static int? MoveLater(RundownForecastInput input, int index, DateTimeOffset dueAt)
     {
         var schedule = input.Schedule();
-        var reached = index < input.Entries.Count ? schedule.Upcoming[index - input.Next].At : schedule.End.At;
-        return reached < dueAt - EarlyLimit && Place(input, schedule, dueAt) is var later && later > index ? later : null;
+        return Reached(input, schedule, index) < dueAt - Patience && Place(input, schedule, dueAt) is var later && later > index ? later : null;
     }
+
+    /// <summary>Instant où un écran posé en <paramref name="index"/> serait atteint.</summary>
+    public static DateTimeOffset Reached(RundownForecastInput input, int index) => Reached(input, input.Schedule(), index);
+
+    private static DateTimeOffset Reached(RundownForecastInput input, RundownSchedule schedule, int index) =>
+        index < input.Entries.Count ? schedule.Upcoming[index - input.Next].At : schedule.End.At;
+
+    /// <summary>L'animateur peut-il y poser cet écran ? Seulement si son tour y vient dans sa fenêtre (POR-17).</summary>
+    public static bool FitsWindow(DateTimeOffset reached, DateTimeOffset dueAt, DateTimeOffset windowEnd) =>
+        reached >= dueAt - Patience && reached < windowEnd;
 
     /// <summary>Index d'insertion ramené après l'écran si <paramref name="index"/> tombe entre deux de ses sons.</summary>
     public static int Outside(IReadOnlyList<IRundownEntry> entries, int index)

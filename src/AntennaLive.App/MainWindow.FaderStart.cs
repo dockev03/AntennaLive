@@ -58,13 +58,15 @@ public partial class MainWindow
         for (var deck = PlayerId.DeckA; deck <= PlayerId.DeckB; deck++)
         {
             RundownLaunch? launch = null;
-            if (NextRundownRow is { Audio: { } audio, Failed: false } && audio.Deck == deck && loadingIndex is not (0 or 1))
+            if (NextRundownRow is { Audio: { } audio, Failed: false } && audio.Deck == deck && loadingIndex is not (0 or 1) &&
+                !AdBreakTooEarly(NextTrackIndex))
             {
                 bool currentOnDeck = rundownSource is { } source && SnapshotFor(source).Display is not null;
                 launch = new RundownLaunch(currentOnDeck ? rundownSource : null, audio,
                     currentOnDeck ? rundownRows[rundownNext - 1].Transition : RundownTransition.Auto, true);
             }
-            bool free = !RundownOwnsDecks && loadingIndex != (int)deck;
+            // Un son d'écran arrêté reste chargé sur son lecteur : il ne repart pas (POR-17).
+            bool free = !RundownOwnsDecks && loadingIndex != (int)deck && players[deck].Snapshot.Display?.AdBreak is null;
             faderStart.SetPlan(deck, new DeckFaderPlan(launch, free && players[deck].HasNext, free));
         }
     }

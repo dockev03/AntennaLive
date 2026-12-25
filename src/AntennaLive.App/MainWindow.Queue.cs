@@ -38,9 +38,8 @@ public partial class MainWindow
 
     private bool IsOutsideValidity(RundownRow row) => !players.CanStartMedia(row.Display.MediaId);
 
-    /// <summary>Titre à passer sans l'attendre : hors validité en Auto, son d'écran illisible ou hors fenêtre (POR-04).</summary>
-    private bool SkipsTrack(int index) => rundownRows[index] is { IsAdBreak: true, Failed: true } ||
-        AdBreakExpired(rundownRows[index]) || rundownRows[index].SoundExpiresAt <= rundownClock.Now ||
+    /// <summary>Titre à passer sans l'attendre : hors validité en Auto, ou écran qui ne peut pas partir (POR-17).</summary>
+    private bool SkipsTrack(int index) => AdBreakRefused(rundownRows, index) ||
         ChronicleWindowClosed(rundownRows[index]) ||
         (rundownMode == RundownMode.Auto && SkipOutsideValidity(index));
 
@@ -142,8 +141,15 @@ public partial class MainWindow
             PlayCurrent((int)source.Deck);
             return;
         }
+        if (AdBreakTooEarly(NextTrackIndex))
+            RefreshAdBreaks(); // Les titres qui suivent passent devant.
         if (NextRundownRow is not { } next)
             return;
+        if (AdBreakTooEarly(NextTrackIndex))
+        {
+            Error.Text = PortalText.ScreenTooEarly;
+            return;
+        }
         if (IsOutsideValidity(next))
         {
             RundownStatus.Text = LibraryText.OutsideValidity;
@@ -174,6 +180,7 @@ public partial class MainWindow
         RefreshFixedTimes();
         int nextIndex = NextTrackIndex;
         bool waits = WaitsForHour(nextIndex);
+        bool tooEarly = AdBreakTooEarly(nextIndex);
         bool continues = AdBreakContinues;
         var next = NextRundownRow;
         if (next is { Audio.Failed: true })
@@ -201,7 +208,7 @@ public partial class MainWindow
         if (next is { Audio: { } audio, Failed: false } && loadingIndex is not (0 or 1))
         {
             bool autoInitial = rundownArmed && !waits && current is null && RundownTiming.CanStartFromIdle(rundownMode);
-            if (!IsOutsideValidity(next) && (rundownStartRequested || autoInitial || (continues && currentOnDeck) ||
+            if (!IsOutsideValidity(next) && !tooEarly && (rundownStartRequested || autoInitial || (continues && currentOnDeck) ||
                 (rundownArmed && !waits && currentOnDeck && RundownTiming.CanAdvance(rundownMode, transition) && !RundownHeld)))
             {
                 var following = followingIndex < rundownRows.Count &&

@@ -40,15 +40,17 @@ public partial class MainWindow
         {
             if (expected)
                 output.StopOutputTest();
+            SetPortalAir(expected); // D'abord : rendre l'antenne retire aussitôt le droit de lancer les écrans (POR-16).
             players.Starts.OnAir = expected; // Avant tout départ demandé ensuite : lui seul décide des passages du portail.
             air?.SetLive(expected);
             azuraCast?.SetLiveExpected(expected);
             PublishStudioState();
             webhooks?.LiveChanged(expected);
         };
-        airPanel.ConfirmRelease = () => MessageBox.Show(this, AzuraCastText.ConfirmRelease,
+        AskRelease = () => MessageBox.Show(this, AzuraCastText.ConfirmRelease,
             AzuraCastText.ConfirmReleaseTitle, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) ==
             MessageBoxResult.Yes;
+        airPanel.ConfirmRelease = ConfirmRelease;
         if (metadata is not null)
             metadata.Changed += QueueRefresh;
         micOnAir.PropertyChanged += MicChanged;

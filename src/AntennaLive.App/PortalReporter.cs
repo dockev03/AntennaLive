@@ -34,9 +34,36 @@ internal sealed class PortalReporter(PortalPlayRepository plays, AsRunService jo
     private DateTimeOffset? releasedAt;
     private bool recovered;
     private bool stateRefused;
+    /// <summary>Antenne prise depuis le dernier « rendue » accusé par le portail, même s'il n'a jamais reçu la prise.</summary>
+    private volatile bool wasLive;
+    /// <summary>Relevé du journal à partir duquel tout ce qui est parti avant le rendu d'antenne est connu.</summary>
+    private long releaseDrain;
 
     /// <summary>Appelé par l'interface, sans attente.</summary>
-    public void Publish(PortalStudio studio) => Volatile.Write(ref latest, studio);
+    public void Publish(PortalStudio studio)
+    {
+        if (studio.Live)
+            wasLive = true;
+        if (Volatile.Read(ref latest).Live && !studio.Live)
+            Interlocked.Exchange(ref releaseDrain, journal.Drains + 2);
+        Volatile.Write(ref latest, studio);
+    }
+
+    /// <summary>
+    /// Fermeture (POR-18) : l'audio et le journal sont arrêtés, l'antenne est rendue. Les passages partent, puis l'état ; ce
+    /// qui n'a pas pu partir repartira au prochain démarrage.
+    /// </summary>
+    internal async Task FinishAsync(CancellationToken token)
+    {
+        portal.Air.Set(false);
+        if (!wasLive)
+            return; // Rien à rendre : ne pas retarder la fermeture.
+        Publish(new());
+        retries.Clear();
+        nextState = default;
+        stateRefused = false;
+        await SynchronizeAsync(token).ConfigureAwait(false);
+    }
 
     /// <summary>L'utilisateur confirme l'envoi au portail actuel des passages gardés pour une autre adresse.</summary>
     public async Task RedirectAsync(CancellationToken token)
@@ -51,6 +78,7 @@ internal sealed class PortalReporter(PortalPlayRepository plays, AsRunService jo
 
     internal async Task SynchronizeAsync(CancellationToken token)
     {
+        portal.Air.Seen();
         // Avant tout envoi : le premier état doit déjà compter les passages coupés par un arrêt brutal.
         if (!recovered)
         {
@@ -73,8 +101,11 @@ internal sealed class PortalReporter(PortalPlayRepository plays, AsRunService jo
         }
 
         // Lus avant les envois : un son d'écran qui finit pendant ce tour sera envoyé au suivant, puis seulement l'état.
+        // La prise d'abord : son numéro ne doit jamais être plus récent que l'état annoncé.
+        int take = portal.Air.Take;
         var studio = Volatile.Read(ref latest);
-        bool adBreakOpen = journal.IsAdBreakOpen;
+        int openSounds = journal.OpenPlanSounds;
+        bool journalReady = studio.Live || journal.IsComplete || journal.Drains >= Interlocked.Read(ref releaseDrain);
         if (settings.IsPaired && !portal.IsRevoked)
         {
             await SendPlaysAsync(settings, address, token).ConfigureAwait(false);
@@ -88,8 +119,17 @@ internal sealed class PortalReporter(PortalPlayRepository plays, AsRunService jo
         portal.ReportPlays(counts);
         if (notices is not null)
             portal.ReportMarkers(await notices.CountMarkersAsync(address.AbsoluteUri, token).ConfigureAwait(false));
-        if (settings.IsPaired && !portal.IsRevoked && !AwaitsAdBreak(studio, adBreakOpen))
-            await SendStateAsync(settings, address, studio, counts.Pending + unsaved, token).ConfigureAwait(false);
+        // Antenne reprise après un arrêt brutal : l'interface ne l'a pas encore annoncée, ne surtout pas la dire rendue.
+        if (!studio.Live && (portal.Air.IsTaken || !journalReady))
+            return;
+        if (!settings.IsPaired || portal.IsRevoked || AwaitsAdBreak(studio, openSounds > 0))
+            return;
+        // Sur disque d'abord : après cet état, le H24 reprend ses écrans, un redémarrage ne doit plus les croire au studio.
+        if (!studio.Live && !await portal.Air.FlushAsync(token).ConfigureAwait(false))
+            return;
+        // Un son encore ouvert n'est pas « terminé », mais l'antenne ne se rend pas file vide sans son passage.
+        int pending = counts.Pending + unsaved + (studio.Live ? 0 : openSounds);
+        await SendStateAsync(settings, address, studio, pending, take, token).ConfigureAwait(false);
     }
 
     /// <summary>Élément d'une file : envoi, retrait ou mise à l'écart, et signalement d'un refus.</summary>
@@ -189,7 +229,7 @@ internal sealed class PortalReporter(PortalPlayRepository plays, AsRunService jo
     /// </summary>
     private bool AwaitsAdBreak(PortalStudio studio, bool adBreakOpen)
     {
-        if (studio.Live || delivered is not { Live: true })
+        if (studio.Live || !wasLive)
         {
             releasedAt = null;
             return false;
@@ -199,7 +239,7 @@ internal sealed class PortalReporter(PortalPlayRepository plays, AsRunService jo
     }
 
     private async Task SendStateAsync(PortalSettings settings, Uri address, PortalStudio studio, int pending,
-        CancellationToken token)
+        int take, CancellationToken token)
     {
         // Révision et sons manquants d'un même plan appliqué (POR-14) ; 0 tant qu'aucun ne l'est.
         var (revision, missing, kept) = portal.Applied ?? (0, portal.Snapshot.Missing, []);
@@ -222,6 +262,11 @@ internal sealed class PortalReporter(PortalPlayRepository plays, AsRunService jo
         // Un échec garde « direct » en mémoire : la fin du direct attend toujours le son d'écran en cours.
         if (ok)
             delivered = state;
+        // Reprise entre-temps : seul un état encore actuel solde le direct.
+        if (ok && !studio.Live && !Volatile.Read(ref latest).Live)
+            wasLive = false;
+        if (ok && studio.Live && portal.Air.Acknowledge(take))
+            portal.RequestPlan();
         nextState = time.GetUtcNow() + (ok ? StateRefresh : StateRetry);
     }
 

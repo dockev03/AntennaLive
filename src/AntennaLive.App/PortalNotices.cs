@@ -31,9 +31,19 @@ public sealed class PortalNotices : ObservableObject
     public bool CanMark { get; private set => SetProperty(ref field, value); }
     public bool IsNaming { get; private set => SetProperty(ref field, value); }
     public string Label { get; set => SetProperty(ref field, value); } = "";
+    /// <summary>État de l'antenne à connaître : écrans pas encore confiés, antenne reprise ou bientôt rendue (POR-16).</summary>
+    public string Air
+    {
+        get;
+        internal set
+        {
+            if (SetProperty(ref field, value))
+                OnPropertyChanged(nameof(IsVisible));
+        }
+    } = "";
     public string Error { get; private set => SetProperty(ref field, value); } = "";
     /// <summary>Vrai s'il y a quelque chose à montrer sous le bandeau.</summary>
-    public bool IsVisible => Alerts.Count > 0 || IsNaming || Error.Length > 0;
+    public bool IsVisible => Alerts.Count > 0 || IsNaming || Air.Length > 0 || Error.Length > 0;
 
     public ICommand MarkCommand { get; }
     public ICommand ValidateCommand { get; }

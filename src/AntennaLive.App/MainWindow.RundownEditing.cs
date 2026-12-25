@@ -29,7 +29,8 @@ public partial class MainWindow
     }
 
     private RundownRow? GetRundownDragRow(object source) =>
-        GridDrag.Cell(RundownList, source) is { Column.IsReadOnly: true, DataContext: RundownRow { IsAdBreak: false } row } &&
+        GridDrag.Cell(RundownList, source) is { Column.IsReadOnly: true, DataContext: RundownRow row } &&
+        !(row is { IsAdBreak: true, IsPlayed: true }) &&
         (row.IsPlayed || !row.HasStarted) ? row : null;
 
     private void RundownDragOver(object sender, DragEventArgs e)
@@ -131,8 +132,11 @@ public partial class MainWindow
     internal void DropRundownRow(RundownRow row, int index)
     {
         if (row.IsAdBreak)
-            return;
-        if (!row.IsPlayed)
+        {
+            if (!row.IsPlayed)
+                MoveAdBreak(row, index);
+        }
+        else if (!row.IsPlayed)
             MoveRundownRow(row, index);
         else if (index >= rundownNext && rundownRows.Contains(row))
             InsertRundownRow(row.CopyForReplay(), index);

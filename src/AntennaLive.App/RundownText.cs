@@ -13,6 +13,7 @@ public static class RundownText
     public static string BadgeStrict => Resources.GetString(nameof(BadgeStrict))!;
     public static string BadgeAdBreak => Resources.GetString(nameof(BadgeAdBreak))!;
     public static string AdBreakOnAir => Resources.GetString(nameof(AdBreakOnAir))!;
+    public static string BadgeRefused => Resources.GetString(nameof(BadgeRefused))!;
     public static string BadgeMissing => Resources.GetString(nameof(BadgeMissing))!;
     public static string MissingNext => Resources.GetString(nameof(MissingNext))!;
     public static string AddStop => Resources.GetString(nameof(AddStop))!;

@@ -12,6 +12,12 @@ public sealed record PortalScreenVersion(string Content, DateTimeOffset WindowEn
         new(JsonSerializer.Serialize(new { item.DueAt, item.WindowEnd, item.Mode, item.Media }), item.WindowEnd);
 }
 
+/// <summary>
+/// Antenne vue du portail, gardée pour un redémarrage (POR-16) : prise, accusée par le portail, et confirmée par un plan lu
+/// ensuite. <see cref="SeenAt"/> dit quand le studio tournait encore.
+/// </summary>
+public sealed record PortalAirRecord(bool Taken, bool Acknowledged, bool Confirmed, DateTimeOffset SeenAt);
+
 public sealed class PortalPlanStore(string directory)
 {
     private sealed record Envelope(Uri Address, string? ETag, DateTimeOffset ReceivedAt, byte[] Body);
@@ -59,6 +65,24 @@ public sealed class PortalPlanStore(string directory)
         ? JsonSerializer.Deserialize<Dictionary<Guid, PortalScreenVersion>>(
             await File.ReadAllBytesAsync(screens, token).ConfigureAwait(false)) ?? []
         : [];
+
+    private readonly string air = Path.Combine(directory, "air.json");
+
+    public async Task SaveAirAsync(PortalAirRecord record, CancellationToken token)
+    {
+        Directory.CreateDirectory(directory);
+        string temporary = air + ".tmp";
+        await using (var file = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None))
+        {
+            await JsonSerializer.SerializeAsync(file, record, cancellationToken: token).ConfigureAwait(false);
+            file.Flush(flushToDisk: true);
+        }
+        File.Move(temporary, air, overwrite: true);
+    }
+
+    /// <summary>Nul sans fichier ; <see cref="JsonException"/> s'il est illisible.</summary>
+    public async Task<PortalAirRecord?> LoadAirAsync(CancellationToken token) => File.Exists(air)
+        ? JsonSerializer.Deserialize<PortalAirRecord>(await File.ReadAllBytesAsync(air, token).ConfigureAwait(false)) : null;
 
     public void Delete()
     {

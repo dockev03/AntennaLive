@@ -75,6 +75,8 @@ public partial class MainWindow
     {
         var now = rundownClock.Now;
         fixedPoints = RundownFixedTimes.Points(rundownRows, rundownNext, openRundown?.AirDate, now, fixedSince, time.LocalTimeZone);
+        // Un écran qui ne partira pas ne coupe rien et ne compte dans aucune prévision (POR-17).
+        fixedPoints = [.. fixedPoints.Where(point => !AdBreakRefused(rundownRows, point.Index))];
         if (rundownMode != RundownMode.Manual)
             fixedPoints = [.. fixedPoints.Where(point => CanStartAtFixedTime(point, now) &&
                 !(rundownRows[point.Index] is { IsPlayable: true } row && row.Media.Portal is { WindowEnd: { } end } &&
@@ -83,8 +85,7 @@ public partial class MainWindow
         foreach (var point in fixedPoints)
         {
             // L'écran en cours va à son terme ; l'heure due prend la suite à son dernier son (ADR-85).
-            if (point.At <= now && !rundownRows[point.Index].Failed && !AdBreakContinues &&
-                !AdBreakExpired(rundownRows[point.Index]))
+            if (point.At <= now && !rundownRows[point.Index].Failed && !AdBreakContinues)
             {
                 due = rundownRows[point.Index];
                 break;
@@ -99,18 +100,19 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// Vrai si ce titre est calé à une heure dure qui n'est pas encore là : lui seul ne part pas en avance. Un écran souple
-    /// attend aussi, tant que son heure est loin.
+    /// Vrai si ce titre est calé à une heure dure qui n'est pas encore là : lui seul ne part pas en avance. Un écran attend
+    /// toujours son heure, souple ou stricte, même en Manuel (POR-17).
     /// </summary>
     private bool WaitsForHour(int index)
     {
+        if (AdBreakTooEarly(index))
+            return true;
         if (rundownMode == RundownMode.Manual)
             return false;
         foreach (var point in fixedPoints)
         {
             if (point.Index == index)
-                return point.Mode == FixedTimeMode.Hard ? point.At > rundownClock.Now
-                    : rundownRows[index].IsAdBreak && point.At - rundownClock.Now > AdBreaks.EarlyLimit;
+                return point.Mode == FixedTimeMode.Hard && point.At > rundownClock.Now;
         }
         return false;
     }
@@ -209,6 +211,8 @@ public partial class MainWindow
         if (fixedForecast is { } forecast && forecast.Point.Index < rundownRows.Count &&
             rundownRows[forecast.Point.Index] is { Failed: true, Fixed: { } wanted } failed)
             return string.Format(RundownText.FixedFailed, failed.Display.Title, RundownRow.FormatFixed(wanted.Time));
+        if (AdBreakWarning() is { Length: > 0 } warning)
+            return warning;
         return RundownFixedTimes.OutOfOrder(fixedPoints) ? RundownText.FixedOutOfOrder : "";
     }
 

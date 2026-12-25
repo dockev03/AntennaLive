@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Resources;
+using AntennaLive.Core;
 using AntennaLive.Integrations.Portal;
 
 namespace AntennaLive.App;
@@ -111,6 +112,26 @@ public static class PortalText
             ? $"{(int)gap.TotalSeconds} s" : $"{(int)gap.TotalMinutes} min {gap.Seconds:00} s";
         return string.Format(CultureInfo.CurrentCulture, Get(offset < TimeSpan.Zero ? "Ahead" : "Behind"), text);
     }
+
+    public static string AirWaiting => Get(nameof(AirWaiting));
+    public static string AirResumed => Get(nameof(AirResumed));
+    public static string AirReleasing => Get(nameof(AirReleasing));
+    public static string ReleaseIntro => Get(nameof(ReleaseIntro));
+    public static string ReleaseFinish => Get(nameof(ReleaseFinish));
+    public static string ReleaseStop => Get(nameof(ReleaseStop));
+    public static string ReleaseCancel => Get(nameof(ReleaseCancel));
+    public static string ScreenTooEarly => Get(nameof(ScreenTooEarly));
+    public static string ScreenStrict => Get(nameof(ScreenStrict));
+
+    /// <summary>Pourquoi un écran ne part pas (POR-16, POR-17).</summary>
+    internal static string Refusal(AdBreakRefusal refusal, bool airTaken) =>
+        Get("Refusal" + (refusal == AdBreakRefusal.NotConfirmed && !airTaken ? "NotTaken" : refusal.ToString()));
+
+    internal static string ScreenRefused(DateTimeOffset due, string reason) =>
+        string.Format(CultureInfo.CurrentCulture, Get("ScreenRefusedText"), due, reason);
+
+    internal static string ScreenOutside(DateTimeOffset due, DateTimeOffset end) =>
+        string.Format(CultureInfo.CurrentCulture, Get("ScreenOutsideText"), due, end);
 
     internal static string Outcome(PortalPairOutcome outcome) => Get(outcome switch
     {

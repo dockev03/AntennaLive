@@ -61,6 +61,9 @@
                                     <DataTrigger Binding="{Binding OnAirDeskEnabled}" Value="True">
                                         <Setter Property="Visibility" Value="Visible"/>
                                     </DataTrigger>
+                                    <DataTrigger Binding="{Binding IsPortalPaired}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
                                     <DataTrigger Binding="{Binding LiveExpected}" Value="True">
                                         <Setter Property="Visibility" Value="Visible"/>
                                     </DataTrigger>
@@ -372,6 +375,18 @@
                         </Style.Triggers>
                     </Style>
                 </StackPanel.Style>
+                <TextBlock x:Name="AirNotice" Text="{Binding Air}" Foreground="{StaticResource WarningTextBrush}" FontWeight="Bold"
+                           FontSize="{StaticResource FontSizeSection}" TextWrapping="Wrap" Margin="0,4,0,0">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Air}" Value="">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
                 <ScrollViewer MaxHeight="132" VerticalScrollBarVisibility="Auto" Focusable="False">
                     <ItemsControl x:Name="AlertList" ItemsSource="{Binding Alerts}" Focusable="False">
                         <ItemsControl.ItemTemplate>

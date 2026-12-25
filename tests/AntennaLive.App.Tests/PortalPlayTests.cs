@@ -14,7 +14,7 @@ using Xunit;
 namespace AntennaLive.App.Tests;
 
 /// <summary>Passages réels (POR-05) et état du studio (POR-06), du rendu audio au faux portail.</summary>
-public sealed class PortalPlayTests : IAsyncLifetime
+public sealed partial class PortalPlayTests : IAsyncLifetime
 {
     private const string Address = "https://portail.example.test/";
     private const int Block = 480;
@@ -103,6 +103,7 @@ public sealed class PortalPlayTests : IAsyncLifetime
         {
             set
             {
+                Service.Air.Set(value);
                 Players.Starts.OnAir = value;
                 Reporter.Publish(new(value));
             }
@@ -131,6 +132,7 @@ public sealed class PortalPlayTests : IAsyncLifetime
         public async ValueTask DisposeAsync()
         {
             Reporter.Dispose();
+            await Service.Air.FlushAsync(default); // Plus rien n'écrit dans le dossier supprimé.
             Journal.Dispose();
             Service.Dispose();
             client.Dispose();
@@ -508,6 +510,10 @@ public sealed class PortalPlayTests : IAsyncLifetime
         }
     }
 
+    /// <summary>
+    /// Antenne rendue pendant un son d'écran : ses passages partent avant <c>live: false</c>. Un son qui ne finit jamais est
+    /// annoncé en attente : le portail ne rend alors pas l'écran au H24.
+    /// </summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -522,6 +528,9 @@ public sealed class PortalPlayTests : IAsyncLifetime
         studio.Live = false;
         time.Advance(20);
         await studio.SyncAsync();
+        await studio.Journal.DrainAsync(default);
+        await studio.Journal.DrainAsync(default);
+        await studio.SyncAsync();
         Assert.True(Assert.Single(portal.States).GetProperty("live").GetBoolean());
 
         if (stuck)
@@ -534,5 +543,6 @@ public sealed class PortalPlayTests : IAsyncLifetime
         await studio.SyncAsync();
         Assert.Equal(stuck ? ["state", "state"] : ["state", "play", "state"], portal.Order);
         Assert.False(portal.States[^1].GetProperty("live").GetBoolean());
+        Assert.Equal(stuck ? 1 : 0, portal.States[^1].GetProperty("pendingPlays").GetInt32());
     }
 }

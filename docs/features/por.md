@@ -7,7 +7,7 @@ Contrat : [studio-v1.md](../api/studio-v1.md). Colonnes : ID · Cx (complexité 
 - **POR-01** (Cx 3) **Association et horloge** : Outils → Intégrations → Portail (adresse https, code, état, dernière synchronisation, dissociation), jeton chiffré DPAPI, voyant, alerte si l'horloge du PC est décalée.
 - **POR-02** (Cx 2) **Plan de diffusion** : lu toutes les 15 s avec `ETag`, gardé sur disque, il sert pendant une coupure et après un redémarrage.
 - **POR-03** (Cx 3) **Copies des sons** : téléchargement avec reprise, jouable seulement après contrôle `sha256`, purge quand le plan ne l'utilise plus.
-- **POR-04** (Cx 4) **Écrans publicitaires au conducteur** : proposés à leur heure, groupés et verrouillés. Son manquant : sons valides joués, écran non proposé s'il ne reste aucun spot.
+- **POR-04** (Cx 4) **Écrans publicitaires au conducteur** : proposés à leur heure, groupés et verrouillés. Entiers ou pas du tout (POR-17).
 - **POR-05** (Cx 4) **Passages réels** : écrans et titres de la catégorie Musiques partis pendant une prise d'antenne, sans perte ni doublon.
 - **POR-06** (Cx 2) **État du studio** : direct, passages en attente, révision du plan, sons manquants.
 
@@ -28,3 +28,9 @@ Contrat : [studio-v1.md](../api/studio-v1.md). Colonnes : ID · Cx (complexité 
 **Livré en 29f** (ADR-89, ADR-90) : POR-13 à POR-15.
 
 **Complété en 29g** après les réponses du portail : `keptItems` dans l'état pour les écrans commencés que le plan change ou retire (POR-14) ; un `change` inconnu donne l'alerte « modifié » (POR-13).
+
+- **POR-16** (Cx 4) **Un seul détenteur** : seuls les écrans confiés au studio (`air`) partent, antenne prise et confirmée par le portail. Ce droit tient pendant une coupure et un redémarrage ; rendre l'antenne le retire aussitôt. Autres écrans grisés, avec la raison.
+- **POR-17** (Cx 4) **Écran entier et à son heure** : départ entre `dueAt` et `windowEnd`, même à la main, tous les sons valides ou rien. Jamais repris une fois commencé. Un écran souple se déplace d'un bloc dans sa fenêtre.
+- **POR-18** (Cx 3) **Preuves avant l'antenne rendue** : écran fini ou arrêté, passages envoyés, puis seulement la fin du direct.
+
+**Livré en 29h** (ADR-91) : POR-16 à POR-18.

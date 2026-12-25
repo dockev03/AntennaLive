@@ -118,9 +118,8 @@ public static class RundownSequence
                     forecast = new(point, at - point.At);
                 if (!skip && mode != RundownMode.Manual) // En Manuel, une heure fixe ne fait qu'alerter.
                     Align(point);
-                if (!skip && mode != RundownMode.Manual && entry.Block is not null && point.Mode == FixedTimeMode.Soft &&
-                    at < point.At - AdBreaks.EarlyLimit)
-                    at = point.At - AdBreaks.EarlyLimit;
+                if (!skip && entry.Block is not null && at < point.At)
+                    at = point.At; // Un écran ne part jamais avant son heure, même à la main (POR-17).
             }
             upcoming.Add(new(at, provisional, skip));
             if (skip)
