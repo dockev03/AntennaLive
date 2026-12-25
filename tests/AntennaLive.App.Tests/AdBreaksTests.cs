@@ -48,8 +48,9 @@ public sealed class AdBreaksTests
         var paris = TimeZoneInfo.FindSystemTimeZoneById("Europe/Paris");
         var due = new DateTimeOffset(2026, 12, 17, 23, 5, 0, 400, TimeSpan.Zero); // 0 h 05 le 18 à Paris.
         var now = due.AddMinutes(-30);
-        Assert.Equal(new FixedTime(new TimeOnly(0, 5), FixedTimeMode.Soft), AdBreaks.FixedAt(due, false, new(2026, 12, 17), now, paris));
-        Assert.Equal(new FixedTime(new TimeOnly(0, 5), FixedTimeMode.Hard), AdBreaks.FixedAt(due, true, null, now, paris));
+        // Jamais avant l'heure, même d'une fraction de seconde.
+        Assert.Equal(new FixedTime(new TimeOnly(0, 5, 1), FixedTimeMode.Soft), AdBreaks.FixedAt(due, false, new(2026, 12, 17), now, paris));
+        Assert.Equal(new FixedTime(new TimeOnly(0, 5), FixedTimeMode.Hard), AdBreaks.FixedAt(due.AddMilliseconds(-400), true, null, now, paris));
         Assert.Null(AdBreaks.FixedAt(due, false, new(2026, 12, 20), now, paris));
     }
 
@@ -79,16 +80,56 @@ public sealed class AdBreaksTests
     public void ABreakReachedTooEarlyLetsTheOtherLinesPass()
     {
         Assert.Equal(3, AdBreaks.MoveLater(Input([new(4), new(4), new(4)]), 1, Now.AddMinutes(30)));
-        Assert.Null(AdBreaks.MoveLater(Input([new(4), new(4), new(4)]), 1, Now.AddMinutes(9))); // Cinq minutes d'avance : il reste.
+        Assert.Equal(3, AdBreaks.MoveLater(Input([new(4), new(4), new(4)]), 1, Now.AddMinutes(9)));
+        Assert.Null(AdBreaks.MoveLater(Input([new(4), new(4), new(4)]), 1, Now.AddMinutes(4).AddSeconds(1))); // Il l'attend.
         Assert.Null(AdBreaks.MoveLater(Input([new(4)]), 1, Now.AddMinutes(30))); // Rien d'autre à passer.
     }
 
     [Fact]
-    public void ASoftBreakIsExpectedAtMostFiveMinutesEarly()
+    public void ABreakIsNeverExpectedBeforeItsHour()
     {
-        Assert.Equal(["07:00", "07:15", "07:16"],
+        Assert.Equal(["07:00", "07:20", "07:21"],
             Show(Input([new(1), new(1, Break, At(20, FixedTimeMode.Soft)), new(1, Break)])));
         Assert.Equal(["07:00", "07:01"], Show(Input([new(1), new(1, null, At(20, FixedTimeMode.Soft))])));
+    }
+
+    /// <summary>Une seule règle pour Auto, le bouton, le fader et l'heure fixe (POR-16, POR-17).</summary>
+    [Theory]
+    [InlineData(AdBreakHolder.H24, true, 0, AdBreakRefusal.H24)]
+    [InlineData(AdBreakHolder.Unknown, true, 0, AdBreakRefusal.NoHolder)]
+    [InlineData(AdBreakHolder.Studio, false, 0, AdBreakRefusal.NotConfirmed)]
+    [InlineData(AdBreakHolder.Studio, true, -1, AdBreakRefusal.TooEarly)]
+    [InlineData(AdBreakHolder.Studio, true, 0, AdBreakRefusal.None)]
+    [InlineData(AdBreakHolder.Studio, true, 899, AdBreakRefusal.None)]
+    [InlineData(AdBreakHolder.Studio, true, 900, AdBreakRefusal.WindowClosed)]
+    public void OnlyAStudioScreenStartsAndOnlyInItsWindow(AdBreakHolder holder, bool confirmed, int seconds, AdBreakRefusal expected)
+    {
+        AdBreakSound[] sounds = [new(TimeSpan.FromSeconds(30), null, true, true)];
+        Assert.Equal(expected, AdBreaks.Check(holder, confirmed, Now, Now.AddMinutes(15), sounds, Now.AddSeconds(seconds)));
+    }
+
+    [Fact]
+    public void OneBadSoundHoldsTheWholeScreen()
+    {
+        var good = new AdBreakSound(TimeSpan.FromSeconds(30), null, true, true);
+        Assert.Equal(AdBreakRefusal.MissingSound, Check(good, good with { Copied = false }));
+        Assert.Equal(AdBreakRefusal.UnreadableSound, Check(good, good with { Readable = false }));
+        Assert.Equal(AdBreakRefusal.MissingSound, Check());
+        // Encore valide au départ, il aura péri à son tour.
+        Assert.Equal(AdBreakRefusal.ExpiredSound, Check(good, good with { ExpiresAt = Now.AddSeconds(30) }));
+        Assert.Equal(AdBreakRefusal.None, Check(good, good with { ExpiresAt = Now.AddSeconds(31) }));
+
+        static AdBreakRefusal Check(params AdBreakSound[] sounds) =>
+            AdBreaks.Check(AdBreakHolder.Studio, true, Now, Now.AddMinutes(15), sounds, Now);
+    }
+
+    [Fact]
+    public void AMovedScreenMustStillBeReachedInItsWindow()
+    {
+        var input = Input([new(4), new(4), new(4)]);
+        var due = Now.AddMinutes(5);
+        bool[] fits = [.. Enumerable.Range(0, 4).Select(index => AdBreaks.FitsWindow(AdBreaks.Reached(input, index), due, Now.AddMinutes(12)))];
+        Assert.Equal([false, false, true, false], fits);
     }
 
     [Fact]

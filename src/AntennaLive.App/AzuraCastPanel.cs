@@ -31,6 +31,9 @@ public sealed class AzuraCastPanel : ObservableObject
     /// <summary>Bouton PRENDRE L'ANTENNE / RENDRE L'ANTENNE du bandeau.</summary>
     public IRelayCommand ToggleAirCommand { get; }
 
+    /// <summary>Portail associé : la prise d'antenne lui dit à qui sont les écrans publicitaires (POR-16).</summary>
+    public bool IsPortalPaired { get; internal set => SetProperty(ref field, value); }
+
     public bool OnAirDeskEnabled { get; internal set => SetProperty(ref field, value); }
 
     public bool IsActive { get; private set => SetProperty(ref field, value); }

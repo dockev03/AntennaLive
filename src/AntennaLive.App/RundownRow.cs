@@ -111,10 +111,19 @@ public sealed class RundownRow : ObservableObject, IRundownEntry
     public AdBreakOrigin? AdBreak { get; }
     /// <summary>Ligne du conducteur du portail d'où elle vient (POR-11), nulle pour une ligne du studio.</summary>
     internal PortalLineRef? PortalLine { get; set; }
-    /// <summary>Fin de la fenêtre de l'écran : aucun départ après, sauf la suite d'un écran en cours.</summary>
-    internal DateTimeOffset? AdBreakUntil { get; set; }
-    /// <summary>Fin de validité du son d'écran : passé cet instant, il ne part plus.</summary>
-    internal DateTimeOffset? SoundExpiresAt { get; set; }
+    /// <summary>Pourquoi l'écran de cette ligne ne partira pas (POR-16, POR-17), vide s'il le peut.</summary>
+    public string AdBreakNotice
+    {
+        get;
+        internal set
+        {
+            if (!SetProperty(ref field, value))
+                return;
+            OnPropertyChanged(nameof(IsAdBreakRefused));
+            OnPropertyChanged(nameof(Badge));
+        }
+    } = "";
+    public bool IsAdBreakRefused => AdBreakNotice.Length > 0;
     public bool IsAdBreak => AdBreak is not null;
     Guid? IRundownEntry.Block => AdBreak?.ItemId;
     public bool IsTrack => Kind == RundownItemKind.Track;
@@ -138,7 +147,10 @@ public sealed class RundownRow : ObservableObject, IRundownEntry
         RundownItemKind.Microphone => RundownText.BadgeMicrophone,
         RundownItemKind.Note => RundownText.BadgeNote,
         RundownItemKind.Comment => RundownText.BadgeComment,
-        _ => IsSkipped ? RundownText.BadgeSkipped : IsMissing ? RundownText.BadgeMissing :
+        // La raison d'abord, sur le premier son : l'écran entier ne part pas.
+        _ => IsAdBreakRefused && !IsPlayed && HasFixed
+            ? string.Format(RundownText.BadgeRefused, FormatFixed(Fixed!.Value.Time), AdBreakNotice) :
+            IsSkipped ? RundownText.BadgeSkipped : IsMissing ? RundownText.BadgeMissing :
             // Chronique en heure stricte : signalée, jamais calée toute seule (POR-09).
             Fixed is null && track?.Track.Portal is { Strict: true, DueAt: { } due }
                 ? string.Format(RundownText.BadgeStrict, due.ToLocalTime()) :

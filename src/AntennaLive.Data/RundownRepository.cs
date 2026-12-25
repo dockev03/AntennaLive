@@ -189,8 +189,18 @@ public sealed class RundownRepository(StudioDatabase database, TimeProvider time
     /// <summary>Écrans publicitaires déjà commencés, tous conducteurs confondus (POR-04).</summary>
     public Task<List<Guid>> ListStartedAdBreaksAsync(CancellationToken token) =>
         database.RunAsync(connection => connection.Query<string>(new CommandDefinition("""
-            SELECT DISTINCT ad_break_id FROM rundown_item WHERE ad_break_id IS NOT NULL AND started_at IS NOT NULL
+            SELECT ad_break_id FROM rundown_item WHERE ad_break_id IS NOT NULL AND started_at IS NOT NULL
+            UNION SELECT plan_item_id FROM portal_play WHERE plan_item_id IS NOT NULL
+            UNION SELECT item_id FROM portal_started
             """, cancellationToken: token)).Select(Guid.Parse).AsList(), token);
+
+    /// <summary>Écran commencé, gardé même si son conducteur est supprimé (POR-17).</summary>
+    public Task SaveStartedAdBreakAsync(Guid screen, DateTimeOffset at, CancellationToken token) =>
+        database.RunAsync(connection => connection.Execute(new CommandDefinition("""
+            DELETE FROM portal_started WHERE started_utc_ms < @Old;
+            INSERT OR IGNORE INTO portal_started(item_id, started_utc_ms) VALUES (@Id, @Now)
+            """, new { Id = screen.ToString(), Now = at.ToUnixTimeMilliseconds(), Old = at.AddDays(-7).ToUnixTimeMilliseconds() },
+            cancellationToken: token)), token);
 
     /// <summary>Remplace toutes les lignes. Faux si le conducteur a été supprimé entre-temps.</summary>
     public Task<bool> SaveItemsAsync(long id, IReadOnlyList<RundownItem> items, CancellationToken token) =>

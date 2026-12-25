@@ -226,6 +226,10 @@
                                         <Setter Property="Opacity" Value="0.62"/>
                                         <Setter Property="ToolTip" Value="{x:Static local:LibraryText.OutsideValidity}"/>
                                     </DataTrigger>
+                                    <DataTrigger Binding="{Binding IsAdBreakRefused}" Value="True">
+                                        <Setter Property="Opacity" Value="0.62"/>
+                                        <Setter Property="ToolTip" Value="{Binding AdBreakNotice}"/>
+                                    </DataTrigger>
                                     <DataTrigger Binding="{Binding IsConcealed}" Value="True">
                                         <Setter Property="Visibility" Value="Collapsed"/>
                                     </DataTrigger>

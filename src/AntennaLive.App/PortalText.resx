@@ -88,4 +88,24 @@
   <data name="BadMarker" xml:space="preserve"><value>MARQUEUR REFUSÉ</value></data>
   <data name="BadMarkerDetail" xml:space="preserve"><value>Un marqueur a été refusé par le portail : il est gardé ici mais ne sera plus renvoyé.</value></data>
   <data name="MarkersElsewhere" xml:space="preserve"><value>{0} marqueur(s) attendent pour une autre adresse de portail.</value></data>
+  <data name="AirWaiting" xml:space="preserve"><value>Portail : prise d'antenne pas encore confirmée. Aucun écran publicitaire ne partira d'ici là.</value></data>
+  <data name="AirResumed" xml:space="preserve"><value>Antenne reprise après un arrêt brutal. Si le direct est terminé, rendez-la.</value></data>
+  <data name="AirReleasing" xml:space="preserve"><value>L'antenne sera rendue à la fin de l'écran publicitaire en cours.</value></data>
+  <data name="ReleaseIntro" xml:space="preserve"><value>Un écran publicitaire est en cours. Le finir avant de rendre l'antenne ? Arrêté, il ne pourra pas reprendre.</value></data>
+  <data name="ReleaseFinish" xml:space="preserve"><value>Finir l'écran puis rendre</value></data>
+  <data name="ReleaseStop" xml:space="preserve"><value>Arrêter et rendre</value></data>
+  <data name="ReleaseCancel" xml:space="preserve"><value>Annuler</value></data>
+  <data name="ScreenTooEarly" xml:space="preserve"><value>L'écran publicitaire attend son heure.</value></data>
+  <data name="ScreenStrict" xml:space="preserve"><value>Écran à heure stricte : il ne se déplace pas.</value></data>
+  <data name="ScreenOutsideText" xml:space="preserve"><value>Déplacement refusé : l'écran partirait hors de sa fenêtre ({0:HH:mm:ss} à {1:HH:mm:ss}).</value></data>
+  <data name="ScreenRefusedText" xml:space="preserve"><value>Écran de {0:HH:mm} : {1}</value></data>
+  <data name="RefusalH24" xml:space="preserve"><value>Diffusé en H24</value></data>
+  <data name="RefusalNoHolder" xml:space="preserve"><value>Non confié au studio</value></data>
+  <data name="RefusalNotTaken" xml:space="preserve"><value>Antenne non prise</value></data>
+  <data name="RefusalNotConfirmed" xml:space="preserve"><value>Prise d'antenne non confirmée</value></data>
+  <data name="RefusalMissingSound" xml:space="preserve"><value>Son manquant</value></data>
+  <data name="RefusalUnreadableSound" xml:space="preserve"><value>Son illisible</value></data>
+  <data name="RefusalExpiredSound" xml:space="preserve"><value>Son périmé</value></data>
+  <data name="RefusalWindowClosed" xml:space="preserve"><value>Fenêtre dépassée</value></data>
+  <data name="RefusalAlreadyStarted" xml:space="preserve"><value>Déjà commencé, ne reprend pas</value></data>
 </root>

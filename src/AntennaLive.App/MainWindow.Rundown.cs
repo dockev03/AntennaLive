@@ -92,6 +92,11 @@ public partial class MainWindow
     {
         var player = players[(PlayerId)index];
         bool resuming = player.Snapshot.State == PlayerState.Paused;
+        if (!resuming && player.Snapshot.Display?.AdBreak is not null)
+        {
+            Error.Text = PortalText.Refusal(AdBreakRefusal.AlreadyStarted, airTaken: true);
+            return;
+        }
         if (!player.CanStartMedia(player.Snapshot.Display?.MediaId))
         {
             Error.Text = LibraryText.OutsideValidity;
@@ -157,6 +162,7 @@ public partial class MainWindow
             row.State = row.IsPlayed ? RundownRowState.Played : onAir ? RundownRowState.OnAir
                 : i == next ? RundownRowState.Next : RundownRowState.Queued;
             row.Progress = onAir ? progress : 0;
+            row.AdBreakNotice = row.IsAdBreak && i >= rundownNext && !onAir ? AdBreakNotice(i) : "";
             row.IsOutsideValidity = !onAir && IsOutsideValidity(row);
         }
     }

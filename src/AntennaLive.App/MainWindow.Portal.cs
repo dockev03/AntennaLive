@@ -8,6 +8,12 @@ public partial class MainWindow
     private PortalPreferences? portalPreferences;
     private PortalReporter? portalReporter;
     private PortalWindow? portalWindow;
+    /// <summary>Antenne à rendre à la fin de l'écran en cours (POR-18).</summary>
+    private bool releaseAfterAdBreak;
+
+    /// <summary>Remplacées par les tests : aucune boîte de dialogue ne s'ouvre alors.</summary>
+    internal Func<bool> AskRelease { get; set; } = () => true;
+    internal Func<ReleaseChoice> AskReleaseDuringAdBreak { get; set; } = null!;
 
     internal void InitializePortal(PortalService service, PortalPreferences preferences, PortalReporter? reporter = null,
         PortalInboxService? inbox = null, PortalMarkers? markers = null)
@@ -24,6 +30,17 @@ public partial class MainWindow
         portalService = service;
         portalPreferences = preferences;
         portalReporter = reporter;
+        AskReleaseDuringAdBreak = () => new ReleaseDialog { Owner = this } is var dialog && dialog.ShowDialog() == true
+            ? dialog.Choice : ReleaseChoice.Cancel;
+        bannerModel.AzuraCastPanel.IsPortalPaired = preferences.Current.IsPaired;
+        if (service.Air.IsTaken)
+        {
+            // Arrêt brutal récent : l'antenne était prise, les écrans du studio lui appartiennent toujours.
+            if (preferences.Current.IsPaired)
+                bannerModel.AzuraCastPanel.LiveExpected = true;
+            else
+                service.Air.Set(false);
+        }
         service.Changed += Queue;
         Closed += (_, _) => service.Changed -= Queue;
         Refresh();
@@ -31,8 +48,79 @@ public partial class MainWindow
         _ = LoadStartedAdBreaksAsync(lifetime.Token);
 
         void Queue() => Dispatcher.InvokeAsync(Refresh);
-        void Refresh() => bannerModel.SetPortal(service.Snapshot);
+        void Refresh()
+        {
+            bannerModel.SetPortal(service.Snapshot);
+            bannerModel.AzuraCastPanel.IsPortalPaired = preferences.Current.IsPaired;
+        }
     }
+
+    private void SetPortalAir(bool taken)
+    {
+        releaseAfterAdBreak = false;
+        portalService?.Air.Set(taken);
+        ShowPortalAir();
+    }
+
+    /// <summary>
+    /// Rendre l'antenne pendant un écran (POR-18) : le finir, l'arrêter, ou garder l'antenne. Faux si elle n'est pas rendue tout
+    /// de suite.
+    /// </summary>
+    private bool ConfirmRelease()
+    {
+        ObserveRundownStarts();
+        if (!AdBreakOnAir)
+        {
+            if (!AskRelease())
+                return false;
+        }
+        else
+        {
+            var choice = AskReleaseDuringAdBreak();
+            ObserveRundownStarts(); // L'écran a pu finir pendant la question.
+            releaseAfterAdBreak = choice == ReleaseChoice.Finish && AdBreakOnAir;
+            ShowPortalAir();
+            if (choice == ReleaseChoice.Cancel || releaseAfterAdBreak)
+                return false;
+            if (AdBreakOnAir && rundownSource is { } source)
+                StopSource((int)source.Deck);
+            return true;
+        }
+
+        // Un écran prêt à partir ne doit plus le pouvoir ; parti pendant la question, il va à son terme.
+        if (NextRundownRow is { IsAdBreak: true })
+        {
+            PublishRundown(null);
+            PublishFixed(null, default);
+            faderStart.ClearPlans();
+        }
+        ObserveRundownStarts();
+        releaseAfterAdBreak = AdBreakOnAir;
+        ShowPortalAir();
+        return !releaseAfterAdBreak;
+    }
+
+    /// <summary>L'écran est fini : l'antenne se rend comme demandé.</summary>
+    private void ReleaseAfterAdBreak()
+    {
+        if (releaseAfterAdBreak && !AdBreakOnAir)
+            bannerModel.AzuraCastPanel.LiveExpected = false;
+    }
+
+    /// <summary>Ce que l'animateur doit savoir de l'antenne vue du portail (POR-16). Rien si tout va bien.</summary>
+    private void ShowPortalAir()
+    {
+        if (portalService is not { } portal)
+            return;
+        bool taken = portal.Air.IsTaken && portalPreferences?.Current.IsPaired == true;
+        bannerModel.Notices.Air = !taken ? ""
+            : releaseAfterAdBreak ? PortalText.AirReleasing
+            : !portal.Air.CanLaunch ? PortalText.AirWaiting
+            : portal.Air.Resumed ? PortalText.AirResumed : "";
+    }
+
+    /// <summary>Fermeture volontaire : l'antenne est rendue. Le dernier état part après l'audio et le journal.</summary>
+    private void ClosePortalAir() => portalService?.Air.Set(false);
 
     /// <summary>État envoyé au portail (POR-06). Répétition et essais hors antenne : ni titre, ni micro.</summary>
     private void PublishPortalState(RundownRow? current)
