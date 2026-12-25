@@ -34,12 +34,16 @@ internal sealed class PortalReporter(PortalPlayRepository plays, AsRunService jo
     private DateTimeOffset? releasedAt;
     private bool recovered;
     private bool stateRefused;
+    /// <summary>Antenne prise depuis le dernier « rendue » accusé par le portail, même s'il n'a jamais reçu la prise.</summary>
+    private volatile bool wasLive;
     /// <summary>Relevé du journal à partir duquel tout ce qui est parti avant le rendu d'antenne est connu.</summary>
     private long releaseDrain;
 
     /// <summary>Appelé par l'interface, sans attente.</summary>
     public void Publish(PortalStudio studio)
     {
+        if (studio.Live)
+            wasLive = true;
         if (Volatile.Read(ref latest).Live && !studio.Live)
             Interlocked.Exchange(ref releaseDrain, journal.Drains + 2);
         Volatile.Write(ref latest, studio);
@@ -52,7 +56,7 @@ internal sealed class PortalReporter(PortalPlayRepository plays, AsRunService jo
     internal async Task FinishAsync(CancellationToken token)
     {
         portal.Air.Set(false);
-        if (!Volatile.Read(ref latest).Live && delivered is not { Live: true })
+        if (!wasLive)
             return; // Rien à rendre : ne pas retarder la fermeture.
         Publish(new());
         retries.Clear();
@@ -225,7 +229,7 @@ internal sealed class PortalReporter(PortalPlayRepository plays, AsRunService jo
     /// </summary>
     private bool AwaitsAdBreak(PortalStudio studio, bool adBreakOpen)
     {
-        if (studio.Live || delivered is not { Live: true })
+        if (studio.Live || !wasLive)
         {
             releasedAt = null;
             return false;
@@ -258,6 +262,9 @@ internal sealed class PortalReporter(PortalPlayRepository plays, AsRunService jo
         // Un échec garde « direct » en mémoire : la fin du direct attend toujours le son d'écran en cours.
         if (ok)
             delivered = state;
+        // Reprise entre-temps : seul un état encore actuel solde le direct.
+        if (ok && !studio.Live && !Volatile.Read(ref latest).Live)
+            wasLive = false;
         if (ok && studio.Live && portal.Air.Acknowledge(take))
             portal.RequestPlan();
         nextState = time.GetUtcNow() + (ok ? StateRefresh : StateRetry);

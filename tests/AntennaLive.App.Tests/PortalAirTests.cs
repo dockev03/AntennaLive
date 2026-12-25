@@ -237,6 +237,30 @@ public sealed partial class PortalPlayTests
         Assert.Equal("h24", AirOf(studio)); // Pas commencé : rendu.
     }
 
+    /// <summary>Même si le portail n'a rien su du direct depuis un redémarrage, les passages partent d'abord.</summary>
+    [Fact]
+    public async Task ReleasingAfterAnOutageAndARestartStillWaitsForTheSpot()
+    {
+        var studio = await WithScreenAsync();
+        await TakeAirAsync(studio);
+        await studio.Service.Air.FlushAsync(default);
+        portal.Online = false;
+        studio = await RestartAsync();
+        await studio.PlayAsync(Spot, .3);
+        studio.Render(.1);
+        await studio.Journal.DrainAsync(default);
+        await studio.SyncAsync();
+        studio.Live = false;
+        portal.Online = true;
+        time.Advance(10);
+        await SettleAsync(studio);
+        Assert.Equal(["state"], portal.Order); // Le son joue encore.
+        studio.Render(.3);
+        await SettleAsync(studio);
+        Assert.Equal(["state", "play", "state"], portal.Order);
+        Assert.Equal((false, 0), (portal.States[^1].GetProperty("live").GetBoolean(), portal.States[^1].GetProperty("pendingPlays").GetInt32()));
+    }
+
     /// <summary>Fermeture pendant un son : durée entendue, passage, puis antenne rendue. Portail muet : au démarrage suivant.</summary>
     [Theory]
     [InlineData(true)]

@@ -10,6 +10,8 @@ public partial class MainWindow
     private PortalWindow? portalWindow;
     /// <summary>Antenne à rendre à la fin de l'écran en cours (POR-18).</summary>
     private bool releaseAfterAdBreak;
+    private static readonly TimeSpan ResumeNotice = TimeSpan.FromMinutes(5);
+    private DateTimeOffset resumeNoticeUntil;
 
     /// <summary>Remplacées par les tests : aucune boîte de dialogue ne s'ouvre alors.</summary>
     internal Func<bool> AskRelease { get; set; } = () => true;
@@ -35,6 +37,7 @@ public partial class MainWindow
         bannerModel.AzuraCastPanel.IsPortalPaired = preferences.Current.IsPaired;
         if (service.Air.IsTaken)
         {
+            resumeNoticeUntil = time.GetUtcNow() + ResumeNotice;
             // Arrêt brutal récent : l'antenne était prise, les écrans du studio lui appartiennent toujours.
             if (preferences.Current.IsPaired)
                 bannerModel.AzuraCastPanel.LiveExpected = true;
@@ -116,7 +119,7 @@ public partial class MainWindow
         bannerModel.Notices.Air = !taken ? ""
             : releaseAfterAdBreak ? PortalText.AirReleasing
             : !portal.Air.CanLaunch ? PortalText.AirWaiting
-            : portal.Air.Resumed ? PortalText.AirResumed : "";
+            : portal.Air.Resumed && time.GetUtcNow() < resumeNoticeUntil ? PortalText.AirResumed : "";
     }
 
     /// <summary>Fermeture volontaire : l'antenne est rendue. Le dernier état part après l'audio et le journal.</summary>
