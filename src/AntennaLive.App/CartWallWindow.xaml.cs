@@ -153,6 +153,7 @@ public partial class CartWallWindow : Window
                             RadiusY = 3,
                             Fill = (SolidColorBrush)new BrushConverter().ConvertFromString(color.Hex)!
                         };
+                        MenuIcons.SetHasIcon(entry, true);
                         item.Items.Add(entry);
                     }
                     break;

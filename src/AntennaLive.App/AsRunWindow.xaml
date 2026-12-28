@@ -8,9 +8,9 @@
     <DockPanel Margin="16">
         <StackPanel x:Name="Filters" DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,12">
             <Label Content="{x:Static local:AsRunText.From}" Target="{Binding ElementName=FromDate}" Foreground="{StaticResource TextBrush}"/>
-            <DatePicker x:Name="FromDate" Width="124" Margin="0,0,8,0"/>
+            <DatePicker x:Name="FromDate" Margin="0,0,8,0"/>
             <Label Content="{x:Static local:AsRunText.Through}" Target="{Binding ElementName=ThroughDate}" Foreground="{StaticResource TextBrush}"/>
-            <DatePicker x:Name="ThroughDate" Width="124" Margin="0,0,8,0"/>
+            <DatePicker x:Name="ThroughDate" Margin="0,0,8,0"/>
             <Button x:Name="RefreshButton" Content="{x:Static local:AsRunText.Refresh}" Click="RefreshClick" Margin="0,0,8,0"/>
             <Button x:Name="ExportButton" Content="{x:Static local:AsRunText.Export}" Click="ExportClick" IsEnabled="False"/>
         </StackPanel>
