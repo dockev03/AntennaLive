@@ -5,6 +5,8 @@
     <UseWPF>true</UseWPF>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <NeutralLanguage>fr</NeutralLanguage>
+    <!-- PER-13 : reprise par toutes les fenêtres et la barre des tâches. Générée par tools/generate-icon.ps1. -->
+    <ApplicationIcon>Assets/AntennaLive.ico</ApplicationIcon>
     <!-- ADR-68 : pas de compilation à plusieurs niveaux, rien ne se recompile sur le thread audio. -->
     <TieredCompilation>false</TieredCompilation>
   </PropertyGroup>
