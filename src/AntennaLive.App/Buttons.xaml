@@ -14,9 +14,6 @@
             </DataTrigger>
         </Style.Triggers>
     </Style>
-    <Style TargetType="ScrollViewer">
-        <Setter Property="PanningMode" Value="Both"/>
-    </Style>
     <Style TargetType="Button">
         <Setter Property="Padding" Value="10,7"/>
         <Setter Property="Margin" Value="4"/>
@@ -80,30 +77,12 @@
             </Setter.Value>
         </Setter>
     </Style>
-    <Style TargetType="ComboBox">
-        <Setter Property="MinHeight" Value="{x:Static local:TouchTargets.Minimum}"/>
-        <Setter Property="Padding" Value="8,4"/>
-        <Setter Property="VerticalContentAlignment" Value="Center"/>
-    </Style>
-    <Style TargetType="ComboBoxItem">
-        <Setter Property="MinHeight" Value="{x:Static local:TouchTargets.Minimum}"/>
-        <Setter Property="VerticalContentAlignment" Value="Center"/>
-        <Setter Property="Padding" Value="8,4"/>
-    </Style>
     <Style TargetType="ListBoxItem">
-        <Setter Property="MinHeight" Value="{x:Static local:TouchTargets.Minimum}"/>
-        <Setter Property="VerticalContentAlignment" Value="Center"/>
-    </Style>
-    <Style TargetType="TextBox">
         <Setter Property="MinHeight" Value="{x:Static local:TouchTargets.Minimum}"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
     </Style>
     <Style TargetType="DataGridRow">
         <Setter Property="MinHeight" Value="{x:Static local:TouchTargets.Minimum}"/>
-    </Style>
-    <Style TargetType="MenuItem">
-        <Setter Property="MinHeight" Value="{x:Static local:TouchTargets.Minimum}"/>
-        <Setter Property="Padding" Value="12,6"/>
     </Style>
     <Style TargetType="CheckBox">
         <Setter Property="MinHeight" Value="{x:Static local:TouchTargets.Minimum}"/>

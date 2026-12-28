@@ -293,10 +293,15 @@ public sealed class TouchTargetInventoryTests
     [Fact]
     public void ImplicitStylesGiveEveryInteractiveControlTheMinimumHeight()
     {
-        var document = System.Xml.Linq.XDocument.Load(Path.Combine(AppDirectory(), "Buttons.xaml"));
-        foreach (var type in new[] { "Button", "ComboBox", "ComboBoxItem", "ListBoxItem", "TextBox", "CheckBox", "DataGridRow", "MenuItem" })
+        var styles = new[] { "Buttons.xaml", "Controls.xaml" }
+            .SelectMany(file => System.Xml.Linq.XDocument.Load(Path.Combine(AppDirectory(), file)).Descendants()).ToArray();
+        foreach (var type in new[]
+                 {
+                     "Button", "ComboBox", "ComboBoxItem", "ListBoxItem", "TextBox", "PasswordBox", "DatePicker", "CheckBox",
+                     "DataGridRow", "MenuItem"
+                 })
         {
-            var style = document.Descendants().First(e => e.Name.LocalName == "Style" && e.Attribute("TargetType")?.Value == type
+            var style = styles.First(e => e.Name.LocalName == "Style" && e.Attribute("TargetType")?.Value == type
                 && e.Attribute("{http://schemas.microsoft.com/winfx/2006/xaml}Key") is null);
             Assert.Contains(style.Elements(), s => s.Attribute("Property")?.Value == "MinHeight"
                 && s.Attribute("Value")!.Value.Contains("TouchTargets.Minimum"));
