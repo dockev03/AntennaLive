@@ -1,6 +1,4 @@
 using AntennaLive.Core;
-using System.Text.Json;
-using System.Windows;
 using AntennaLive.Audio;
 using Serilog;
 
@@ -8,63 +6,19 @@ namespace AntennaLive.App;
 
 public partial class MainWindow
 {
-    private const string SilenceSettingKey = "audio.silence.v1";
     private static readonly TimeSpan ProgramSilenceCooldown = TimeSpan.FromSeconds(1);
     private bool silenceHandled;
     private bool backupWasPlaying;
     private long? backupEndedAt;
     private int silenceGeneration;
 
-    private async Task LoadSilenceAsync(CancellationToken token)
+    /// <summary>Réglage chargé ou enregistré : la surveillance repart de zéro.</summary>
+    private void ApplySilence(SilenceSettings settings)
     {
-        var saved = new SilenceSettings();
-        try
-        {
-            if (await rundownSettings.GetAsync(SilenceSettingKey, token) is { } json)
-                saved = JsonSerializer.Deserialize<SilenceSettings>(json) is { IsValid: true } valid
-                    ? valid : throw new JsonException();
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            Log.Warning("Surveillance du programme : réglage illisible ({ErrorType})", ex.GetType().Name);
-            SilenceStatus.Text = SilenceText.InvalidStored;
-            SilenceEditor.IsExpanded = true;
-        }
-        SilenceEnabled.IsChecked = saved.Enabled;
-        SilenceThreshold.Text = saved.ThresholdDb.ToString();
-        SilenceSeconds.Text = saved.Seconds.ToString();
-        SilencePair.ItemsSource = Enumerable.Range(0, RoutingMatrix.ChannelCount / 2)
-            .Select(i => string.Format(Strings.Pair, 2 * i + 1, 2 * i + 2)).ToArray();
-        SilencePair.SelectedIndex = saved.UsbPair / 2;
-        output.ConfigureSilence(saved);
+        Interlocked.Increment(ref silenceGeneration);
+        silenceHandled = false;
+        output.ConfigureSilence(settings);
         RefreshSilence();
-    }
-
-    private async void SaveSilenceClick(object sender, RoutedEventArgs e)
-    {
-        if (!AccessService.Require(this, Permission.ChangeConfiguration))
-            return;
-        if (!int.TryParse(SilenceThreshold.Text, out int threshold) || !int.TryParse(SilenceSeconds.Text, out int seconds) ||
-            new SilenceSettings(SilenceEnabled.IsChecked == true, threshold, seconds, 2 * SilencePair.SelectedIndex + 1)
-                is not { IsValid: true } selected)
-        {
-            SilenceStatus.Text = SilenceText.Invalid;
-            return;
-        }
-
-        SilenceFields.IsEnabled = false;
-        try
-        {
-            await rundownSettings.SetAsync(SilenceSettingKey, JsonSerializer.Serialize(selected), lifetime.Token);
-            Interlocked.Increment(ref silenceGeneration);
-            silenceHandled = false;
-            output.ConfigureSilence(selected);
-            RefreshSilence();
-            SilenceStatus.Text = Strings.Saved;
-        }
-        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
-        catch (Exception) { SilenceStatus.Text = Strings.SaveError; }
-        finally { SilenceFields.IsEnabled = true; }
     }
 
     private void ResetSilence()

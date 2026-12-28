@@ -56,7 +56,7 @@
   <data name="Running" xml:space="preserve"><value>Synchronisation in progress…</value></data>
   <data name="Done" xml:space="preserve"><value>Done.</value></data>
   <data name="Busy" xml:space="preserve"><value>An operation is already running.</value></data>
-  <data name="NotConfigured" xml:space="preserve"><value>AzuraCast is not enabled or configured (Tools → Integrations).</value></data>
+  <data name="NotConfigured" xml:space="preserve"><value>AzuraCast is not enabled or configured (Settings → Connections → Integrations).</value></data>
   <data name="NoFolder" xml:space="preserve"><value>Choose the local folder of the AzuraCast library first.</value></data>
   <data name="Unauthorized" xml:space="preserve"><value>API key refused: it must carry the Media permission of the station.</value></data>
   <data name="StationNotFound" xml:space="preserve"><value>Station unknown to AzuraCast.</value></data>

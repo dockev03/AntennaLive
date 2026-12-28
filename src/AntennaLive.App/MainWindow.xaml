@@ -11,15 +11,11 @@
         <CommandBinding Command="ApplicationCommands.Redo" CanExecute="RedoCanExecute" Executed="RedoExecuted"/>
     </Window.CommandBindings>
     <Grid Margin="16">
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*"/>
-            <ColumnDefinition x:Name="SettingsColumn" Width="324"/>
-        </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
-        <StackPanel Grid.ColumnSpan="2">
+        <StackPanel>
             <local:StudioBanner x:Name="Banner" Margin="0,0,0,8"/>
             <!-- Accès aux écrans et à la console : une seule rangée, qui passe à la ligne si la fenêtre est étroite. -->
             <WrapPanel Margin="0,0,0,8">
@@ -55,6 +51,8 @@
                         <TextBlock x:Name="X32IndicatorText" Text="{Binding Text}" FontWeight="SemiBold"/>
                     </StackPanel>
                 </Button>
+                <Button x:Name="SettingsButton" Content="{x:Static local:SettingsText.Title}" Background="{StaticResource SurfaceBrush}"
+                        Click="SettingsClick"/>
                 <Button x:Name="LayoutMenuButton" Content="{x:Static local:LayoutText.Menu}" Background="{StaticResource SurfaceBrush}"
                         Click="LayoutMenuClick" AutomationProperties.Name="{x:Static local:LayoutText.Menu}"/>
                 <Popup x:Name="LayoutMenu" PlacementTarget="{Binding ElementName=LayoutMenuButton}" Placement="Bottom"
@@ -65,9 +63,6 @@
                             <Button x:Name="FullscreenToggle" Click="FullscreenClick" MinHeight="56" HorizontalContentAlignment="Left"/>
                             <Button Content="{x:Static local:LayoutText.Replace}" Click="ReplaceWindowsClick" MinHeight="56"/>
                             <Button Content="{x:Static local:LayoutText.Remember}" Click="RememberLayoutClick" MinHeight="56"/>
-                            <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:LayoutText.EditorMenu}" Click="LayoutEditorClick" MinHeight="56"/>
-                            <Button Content="{x:Static local:AppearanceText.Menu}" Click="AppearanceClick" MinHeight="56"/>
-                            <Button local:SimplifiedView.IsAdvanced="True" x:Name="SettingsToggle" Click="SettingsToggleClick" MinHeight="56"/>
                             <Button x:Name="SessionButton" Click="SessionClick" MinHeight="56" HorizontalContentAlignment="Left"
                                     Margin="4,16,4,4"/>
                             <Button x:Name="AdminModeButton" Click="AdminModeClick" MinHeight="56" HorizontalContentAlignment="Left"/>
@@ -98,7 +93,7 @@
                 <TextBlock x:Name="LayoutStatus" Foreground="{StaticResource WarningTextBrush}" TextWrapping="Wrap"/>
             </Border>
         </StackPanel>
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,0,16,0">
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="0,0,4,0">
                 <!-- Audio : compact, hors de l'écran d'antenne dès qu'il est activé. -->
                 <DockPanel Margin="0,0,4,8">
@@ -438,29 +433,9 @@
                         <TextBlock x:Name="RundownPflStatus" Foreground="{StaticResource WarningBrush}" VerticalAlignment="Center"
                                    TextWrapping="Wrap" Margin="6,0"/>
                     </WrapPanel>
-                    <!-- Réglages et outils : hors de l'écran d'antenne, repliés par défaut. -->
-                    <Expander local:SimplifiedView.IsAdvanced="True" x:Name="ToolsExpander" Foreground="{StaticResource TextBrush}" Header="{x:Static local:BannerText.Tools}" Margin="0,0,4,10">
+                    <!-- Lecteur manuel : hors de l'écran d'antenne, replié par défaut. Les réglages sont dans SettingsWindow (PER-15). -->
+                    <Expander local:SimplifiedView.IsAdvanced="True" x:Name="ManualDeck" Foreground="{StaticResource TextBrush}" Header="{x:Static local:SettingsText.ManualDeck}" Margin="0,0,4,10">
                         <StackPanel Margin="0,8,0,0">
-                            <Button x:Name="IntegrationSettingsButton" Content="{x:Static local:IntegrationText.Title}"
-                                    Click="IntegrationSettingsClick" HorizontalAlignment="Left" Margin="0,0,0,10"
-                                    IsEnabled="False"/>
-                            <Button x:Name="RemoteButton" Content="{x:Static local:RemoteText.Title}"
-                                    Click="RemoteClick" HorizontalAlignment="Left" Margin="0,0,0,10" IsEnabled="False"/>
-                            <Button x:Name="HealthButton" Content="{x:Static local:HealthText.Title}"
-                                    Click="HealthClick" HorizontalAlignment="Left" Margin="0,0,0,10" IsEnabled="False"/>
-                            <Button x:Name="AccessCodesButton" Content="{x:Static local:AccessText.CodesButton}"
-                                    Click="AccessCodesClick" HorizontalAlignment="Left" Margin="0,0,0,10"/>
-                            <Button x:Name="ShortcutsButton" Content="{x:Static local:ShortcutText.Title}"
-                                    Click="ShortcutsClick" HorizontalAlignment="Left" Margin="0,0,0,10"/>
-                            <Button x:Name="DiagnosticsButton" Content="{x:Static local:DiagnosticsText.Title}"
-                                    Click="DiagnosticsClick" HorizontalAlignment="Left" Margin="0,0,0,10" IsEnabled="False"/>
-                            <CheckBox x:Name="StartWithWindows" Content="{x:Static local:MaintenanceText.StartWithWindows}"
-                                      Foreground="{StaticResource TextBrush}" IsEnabled="False" Click="StartWithWindowsClick"/>
-                            <WrapPanel x:Name="BackupControls" Margin="0,6,0,0" IsEnabled="False">
-                                <Button Content="{x:Static local:MaintenanceText.BackUp}" Click="BackUpClick"/>
-                                <Button Content="{x:Static local:MaintenanceText.Restore}" Click="RestoreClick"/>
-                            </WrapPanel>
-                            <TextBlock x:Name="MaintenanceStatus" TextWrapping="Wrap" Foreground="{StaticResource TextBrush}"/>
                             <ComboBox x:Name="SourcePicker" Width="220" HorizontalAlignment="Left" SelectionChanged="SourceChanged"/>
                             <TextBlock x:Name="FileName" Margin="0,10,0,4" TextTrimming="CharacterEllipsis"/>
                             <TextBlock x:Name="Time" Foreground="{DynamicResource AccentBrush}" FontFamily="{StaticResource DigitsFont}"
@@ -480,178 +455,11 @@
                                 <Button x:Name="StartNext" Content="{x:Static local:Strings.StartNext}" Click="StartNextClick"
                                         Style="{StaticResource Primary}"/>
                             </WrapPanel>
-                            <Border local:SimplifiedView.IsAdvanced="True" x:Name="FadeEditor" Background="{StaticResource SurfaceBrush}" CornerRadius="12" Padding="14" Margin="0,10,0,10">
-                                <StackPanel>
-                                    <TextBlock Text="{x:Static local:Strings.FadeTitle}" FontWeight="SemiBold" FontSize="{StaticResource FontSizeSection}"/>
-                                    <TextBlock Text="{x:Static local:Strings.FadeHelp}" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"
-                                               FontSize="13" Margin="0,2,0,8"/>
-                                    <UniformGrid Columns="3">
-                                        <UniformGrid.Resources>
-                                            <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
-                                                <Setter Property="Margin" Value="0,4,6,0"/>
-                                                <Setter Property="Padding" Value="6,4"/>
-                                            </Style>
-                                        </UniformGrid.Resources>
-                                        <StackPanel>
-                                            <TextBlock Text="{x:Static local:Strings.FadeIn}"/>
-                                            <TextBox x:Name="FadeIn" AutomationProperties.Name="{x:Static local:Strings.FadeIn}"/>
-                                        </StackPanel>
-                                        <StackPanel>
-                                            <TextBlock Text="{x:Static local:Strings.FadeOut}"/>
-                                            <TextBox x:Name="FadeOut" AutomationProperties.Name="{x:Static local:Strings.FadeOut}"/>
-                                        </StackPanel>
-                                        <StackPanel>
-                                            <TextBlock Text="{x:Static local:Strings.Crossfade}"/>
-                                            <TextBox x:Name="Crossfade" AutomationProperties.Name="{x:Static local:Strings.Crossfade}"/>
-                                        </StackPanel>
-                                    </UniformGrid>
-                                    <DockPanel Margin="0,10,6,6">
-                                        <TextBlock Text="{x:Static local:Strings.Curve}" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                                        <ComboBox x:Name="Curve" AutomationProperties.Name="{x:Static local:Strings.Curve}">
-                                            <ComboBoxItem Content="{x:Static local:Strings.Linear}"/>
-                                            <ComboBoxItem Content="{x:Static local:Strings.EqualPower}"/>
-                                        </ComboBox>
-                                    </DockPanel>
-                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                        <Button Content="{x:Static local:Strings.ResetFades}" Click="ResetFadesClick"/>
-                                        <Button Content="{x:Static local:Strings.SaveFades}" Click="SaveFadesClick"/>
-                                    </StackPanel>
-                                    <TextBlock x:Name="FadeStatus" Foreground="{StaticResource ErrorTextBrush}" TextWrapping="Wrap" TextAlignment="Center"/>
-                                </StackPanel>
-                            </Border>
-                            <Expander local:SimplifiedView.IsAdvanced="True" x:Name="AlertSettings" Foreground="{StaticResource TextBrush}" Header="{x:Static local:Strings.RundownAlertSettings}" Margin="0,0,0,10">
-                                <StackPanel x:Name="RundownAlertEditor" Margin="12,6,0,0">
-                                    <UniformGrid Columns="2">
-                                        <StackPanel Margin="0,0,6,0">
-                                            <TextBlock Text="{x:Static local:Strings.RundownOrangeSeconds}"/>
-                                            <TextBox x:Name="RundownOrangeSeconds"
-                                                     AutomationProperties.Name="{x:Static local:Strings.RundownOrangeSeconds}"/>
-                                        </StackPanel>
-                                        <StackPanel>
-                                            <TextBlock Text="{x:Static local:Strings.RundownRedSeconds}"/>
-                                            <TextBox x:Name="RundownRedSeconds"
-                                                     AutomationProperties.Name="{x:Static local:Strings.RundownRedSeconds}"/>
-                                        </StackPanel>
-                                    </UniformGrid>
-                                    <Button x:Name="SaveRundownAlerts" HorizontalAlignment="Left" Content="{x:Static local:Strings.Apply}"
-                                            Click="SaveRundownAlertsClick"/>
-                                    <TextBlock x:Name="RundownAlertStatus" Foreground="{StaticResource ErrorTextBrush}" TextWrapping="Wrap"/>
-                                </StackPanel>
-                            </Expander>
                             <Button HorizontalAlignment="Left" Content="{x:Static local:Strings.Disconnect}" Click="DisconnectClick"/>
                         </StackPanel>
                     </Expander>
                 </StackPanel>
             </StackPanel>
         </ScrollViewer>
-        <Border local:SimplifiedView.IsAdvanced="True" x:Name="SettingsPanel" Grid.Row="1" Grid.Column="1" Background="{StaticResource SurfaceBrush}" CornerRadius="12" Padding="18">
-            <DockPanel>
-                <StackPanel DockPanel.Dock="Top">
-                    <Expander x:Name="DeviceSettings" Foreground="{StaticResource TextBrush}" Header="{x:Static local:DeviceText.Title}" Margin="0,0,0,14">
-                        <StackPanel x:Name="DeviceEditor" Margin="0,6,0,0">
-                            <TextBlock Text="{x:Static local:DeviceText.Help}" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"
-                                       FontSize="{StaticResource FontSizeSmall}"/>
-                            <TextBlock Text="{x:Static local:DeviceText.Program}" Margin="0,8,0,2"/>
-                            <ComboBox x:Name="ProgramDevice" AutomationProperties.Name="{x:Static local:DeviceText.Program}"/>
-                            <TextBlock Text="{x:Static local:DeviceText.Headphones}" Margin="0,8,0,2"/>
-                            <ComboBox x:Name="HeadphoneDevice" AutomationProperties.Name="{x:Static local:DeviceText.Headphones}"/>
-                            <TextBlock Text="{x:Static local:DeviceText.Backup}" Margin="0,8,0,2"/>
-                            <ComboBox x:Name="BackupDevice" AutomationProperties.Name="{x:Static local:DeviceText.Backup}"/>
-                            <WrapPanel Margin="0,8,0,0">
-                                <Button x:Name="SaveDevices" Content="{x:Static local:Strings.Apply}" Click="SaveDevicesClick"/>
-                                <Button x:Name="RefreshDevices" Content="{x:Static local:DeviceText.Refresh}" Click="RefreshDevicesClick"/>
-                            </WrapPanel>
-                            <TextBlock x:Name="DeviceStatus" TextWrapping="Wrap" Margin="3,4"/>
-                        </StackPanel>
-                    </Expander>
-                    <Expander x:Name="SilenceEditor" Foreground="{StaticResource TextBrush}" Header="{x:Static local:SilenceText.Title}" Margin="0,0,0,14">
-                        <StackPanel x:Name="SilenceFields" Margin="0,6,0,0">
-                            <CheckBox x:Name="SilenceEnabled" Content="{x:Static local:SilenceText.Enable}"/>
-                            <TextBlock Text="{x:Static local:SilenceText.Help}" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"/>
-                            <WrapPanel Margin="0,6,0,0">
-                                <StackPanel Margin="0,0,8,4">
-                                    <TextBlock Text="{x:Static local:SilenceText.Threshold}"/>
-                                    <TextBox x:Name="SilenceThreshold" AutomationProperties.Name="{x:Static local:SilenceText.Threshold}"/>
-                                </StackPanel>
-                                <StackPanel Margin="0,0,8,4">
-                                    <TextBlock Text="{x:Static local:SilenceText.Duration}"/>
-                                    <TextBox x:Name="SilenceSeconds" AutomationProperties.Name="{x:Static local:SilenceText.Duration}"/>
-                                </StackPanel>
-                                <StackPanel Margin="0,0,0,4">
-                                    <TextBlock Text="{x:Static local:SilenceText.Pair}"/>
-                                    <ComboBox x:Name="SilencePair" AutomationProperties.Name="{x:Static local:SilenceText.Pair}"/>
-                                </StackPanel>
-                            </WrapPanel>
-                            <Button x:Name="SaveSilence" HorizontalAlignment="Left" Content="{x:Static local:Strings.Apply}" Click="SaveSilenceClick"/>
-                            <TextBlock x:Name="SilenceStatus" TextWrapping="Wrap" Margin="3,4"/>
-                        </StackPanel>
-                    </Expander>
-                    <Expander x:Name="LimiterEditor" Foreground="{StaticResource TextBrush}" Header="{x:Static local:LimiterText.Title}" Margin="0,0,0,14">
-                        <StackPanel Margin="0,6,0,0">
-                            <StackPanel x:Name="LimiterFields">
-                                <CheckBox x:Name="LimiterEnabled" Content="{x:Static local:LimiterText.Enable}"/>
-                                <TextBlock Text="{x:Static local:LimiterText.Help}" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"/>
-                                <WrapPanel Margin="0,6,0,0">
-                                    <StackPanel Margin="0,0,8,4">
-                                        <TextBlock Text="{x:Static local:LimiterText.Ceiling}"/>
-                                        <TextBox x:Name="LimiterCeiling" AutomationProperties.Name="{x:Static local:LimiterText.Ceiling}"/>
-                                    </StackPanel>
-                                    <StackPanel Margin="0,0,0,4">
-                                        <TextBlock Text="{x:Static local:LimiterText.Release}"/>
-                                        <TextBox x:Name="LimiterRelease" AutomationProperties.Name="{x:Static local:LimiterText.Release}"/>
-                                    </StackPanel>
-                                </WrapPanel>
-                                <Button x:Name="SaveLimiter" HorizontalAlignment="Left" Content="{x:Static local:Strings.Apply}" Click="SaveLimiterClick"/>
-                                <TextBlock x:Name="LimiterStatus" TextWrapping="Wrap" Margin="3,4"/>
-                            </StackPanel>
-                            <!-- Latence de sortie (AUD-15) : chiffres des pilotes, lus à l'activation. -->
-                            <TextBlock Text="{x:Static local:LimiterText.LatencyTitle}" FontWeight="SemiBold" Margin="0,6,0,2"/>
-                            <TextBlock x:Name="LatencyStatus" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"
-                                       Text="{x:Static local:LimiterText.LatencyOffline}"/>
-                        </StackPanel>
-                    </Expander>
-                    <!-- Enchaînement calé sur le temps (AUD-18). -->
-                    <Expander x:Name="BeatMixEditor" Foreground="{StaticResource TextBrush}" Header="{x:Static local:BeatMixText.Title}" Margin="0,0,0,14">
-                        <StackPanel x:Name="BeatMixFields" Margin="0,6,0,0">
-                            <CheckBox x:Name="BeatMixEnabled" Content="{x:Static local:BeatMixText.Enable}"/>
-                            <TextBlock Text="{x:Static local:BeatMixText.Help}" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"/>
-                            <WrapPanel Margin="0,6,0,0">
-                                <StackPanel Margin="0,0,8,4">
-                                    <TextBlock Text="{x:Static local:BeatMixText.Tolerance}"/>
-                                    <TextBox x:Name="BeatMixTolerance" AutomationProperties.Name="{x:Static local:BeatMixText.Tolerance}"/>
-                                </StackPanel>
-                                <StackPanel Margin="0,0,0,4">
-                                    <TextBlock Text="{x:Static local:BeatMixText.ReturnRate}"/>
-                                    <TextBox x:Name="BeatMixReturn" AutomationProperties.Name="{x:Static local:BeatMixText.ReturnRate}"/>
-                                </StackPanel>
-                            </WrapPanel>
-                            <!-- Échange des basses (AUD-18, 23h). -->
-                            <CheckBox x:Name="BeatMixBassSwap" Content="{x:Static local:BeatMixText.BassSwap}" Margin="0,4,0,0"/>
-                            <WrapPanel Margin="0,6,0,0">
-                                <StackPanel Margin="0,0,8,4">
-                                    <TextBlock Text="{x:Static local:BeatMixText.BassCutoff}"/>
-                                    <TextBox x:Name="BeatMixCutoff" AutomationProperties.Name="{x:Static local:BeatMixText.BassCutoff}"/>
-                                </StackPanel>
-                                <StackPanel Margin="0,0,0,4">
-                                    <TextBlock Text="{x:Static local:BeatMixText.BassSwapBeats}"/>
-                                    <TextBox x:Name="BeatMixSwapBeats" AutomationProperties.Name="{x:Static local:BeatMixText.BassSwapBeats}"/>
-                                </StackPanel>
-                            </WrapPanel>
-                            <Button x:Name="SaveBeatMix" HorizontalAlignment="Left" Content="{x:Static local:Strings.Apply}" Click="SaveBeatMixClick"/>
-                            <TextBlock x:Name="BeatMixStatus" TextWrapping="Wrap" Margin="3,4"/>
-                        </StackPanel>
-                    </Expander>
-                    <TextBlock Text="{x:Static local:Strings.Matrix}" FontWeight="SemiBold" FontSize="{StaticResource FontSizeDigits}"/>
-                    <TextBlock Text="{x:Static local:Strings.Pairs}" Foreground="{StaticResource MutedBrush}" Margin="0,3,0,10"/>
-                </StackPanel>
-                <StackPanel DockPanel.Dock="Bottom">
-                    <TextBlock x:Name="RoutingStatus" TextWrapping="Wrap" Foreground="{StaticResource ErrorTextBrush}" Margin="3,6"/>
-                    <Button x:Name="Apply" Content="{x:Static local:Strings.Apply}" Click="ApplyClick"/>
-                </StackPanel>
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel x:Name="Routes"/>
-                </ScrollViewer>
-            </DockPanel>
-        </Border>
     </Grid>
 </Window>

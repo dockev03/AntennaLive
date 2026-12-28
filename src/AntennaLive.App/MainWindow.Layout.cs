@@ -4,11 +4,10 @@ using System.Windows;
 
 namespace AntennaLive.App;
 
-/// <summary>Disposition multi-écrans (PER-01) : menu Disposition, réglages repliés, ouverture des modules au démarrage.</summary>
+/// <summary>Disposition multi-écrans (PER-01) : menu Disposition, ouverture des modules au démarrage.</summary>
 public partial class MainWindow
 {
     private ScreenLayoutService? layout;
-    private bool settingsVisible = true;
 
     private void InitializeLayout(ScreenLayoutService? service)
     {
@@ -16,6 +15,7 @@ public partial class MainWindow
         if (service is null)
         {
             LayoutMenuButton.Visibility = Visibility.Collapsed;
+            settingsWindow.LayoutEditorButton.IsEnabled = false;
             return;
         }
         service.PropertyChanged += (_, _) => ShowLayoutState();
@@ -27,9 +27,6 @@ public partial class MainWindow
             return;
         await layout.LoadAsync(token);
         layout.Register(StudioModule.Rundown, this);
-        // En plein écran, routage et réglages quittent l'écran d'antenne : le menu Disposition les rouvre.
-        settingsVisible = !layout.IsFullscreen;
-        ApplySettingsVisibility();
         ShowLayoutState();
     }
 
@@ -45,16 +42,6 @@ public partial class MainWindow
             Activate();
         }
         await EnsureCartridgesStarted();
-    }
-
-    private void ApplySettingsVisibility()
-    {
-        // Mode simplifié : la colonne des réglages ne s'affiche jamais (PER-10).
-        bool shown = settingsVisible && !SimplifiedView.Enabled;
-        var visibility = shown ? Visibility.Visible : Visibility.Collapsed;
-        SettingsPanel.Visibility = FadeEditor.Visibility = AlertSettings.Visibility = visibility;
-        SettingsColumn.Width = shown ? new GridLength(324) : new GridLength(0);
-        SettingsToggle.Content = settingsVisible ? LayoutText.HideSettings : LayoutText.ShowSettings;
     }
 
     private void ShowLayoutState()
@@ -94,8 +81,7 @@ public partial class MainWindow
 
     private void LayoutEditorClick(object sender, RoutedEventArgs e)
     {
-        LayoutMenu.IsOpen = false;
-        if (!AccessService.Require(this, Permission.ChangeConfiguration))
+        if (!AccessService.Require(settingsWindow, Permission.ChangeConfiguration))
             return;
         if (layout is null)
             return;
@@ -111,8 +97,7 @@ public partial class MainWindow
 
     private async void AppearanceClick(object sender, RoutedEventArgs e)
     {
-        LayoutMenu.IsOpen = false;
-        if (!AccessService.Require(this, Permission.ChangeConfiguration))
+        if (!AccessService.Require(settingsWindow, Permission.ChangeConfiguration))
             return;
         if (appearanceWindow is not null)
         {
@@ -128,13 +113,6 @@ public partial class MainWindow
         appearanceWindow = new AppearanceWindow(appearance, language, simplified, loadFailed) { Owner = this };
         appearanceWindow.Closed += (_, _) => appearanceWindow = null;
         appearanceWindow.Show();
-    }
-
-    private void SettingsToggleClick(object sender, RoutedEventArgs e)
-    {
-        LayoutMenu.IsOpen = false;
-        settingsVisible = !settingsVisible;
-        ApplySettingsVisibility();
     }
 
     private void QuitClick(object sender, RoutedEventArgs e)

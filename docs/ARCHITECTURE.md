@@ -265,7 +265,7 @@ Les accès SQLite se font hors des threads UI et audio. Pour une sauvegarde à c
 
 ## Diagnostics et export support
 
-**Recette des sorties, hors antenne.** Sur la X32, isoler la paire choisie du Main L/R et des départs de diffusion. Dans **Outils → Diagnostics**, écouter les deux canaux de la paire au casque de la console et contrôler les tranches. Refaire après permutation du routage. Pendant une tonalité, lancer une cartouche : le premier bloc de programme doit couper le test. Vérifier également l'arrêt à la fermeture de la fenêtre et le refus lorsque seule la sortie WASAPI est disponible.
+**Recette des sorties, hors antenne.** Sur la X32, isoler la paire choisie du Main L/R et des départs de diffusion. Dans **Réglages → Maintenance → Diagnostics**, écouter les deux canaux de la paire au casque de la console et contrôler les tranches. Refaire après permutation du routage. Pendant une tonalité, lancer une cartouche : le premier bloc de programme doit couper le test. Vérifier également l'arrêt à la fermeture de la fenêtre et le refus lorsque seule la sortie WASAPI est disponible.
 
 **Recette Windows et support.** Comparer le plan dans les Options d'alimentation, les modes secteur et batterie dans Paramètres et la priorité dans le Gestionnaire des tâches. Une valeur USB indisponible peut dépendre du plan ou du pilote. Exporter le ZIP pendant que le journal est ouvert, puis contrôler le JSON et les fichiers dans `logs/`.
 
@@ -274,7 +274,7 @@ Serilog fichier roulant (`%ProgramData%\AntennaLive\logs`), aucun log dans le ca
 
 ### Relance et sauvegarde (14c, INS-08, INS-07)
 
-**Outils → Démarrer avec Windows** inscrit le chemin du superviseur au démarrage du compte Windows courant (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run`). La case est décochée par défaut. Un lancement manuel passe aussi par le superviseur. Ce réglage dépend du compte et de l'emplacement de l'exécutable.
+**Réglages → Maintenance → Démarrer avec Windows** inscrit le chemin du superviseur au démarrage du compte Windows courant (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run`). La case est décochée par défaut. Un lancement manuel passe aussi par le superviseur. Ce réglage dépend du compte et de l'emplacement de l'exécutable.
 
 `StudioBackupSchedule` crée une archive par jour de présence, dès le démarrage si l'archive du jour manque. Les tentatives suivantes sont espacées de cinq minutes. Les sept dernières archives automatiques restent dans `%ProgramData%\AntennaLive\backups`. **Sauvegarder maintenant** écrit l'archive à l'emplacement choisi. Le ZIP versionné contient la base SQLite, `station.json` et le logo local référencé lorsqu'ils existent. La base contient aussi les réglages et leurs secrets chiffrés. Sur un autre poste, ressaisir les identifiants protégés par DPAPI et vérifier les chemins des médias et le routage.
 

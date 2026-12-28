@@ -12,7 +12,7 @@ public partial class MainWindow
         set
         {
             supportArchive = value;
-            DiagnosticsButton.IsEnabled = value is not null;
+            settingsWindow.DiagnosticsButton.IsEnabled = value is not null;
         }
     }
 

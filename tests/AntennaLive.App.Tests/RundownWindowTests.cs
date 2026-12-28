@@ -120,19 +120,19 @@ public sealed class RundownWindowTests
             window.Show();
             await VerifyX32Async(window, x32, () => x32Window, token);
             await VerifyMicrophoneAsync(window, x32, preferences, token);
-            var orange = Assert.IsType<TextBox>(window.FindName("RundownOrangeSeconds"));
-            var red = Assert.IsType<TextBox>(window.FindName("RundownRedSeconds"));
+            var orange = Assert.IsType<TextBox>(window.Settings.FindName("RundownOrangeSeconds"));
+            var red = Assert.IsType<TextBox>(window.Settings.FindName("RundownRedSeconds"));
             Assert.Equal("10", orange.Text);
             Assert.Equal("3", red.Text);
             orange.Text = "15";
             red.Text = "5";
-            Click(window, "SaveRundownAlerts");
-            while (Text(window, "RundownAlertStatus") == "")
+            Click(window.Settings, "SaveRundownAlerts");
+            while (Text(window.Settings, "RundownAlertStatus") == "")
                 await Task.Delay(10, token);
-            Assert.Equal(Strings.Saved, Text(window, "RundownAlertStatus"));
+            Assert.Equal(Strings.Saved, Text(window.Settings, "RundownAlertStatus"));
             orange.Text = red.Text = "2";
-            Click(window, "SaveRundownAlerts");
-            Assert.Equal(Strings.RundownAlertInvalid, Text(window, "RundownAlertStatus"));
+            Click(window.Settings, "SaveRundownAlerts");
+            Assert.Equal(Strings.RundownAlertInvalid, Text(window.Settings, "RundownAlertStatus"));
             await window.LoadSettingsAsync(token);
             Assert.Equal("15", orange.Text);
             Assert.Equal("5", red.Text);
@@ -265,6 +265,8 @@ public sealed class RundownWindowTests
             Enter("loudness et boucle d'intro");
             await LoudnessWindowChecks.VerifyAsync(HideFromDesktop);
             await RecorderWindowChecks.VerifyAsync(HideFromDesktop);
+            Enter("réglages");
+            await SettingsWindowChecks.VerifyAsync(HideFromDesktop);
             Enter("disposition des écrans");
             await ScreenLayoutWindowChecks.VerifyAsync(HideFromDesktop);
         }

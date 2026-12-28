@@ -38,16 +38,14 @@ Windows output, the console receives nothing</value></data>
   <data name="StartNext" xml:space="preserve"><value>Start the next</value></data>
   <data name="NoNext" xml:space="preserve"><value>No track waiting</value></data>
   <data name="Ready" xml:space="preserve"><value>Ready · {0}</value></data>
-  <data name="FadeTitle" xml:space="preserve"><value>Fades of the next file</value></data>
-  <data name="FadeHelp" xml:space="preserve"><value>These values apply to a single opening or preparation.</value></data>
+  <data name="FadeTitle" xml:space="preserve"><value>Default fades</value></data>
+  <data name="FadeHelp" xml:space="preserve"><value>Applied to the next files loaded.</value></data>
   <data name="FadeIn" xml:space="preserve"><value>Fade in (ms)</value></data>
   <data name="FadeOut" xml:space="preserve"><value>Fade out (ms)</value></data>
   <data name="Crossfade" xml:space="preserve"><value>Crossfade (ms)</value></data>
   <data name="Curve" xml:space="preserve"><value>Curve</value></data>
   <data name="Linear" xml:space="preserve"><value>Linear</value></data>
   <data name="EqualPower" xml:space="preserve"><value>Equal power</value></data>
-  <data name="ResetFades" xml:space="preserve"><value>Global values</value></data>
-  <data name="SaveFades" xml:space="preserve"><value>Set as default</value></data>
   <data name="FadesSaved" xml:space="preserve"><value>Global settings saved</value></data>
   <data name="InvalidFades" xml:space="preserve"><value>Durations expected as whole milliseconds, zero or positive.</value></data>
   <data name="FadeSaveError" xml:space="preserve"><value>Saving the fades failed. Global values unchanged.</value></data>

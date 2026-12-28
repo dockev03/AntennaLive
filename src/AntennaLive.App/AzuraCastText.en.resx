@@ -26,11 +26,11 @@
   <data name="Degraded" xml:space="preserve"><value>DEGRADED</value></data>
   <data name="DegradedDetail" xml:space="preserve"><value>AzuraCast is no longer responding. The air continues; the last Now Playing stays displayed, greyed out.</value></data>
   <data name="Unauthorized" xml:space="preserve"><value>KEY REFUSED</value></data>
-  <data name="UnauthorizedDetail" xml:space="preserve"><value>AzuraCast refuses the API key. Enter a valid key in Tools → Integrations.</value></data>
+  <data name="UnauthorizedDetail" xml:space="preserve"><value>AzuraCast refuses the API key. Enter a valid key in Settings → Connections → Integrations.</value></data>
   <data name="StationNotFound" xml:space="preserve"><value>UNKNOWN STATION</value></data>
-  <data name="StationNotFoundDetail" xml:space="preserve"><value>AzuraCast does not know this station. Check its identifier in Tools → Integrations.</value></data>
+  <data name="StationNotFoundDetail" xml:space="preserve"><value>AzuraCast does not know this station. Check its identifier in Settings → Connections → Integrations.</value></data>
   <data name="NotConfigured" xml:space="preserve"><value>NOT CONFIGURED</value></data>
-  <data name="NotConfiguredDetail" xml:space="preserve"><value>Enter the AzuraCast address and station in Tools → Integrations.</value></data>
+  <data name="NotConfiguredDetail" xml:space="preserve"><value>Enter the AzuraCast address and station in Settings → Connections → Integrations.</value></data>
   <data name="AirTake" xml:space="preserve"><value>TAKE THE AIR</value></data>
   <data name="AirRelease" xml:space="preserve"><value>HAND BACK THE AIR</value></data>
   <data name="AirHelp" xml:space="preserve"><value>Taking or handing back the air: AntennaLive reports the state to OnAir-Desk. During the live show, the checks and the sending of the title to AzuraCast follow the settings.</value></data>

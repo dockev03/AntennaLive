@@ -12,8 +12,6 @@
   <data name="ExitFullscreen" xml:space="preserve"><value>Leave full screen</value></data>
   <data name="Replace" xml:space="preserve"><value>Reposition windows</value></data>
   <data name="Remember" xml:space="preserve"><value>Remember the layout</value></data>
-  <data name="ShowSettings" xml:space="preserve"><value>Settings and routing</value></data>
-  <data name="HideSettings" xml:space="preserve"><value>Hide the settings</value></data>
   <data name="QuitApp" xml:space="preserve"><value>Quit the application</value></data>
   <data name="ConfirmQuit" xml:space="preserve"><value>The audio output is active: quitting the application cuts the air. Quit?</value></data>
   <data name="ConfirmQuitTitle" xml:space="preserve"><value>Quit AntennaLive</value></data>

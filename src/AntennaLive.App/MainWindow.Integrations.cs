@@ -29,7 +29,7 @@ public partial class MainWindow
         webhookPreferences = webhookSettings;
         webhooks = webhookService;
         liveMetadata = metadata;
-        IntegrationSettingsButton.IsEnabled = true;
+        settingsWindow.IntegrationsButton.IsEnabled = true;
         var airPanel = bannerModel.AzuraCastPanel;
         preferences.Changed += QueueRefresh;
         sync.StatusChanged += QueueRefresh;
@@ -120,7 +120,7 @@ public partial class MainWindow
 
     private void IntegrationSettingsClick(object sender, RoutedEventArgs e)
     {
-        if (!AccessService.Require(this, Permission.ChangeConfiguration))
+        if (!AccessService.Require(settingsWindow, Permission.ChangeConfiguration))
             return;
         if (integrationWindow is not null)
         {

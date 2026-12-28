@@ -38,7 +38,7 @@
   <data name="GoToInvalid" xml:space="preserve"><value>Heure non reconnue : écrivez par exemple 17:05 ou 28/12 17:05.</value></data>
   <data name="ArchiveNote" xml:space="preserve"><value>Heures de l’archive : celles du flux reçu par le portail, quelques secondes après le tampon local. Parties grisées : hors antenne.</value></data>
   <data name="PortalNotPaired" xml:space="preserve"><value>Aucun portail associé à ce studio.</value></data>
-  <data name="PortalRevoked" xml:space="preserve"><value>Le portail refuse ce studio : associez-le à nouveau (Outils, Intégrations, Portail).</value></data>
+  <data name="PortalRevoked" xml:space="preserve"><value>Le portail refuse ce studio : associez-le à nouveau (Réglages, Liaisons, Intégrations, Portail).</value></data>
   <data name="PortalOutdated" xml:space="preserve"><value>Ce portail ne sert pas encore son archive : mettez-le à jour.</value></data>
   <data name="PortalUnreachable" xml:space="preserve"><value>Portail injoignable. Le tampon local reste disponible.</value></data>
   <data name="PortalError" xml:space="preserve"><value>Le portail n’a pas pu donner ce passage. Réessayez.</value></data>

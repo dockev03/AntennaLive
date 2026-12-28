@@ -56,7 +56,7 @@
   <data name="Running" xml:space="preserve"><value>Synchronisation en cours…</value></data>
   <data name="Done" xml:space="preserve"><value>Terminé.</value></data>
   <data name="Busy" xml:space="preserve"><value>Une opération est déjà en cours.</value></data>
-  <data name="NotConfigured" xml:space="preserve"><value>AzuraCast n’est pas activé ou configuré (Outils → Intégrations).</value></data>
+  <data name="NotConfigured" xml:space="preserve"><value>AzuraCast n’est pas activé ou configuré (Réglages → Liaisons → Intégrations).</value></data>
   <data name="NoFolder" xml:space="preserve"><value>Choisissez d’abord le dossier local de la médiathèque AzuraCast.</value></data>
   <data name="Unauthorized" xml:space="preserve"><value>Clé API refusée : elle doit porter le droit Media de la station.</value></data>
   <data name="StationNotFound" xml:space="preserve"><value>Station inconnue d’AzuraCast.</value></data>

@@ -75,7 +75,7 @@ public partial class MainWindow
 
     private void AccessCodesClick(object sender, RoutedEventArgs e)
     {
-        if (access is not null && AccessService.Require(this, Permission.ManageProfiles))
-            new AccessCodesDialog(access) { Owner = this }.ShowDialog();
+        if (access is not null && AccessService.Require(settingsWindow, Permission.ManageProfiles))
+            new AccessCodesDialog(access) { Owner = settingsWindow }.ShowDialog();
     }
 }
