@@ -134,6 +134,9 @@ Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différé
 | [ ] | 19a ⏳ | Touches User Assign, déclenchement par touche ON de tranche | X32-06 X32-07 |
 | [ ] | 19b 🧠 ⏳ | Enregistrement de l'émission depuis la sortie programme X32 | ANI-06 |
 | [x] | 23d 🧠 | Enregistreur rapide avec rechargement dans une cartouche | CAR-10 |
+| [x] | 30a 🧠 | Réécoute antenne : tampon antenne local | ANI-12 |
+| [ ] | 30b | Réécoute antenne : découpage, pré-écoute et envoi en cartouche | ANI-13 |
+| [ ] | 30c 🔗 | Réécoute antenne : archive du portail comme seconde source | ANI-14 |
 | [ ] | 19c ⏳ | Adaptation X32 Compact, lecture et synchronisation des Scribble Strips | X32-20 X32-14 X32-15 |
 | [ ] | 19d ⏳ | Retour d'état en direct et profils de Scribble Strips par émission / animateur | X32-16 X32-17 |
 | [ ] | 19e 🧠 ⏳ | Envoi de presets / configuration et sauvegarde / restauration de la X32 | X32-18 X32-19 |
@@ -147,6 +150,8 @@ Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différé
 | [ ] | 28 ⏳ | Recette finale V1 : rejouer 20d, préparer et répéter un conducteur, vérifier profils, télécommande et échange régie, mesurer l'audio, juger les enchaînements calés et le varispeed à l'oreille sur des titres récents et anciens, valider les périphériques pris en charge et les relevés, puis essayer installation signée, mise à niveau et version portable. Actualiser les guides avant publication. Vérifier les modes dégradés en cours de direct | |
 
 Les étapes 21 à 27 couvrent les fonctionnalités reprises de la V2. La recette 20d vérifie le premier périmètre en studio. La recette 28 valide la V1 complète avant publication.
+
+Les étapes 30a à 30c (réécoute antenne, par exemple pour trancher un litige de jeu) sont ajoutées le 28/12/2026, hors des estimations ci-dessus.
 
 Les étapes 29a à 29h (liaison AzuraPortail) sont ajoutées le 24/12/2026, hors des estimations ci-dessus, et faites avant le bloc reporté.
 

@@ -1,0 +1,19 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="NoInput" xml:space="preserve"><value>None (buffer off)</value></data>
+  <data name="MissingInput" xml:space="preserve"><value>Missing input</value></data>
+  <data name="Title" xml:space="preserve"><value>On-air buffer</value></data>
+  <data name="Input" xml:space="preserve"><value>Programme return</value></data>
+  <data name="Keep" xml:space="preserve"><value>Kept</value></data>
+  <data name="Duration" xml:space="preserve"><value>{0}, about {1:0.0} GB</value></data>
+  <data name="Minutes" xml:space="preserve"><value>{0:0} min</value></data>
+  <data name="Hours" xml:space="preserve"><value>{0:0.#} h</value></data>
+  <data name="Off" xml:space="preserve"><value>Off</value></data>
+  <data name="Starting" xml:space="preserve"><value>Waiting for sound</value></data>
+  <data name="Active" xml:space="preserve"><value>Running</value></data>
+  <data name="Reduced" xml:space="preserve"><value>Disk almost full: less is kept</value></data>
+  <data name="InputLost" xml:space="preserve"><value>Input lost, retrying</value></data>
+  <data name="DiskError" xml:space="preserve"><value>Disk full or failing: the buffer is stopped</value></data>
+  <data name="Unreadable" xml:space="preserve"><value>Unreadable setting: choose the input again</value></data>
+</root>

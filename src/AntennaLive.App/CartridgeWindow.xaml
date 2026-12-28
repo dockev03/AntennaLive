@@ -131,6 +131,41 @@
                            TextWrapping="Wrap" MaxWidth="520"/>
             </WrapPanel>
         </Border>
+        <!-- ANI-12 : tampon antenne, voyant et réglage. -->
+        <Border x:Name="AirBufferBar" DockPanel.Dock="Top" Background="{StaticResource SurfaceBrush}" CornerRadius="6" Padding="10,6" Margin="6,0,6,8">
+            <WrapPanel>
+                <TextBlock Text="{x:Static local:AirBufferText.Title}" FontWeight="Bold" Foreground="{StaticResource MutedBrush}"
+                           Margin="0,0,12,0" VerticalAlignment="Center"/>
+                <Ellipse x:Name="AirBufferLight" Width="12" Height="12" Margin="0,0,6,0" VerticalAlignment="Center">
+                    <Ellipse.Style>
+                        <Style TargetType="Ellipse">
+                            <Setter Property="Fill" Value="{StaticResource DimBrush}"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Light}" Value="Ok">
+                                    <Setter Property="Fill" Value="{StaticResource OkBrush}"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Light}" Value="Warning">
+                                    <Setter Property="Fill" Value="{StaticResource WarningBrush}"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Light}" Value="Error">
+                                    <Setter Property="Fill" Value="{StaticResource ErrorBrush}"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Ellipse.Style>
+                </Ellipse>
+                <TextBlock x:Name="AirBufferStatus" Text="{Binding Status}" Margin="0,0,18,0" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="520"/>
+                <TextBlock Text="{x:Static local:AirBufferText.Input}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                <ComboBox x:Name="AirBufferInputs" Width="260" MinHeight="{x:Static local:TouchTargets.Minimum}" VerticalContentAlignment="Center"
+                          ItemsSource="{Binding Inputs}" SelectedItem="{Binding SelectedInput}" DisplayMemberPath="Name"
+                          IsEnabled="{Binding CanChange}" DropDownOpened="AirBufferInputsOpened" Margin="0,0,18,0"
+                          AutomationProperties.Name="{x:Static local:AirBufferText.Input}"/>
+                <TextBlock Text="{x:Static local:AirBufferText.Keep}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                <ComboBox x:Name="AirBufferDurations" Width="210" MinHeight="{x:Static local:TouchTargets.Minimum}" VerticalContentAlignment="Center"
+                          ItemsSource="{Binding Durations}" SelectedItem="{Binding SelectedDuration}" DisplayMemberPath="Label"
+                          IsEnabled="{Binding CanChange}" AutomationProperties.Name="{x:Static local:AirBufferText.Keep}"/>
+            </WrapPanel>
+        </Border>
         <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
             <!-- Pied H24 AZURACAST (AZC-02, AZC-05) : grisé avec l'heure de la dernière lecture quand AzuraCast ne répond plus. -->
             <Border x:Name="AzuraFooter" Background="{StaticResource SurfaceBrush}" CornerRadius="6" Padding="10,6" Margin="0,0,0,8">

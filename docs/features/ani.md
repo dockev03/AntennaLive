@@ -29,6 +29,12 @@ Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité : description.
 - **ANI-10** (Cx 4) **Télécommande web / tablette** : Déclencher jingles et voir le conducteur depuis une tablette du réseau local (invité, co-animateur).
 - **ANI-11** (Cx 2) **Main courante horodatée** : Notes d'incidents en direct, jointes au log de l'émission.
 
+## Réécoute antenne (ajoutée le 28/12/2026)
+
+- **ANI-12** (Cx 3) **Tampon antenne** : garder en continu les dernières heures du retour antenne. *Livré en 30a (ADR-93) : bandeau « Tampon antenne » du Cartoucheur (entrée, durée gardée de 30 min à 24 h, 4 h par défaut, place nécessaire), voyant actif, durée réduite, entrée perdue ou disque en défaut.*
+- **ANI-13** (Cx 3) **Découpage et rediffusion** : choisir un passage du tampon sur la forme d'onde, le pré-écouter et l'envoyer dans une cartouche.
+- **ANI-14** (Cx 3) **Archive du portail** : la même fenêtre lit aussi l'archive de l'antenne d'AzuraPortail (PIL-04 côté portail), pour un passage plus ancien ou H24.
+
 ## Hors périmètre et décisions ouvertes
 
 - **ANI-09** (Cx 4) **[Plus tard]** **Messages auditeurs** : Réception de messages (formulaire du site, etc.) affichés à l'animateur.
