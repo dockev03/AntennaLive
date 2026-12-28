@@ -101,6 +101,36 @@
                        TextWrapping="Wrap" MaxWidth="520"/>
             <TextBlock Text="{Binding Header}" FontSize="{StaticResource FontSizeSection}" FontWeight="Bold" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
         </DockPanel>
+        <!-- CAR-10 : enregistreur rapide, rechargé dans la première cartouche libre. -->
+        <Border x:Name="RecorderBar" DockPanel.Dock="Top" Background="{StaticResource SurfaceBrush}" CornerRadius="6" Padding="10,6" Margin="6,0,6,8">
+            <WrapPanel>
+                <Button x:Name="RecordButton" Content="{Binding ButtonText}" IsEnabled="{Binding CanToggle}" Click="RecordClick"
+                        MinWidth="160" MinHeight="{x:Static local:TouchTargets.Minimum}" FontWeight="Bold" Margin="0,0,12,0">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsRecording}" Value="True">
+                                    <Setter Property="Background" Value="{StaticResource OnAirBrush}"/>
+                                    <Setter Property="BorderBrush" Value="{StaticResource OnAirBorderBrush}"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+                <TextBlock Text="{Binding Elapsed}" FontFamily="{StaticResource DigitsFont}" FontSize="{StaticResource FontSizeTitle}"
+                           VerticalAlignment="Center" Margin="0,0,12,0"/>
+                <ProgressBar Width="140" Height="10" Maximum="1" Value="{Binding Level, Mode=OneWay}" VerticalAlignment="Center"
+                             Foreground="{StaticResource OkBrush}" Margin="0,0,18,0"
+                             AutomationProperties.Name="{x:Static local:RecorderText.Level}"/>
+                <TextBlock Text="{x:Static local:RecorderText.Input}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                <ComboBox x:Name="RecorderInputs" Width="260" MinHeight="{x:Static local:TouchTargets.Minimum}" VerticalContentAlignment="Center"
+                          ItemsSource="{Binding Inputs}" SelectedItem="{Binding SelectedInput}" DisplayMemberPath="Name"
+                          IsEnabled="{Binding CanChangeInput}" DropDownOpened="RecorderInputsOpened" Margin="0,0,18,0"
+                          AutomationProperties.Name="{x:Static local:RecorderText.Input}"/>
+                <TextBlock Text="{Binding Status}" Foreground="{StaticResource WarningBrush}" VerticalAlignment="Center"
+                           TextWrapping="Wrap" MaxWidth="520"/>
+            </WrapPanel>
+        </Border>
         <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
             <!-- Pied H24 AZURACAST (AZC-02, AZC-05) : grisé avec l'heure de la dernière lecture quand AzuraCast ne répond plus. -->
             <Border x:Name="AzuraFooter" Background="{StaticResource SurfaceBrush}" CornerRadius="6" Padding="10,6" Margin="0,0,0,8">

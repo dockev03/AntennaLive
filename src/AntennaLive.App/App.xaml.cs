@@ -125,6 +125,7 @@ public partial class App : Application
             window.InitializeOnAirDeskRundown(host.Services.GetRequiredService<IOnAirDeskRundownTransport>(),
                 host.Services.GetRequiredService<OnAirDeskPlaySync>());
             window.InitializeOnAirDeskRegie(host.Services.GetRequiredService<OnAirDeskRegieSync>());
+            window.InitializeRecorder(host.Services.GetRequiredService<RecorderViewModel>());
             window.InitializePortal(host.Services.GetRequiredService<PortalService>(),
                 host.Services.GetRequiredService<PortalPreferences>(), host.Services.GetRequiredService<PortalReporter>(),
                 host.Services.GetRequiredService<PortalInboxService>(), host.Services.GetRequiredService<PortalMarkers>());
@@ -198,6 +199,13 @@ public partial class App : Application
         builder.Services.AddTransient<CartridgePickerViewModel>();
         builder.Services.AddSingleton<Func<CartridgePickerViewModel>>(services => services.GetRequiredService<CartridgePickerViewModel>);
         builder.Services.AddSingleton<MediaImporter>();
+        // Enregistreur rapide (CAR-10) : les fichiers restent à côté de la base.
+        var recordings = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(databasePath))!, "recordings");
+        builder.Services.AddSingleton<QuickRecorder>();
+        builder.Services.AddSingleton(services => new RecorderViewModel(services.GetRequiredService<QuickRecorder>(),
+            services.GetRequiredService<SettingRepository>(), services.GetRequiredService<CategoryRepository>(),
+            services.GetRequiredService<MediaImporter>(), services.GetRequiredService<MediaRepository>(),
+            services.GetRequiredService<IClock>(), recordings));
         builder.Services.AddSingleton<ExplorerMediaDrop>();
         builder.Services.AddSingleton<PlaylistLoader>();
         builder.Services.AddSingleton<MediaCsvService>();
