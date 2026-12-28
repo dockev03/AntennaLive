@@ -22,6 +22,7 @@ Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité : description.
 - **PER-05** (Cx 3) **Disposition des écrans configurable** : Choisir quel module va sur quel écran, ratio de découpage du 34".
   - **Livré en 18c** (ADR-55) : écran **Disposition des écrans** (menu Disposition) : écran de chaque module, ouverture au démarrage, part du conducteur de 30 à 70 % sur l'écran partagé. **Appliquer** replace les fenêtres, **Appliquer et mémoriser** enregistre `layout.v1`.
 - **PER-06** (Cx 3) **Assistant de premier lancement** : Nom et logo de la radio, carte son, X32, dossiers médias, AzuraCast, OnAir-Desk.
+- **PER-13** (Cx 1) **Icône de l'application** : Icône propre à AntennaLive (ondes vertes sur fond bleu nuit, modèle : [icone-source.png](../assets/icone-source.png)), redessinée en plusieurs tailles (16 à 256 px) pour l'exécutable, les fenêtres et la barre des tâches. Sans zone de notification.
 - **PER-07** (Cx 2) **Raccourcis clavier configurables** : Chaque action importante a un raccourci modifiable. *Livré en 17d (ADR-52) : écran Outils → Raccourcis clavier, une touche par action, conflits et touches réservées refusés, panique en appui long.*
 
 - **PER-08** (Cx 3) **Profils animateurs et droits** : Comptes Admin / Animateur : l'animateur ne peut pas modifier la configuration ni supprimer des médias.
