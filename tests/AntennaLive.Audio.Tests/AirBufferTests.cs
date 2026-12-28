@@ -41,6 +41,14 @@ public sealed class AirBufferTests : IDisposable
         return inputs.Opened[count - 1];
     }
 
+    // La reprise ouvre une entrée à son rythme : on alimente la dernière ouverte jusqu'à ce que le son soit écrit.
+    private Task FeedUntilActive(AirBuffer air) => Until(() =>
+    {
+        if (inputs.Opened is [.., { IsStarted: true } latest])
+            latest.Send(new short[100]);
+        return air.State == AirBufferState.Active;
+    });
+
     private string[] Files() => [.. Directory.GetFiles(folder, "*.wav").Order(StringComparer.Ordinal)];
 
     private string Existing(TimeSpan age)
@@ -145,9 +153,7 @@ public sealed class AirBufferTests : IDisposable
         Assert.Equal([recent], Files());
 
         Volatile.Write(ref free, long.MaxValue);
-        int attempts = inputs.Opened.Count;
-        (await StartedInput(attempts + 1)).Send(new short[Rate / 2]);
-        await Until(() => air.State == AirBufferState.Active);
+        await FeedUntilActive(air);
     }
 
     [Fact]
@@ -162,10 +168,8 @@ public sealed class AirBufferTests : IDisposable
         await Until(() => air.State == AirBufferState.DiskError);
 
         Volatile.Write(ref failing, false);
-        int attempts = inputs.Opened.Count;
-        (await StartedInput(attempts + 1)).Send(new short[100]);
 
-        await Until(() => air.State == AirBufferState.Active);
+        await FeedUntilActive(air);
     }
 
     [Fact]
