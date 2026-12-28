@@ -131,7 +131,7 @@ Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différé
 | [x] | 29f 🧠 | Portail : alertes de dernière minute, révision appliquée, marqueurs | POR-13 POR-14 POR-15 |
 | [x] | 29g | Portail : éléments gardés (`keptItems`), changement inconnu | POR-13 POR-14 |
 | [x] | 29h 🧠 | Portail : un écran passé par le studio ou par le H24, jamais les deux, même pendant une coupure | POR-16 POR-17 POR-18 |
-| [ ] | 32a | Icône de l'application : exécutable, fenêtres, barre des tâches | PER-13 |
+| [x] | 32a | Icône de l'application : exécutable, fenêtres, barre des tâches | PER-13 |
 | [ ] | 32b | Contrôles modernes : ascenseurs, listes déroulantes, champs de saisie, menus et infobulles | PER-14 |
 | [ ] | 32c 🧠 | Réglages réunis derrière un seul bouton | PER-15 |
 | [ ] | 32d | Conducteur allégé : mode en trois boutons, menu Ajouter, actions de la ligne sélectionnée | PER-16 |
