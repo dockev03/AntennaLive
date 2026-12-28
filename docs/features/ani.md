@@ -32,7 +32,7 @@ Colonnes : ID · Prio · Cx (complexité 1-5) · Fonctionnalité : description.
 ## Réécoute antenne (ajoutée le 28/12/2026)
 
 - **ANI-12** (Cx 3) **Tampon antenne** : garder en continu les dernières heures du retour antenne. *Livré en 30a (ADR-93) : bandeau « Tampon antenne » du Cartoucheur (entrée, durée gardée de 30 min à 24 h, 4 h par défaut, place nécessaire), voyant actif, durée réduite, entrée perdue ou disque en défaut.*
-- **ANI-13** (Cx 3) **Découpage et rediffusion** : choisir un passage du tampon sur la forme d'onde, le pré-écouter et l'envoyer dans une cartouche.
+- **ANI-13** (Cx 3) **Découpage et rediffusion** : choisir un passage du tampon sur la forme d'onde, le pré-écouter et l'envoyer dans une cartouche. *Livré en 30b (ADR-94) : bouton **Réécouter…** du bandeau « Tampon antenne », passage de 5, 15 ou 60 minutes, extrait de 10 minutes au plus envoyé dans la première cartouche vide sans la lancer.*
 - **ANI-14** (Cx 3) **Archive du portail** : la même fenêtre lit aussi l'archive de l'antenne d'AzuraPortail (PIL-04 côté portail), pour un passage plus ancien ou H24.
 
 ## Hors périmètre et décisions ouvertes

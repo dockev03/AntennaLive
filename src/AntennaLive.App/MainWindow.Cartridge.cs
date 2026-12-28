@@ -13,6 +13,8 @@ public partial class MainWindow
     private OnAirDeskRegieSync? regieSync;
     private Task? cartridgeStart;
     private RecorderViewModel? recorder;
+    private Func<AirReplayViewModel>? createAirReplay;
+    private AirReplayWindow? airReplayWindow;
     private AirBufferViewModel? airBuffer;
     private readonly DispatcherTimer cartridgeTimer = new() { Interval = TimeSpan.FromSeconds(1.0 / 30) };
 
@@ -25,6 +27,37 @@ public partial class MainWindow
     }
 
     internal void InitializeAirBuffer(AirBufferViewModel model) => airBuffer = model;
+
+    internal void InitializeAirReplay(Func<AirReplayViewModel> create) => createAirReplay = create;
+
+    /// <summary>Réécoute antenne (ANI-13) : une seule fenêtre, pré-écoute sur la voie Preview, envoi sans lancer.</summary>
+    private void ShowAirReplay()
+    {
+        if (createAirReplay is null)
+            return;
+        if (airReplayWindow is null)
+        {
+            var model = createAirReplay();
+            model.Play = path => preview.PlayFileAsync(model, path, lifetime.Token);
+            model.Stop = () => preview.StopAsync(model);
+            model.PlayedPosition = () => preview.IsPlayingFor(model) && output.PreviewSnapshot is
+            { State: PlayerState.Playing or PlayerState.Ending or PlayerState.Paused } snapshot ? snapshot.Position : null;
+            model.LoadIntoCartridge = async mediaId =>
+            {
+                var cartridges = EnsureCartridges();
+                await cartridgeStart!;
+                return await cartridges.LoadFirstFreeAsync(mediaId);
+            };
+            model.LibraryChanged += () => library?.RefreshCatalog();
+            airReplayWindow = new AirReplayWindow(model) { Owner = cartridgeWindow ?? (Window)this };
+            shortcuts.Attach(airReplayWindow);
+            airReplayWindow.Closed += (_, _) => airReplayWindow = null;
+            airReplayWindow.Show();
+        }
+        if (airReplayWindow.WindowState == WindowState.Minimized)
+            airReplayWindow.WindowState = WindowState.Normal;
+        airReplayWindow.Activate();
+    }
 
     private void CartridgeClick(object sender, RoutedEventArgs e) => ShowCartridges();
 
@@ -131,7 +164,8 @@ public partial class MainWindow
         if (cartridgeWindow is null)
         {
             cartridgeWindow = new CartridgeWindow(model, createCartridgePicker, bannerModel, explorerDrop, regieModel, recorder,
-                airBuffer)
+                airBuffer,
+                createAirReplay is null ? null : ShowAirReplay)
             { Owner = this };
             shortcuts.Attach(cartridgeWindow);
             cartridgeWindow.ExplorerImported += () => library?.RefreshCatalog();

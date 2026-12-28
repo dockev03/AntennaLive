@@ -1,0 +1,46 @@
+<Window x:Class="AntennaLive.App.AirReplayWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:local="clr-namespace:AntennaLive.App"
+ Title="{x:Static local:AirReplayText.Title}" Width="1100" Height="560" MinWidth="700" MinHeight="420"
+ WindowStartupLocation="CenterOwner" Background="{StaticResource BackgroundBrush}" Foreground="{StaticResource TextBrush}" FontSize="{StaticResource FontSizeBody}">
+    <Window.Resources>
+        <Style x:Key="Action" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="MinHeight" Value="{x:Static local:TouchTargets.Minimum}"/>
+            <Setter Property="MinWidth" Value="130"/>
+            <Setter Property="Margin" Value="0,0,8,8"/>
+            <Style.Triggers>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
+    <DockPanel Margin="16">
+        <WrapPanel DockPanel.Dock="Top">
+            <TextBlock Text="{x:Static local:AirReplayText.SpanLabel}" VerticalAlignment="Center" Margin="0,0,6,8"/>
+            <ComboBox x:Name="Spans" Width="120" MinHeight="{x:Static local:TouchTargets.Minimum}" VerticalContentAlignment="Center"
+                      ItemsSource="{Binding Spans}" SelectedItem="{Binding SelectedSpan}" DisplayMemberPath="Label" Margin="0,0,16,8"
+                      AutomationProperties.Name="{x:Static local:AirReplayText.SpanLabel}"/>
+            <Button Style="{StaticResource Action}" Content="{x:Static local:AirReplayText.Earlier}" Click="EarlierClick"/>
+            <Button Style="{StaticResource Action}" Content="{x:Static local:AirReplayText.Later}" Click="LaterClick"/>
+            <Button Style="{StaticResource Action}" Content="{x:Static local:AirReplayText.Refresh}" Click="RefreshClick"/>
+            <TextBlock x:Name="Header" Text="{Binding Header}" VerticalAlignment="Center" FontWeight="Bold" Margin="8,0,0,8"/>
+        </WrapPanel>
+        <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+            <TextBlock x:Name="SelectionText" Text="{Binding SelectionText}" FontSize="{StaticResource FontSizeSection}" Margin="0,0,0,8" TextWrapping="Wrap"/>
+            <WrapPanel>
+                <Button x:Name="StartButton" Style="{StaticResource Action}" Content="{x:Static local:AirReplayText.SetStart}" Click="StartClick"/>
+                <Button x:Name="EndButton" Style="{StaticResource Action}" Content="{x:Static local:AirReplayText.SetEnd}" Click="EndClick"/>
+                <Button x:Name="ListenButton" Style="{StaticResource Action}" Content="{x:Static local:AirReplayText.Listen}" IsEnabled="{Binding CanListen}" Click="ListenClick"/>
+                <Button Style="{StaticResource Action}" Content="{x:Static local:AirReplayText.StopListening}" Click="StopClick"/>
+                <Button x:Name="SendButton" Style="{StaticResource Action}" Content="{x:Static local:AirReplayText.Send}" IsEnabled="{Binding CanSend}" Click="SendClick"
+                        FontWeight="Bold"/>
+            </WrapPanel>
+            <TextBlock x:Name="Status" Text="{Binding Status}" Foreground="{StaticResource WarningBrush}" TextWrapping="Wrap"/>
+            <TextBlock Text="{x:Static local:AirReplayText.Help}" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
+        </StackPanel>
+        <TextBlock x:Name="Message" DockPanel.Dock="Bottom" Text="{Binding Message}" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0"/>
+        <local:WaveformControl x:Name="Wave" Height="NaN" Margin="0,4,0,0" AutomationProperties.Name="{x:Static local:AirReplayText.Title}"/>
+    </DockPanel>
+</Window>

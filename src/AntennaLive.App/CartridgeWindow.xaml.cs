@@ -8,13 +8,14 @@ public partial class CartridgeWindow : Window
 {
     private readonly CartridgeViewModel model;
     private readonly Func<CartridgePickerViewModel> createPicker;
+    private readonly Action? openReplay;
 
     private readonly ExplorerMediaDrop? explorerDrop;
     internal event Action? ExplorerImported;
 
     public CartridgeWindow(CartridgeViewModel model, Func<CartridgePickerViewModel> createPicker, StudioBannerModel? banner = null,
         ExplorerMediaDrop? explorerDrop = null, RegieColumnModel? regie = null, RecorderViewModel? recorder = null,
-        AirBufferViewModel? airBuffer = null)
+        AirBufferViewModel? airBuffer = null, Action? openReplay = null)
     {
         InitializeComponent();
         this.explorerDrop = explorerDrop;
@@ -37,6 +38,9 @@ public partial class CartridgeWindow : Window
             AirBufferBar.Visibility = Visibility.Collapsed;
         else
             AirBufferBar.DataContext = airBuffer;
+        this.openReplay = openReplay;
+        if (openReplay is null)
+            ReplayButton.Visibility = Visibility.Collapsed;
         this.createPicker = createPicker;
         // Chargement, rafraîchissement et fermeture du modèle appartiennent à la fenêtre principale (PER-01) :
         // fermer cette fenêtre la masque, les cartouches restent chargées pour le fader start.
@@ -98,6 +102,8 @@ public partial class CartridgeWindow : Window
         if (AirBufferBar.DataContext is AirBufferViewModel airBuffer)
             await airBuffer.ReloadInputsAsync();
     }
+
+    private void ReplayClick(object sender, RoutedEventArgs e) => openReplay?.Invoke();
 
     private void PlayClick(object sender, RoutedEventArgs e)
     {

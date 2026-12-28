@@ -212,12 +212,8 @@ public sealed class RecorderViewModel(QuickRecorder recorder, SettingRepository 
     {
         try
         {
-            var token = CancellationToken.None;
-            var category = (await categories.ListAsync(token)).FirstOrDefault(c => c.ParentId is null &&
-                string.Equals(c.Name, RecorderText.Category, StringComparison.OrdinalIgnoreCase));
-            long categoryId = category?.Id ?? await categories.AddAsync(RecorderText.Category, null, null, token);
-            await importer.ImportAsync([path], categoryId, null, token);
-            if ((await media.FindPathsAsync([path], token)).FirstOrDefault() is not { } track)
+            if (await LibraryStore.AddAsync(path, RecorderText.Category, categories, importer, media, CancellationToken.None)
+                is not { } track)
                 return string.Format(RecorderText.SaveError, path);
             LibraryChanged?.Invoke();
 

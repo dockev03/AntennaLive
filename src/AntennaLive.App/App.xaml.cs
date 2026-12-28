@@ -128,6 +128,7 @@ public partial class App : Application
             window.InitializeRecorder(host.Services.GetRequiredService<RecorderViewModel>());
             var airBuffer = host.Services.GetRequiredService<AirBufferViewModel>();
             window.InitializeAirBuffer(airBuffer);
+            window.InitializeAirReplay(host.Services.GetRequiredService<AirReplayViewModel>);
             window.InitializePortal(host.Services.GetRequiredService<PortalService>(),
                 host.Services.GetRequiredService<PortalPreferences>(), host.Services.GetRequiredService<PortalReporter>(),
                 host.Services.GetRequiredService<PortalInboxService>(), host.Services.GetRequiredService<PortalMarkers>());
@@ -213,6 +214,11 @@ public partial class App : Application
         var airFolder = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(databasePath))!, "airbuffer");
         builder.Services.AddSingleton(_ => new AirBuffer(airFolder, new LocalClock()));
         builder.Services.AddSingleton<AirBufferViewModel>();
+        // Réécoute antenne (ANI-13) : la source est remplaçable (archive du portail, ANI-14).
+        builder.Services.AddSingleton<IAirSource>(_ => new LocalAirSource(airFolder));
+        builder.Services.AddTransient(services => new AirReplayViewModel(services.GetRequiredService<IAirSource>(),
+            services.GetRequiredService<CategoryRepository>(), services.GetRequiredService<MediaImporter>(),
+            services.GetRequiredService<MediaRepository>(), recordings, Path.Combine(airFolder, "preview")));
         builder.Services.AddSingleton<ExplorerMediaDrop>();
         builder.Services.AddSingleton<PlaylistLoader>();
         builder.Services.AddSingleton<MediaCsvService>();

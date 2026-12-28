@@ -164,6 +164,9 @@
                 <ComboBox x:Name="AirBufferDurations" Width="210" MinHeight="{x:Static local:TouchTargets.Minimum}" VerticalContentAlignment="Center"
                           ItemsSource="{Binding Durations}" SelectedItem="{Binding SelectedDuration}" DisplayMemberPath="Label"
                           IsEnabled="{Binding CanChange}" AutomationProperties.Name="{x:Static local:AirBufferText.Keep}"/>
+                <!-- ANI-13 : hors du contexte du tampon, la fenêtre a le sien. -->
+                <Button x:Name="ReplayButton" Content="{x:Static local:AirReplayText.Open}" Click="ReplayClick"
+                        MinWidth="140" MinHeight="{x:Static local:TouchTargets.Minimum}" Margin="18,0,0,0"/>
             </WrapPanel>
         </Border>
         <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
