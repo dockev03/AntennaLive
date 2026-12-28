@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Open" xml:space="preserve"><value>Réécouter…</value></data>
+  <data name="Title" xml:space="preserve"><value>Réécoute antenne</value></data>
+  <data name="Span" xml:space="preserve"><value>{0} min</value></data>
+  <data name="SpanLabel" xml:space="preserve"><value>Fenêtre</value></data>
+  <data name="Earlier" xml:space="preserve"><value>◀ Plus tôt</value></data>
+  <data name="Later" xml:space="preserve"><value>Plus tard ▶</value></data>
+  <data name="Refresh" xml:space="preserve"><value>Actualiser</value></data>
+  <data name="SetStart" xml:space="preserve"><value>Début ici</value></data>
+  <data name="SetEnd" xml:space="preserve"><value>Fin ici</value></data>
+  <data name="Listen" xml:space="preserve"><value>▶ Écouter</value></data>
+  <data name="StopListening" xml:space="preserve"><value>■ Arrêter</value></data>
+  <data name="Send" xml:space="preserve"><value>Envoyer en cartouche</value></data>
+  <data name="StartTag" xml:space="preserve"><value>DÉBUT</value></data>
+  <data name="EndTag" xml:space="preserve"><value>FIN</value></data>
+  <data name="Help" xml:space="preserve"><value>Cliquez sur la forme d'onde pour poser le curseur, faites glisser les repères, molette pour zoomer.</value></data>
+  <data name="Header" xml:space="preserve"><value>De {0} à {1} · trous : {2}</value></data>
+  <data name="Selection" xml:space="preserve"><value>Début {0} · Fin {1} · Durée {2}</value></data>
+  <data name="TooLong" xml:space="preserve"><value>({0} minutes au plus)</value></data>
+  <data name="Loading" xml:space="preserve"><value>Lecture du tampon…</value></data>
+  <data name="NoSound" xml:space="preserve"><value>Aucun son sur ce passage.</value></data>
+  <data name="ReadError" xml:space="preserve"><value>Passage illisible : vérifiez le disque.</value></data>
+  <data name="Category" xml:space="preserve"><value>Réécoute</value></data>
+  <data name="FileName" xml:space="preserve"><value>Réécoute {0}</value></data>
+  <data name="Saving" xml:space="preserve"><value>Rangement en cours…</value></data>
+  <data name="Sent" xml:space="preserve"><value>« {0} » chargé dans la cartouche {1}.</value></data>
+  <data name="NoFreeCartridge" xml:space="preserve"><value>« {0} » rangé en médiathèque : aucune cartouche libre.</value></data>
+  <data name="SaveError" xml:space="preserve"><value>Envoi impossible : {0}</value></data>
+</root>

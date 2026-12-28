@@ -71,6 +71,15 @@ public sealed class WaveformControl : FrameworkElement
     /// <summary>Bande de lecteur : traits fins, ni poignées ni étiquettes.</summary>
     public bool Compact { get; set; }
 
+    /// <summary>Heure UTC du début : la règle affiche alors l'heure locale, sur des valeurs rondes (ANI-13).</summary>
+    public DateTime? RulerOrigin { get; set; }
+
+    /// <summary>Parties sans son, grisées (ANI-13).</summary>
+    public IReadOnlyList<(TimeSpan Start, TimeSpan End)> Gaps { get; set; } = [];
+
+    /// <summary>Étiquettes propres à l'appelant, à la place de celles des marqueurs.</summary>
+    public Func<MarkerKind, string>? TagFor { get; set; }
+
     public event Action<MarkerKind, TimeSpan>? MarkerChanged;
     public event Action<TimeSpan>? CursorChanged;
     public event Action<MarkerKind?>? SelectionChanged;
@@ -199,6 +208,7 @@ public sealed class WaveformControl : FrameworkElement
         var axis = new Pen(Themed("LineBrush", Brushes.Gray), 1);
         context.DrawLine(axis, new Point(0, wave.Top + wave.Height / 2), new Point(width, wave.Top + wave.Height / 2));
         DrawWave(context, wave);
+        DrawGaps(context, wave);
         DrawOutsideShade(context, wave);
         DrawGrid(context, wave);
         if (ShowRuler)
@@ -253,6 +263,21 @@ public sealed class WaveformControl : FrameworkElement
         if (logScale)
             magnitude = magnitude <= 0 ? 0 : Math.Max(0, (20 * Math.Log10(magnitude) + 60) / 60);
         return value < 0 ? -magnitude : magnitude;
+    }
+
+    private void DrawGaps(DrawingContext context, Rect area)
+    {
+        if (Gaps.Count == 0)
+            return;
+        var brush = new SolidColorBrush(Color.FromArgb(90, 128, 128, 128));
+        brush.Freeze();
+        foreach (var (start, end) in Gaps)
+        {
+            double from = Math.Clamp(viewport.XAt(start), 0, area.Width);
+            double to = Math.Clamp(viewport.XAt(end), 0, area.Width);
+            if (to > from)
+                context.DrawRectangle(brush, null, new Rect(from, area.Top, to - from, area.Height));
+        }
     }
 
     private void DrawOutsideShade(DrawingContext context, Rect area)
@@ -318,17 +343,21 @@ public sealed class WaveformControl : FrameworkElement
         double step = RulerSteps.FirstOrDefault(s => s / viewport.PerPixel.TotalSeconds >= 90, RulerSteps[^1]);
         bool milliseconds = step < 1;
         var pen = new Pen(Themed("DimBrush", Brushes.Gray), 1);
-        long first = (long)Math.Floor(viewport.Start.TotalSeconds / step);
+        double offset = RulerOrigin is { } origin ? origin.ToLocalTime().TimeOfDay.TotalSeconds % step : 0;
+        long first = (long)Math.Floor((viewport.Start.TotalSeconds + offset) / step);
         for (long index = first; ; index++)
         {
-            var time = TimeSpan.FromSeconds(index * step);
+            var time = TimeSpan.FromSeconds(index * step - offset);
             double x = viewport.XAt(time);
             if (x > width)
                 break;
-            if (x < -80 || time > duration)
+            if (x < -80 || time < TimeSpan.Zero || time > duration)
                 continue;
             context.DrawLine(pen, new Point(Math.Round(x) + 0.5, RulerHeight - 6), new Point(Math.Round(x) + 0.5, RulerHeight));
-            Text(context, FormatTime(time, milliseconds), Themed("MutedBrush", Brushes.Gray), x + 3, 1);
+            string label = RulerOrigin is { } start
+                ? (start + time).ToLocalTime().ToString(milliseconds ? "HH:mm:ss.fff" : "HH:mm:ss", CultureInfo.InvariantCulture)
+                : FormatTime(time, milliseconds);
+            Text(context, label, Themed("MutedBrush", Brushes.Gray), x + 3, 1);
         }
     }
 
@@ -384,7 +413,7 @@ public sealed class WaveformControl : FrameworkElement
             context.DrawGeometry(brush, null, handle);
 
             // Étiquette à droite de la poignée, sur la première rangée libre.
-            string tag = MarkerTag(kind);
+            string tag = TagFor?.Invoke(kind) ?? MarkerTag(kind);
             var text = Format(tag, brush);
             int row = Array.FindIndex(occupied, end => end <= line + 10);
             if (row < 0)

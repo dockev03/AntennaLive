@@ -45,7 +45,7 @@ internal static class RecorderWindowChecks
             await airBuffer.LoadAsync();
 
             var window = new CartridgeWindow(cartridges, () => throw new InvalidOperationException(), recorder: recorder,
-                airBuffer: airBuffer);
+                airBuffer: airBuffer, openReplay: () => { });
             hide(window);
             window.Show();
             window.UpdateLayout();
@@ -57,6 +57,21 @@ internal static class RecorderWindowChecks
             Assert.Equal(AirBufferText.Off, ((TextBlock)window.FindName("AirBufferStatus")).Text);
             Assert.Equal(2, ((ComboBox)window.FindName("AirBufferInputs")).Items.Count);
             Assert.Equal(8, ((ComboBox)window.FindName("AirBufferDurations")).Items.Count);
+
+            Assert.True(((Button)window.FindName("ReplayButton")).IsVisible);
+
+            // ANI-13 : la fenêtre de réécoute s'ouvre avec le vrai thème, sur un tampon vide.
+            var replay = new AirReplayViewModel(new LocalAirSource(Path.Combine(folder.FullName, "airbuffer")),
+                new CategoryRepository(database), new MediaImporter(media), media, folder.FullName,
+                Path.Combine(folder.FullName, "preview"));
+            var replayWindow = new AirReplayWindow(replay);
+            hide(replayWindow);
+            replayWindow.Show();
+            replayWindow.UpdateLayout();
+            await replay.Loaded;
+            Assert.False(((Button)replayWindow.FindName("SendButton")).IsEnabled);
+            Assert.Equal(AirReplayText.NoSound, replay.Message);
+            replayWindow.Close();
 
             await recorder.ToggleAsync();
             window.UpdateLayout();

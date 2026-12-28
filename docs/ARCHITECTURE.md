@@ -61,6 +61,8 @@ Choisir un lecteur puis **Ouvrir…** et **Lecture**. En ASIO, changer de lecteu
 
 **Tampon antenne (ADR-93).** `AirBuffer` (Audio) partage `CaptureRing` avec l'enregistreur rapide et écrit un WAV par minute dans `airbuffer`, purge comprise, sur un seul thread dédié qui reprend seul après une panne. `AirBufferViewModel` (App) porte le réglage `airbuffer.v1` et le voyant.
 
+**Réécoute antenne (ADR-94).** `IAirSource` (Audio) rend l'étendue disponible et ouvre un passage (crêtes, trous, export WAV) ; `LocalAirSource` lit `airbuffer`, le portail viendra en seconde source. `AirReplayViewModel` (App) porte la sélection, la pré-écoute et l'envoi en cartouche.
+
 **Retour H24 (ADR-48).** `H24Stream` décode le flux public sur son propre thread, une instance par connexion, dans un `PcmBuffer` de 3 s. `H24ReturnService` publie une `H24Route` immuable (connexion, paire, PFL) que le moteur lit une fois par bloc. En X-USB, `StudioPlayers` ajoute le retour à sa paire si aucun lecteur ne l'occupe, et à la paire de pré-écoute si aucun extrait n'y est chargé. En mixage interne, la source du casque lit le lecteur de pré-écoute puis le retour ; le programme ne le lit jamais. Le service tourne sur une horloge de 250 ms et sur les changements de la console et des réglages, hors des threads UI et audio.
 
 **Recette du casque, hors antenne.** Choisir deux cartes physiques distinctes, lire un titre et une PFL, et vérifier que la PFL sort seulement au casque. Débrancher le casque, puis la carte de secours : le programme ne doit pas s'interrompre. Rebrancher : la PFL redevient disponible sans repartir.

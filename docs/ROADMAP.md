@@ -135,7 +135,7 @@ Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différé
 | [ ] | 19b 🧠 ⏳ | Enregistrement de l'émission depuis la sortie programme X32 | ANI-06 |
 | [x] | 23d 🧠 | Enregistreur rapide avec rechargement dans une cartouche | CAR-10 |
 | [x] | 30a 🧠 | Réécoute antenne : tampon antenne local | ANI-12 |
-| [ ] | 30b | Réécoute antenne : découpage, pré-écoute et envoi en cartouche | ANI-13 |
+| [x] | 30b | Réécoute antenne : découpage, pré-écoute et envoi en cartouche | ANI-13 |
 | [ ] | 30c 🔗 | Réécoute antenne : archive du portail comme seconde source | ANI-14 |
 | [ ] | 19c ⏳ | Adaptation X32 Compact, lecture et synchronisation des Scribble Strips | X32-20 X32-14 X32-15 |
 | [ ] | 19d ⏳ | Retour d'état en direct et profils de Scribble Strips par émission / animateur | X32-16 X32-17 |

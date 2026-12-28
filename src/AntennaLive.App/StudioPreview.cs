@@ -22,7 +22,7 @@ internal sealed class StudioPreview(StudioOutput output)
     public bool IsPlayingFor(object owner) => playingOwner == owner;
 
     public Task<string> PlayAsync(object owner, MediaItem track, PreviewPoint point, CancellationToken token) =>
-        PlayAsync(owner, track, track.PlayMarkers, point, token);
+        PlayAsync(owner, track.Path, track.PlayMarkers, point, token, track.Loudness, track.Id);
 
     /// <summary>
     /// Pré-écoute depuis une position libre de l'éditeur (MED-08) jusqu'à la fin du fichier : les marqueurs en cours de
@@ -33,11 +33,15 @@ internal sealed class StudioPreview(StudioOutput output)
     {
         var last = track.Duration - TimeSpan.FromMilliseconds(10);
         var start = TimeSpan.FromTicks(Math.Clamp(from.Ticks, 0, Math.Max(0, last.Ticks)));
-        return PlayAsync(owner, track, new PlaybackMarkers(CueIn: start), PreviewPoint.Full, token);
+        return PlayAsync(owner, track.Path, new PlaybackMarkers(CueIn: start), PreviewPoint.Full, token, track.Loudness, track.Id);
     }
 
-    private async Task<string> PlayAsync(object owner, MediaItem track, PlaybackMarkers markers, PreviewPoint point,
-        CancellationToken token)
+    /// <summary>Pré-écoute d'un fichier hors médiathèque (extrait de réécoute, ANI-13), tel quel.</summary>
+    public Task<string> PlayFileAsync(object owner, string path, CancellationToken token) =>
+        PlayAsync(owner, path, default, PreviewPoint.Full, token);
+
+    private async Task<string> PlayAsync(object owner, string path, PlaybackMarkers markers, PreviewPoint point,
+        CancellationToken token, MediaLoudness loudness = default, long? mediaId = null)
     {
         if (!output.IsAudible(PlayerId.Preview))
             return Unavailable(output);
@@ -51,7 +55,7 @@ internal sealed class StudioPreview(StudioOutput output)
             await operations.WaitAsync(request.Token);
             try
             {
-                await output.PreviewAsync(track.Path, markers, point, request.Token, track.Loudness, track.Id);
+                await output.PreviewAsync(path, markers, point, request.Token, loudness, mediaId);
                 playingOwner = owner;
                 return "";
             }

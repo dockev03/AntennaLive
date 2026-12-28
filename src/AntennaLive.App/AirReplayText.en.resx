@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Open" xml:space="preserve"><value>Replay…</value></data>
+  <data name="Title" xml:space="preserve"><value>On-air replay</value></data>
+  <data name="Span" xml:space="preserve"><value>{0} min</value></data>
+  <data name="SpanLabel" xml:space="preserve"><value>Window</value></data>
+  <data name="Earlier" xml:space="preserve"><value>◀ Earlier</value></data>
+  <data name="Later" xml:space="preserve"><value>Later ▶</value></data>
+  <data name="Refresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="SetStart" xml:space="preserve"><value>Start here</value></data>
+  <data name="SetEnd" xml:space="preserve"><value>End here</value></data>
+  <data name="Listen" xml:space="preserve"><value>▶ Listen</value></data>
+  <data name="StopListening" xml:space="preserve"><value>■ Stop</value></data>
+  <data name="Send" xml:space="preserve"><value>Send to cartridge</value></data>
+  <data name="StartTag" xml:space="preserve"><value>START</value></data>
+  <data name="EndTag" xml:space="preserve"><value>END</value></data>
+  <data name="Help" xml:space="preserve"><value>Click the waveform to place the cursor, drag the markers, use the wheel to zoom.</value></data>
+  <data name="Header" xml:space="preserve"><value>From {0} to {1} · gaps: {2}</value></data>
+  <data name="Selection" xml:space="preserve"><value>Start {0} · End {1} · Length {2}</value></data>
+  <data name="TooLong" xml:space="preserve"><value>({0} minutes at most)</value></data>
+  <data name="Loading" xml:space="preserve"><value>Reading the buffer…</value></data>
+  <data name="NoSound" xml:space="preserve"><value>No sound in this passage.</value></data>
+  <data name="ReadError" xml:space="preserve"><value>Passage unreadable: check the disk.</value></data>
+  <data name="Category" xml:space="preserve"><value>Replay</value></data>
+  <data name="FileName" xml:space="preserve"><value>Replay {0}</value></data>
+  <data name="Saving" xml:space="preserve"><value>Saving…</value></data>
+  <data name="Sent" xml:space="preserve"><value>"{0}" loaded into cartridge {1}.</value></data>
+  <data name="NoFreeCartridge" xml:space="preserve"><value>"{0}" added to the library: no free cartridge.</value></data>
+  <data name="SaveError" xml:space="preserve"><value>Could not send: {0}</value></data>
+</root>

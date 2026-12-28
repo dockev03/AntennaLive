@@ -259,7 +259,7 @@ public sealed class AirBuffer : IDisposable
         Path.Combine(folder, startUtc.ToString(NameFormat, CultureInfo.InvariantCulture) + ".wav");
 
     /// <summary>Fichiers du tampon, du plus ancien au plus récent. Tout autre fichier du dossier est ignoré.</summary>
-    private IEnumerable<(string Path, DateTime Start)> Segments()
+    internal static IEnumerable<(string Path, DateTime Start)> Segments(string folder)
     {
         if (!Directory.Exists(folder))
             return [];
@@ -277,7 +277,7 @@ public sealed class AirBuffer : IDisposable
 
     private void Purge(TimeSpan keep)
     {
-        foreach (var segment in Segments())
+        foreach (var segment in Segments(folder))
         {
             if (!IsOlderThan(segment.Start, keep))
                 break;
@@ -295,7 +295,7 @@ public sealed class AirBuffer : IDisposable
         Purge(Snapshot().Keep);
         if (freeBytes() >= MinimumFreeBytes)
             return true;
-        foreach (var segment in Segments())
+        foreach (var segment in Segments(folder))
         {
             if (!IsOlderThan(segment.Start, MinimumRetention))
                 break;
