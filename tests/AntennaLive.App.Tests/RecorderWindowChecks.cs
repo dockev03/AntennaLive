@@ -63,7 +63,7 @@ internal static class RecorderWindowChecks
             // ANI-13 : la fenêtre de réécoute s'ouvre avec le vrai thème, sur un tampon vide.
             var replay = new AirReplayViewModel(new LocalAirSource(Path.Combine(folder.FullName, "airbuffer")),
                 new CategoryRepository(database), new MediaImporter(media), media, folder.FullName,
-                Path.Combine(folder.FullName, "preview"));
+                Path.Combine(folder.FullName, "preview"), new ReplayClock());
             var replayWindow = new AirReplayWindow(replay);
             hide(replayWindow);
             replayWindow.Show();

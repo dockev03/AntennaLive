@@ -255,8 +255,53 @@ public sealed class AirBuffer : IDisposable
         }
     }
 
-    private string PathOf(DateTime startUtc) =>
+    private string PathOf(DateTime startUtc) => PathOf(folder, startUtc);
+
+    private static string PathOf(string folder, DateTime startUtc) =>
         Path.Combine(folder, startUtc.ToString(NameFormat, CultureInfo.InvariantCulture) + ".wav");
+
+    /// <summary>
+    /// Range un son venu d'ailleurs (archive du portail, ANI-14) comme le tampon : un WAV 16 bits par minute, nommé par
+    /// son heure, pour que <see cref="LocalAirSource"/> le relise.
+    /// </summary>
+    public static void Import(string sourcePath, DateTime startUtc, string folder, CancellationToken token)
+    {
+        using var reader = DecodedTrack.OpenReader(sourcePath);
+        var format = new WaveFormat(reader.WaveFormat.SampleRate, 16, reader.WaveFormat.Channels);
+        if (format.Channels is not (1 or 2))
+            throw new InvalidDataException("Expected mono or stereo.");
+        var source = reader.ToSampleProvider();
+        Directory.CreateDirectory(folder);
+        var block = new float[format.SampleRate * format.Channels];
+        long frames = 0, minute = format.SampleRate * 60L;
+        WaveFileWriter? writer = null;
+        try
+        {
+            int read;
+            while ((read = source.Read(block)) > 0)
+            {
+                token.ThrowIfCancellationRequested();
+                for (int offset = 0; offset < read;)
+                {
+                    long inside = frames % minute;
+                    if (writer is null || inside == 0)
+                    {
+                        writer?.Dispose();
+                        writer = new WaveFileWriter(
+                            PathOf(folder, startUtc.AddSeconds(frames / (double)format.SampleRate)), format);
+                    }
+                    int count = (int)Math.Min((read - offset) / format.Channels, minute - inside);
+                    writer.WriteSamples(block, offset, count * format.Channels);
+                    offset += count * format.Channels;
+                    frames += count;
+                }
+            }
+        }
+        finally
+        {
+            writer?.Dispose();
+        }
+    }
 
     /// <summary>Fichiers du tampon, du plus ancien au plus récent. Tout autre fichier du dossier est ignoré.</summary>
     internal static IEnumerable<(string Path, DateTime Start)> Segments(string folder)

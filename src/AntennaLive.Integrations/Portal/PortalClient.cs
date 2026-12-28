@@ -58,6 +58,17 @@ public sealed record PortalPlanResult(PortalCall Status, byte[]? Body = null, st
 
 public sealed record PortalPairResult(PortalCall Status, PortalPairing? Pairing = null);
 
+/// <summary>Période de l'archive de l'antenne (PIL-04 côté portail).</summary>
+public sealed record PortalPeriod(DateTimeOffset Start, DateTimeOffset End);
+
+/// <param name="Oldest">Nul avec <paramref name="Newest"/> quand l'archive est vide.</param>
+/// <param name="Spans">Périodes lisibles d'un seul tenant dans la période demandée.</param>
+/// <param name="Fallbacks">Périodes où le flux ne portait que le message de repli : son gardé, mais ce n'est pas l'antenne.</param>
+public sealed record PortalArchive(DateTimeOffset? Oldest, DateTimeOffset? Newest, IReadOnlyList<PortalPeriod> Spans,
+    IReadOnlyList<PortalPeriod> Fallbacks);
+
+public sealed record PortalArchiveResult(PortalCall Status, PortalArchive? Archive = null);
+
 /// <summary>Réponse de <c>GET /media/{id}</c>, à fermer après lecture.</summary>
 public sealed class PortalDownload(HttpResponseMessage? response, Stream? content) : IDisposable
 {
@@ -104,6 +115,8 @@ public sealed class PortalClient : IDisposable
 {
     private const string Prefix = "api/studio/v1/";
     private const int MaxJsonBytes = 8 * 1024 * 1024;
+    /// <summary>Bien au-delà d'une heure de MP3 à 320 kbit/s.</summary>
+    private const long MaxArchiveBytes = 256 * 1024 * 1024;
     internal static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
 
     private readonly HttpClient http;
@@ -323,6 +336,93 @@ public sealed class PortalClient : IDisposable
             return new(null, null) { Status = PortalCall.Failed };
         }
     }
+
+    /// <summary>Son de l'antenne tel que le portail l'a archivé, une heure au plus ; sans bornes, l'étendue seule (ANI-14).</summary>
+    public async Task<PortalArchiveResult> ArchiveAsync(Uri address, string secret, DateTimeOffset? from, DateTimeOffset? to,
+        CancellationToken token)
+    {
+        using var request = Authorized(HttpMethod.Get, address,
+            from is { } first && to is { } last ? $"archive?from={Utc(first)}&to={Utc(last)}" : "archive", secret);
+        using var timeout = new CancellationTokenSource(Timeout, time);
+        using var attempt = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, token);
+        try
+        {
+            using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, attempt.Token)
+                .ConfigureAwait(false);
+            if (response.StatusCode != HttpStatusCode.OK)
+                return new(Refusal(response.StatusCode));
+            await response.Content.LoadIntoBufferAsync(MaxJsonBytes, attempt.Token).ConfigureAwait(false);
+            using var document = JsonDocument.Parse(await response.Content.ReadAsByteArrayAsync(attempt.Token).ConfigureAwait(false));
+            var root = document.RootElement;
+            return new(PortalCall.Ok, new(Instant(root, "oldest"), Instant(root, "newest"),
+                [.. root.GetProperty("spans").EnumerateArray()
+                    .Select(span => new PortalPeriod(span.GetProperty("start").GetDateTimeOffset(),
+                        span.GetProperty("end").GetDateTimeOffset()))],
+                [.. root.GetProperty("gaps").EnumerateArray()
+                    .Where(gap => gap.GetProperty("cause").GetString() == "fallback")
+                    .Select(gap => new PortalPeriod(gap.GetProperty("start").GetDateTimeOffset(),
+                        Instant(gap, "end") ?? to ?? DateTimeOffset.MaxValue))]));
+        }
+        catch (Exception error) when (error is JsonException or KeyNotFoundException or InvalidOperationException or FormatException)
+        {
+            return new(PortalCall.Failed);
+        }
+        catch (Exception error) when (error is HttpRequestException or IOException or OperationCanceledException &&
+            !token.IsCancellationRequested)
+        {
+            return new(PortalCall.Unreachable);
+        }
+    }
+
+    /// <summary>
+    /// Écrit le MP3 entre deux instants dans <paramref name="path"/>. Le délai court entre deux blocs reçus, pas sur le
+    /// tout : une heure d'antenne pèse des dizaines de Mo. <see cref="PortalCall.NotFound"/> : route absente ;
+    /// <see cref="PortalCall.Conflict"/> : la période n'est plus lisible (purge).
+    /// </summary>
+    public async Task<PortalCall> ArchiveAudioAsync(Uri address, string secret, DateTimeOffset from, DateTimeOffset to,
+        string path, CancellationToken token)
+    {
+        using var request = Authorized(HttpMethod.Get, address, $"archive/audio?from={Utc(from)}&to={Utc(to)}", secret);
+        using var timeout = new CancellationTokenSource(Timeout, time);
+        using var attempt = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, token);
+        try
+        {
+            using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, attempt.Token)
+                .ConfigureAwait(false);
+            if (response.StatusCode != HttpStatusCode.OK)
+                return Refusal(response.StatusCode);
+            using var content = await response.Content.ReadAsStreamAsync(attempt.Token).ConfigureAwait(false);
+            using var file = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None);
+            var block = new byte[81920];
+            int read;
+            while ((read = await content.ReadAsync(block, attempt.Token).ConfigureAwait(false)) > 0)
+            {
+                if (file.Length + read > MaxArchiveBytes)
+                    return PortalCall.Failed;
+                await file.WriteAsync(block.AsMemory(0, read), attempt.Token).ConfigureAwait(false);
+                timeout.CancelAfter(Timeout);
+            }
+            // Coupé sans erreur avant la fin annoncée : ne pas faire passer un début pour le tout.
+            return response.Content.Headers.ContentLength is { } length && length != file.Length
+                ? PortalCall.Unreachable : PortalCall.Ok;
+        }
+        catch (Exception error) when (error is HttpRequestException or HttpIOException or OperationCanceledException &&
+            !token.IsCancellationRequested)
+        {
+            return PortalCall.Unreachable;
+        }
+    }
+
+    private static PortalCall Refusal(HttpStatusCode status) => status switch
+    {
+        HttpStatusCode.Unauthorized => PortalCall.Unauthorized,
+        HttpStatusCode.NotFound => PortalCall.NotFound,
+        HttpStatusCode.Conflict => PortalCall.Conflict,
+        _ => PortalCall.Failed
+    };
+
+    private static DateTimeOffset? Instant(JsonElement element, string name) =>
+        element.GetProperty(name) is { ValueKind: not JsonValueKind.Null } value ? value.GetDateTimeOffset() : null;
 
     public void Dispose() => http.Dispose();
 

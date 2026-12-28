@@ -216,9 +216,17 @@ public partial class App : Application
         builder.Services.AddSingleton<AirBufferViewModel>();
         // Réécoute antenne (ANI-13) : la source est remplaçable (archive du portail, ANI-14).
         builder.Services.AddSingleton<IAirSource>(_ => new LocalAirSource(airFolder));
-        builder.Services.AddTransient(services => new AirReplayViewModel(services.GetRequiredService<IAirSource>(),
-            services.GetRequiredService<CategoryRepository>(), services.GetRequiredService<MediaImporter>(),
-            services.GetRequiredService<MediaRepository>(), recordings, Path.Combine(airFolder, "preview")));
+        // Archive du portail (ANI-14) : proposée seulement à un studio associé.
+        builder.Services.AddSingleton(services => new PortalAirSource(services.GetRequiredService<PortalPreferences>(),
+            services.GetRequiredService<PortalClient>(), Path.Combine(airFolder, "portal")));
+        builder.Services.AddTransient(services =>
+        {
+            var archive = services.GetRequiredService<PortalAirSource>();
+            return new AirReplayViewModel(services.GetRequiredService<IAirSource>(),
+                services.GetRequiredService<CategoryRepository>(), services.GetRequiredService<MediaImporter>(),
+                services.GetRequiredService<MediaRepository>(), recordings, Path.Combine(airFolder, "preview"),
+                new LocalClock(), archive.IsAvailable ? archive : null);
+        });
         builder.Services.AddSingleton<ExplorerMediaDrop>();
         builder.Services.AddSingleton<PlaylistLoader>();
         builder.Services.AddSingleton<MediaCsvService>();

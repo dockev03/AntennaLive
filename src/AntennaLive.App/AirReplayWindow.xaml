@@ -18,6 +18,12 @@
     </Window.Resources>
     <DockPanel Margin="16">
         <WrapPanel DockPanel.Dock="Top">
+            <StackPanel x:Name="SourcePanel" Orientation="Horizontal" Margin="0,0,16,8">
+                <TextBlock Text="{x:Static local:AirReplayText.SourceLabel}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                <ComboBox x:Name="Sources" Width="190" MinHeight="{x:Static local:TouchTargets.Minimum}" VerticalContentAlignment="Center"
+                          ItemsSource="{Binding Sources}" SelectedItem="{Binding SelectedSource}" DisplayMemberPath="Label"
+                          AutomationProperties.Name="{x:Static local:AirReplayText.SourceLabel}"/>
+            </StackPanel>
             <TextBlock Text="{x:Static local:AirReplayText.SpanLabel}" VerticalAlignment="Center" Margin="0,0,6,8"/>
             <ComboBox x:Name="Spans" Width="120" MinHeight="{x:Static local:TouchTargets.Minimum}" VerticalContentAlignment="Center"
                       ItemsSource="{Binding Spans}" SelectedItem="{Binding SelectedSpan}" DisplayMemberPath="Label" Margin="0,0,16,8"
@@ -25,6 +31,11 @@
             <Button Style="{StaticResource Action}" Content="{x:Static local:AirReplayText.Earlier}" Click="EarlierClick"/>
             <Button Style="{StaticResource Action}" Content="{x:Static local:AirReplayText.Later}" Click="LaterClick"/>
             <Button Style="{StaticResource Action}" Content="{x:Static local:AirReplayText.Refresh}" Click="RefreshClick"/>
+            <TextBlock Text="{x:Static local:AirReplayText.GoToLabel}" VerticalAlignment="Center" Margin="8,0,6,8"/>
+            <TextBox x:Name="GoToBox" Width="150" MinHeight="{x:Static local:TouchTargets.Minimum}" VerticalContentAlignment="Center"
+                     Text="{Binding GoToText, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,8,8" KeyDown="GoToKeyDown"
+                     ToolTip="{x:Static local:AirReplayText.GoToHint}" AutomationProperties.Name="{x:Static local:AirReplayText.GoToLabel}"/>
+            <Button Style="{StaticResource Action}" Content="{x:Static local:AirReplayText.GoTo}" Click="GoToClick"/>
             <TextBlock x:Name="Header" Text="{Binding Header}" VerticalAlignment="Center" FontWeight="Bold" Margin="8,0,0,8"/>
         </WrapPanel>
         <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
@@ -38,6 +49,7 @@
                         FontWeight="Bold"/>
             </WrapPanel>
             <TextBlock x:Name="Status" Text="{Binding Status}" Foreground="{StaticResource WarningBrush}" TextWrapping="Wrap"/>
+            <TextBlock x:Name="Note" Text="{Binding Note}" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
             <TextBlock Text="{x:Static local:AirReplayText.Help}" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
         </StackPanel>
         <TextBlock x:Name="Message" DockPanel.Dock="Bottom" Text="{Binding Message}" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0"/>

@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Threading;
 
 namespace AntennaLive.App;
@@ -13,6 +14,7 @@ public partial class AirReplayWindow : Window
     {
         InitializeComponent();
         DataContext = this.model = model;
+        SourcePanel.Visibility = model.HasArchive ? Visibility.Visible : Visibility.Collapsed;
         Wave.Editable = true;
         Wave.ShowRuler = true;
         Wave.TagFor = kind => kind == MarkerKind.CueIn ? AirReplayText.StartTag : AirReplayText.EndTag;
@@ -56,6 +58,16 @@ public partial class AirReplayWindow : Window
     private async void EarlierClick(object sender, RoutedEventArgs e) => await model.EarlierAsync();
     private async void LaterClick(object sender, RoutedEventArgs e) => await model.LaterAsync();
     private async void RefreshClick(object sender, RoutedEventArgs e) => await model.RefreshAsync();
+
+    private async void GoToClick(object sender, RoutedEventArgs e) => await model.GoToAsync();
+
+    private async void GoToKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter)
+            return;
+        e.Handled = true;
+        await model.GoToAsync();
+    }
 
     // Pendant l'écoute, « ici » est la tête de lecture ; sinon le curseur.
     private void StartClick(object sender, RoutedEventArgs e)
