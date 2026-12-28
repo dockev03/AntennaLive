@@ -137,6 +137,9 @@ Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différé
 | [x] | 30a 🧠 | Réécoute antenne : tampon antenne local | ANI-12 |
 | [x] | 30b | Réécoute antenne : découpage, pré-écoute et envoi en cartouche | ANI-13 |
 | [x] | 30c 🔗 | Réécoute antenne : archive du portail comme seconde source | ANI-14 |
+| [ ] | 31a 🧠 | Émissions enregistrées : mode enregistrement et parties (après 19b) | ENR-01 ENR-02 |
+| [ ] | 31b | Émissions enregistrées : export MP3 et liste des titres, dépôt manuel possible | ENR-03 |
+| [ ] | 31c 🧠 🔗 | Émissions enregistrées : envoi et suivi au portail (après les étapes 18a à 18c du portail) | ENR-04 ENR-05 |
 | [ ] | 19c ⏳ | Adaptation X32 Compact, lecture et synchronisation des Scribble Strips | X32-20 X32-14 X32-15 |
 | [ ] | 19d ⏳ | Retour d'état en direct et profils de Scribble Strips par émission / animateur | X32-16 X32-17 |
 | [ ] | 19e 🧠 ⏳ | Envoi de presets / configuration et sauvegarde / restauration de la X32 | X32-18 X32-19 |
@@ -152,6 +155,8 @@ Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différé
 Les étapes 21 à 27 couvrent les fonctionnalités reprises de la V2. La recette 20d vérifie le premier périmètre en studio. La recette 28 valide la V1 complète avant publication.
 
 Les étapes 30a à 30c (réécoute antenne, par exemple pour trancher un litige de jeu) sont ajoutées le 28/12/2026, hors des estimations ci-dessus.
+
+Les étapes 31a à 31c (émissions enregistrées au studio) sont ajoutées le 28/12/2026, hors des estimations ci-dessus. 19b en est le prérequis (capture longue de la sortie programme) et dépend de la source d'enregistrement ([enr.md](features/enr.md)). 31b suffit pour enregistrer et déposer à la main ; 31c attend que le portail sache recevoir et diffuser.
 
 Les étapes 29a à 29h (liaison AzuraPortail) sont ajoutées le 24/12/2026, hors des estimations ci-dessus, et faites avant le bloc reporté.
 
