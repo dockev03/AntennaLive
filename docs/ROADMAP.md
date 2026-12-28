@@ -131,6 +131,11 @@ Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différé
 | [x] | 29f 🧠 | Portail : alertes de dernière minute, révision appliquée, marqueurs | POR-13 POR-14 POR-15 |
 | [x] | 29g | Portail : éléments gardés (`keptItems`), changement inconnu | POR-13 POR-14 |
 | [x] | 29h 🧠 | Portail : un écran passé par le studio ou par le H24, jamais les deux, même pendant une coupure | POR-16 POR-17 POR-18 |
+| [ ] | 32a | Icône de l'application : exécutable, fenêtres, barre des tâches | PER-13 |
+| [ ] | 32b | Contrôles modernes : ascenseurs, listes déroulantes, champs de saisie, menus et infobulles | PER-14 |
+| [ ] | 32c 🧠 | Réglages réunis derrière un seul bouton | PER-15 |
+| [ ] | 32d | Conducteur allégé : mode en trois boutons, menu Ajouter, actions de la ligne sélectionnée | PER-16 |
+| [ ] | 32e | Cart wall, cartoucheur et médiathèque alignés sur le nouveau style | PER-17 |
 | [ ] | 19a ⏳ | Touches User Assign, déclenchement par touche ON de tranche | X32-06 X32-07 |
 | [ ] | 19b 🧠 ⏳ | Enregistrement de l'émission depuis la sortie programme X32 | ANI-06 |
 | [x] | 23d 🧠 | Enregistreur rapide avec rechargement dans une cartouche | CAR-10 |
@@ -159,6 +164,8 @@ Les étapes 30a à 30c (réécoute antenne, par exemple pour trancher un litige 
 Les étapes 31a à 31c (émissions enregistrées au studio) sont ajoutées le 28/12/2026, hors des estimations ci-dessus. 19b en est le prérequis (capture longue de la sortie programme) et dépend de la source d'enregistrement ([enr.md](features/enr.md)). 31b suffit pour enregistrer et déposer à la main ; 31c attend que le portail sache recevoir et diffuser.
 
 Les étapes 29a à 29h (liaison AzuraPortail) sont ajoutées le 24/12/2026, hors des estimations ci-dessus, et faites avant le bloc reporté.
+
+Les étapes 32a à 32e (icône et refonte visuelle) sont ajoutées le 28/12/2026, hors des estimations ci-dessus. 32a ne dépend pas de l'installeur (20b), qui réutilisera son icône. 32b passe avant 32c à 32e, qui réutilisent ses contrôles. L'ensemble précède les guides (20c), pour ne pas avoir à les réécrire.
 
 Raisons de l'ordre :
 - **10a d'abord** : sans X-USB, seul le lecteur A était audible (ADR-10). Le mixage interne (ADR-29) permet d'essayer à l'oreille les étapes suivantes avant l'arrivée de la X32.
