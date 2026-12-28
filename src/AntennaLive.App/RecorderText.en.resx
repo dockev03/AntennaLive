@@ -1,0 +1,21 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Start" xml:space="preserve"><value>● Record</value></data>
+  <data name="Stop" xml:space="preserve"><value>■ Stop</value></data>
+  <data name="Input" xml:space="preserve"><value>Input</value></data>
+  <data name="DefaultInput" xml:space="preserve"><value>Windows default input</value></data>
+  <data name="Level" xml:space="preserve"><value>Input level</value></data>
+  <data name="FileName" xml:space="preserve"><value>Recording {0}</value></data>
+  <data name="Category" xml:space="preserve"><value>Recordings</value></data>
+  <data name="Saving" xml:space="preserve"><value>Saving the recording…</value></data>
+  <data name="Loaded" xml:space="preserve"><value>"{0}" loaded into cartridge {1}.</value></data>
+  <data name="NoFreeCartridge" xml:space="preserve"><value>"{0}" added to the library: no free cartridge.</value></data>
+  <data name="Nothing" xml:space="preserve"><value>No sound captured: nothing was recorded.</value></data>
+  <data name="StartError" xml:space="preserve"><value>Input unavailable: check that it is plugged in and allowed by Windows.</value></data>
+  <data name="SaveError" xml:space="preserve"><value>Recording kept on disk but it could not be added to the library: {0}</value></data>
+  <data name="InputLost" xml:space="preserve"><value>Input lost: only the beginning is kept.</value></data>
+  <data name="WriteFailed" xml:space="preserve"><value>Cannot write (disk full?): only the beginning is kept.</value></data>
+  <data name="LimitReached" xml:space="preserve"><value>Maximum duration reached.</value></data>
+  <data name="Gaps" xml:space="preserve"><value>The disk could not keep up: parts are missing.</value></data>
+</root>

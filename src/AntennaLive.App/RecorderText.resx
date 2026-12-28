@@ -1,0 +1,21 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Start" xml:space="preserve"><value>● Enregistrer</value></data>
+  <data name="Stop" xml:space="preserve"><value>■ Arrêter</value></data>
+  <data name="Input" xml:space="preserve"><value>Entrée</value></data>
+  <data name="DefaultInput" xml:space="preserve"><value>Entrée par défaut de Windows</value></data>
+  <data name="Level" xml:space="preserve"><value>Niveau d’entrée</value></data>
+  <data name="FileName" xml:space="preserve"><value>Enregistrement {0}</value></data>
+  <data name="Category" xml:space="preserve"><value>Enregistrements</value></data>
+  <data name="Saving" xml:space="preserve"><value>Enregistrement en cours de rangement…</value></data>
+  <data name="Loaded" xml:space="preserve"><value>« {0} » chargé dans la cartouche {1}.</value></data>
+  <data name="NoFreeCartridge" xml:space="preserve"><value>« {0} » rangé en médiathèque : aucune cartouche libre.</value></data>
+  <data name="Nothing" xml:space="preserve"><value>Aucun son capté : rien n’a été enregistré.</value></data>
+  <data name="StartError" xml:space="preserve"><value>Entrée inutilisable : vérifiez qu’elle est branchée et autorisée dans Windows.</value></data>
+  <data name="SaveError" xml:space="preserve"><value>Enregistrement gardé sur le disque, mais impossible à ranger en médiathèque : {0}</value></data>
+  <data name="InputLost" xml:space="preserve"><value>Entrée perdue : seul le début est gardé.</value></data>
+  <data name="WriteFailed" xml:space="preserve"><value>Écriture impossible (disque plein ?) : seul le début est gardé.</value></data>
+  <data name="LimitReached" xml:space="preserve"><value>Durée maximale atteinte.</value></data>
+  <data name="Gaps" xml:space="preserve"><value>Le disque n’a pas suivi : des passages manquent.</value></data>
+</root>

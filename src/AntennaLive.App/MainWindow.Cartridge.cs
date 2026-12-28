@@ -12,9 +12,16 @@ public partial class MainWindow
     private RegieColumnModel? regieModel;
     private OnAirDeskRegieSync? regieSync;
     private Task? cartridgeStart;
+    private RecorderViewModel? recorder;
     private readonly DispatcherTimer cartridgeTimer = new() { Interval = TimeSpan.FromSeconds(1.0 / 30) };
 
     internal void InitializeOnAirDeskRegie(OnAirDeskRegieSync sync) => regieSync = sync;
+
+    internal void InitializeRecorder(RecorderViewModel model)
+    {
+        recorder = model;
+        model.LibraryChanged += () => library?.RefreshCatalog();
+    }
 
     private void CartridgeClick(object sender, RoutedEventArgs e) => ShowCartridges();
 
@@ -46,6 +53,15 @@ public partial class MainWindow
             }
             cartridgeTimer.Tick += (_, _) => model.Refresh();
             cartridgeStart = StartCartridgesAsync(model);
+            if (recorder is { } quick)
+            {
+                quick.LoadIntoCartridge = async mediaId =>
+                {
+                    await cartridgeStart;
+                    return await model.LoadFirstFreeAsync(mediaId);
+                };
+                cartridgeTimer.Tick += (_, _) => quick.Refresh();
+            }
         }
         return cartridgeModel;
     }
@@ -53,6 +69,8 @@ public partial class MainWindow
     private async Task StartCartridgesAsync(CartridgeViewModel model)
     {
         await model.LoadAsync();
+        if (recorder is { } quick)
+            await quick.LoadAsync();
         if (regieModel is { } regie)
             await regie.LoadAsync(lifetime.Token);
         cartridgeTimer.Start();
@@ -107,7 +125,7 @@ public partial class MainWindow
         var model = EnsureCartridges();
         if (cartridgeWindow is null)
         {
-            cartridgeWindow = new CartridgeWindow(model, createCartridgePicker, bannerModel, explorerDrop, regieModel) { Owner = this };
+            cartridgeWindow = new CartridgeWindow(model, createCartridgePicker, bannerModel, explorerDrop, regieModel, recorder) { Owner = this };
             shortcuts.Attach(cartridgeWindow);
             cartridgeWindow.ExplorerImported += () => library?.RefreshCatalog();
             layout?.Register(StudioModule.Cartridges, cartridgeWindow);

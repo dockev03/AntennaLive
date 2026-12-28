@@ -13,7 +13,7 @@ public partial class CartridgeWindow : Window
     internal event Action? ExplorerImported;
 
     public CartridgeWindow(CartridgeViewModel model, Func<CartridgePickerViewModel> createPicker, StudioBannerModel? banner = null,
-        ExplorerMediaDrop? explorerDrop = null, RegieColumnModel? regie = null)
+        ExplorerMediaDrop? explorerDrop = null, RegieColumnModel? regie = null, RecorderViewModel? recorder = null)
     {
         InitializeComponent();
         this.explorerDrop = explorerDrop;
@@ -28,6 +28,10 @@ public partial class CartridgeWindow : Window
             Regie.DataContext = regie;
         AzuraFooter.DataContext = banner?.AzuraCastPanel; // Sans bandeau, pas de pied AzuraCast non plus.
         H24Footer.DataContext = banner?.H24ReturnPanel;
+        if (recorder is null)
+            RecorderBar.Visibility = Visibility.Collapsed;
+        else
+            RecorderBar.DataContext = recorder;
         this.createPicker = createPicker;
         // Chargement, rafraîchissement et fermeture du modèle appartiennent à la fenêtre principale (PER-01) :
         // fermer cette fenêtre la masque, les cartouches restent chargées pour le fader start.
@@ -69,6 +73,19 @@ public partial class CartridgeWindow : Window
             }
         }
         return true; // Sur la fenêtre mais pas sur une cartouche : le dépôt est absorbé.
+    }
+
+    private async void RecordClick(object sender, RoutedEventArgs e)
+    {
+        if (RecorderBar.DataContext is RecorderViewModel recorder)
+            await recorder.ToggleAsync();
+    }
+
+    // Une entrée branchée après le démarrage apparaît à l'ouverture de la liste.
+    private async void RecorderInputsOpened(object? sender, EventArgs e)
+    {
+        if (RecorderBar.DataContext is RecorderViewModel recorder)
+            await recorder.ReloadInputsAsync();
     }
 
     private void PlayClick(object sender, RoutedEventArgs e)

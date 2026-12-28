@@ -133,7 +133,7 @@ Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différé
 | [x] | 29h 🧠 | Portail : un écran passé par le studio ou par le H24, jamais les deux, même pendant une coupure | POR-16 POR-17 POR-18 |
 | [ ] | 19a ⏳ | Touches User Assign, déclenchement par touche ON de tranche | X32-06 X32-07 |
 | [ ] | 19b 🧠 ⏳ | Enregistrement de l'émission depuis la sortie programme X32 | ANI-06 |
-| [ ] | 23d 🧠 | Enregistreur rapide avec rechargement dans une cartouche | CAR-10 |
+| [x] | 23d 🧠 | Enregistreur rapide avec rechargement dans une cartouche | CAR-10 |
 | [ ] | 19c ⏳ | Adaptation X32 Compact, lecture et synchronisation des Scribble Strips | X32-20 X32-14 X32-15 |
 | [ ] | 19d ⏳ | Retour d'état en direct et profils de Scribble Strips par émission / animateur | X32-16 X32-17 |
 | [ ] | 19e 🧠 ⏳ | Envoi de presets / configuration et sauvegarde / restauration de la X32 | X32-18 X32-19 |
@@ -155,7 +155,7 @@ Raisons de l'ordre :
 - **11a avant 11b à 11d** : le conducteur n'était pas enregistré en base, et le verrouillage, les heures fixes et l'avance / retard s'appuient sur ces données.
 - **11d avant 16b** (heures réelles), **12a avant 17b** (gain à la lecture), **13b avant 16a** (signal direct), **15a avant 16c** (recherche par étiquette).
 - **17b avant 19d et 21a**, puis **21a avant 24e** : pages par animateur, profils de Scribble Strips, droits définitifs et accès à la télécommande.
-- **21e et 22b avant 22c** : filtres de médiathèque et horloges disponibles pour la génération automatique. **11b et 22a avant 22d** : heures fixes et annulation des ajustements. **19b avant 23d** : réutiliser la capture audio ; 23d est donc placée juste après 19b, dans le bloc reporté.
+- **21e et 22b avant 22c** : filtres de médiathèque et horloges disponibles pour la génération automatique. **11b et 22a avant 22d** : heures fixes et annulation des ajustements. **19b avant 23d** : réutiliser la capture audio ; 23d est donc placée juste après 19b, dans le bloc reporté. Finalement faite avant 19b le 28/12/2026 (ADR-92) : 19b réutilisera sa capture.
 - **11d avant 24d, 25a et 26a** (journal de diffusion), **21c avant 26c** (métadonnées de droits), **24d et 26b avant 26d** (incidents et temps de parole).
 - **16a à 16c avant 25c à 25e** : contrats et identifiants communs, puis essais de bout en bout. **13c avant 25b** : s'appuyer sur le lien entre les deux médiathèques.
 - **Report du 2026-12-20** : ordre réel 21 à 26, 27a, 19a à 19f (avec 23d), 20a à 20d, 27b, 27c, 28.

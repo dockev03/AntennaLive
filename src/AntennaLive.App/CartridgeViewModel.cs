@@ -164,6 +164,20 @@ public sealed class CartridgeViewModel(CartridgeRepository cartridges, StudioPla
         finally { assigning.Remove(slot.Number); }
     }, CartridgeText.SaveError);
 
+    /// <summary>Charge le titre dans la première cartouche vide, sans le lancer (CAR-10) ; nul si aucune n'est libre.</summary>
+    public async Task<int?> LoadFirstFreeAsync(long mediaId)
+    {
+        foreach (var slot in Slots.ToArray())
+        {
+            if (slot.Slot is not null || slot.Loading || slot.Advancing || assigning.Contains(slot.Number))
+                continue;
+            await DropAsync(slot, mediaId);
+            if (slot.Slot?.MediaId == mediaId)
+                return slot.Number;
+        }
+        return null;
+    }
+
     private bool CanQueue(CartridgeSlotViewModel slot)
     {
         if (slot.Loading || slot.Advancing || !Slots.Contains(slot))

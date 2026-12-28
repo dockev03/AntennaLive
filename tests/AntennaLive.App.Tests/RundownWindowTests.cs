@@ -260,6 +260,7 @@ public sealed class RundownWindowTests
             await MediaWorkflowWindowChecks.VerifyAsync(HideFromDesktop);
             Enter("loudness et boucle d'intro");
             await LoudnessWindowChecks.VerifyAsync(HideFromDesktop);
+            await RecorderWindowChecks.VerifyAsync(HideFromDesktop);
             Enter("disposition des écrans");
             await ScreenLayoutWindowChecks.VerifyAsync(HideFromDesktop);
         }
