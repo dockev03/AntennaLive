@@ -1,4 +1,3 @@
-using System.Buffers.Binary;
 using System.Runtime.Versioning;
 using NAudio.Wave;
 
@@ -82,44 +81,30 @@ public sealed class QuickRecorder : IDisposable
 
 public sealed class RecordingSession
 {
-    private const int BufferedSeconds = 4;
-
     private readonly IRecordingInput input;
     private readonly string path;
-    private readonly WaveFormat source;
-    private readonly bool isFloat;
-    private readonly int channels;
     private readonly long limitFrames;
-    private readonly byte[] ring;
+    private readonly CaptureRing ring;
     private readonly AutoResetEvent wake = new(false);
     private readonly TaskCompletionSource<RecordingResult> completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    private long received; // octets copiés dans le tampon, écrit par le seul thread de capture
-    private long consumed; // octets repris, écrit par le seul thread d'écriture
     private long frames;
     private int peak;
     private volatile bool stop;
     private volatile bool lost;
-    private volatile bool gaps;
 
     internal RecordingSession(IRecordingInput input, Func<string, Stream> createFile, string path, TimeSpan limit)
     {
         this.input = input;
         this.path = path;
-        source = input.Format;
-        isFloat = IsFloat(source);
-        if (source.BlockAlign <= 0 || (isFloat ? source.BitsPerSample != 32 : source.BitsPerSample is not (16 or 24 or 32)))
-            throw new NotSupportedException("Unsupported input format.");
-
-        channels = Math.Min(source.Channels, 2);
-        limitFrames = (long)(limit.TotalSeconds * source.SampleRate);
-        ring = new byte[source.BlockAlign * source.SampleRate * BufferedSeconds];
+        ring = new CaptureRing(input.Format, wake);
+        limitFrames = (long)(limit.TotalSeconds * ring.Format.SampleRate);
 
         // Le flux reste à nous : WaveFileWriter le laisse ouvert.
         var file = createFile(path);
-        var writer = new WaveFileWriter(file, new WaveFormat(source.SampleRate, 16, channels));
+        var writer = new WaveFileWriter(file, ring.Format);
         try
         {
-            input.Start(Capture, () =>
+            input.Start(ring.Push, () =>
             {
                 lost = true;
                 wake.Set();
@@ -137,7 +122,7 @@ public sealed class RecordingSession
 
     public Task<RecordingResult> Completion => completion.Task;
 
-    public TimeSpan Duration => TimeSpan.FromSeconds((double)Volatile.Read(ref frames) / source.SampleRate);
+    public TimeSpan Duration => TimeSpan.FromSeconds((double)Volatile.Read(ref frames) / ring.Format.SampleRate);
 
     /// <summary>Crête du dernier bloc écrit, de 0 à 1.</summary>
     public float Peak => Volatile.Read(ref peak) / 32768f;
@@ -148,47 +133,22 @@ public sealed class RecordingSession
         wake.Set();
     }
 
-    // Thread de capture : ni allocation, ni écriture disque, ni verrou.
-    private void Capture(ReadOnlySpan<byte> data)
-    {
-        long written = received;
-        if (data.Length > ring.Length - (written - Volatile.Read(ref consumed)))
-        {
-            gaps = true;
-            return;
-        }
-        int offset = (int)(written % ring.Length);
-        int first = Math.Min(data.Length, ring.Length - offset);
-        data[..first].CopyTo(ring.AsSpan(offset));
-        data[first..].CopyTo(ring);
-        Volatile.Write(ref received, written + data.Length);
-        wake.Set();
-    }
-
     private void Write(WaveFileWriter writer, Stream file)
     {
         var end = RecordingEnd.Stopped;
         try
         {
-            var block = new byte[source.BlockAlign * 1024];
-            var converted = new byte[1024 * channels * sizeof(short)];
+            var (block, converted) = ring.Scratch();
             long flushed = 0;
             while (true)
             {
                 wake.WaitOne(TimeSpan.FromMilliseconds(50));
                 bool stopping = stop || lost;
-                long count;
-                while ((count = Math.Min((Volatile.Read(ref received) - consumed) / source.BlockAlign,
-                    Math.Min(1024, limitFrames - frames))) > 0)
+                int count;
+                while ((count = ring.Take(block, limitFrames - frames)) > 0)
                 {
-                    int length = (int)count * source.BlockAlign;
-                    int offset = (int)(consumed % ring.Length);
-                    int first = Math.Min(length, ring.Length - offset);
-                    ring.AsSpan(offset, first).CopyTo(block);
-                    ring.AsSpan(0, length - first).CopyTo(block.AsSpan(first));
-                    Volatile.Write(ref consumed, consumed + length);
-
-                    int size = Convert(block, converted, (int)count);
+                    int size = ring.Convert(block, converted, count, out int loudest);
+                    Volatile.Write(ref peak, loudest);
                     writer.Write(converted.AsSpan(0, size));
                     Volatile.Write(ref frames, frames + count);
                 }
@@ -204,7 +164,7 @@ public sealed class RecordingSession
                     break;
                 }
                 // En-tête à jour chaque seconde : le fichier reste lisible après un plantage.
-                if (frames - flushed >= source.SampleRate)
+                if (frames - flushed >= ring.Format.SampleRate)
                 {
                     writer.Flush();
                     flushed = frames;
@@ -223,7 +183,7 @@ public sealed class RecordingSession
                 end = RecordingEnd.WriteFailed;
             if (frames == 0)
                 Delete();
-            completion.TrySetResult(new RecordingResult(frames == 0 ? null : path, Duration, end, gaps));
+            completion.TrySetResult(new RecordingResult(frames == 0 ? null : path, Duration, end, ring.HasGaps));
         }
     }
 
@@ -250,32 +210,5 @@ public sealed class RecordingSession
         {
             // Un fichier vide resté sur le disque ne gêne pas.
         }
-    }
-
-    private static bool IsFloat(WaveFormat format) =>
-        format.Encoding == WaveFormatEncoding.IeeeFloat ||
-        (format is WaveFormatExtensible extensible && extensible.SubFormat == IeeeFloatSubFormat);
-
-    private static readonly Guid IeeeFloatSubFormat = new("00000003-0000-0010-8000-00aa00389b71");
-
-    private int Convert(byte[] from, byte[] to, int count)
-    {
-        int width = source.BitsPerSample / 8, max = 0, written = 0;
-        for (int frame = 0; frame < count; frame++)
-        {
-            for (int channel = 0; channel < channels; channel++)
-            {
-                var sample = from.AsSpan(frame * source.BlockAlign + channel * width, width);
-                short value = isFloat
-                    ? (short)(Math.Clamp(BinaryPrimitives.ReadSingleLittleEndian(sample), -1f, 1f) * short.MaxValue)
-                    // PCM entier : les deux octets de poids fort suffisent au 16 bits.
-                    : BinaryPrimitives.ReadInt16LittleEndian(sample[^2..]);
-                BinaryPrimitives.WriteInt16LittleEndian(to.AsSpan(written), value);
-                written += sizeof(short);
-                max = Math.Max(max, Math.Abs((int)value));
-            }
-        }
-        Volatile.Write(ref peak, max);
-        return written;
     }
 }

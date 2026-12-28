@@ -1,0 +1,19 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="NoInput" xml:space="preserve"><value>Aucune (tampon désactivé)</value></data>
+  <data name="MissingInput" xml:space="preserve"><value>Entrée absente</value></data>
+  <data name="Title" xml:space="preserve"><value>Tampon antenne</value></data>
+  <data name="Input" xml:space="preserve"><value>Retour antenne</value></data>
+  <data name="Keep" xml:space="preserve"><value>Durée gardée</value></data>
+  <data name="Duration" xml:space="preserve"><value>{0}, environ {1:0.0} Go</value></data>
+  <data name="Minutes" xml:space="preserve"><value>{0:0} min</value></data>
+  <data name="Hours" xml:space="preserve"><value>{0:0.#} h</value></data>
+  <data name="Off" xml:space="preserve"><value>Désactivé</value></data>
+  <data name="Starting" xml:space="preserve"><value>En attente du son</value></data>
+  <data name="Active" xml:space="preserve"><value>Actif</value></data>
+  <data name="Reduced" xml:space="preserve"><value>Disque presque plein : durée gardée réduite</value></data>
+  <data name="InputLost" xml:space="preserve"><value>Entrée perdue, nouvel essai en cours</value></data>
+  <data name="DiskError" xml:space="preserve"><value>Disque plein ou en défaut : le tampon est arrêté</value></data>
+  <data name="Unreadable" xml:space="preserve"><value>Réglage illisible : choisissez de nouveau l’entrée</value></data>
+</root>

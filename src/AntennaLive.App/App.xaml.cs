@@ -126,6 +126,8 @@ public partial class App : Application
                 host.Services.GetRequiredService<OnAirDeskPlaySync>());
             window.InitializeOnAirDeskRegie(host.Services.GetRequiredService<OnAirDeskRegieSync>());
             window.InitializeRecorder(host.Services.GetRequiredService<RecorderViewModel>());
+            var airBuffer = host.Services.GetRequiredService<AirBufferViewModel>();
+            window.InitializeAirBuffer(airBuffer);
             window.InitializePortal(host.Services.GetRequiredService<PortalService>(),
                 host.Services.GetRequiredService<PortalPreferences>(), host.Services.GetRequiredService<PortalReporter>(),
                 host.Services.GetRequiredService<PortalInboxService>(), host.Services.GetRequiredService<PortalMarkers>());
@@ -146,6 +148,7 @@ public partial class App : Application
             MainWindow = window;
             window.Show();
             await window.StartStudioAsync();
+            await airBuffer.LoadAsync();
         }
         catch (Exception ex)
         {
@@ -206,6 +209,10 @@ public partial class App : Application
             services.GetRequiredService<SettingRepository>(), services.GetRequiredService<CategoryRepository>(),
             services.GetRequiredService<MediaImporter>(), services.GetRequiredService<MediaRepository>(),
             services.GetRequiredService<IClock>(), recordings));
+        // Tampon antenne (ANI-12) : heure du poste, jamais l'horloge décalée de la répétition.
+        var airFolder = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(databasePath))!, "airbuffer");
+        builder.Services.AddSingleton(_ => new AirBuffer(airFolder, new LocalClock()));
+        builder.Services.AddSingleton<AirBufferViewModel>();
         builder.Services.AddSingleton<ExplorerMediaDrop>();
         builder.Services.AddSingleton<PlaylistLoader>();
         builder.Services.AddSingleton<MediaCsvService>();

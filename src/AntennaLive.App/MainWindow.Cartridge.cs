@@ -13,6 +13,7 @@ public partial class MainWindow
     private OnAirDeskRegieSync? regieSync;
     private Task? cartridgeStart;
     private RecorderViewModel? recorder;
+    private AirBufferViewModel? airBuffer;
     private readonly DispatcherTimer cartridgeTimer = new() { Interval = TimeSpan.FromSeconds(1.0 / 30) };
 
     internal void InitializeOnAirDeskRegie(OnAirDeskRegieSync sync) => regieSync = sync;
@@ -22,6 +23,8 @@ public partial class MainWindow
         recorder = model;
         model.LibraryChanged += () => library?.RefreshCatalog();
     }
+
+    internal void InitializeAirBuffer(AirBufferViewModel model) => airBuffer = model;
 
     private void CartridgeClick(object sender, RoutedEventArgs e) => ShowCartridges();
 
@@ -52,6 +55,8 @@ public partial class MainWindow
                 };
             }
             cartridgeTimer.Tick += (_, _) => model.Refresh();
+            if (airBuffer is { } air)
+                cartridgeTimer.Tick += (_, _) => air.Refresh();
             cartridgeStart = StartCartridgesAsync(model);
             if (recorder is { } quick)
             {
@@ -125,7 +130,9 @@ public partial class MainWindow
         var model = EnsureCartridges();
         if (cartridgeWindow is null)
         {
-            cartridgeWindow = new CartridgeWindow(model, createCartridgePicker, bannerModel, explorerDrop, regieModel, recorder) { Owner = this };
+            cartridgeWindow = new CartridgeWindow(model, createCartridgePicker, bannerModel, explorerDrop, regieModel, recorder,
+                airBuffer)
+            { Owner = this };
             shortcuts.Attach(cartridgeWindow);
             cartridgeWindow.ExplorerImported += () => library?.RefreshCatalog();
             layout?.Register(StudioModule.Cartridges, cartridgeWindow);

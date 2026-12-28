@@ -40,13 +40,23 @@ internal static class RecorderWindowChecks
                 new Clock(), folder.FullName);
             await recorder.LoadAsync();
 
-            var window = new CartridgeWindow(cartridges, () => throw new InvalidOperationException(), recorder: recorder);
+            using var air = new AirBuffer(new NoInputs(), Path.Combine(folder.FullName, "airbuffer"), new Clock());
+            var airBuffer = new AirBufferViewModel(air, settings);
+            await airBuffer.LoadAsync();
+
+            var window = new CartridgeWindow(cartridges, () => throw new InvalidOperationException(), recorder: recorder,
+                airBuffer: airBuffer);
             hide(window);
             window.Show();
             window.UpdateLayout();
             Assert.True(((Border)window.FindName("RecorderBar")).IsVisible);
             Assert.Equal(RecorderText.Start, ((Button)window.FindName("RecordButton")).Content);
             Assert.Equal(2, ((ComboBox)window.FindName("RecorderInputs")).Items.Count);
+
+            Assert.True(((Border)window.FindName("AirBufferBar")).IsVisible);
+            Assert.Equal(AirBufferText.Off, ((TextBlock)window.FindName("AirBufferStatus")).Text);
+            Assert.Equal(2, ((ComboBox)window.FindName("AirBufferInputs")).Items.Count);
+            Assert.Equal(8, ((ComboBox)window.FindName("AirBufferDurations")).Items.Count);
 
             await recorder.ToggleAsync();
             window.UpdateLayout();

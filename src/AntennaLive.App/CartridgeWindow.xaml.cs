@@ -13,7 +13,8 @@ public partial class CartridgeWindow : Window
     internal event Action? ExplorerImported;
 
     public CartridgeWindow(CartridgeViewModel model, Func<CartridgePickerViewModel> createPicker, StudioBannerModel? banner = null,
-        ExplorerMediaDrop? explorerDrop = null, RegieColumnModel? regie = null, RecorderViewModel? recorder = null)
+        ExplorerMediaDrop? explorerDrop = null, RegieColumnModel? regie = null, RecorderViewModel? recorder = null,
+        AirBufferViewModel? airBuffer = null)
     {
         InitializeComponent();
         this.explorerDrop = explorerDrop;
@@ -32,6 +33,10 @@ public partial class CartridgeWindow : Window
             RecorderBar.Visibility = Visibility.Collapsed;
         else
             RecorderBar.DataContext = recorder;
+        if (airBuffer is null)
+            AirBufferBar.Visibility = Visibility.Collapsed;
+        else
+            AirBufferBar.DataContext = airBuffer;
         this.createPicker = createPicker;
         // Chargement, rafraîchissement et fermeture du modèle appartiennent à la fenêtre principale (PER-01) :
         // fermer cette fenêtre la masque, les cartouches restent chargées pour le fader start.
@@ -86,6 +91,12 @@ public partial class CartridgeWindow : Window
     {
         if (RecorderBar.DataContext is RecorderViewModel recorder)
             await recorder.ReloadInputsAsync();
+    }
+
+    private async void AirBufferInputsOpened(object? sender, EventArgs e)
+    {
+        if (AirBufferBar.DataContext is AirBufferViewModel airBuffer)
+            await airBuffer.ReloadInputsAsync();
     }
 
     private void PlayClick(object sender, RoutedEventArgs e)
