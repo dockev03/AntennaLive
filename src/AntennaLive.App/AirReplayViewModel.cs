@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.IO;
 using AntennaLive.Audio;
+using AntennaLive.Core;
 using AntennaLive.Data;
 using AntennaLive.Library;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -10,6 +11,9 @@ namespace AntennaLive.App;
 
 /// <summary>Largeur de la fenêtre de réécoute.</summary>
 public sealed record AirReplaySpan(TimeSpan Value, string Label);
+
+/// <summary>Où réécouter : le tampon local ou l'archive du portail (ANI-14).</summary>
+public sealed record AirReplaySource(IAirSource Source, string Label, bool IsArchive);
 
 /// <summary>
 /// Réécoute antenne (ANI-13) : un passage de la source affiché sur la forme d'onde, un début et une fin choisis, une
@@ -21,7 +25,10 @@ public sealed class AirReplayViewModel : ObservableObject
     internal static readonly TimeSpan MaximumExtract = TimeSpan.FromMinutes(10);
     private static readonly TimeSpan MinimumExtract = TimeSpan.FromMilliseconds(100);
 
-    private readonly IAirSource source;
+    private static readonly CultureInfo French = CultureInfo.GetCultureInfo("fr-FR");
+
+    private readonly IClock clock;
+    private IAirSource source;
     private readonly CategoryRepository categories;
     private readonly MediaImporter importer;
     private readonly MediaRepository media;
@@ -34,8 +41,14 @@ public sealed class AirReplayViewModel : ObservableObject
     private TimeSpan? listeningFrom;
 
     public AirReplayViewModel(IAirSource source, CategoryRepository categories, MediaImporter importer,
-        MediaRepository media, string folder, string previewFolder)
+        MediaRepository media, string folder, string previewFolder, IClock clock, IAirSource? archive = null)
     {
+        this.clock = clock;
+        List<AirReplaySource> sources = [new(source, AirReplayText.SourceLocal, false)];
+        if (archive is not null)
+            sources.Add(new(archive, AirReplayText.SourcePortal, true));
+        Sources = sources;
+        SelectedSource = sources[0];
         this.source = source;
         this.categories = categories;
         this.importer = importer;
@@ -46,6 +59,39 @@ public sealed class AirReplayViewModel : ObservableObject
             string.Format(CultureInfo.CurrentCulture, AirReplayText.Span, minutes)))];
         SelectedSpan = Spans[1];
     }
+
+    public IReadOnlyList<AirReplaySource> Sources { get; }
+    public bool HasArchive => Sources.Count > 1;
+
+    /// <summary>
+    /// Changer de source revient au son le plus récent et oublie la sélection : les heures du portail retardent de
+    /// quelques secondes sur le tampon local.
+    /// </summary>
+    public AirReplaySource SelectedSource
+    {
+        get;
+        set
+        {
+            if (value is null)
+                return;
+            bool first = field is null;
+            if (!SetProperty(ref field, value) || first)
+                return;
+            source = value.Source;
+            end = null;
+            selectionStart = selectionEnd = null;
+            Status = "";
+            Note = value.IsArchive ? AirReplayText.ArchiveNote : "";
+            Show(null);
+            SelectionChanged?.Invoke();
+            Loaded = LoadAsync();
+        }
+    }
+
+    public string Note { get; private set => SetProperty(ref field, value); } = "";
+
+    /// <summary>Heure demandée à « Aller à ».</summary>
+    public string GoToText { get; set => SetProperty(ref field, value); } = "";
 
     public IReadOnlyList<AirReplaySpan> Spans { get; }
 
@@ -102,6 +148,44 @@ public sealed class AirReplayViewModel : ObservableObject
 
     public Task LaterAsync() => MoveAsync(1);
 
+    /// <summary>
+    /// Centre la fenêtre sur une heure écrite par l'animateur : « 17:05 », « 28/12 17:05 » ou « 28/12/2026 17:05:30 ».
+    /// Sans date ni année, c'est la dernière fois que cette heure est passée.
+    /// </summary>
+    public Task GoToAsync()
+    {
+        if (Parse(GoToText) is not { } local)
+        {
+            Status = AirReplayText.GoToInvalid;
+            return Task.CompletedTask;
+        }
+        Status = "";
+        end = local.ToUniversalTime() + SelectedSpan.Value / 2;
+        return Loaded = LoadAsync();
+    }
+
+    private DateTime? Parse(string text)
+    {
+        var now = clock.UtcNow.UtcDateTime.ToLocalTime();
+        text = text.Trim();
+        if (DateTime.TryParseExact(text, ["H:mm", "H:mm:ss"], French, DateTimeStyles.NoCurrentDateDefault, out var time))
+        {
+            var today = now.Date + time.TimeOfDay;
+            return today > now ? today.AddDays(-1) : today;
+        }
+        if (DateTime.TryParseExact(text, ["d/M/yyyy H:mm", "d/M/yyyy H:mm:ss"], French, DateTimeStyles.AssumeLocal, out var full))
+            return full;
+        // L'année est ajoutée avant la lecture : le 29/02 n'existe pas dans toutes.
+        foreach (int year in new[] { now.Year, now.Year - 1 })
+        {
+            var parts = text.Split(' ', 2);
+            if (parts.Length == 2 && DateTime.TryParseExact($"{parts[0]}/{year} {parts[1].Trim()}",
+                    ["d/M/yyyy H:mm", "d/M/yyyy H:mm:ss"], French, DateTimeStyles.AssumeLocal, out var day) && day <= now)
+                return day;
+        }
+        return null;
+    }
+
     // Une demi-fenêtre à la fois : le passage cherché ne tombe jamais entre deux écrans.
     private Task MoveAsync(int direction)
     {
@@ -136,28 +220,56 @@ public sealed class AirReplayViewModel : ObservableObject
                 var from = to - span < range.OldestUtc ? range.OldestUtc : to - span;
                 passage = await source.OpenAsync(from, to, token);
             }
-            token.ThrowIfCancellationRequested();
+            if (token.IsCancellationRequested)
+            {
+                Release(passage);
+                return;
+            }
             await StopAsync();
+            Release(Passage);
             Passage = passage;
             Cursor = null;
             Message = passage?.Peaks is null ? AirReplayText.NoSound : "";
             Header = passage is null ? "" : string.Format(CultureInfo.CurrentCulture, AirReplayText.Header,
-                Clock(passage.StartUtc), Clock(passage.StartUtc + passage.Duration), passage.Gaps.Count);
+                Day(passage.StartUtc) + Clock(passage.StartUtc), Clock(passage.StartUtc + passage.Duration), passage.Gaps.Count);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
             return;
         }
+        catch (AirSourceException ex)
+        {
+            await StopAsync();
+            Show(null);
+            Message = ex.Message;
+        }
         catch (Exception ex)
         {
             Log.Warning("Réécoute : passage illisible ({ErrorType})", ex.GetType().Name);
-            Passage = null;
-            Header = "";
+            await StopAsync();
+            Show(null);
             Message = AirReplayText.ReadError;
         }
         PassageChanged?.Invoke();
         Describe();
     }
+
+    private void Show(IAirPassage? passage)
+    {
+        Release(Passage);
+        Passage = passage;
+        Header = "";
+        Message = "";
+        PassageChanged?.Invoke();
+        Describe();
+    }
+
+    // Le passage de l'archive efface ses fichiers quand on le quitte.
+    private static void Release(IAirPassage? passage) => (passage as IDisposable)?.Dispose();
+
+    // La date n'est dite que pour un autre jour.
+    private string Day(DateTime utc) => utc.ToLocalTime().Date == clock.UtcNow.UtcDateTime.ToLocalTime().Date
+        ? "" : utc.ToLocalTime().ToString("dd/MM ", CultureInfo.InvariantCulture);
 
     /// <summary>Boutons « Début ici » et « Fin ici » : l'autre borne est oubliée si elle ne suit plus.</summary>
     public void SetStart(TimeSpan at)
@@ -266,6 +378,7 @@ public sealed class AirReplayViewModel : ObservableObject
     {
         loading?.Cancel();
         await StopAsync();
+        Release(Passage);
         try
         {
             if (Directory.Exists(previewFolder))

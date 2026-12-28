@@ -58,6 +58,43 @@ internal sealed class FakePortal(ManualTime time) : HttpMessageHandler
     /// <summary>Le passage est enregistré mais la réponse se perd.</summary>
     public bool LoseNextAnswer { get; set; }
 
+    /// <summary>Archive de l'antenne (ANI-14) : périodes lisibles et messages de repli.</summary>
+    public List<(DateTimeOffset Start, DateTimeOffset End)> ArchiveSpans { get; } = [];
+    public List<(DateTimeOffset Start, DateTimeOffset End)> ArchiveFallbacks { get; } = [];
+    /// <summary>MP3 servi pour toute période.</summary>
+    public byte[] ArchiveSound { get; set; } = [];
+    /// <summary>Réponse forcée aux routes de l'archive.</summary>
+    public HttpStatusCode? ArchiveAnswer { get; set; }
+    /// <summary>Périodes dont le son a été demandé.</summary>
+    public List<string> ArchiveListened { get; } = [];
+
+    private HttpResponseMessage Archive(string route, string query)
+    {
+        if (ArchiveAnswer is { } answer)
+            return Problem(answer, "refused");
+        var bounds = query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries)
+            .Select(part => DateTimeOffset.Parse(part.Split('=')[1], System.Globalization.CultureInfo.InvariantCulture))
+            .ToArray();
+        if (route == "archive/audio")
+        {
+            ArchiveListened.Add(query);
+            var audio = new HttpResponseMessage { Content = new ByteArrayContent(ArchiveSound) };
+            audio.Content.Headers.ContentType = new("audio/mpeg");
+            return audio;
+        }
+        (DateTimeOffset, DateTimeOffset)[] Clip(List<(DateTimeOffset Start, DateTimeOffset End)> periods) => bounds.Length < 2 ? [] :
+            [.. periods.Where(p => p.End > bounds[0] && p.Start < bounds[1]).Select(p =>
+                (p.Start > bounds[0] ? p.Start : bounds[0], p.End < bounds[1] ? p.End : bounds[1]))];
+        return Json(new
+        {
+            version = 1,
+            oldest = ArchiveSpans.Count == 0 ? (DateTimeOffset?)null : ArchiveSpans.Min(p => p.Start),
+            newest = ArchiveSpans.Count == 0 ? (DateTimeOffset?)null : ArchiveSpans.Max(p => p.End),
+            spans = Clip(ArchiveSpans).Select(p => new { start = p.Item1, end = p.Item2 }),
+            gaps = Clip(ArchiveFallbacks).Select(p => new { start = p.Item1, end = p.Item2, cause = "fallback" })
+        });
+    }
+
     private object[] messages = [];
     private readonly HashSet<Guid> knownMessages = [];
 
@@ -344,6 +381,11 @@ internal sealed class FakePortal(ManualTime time) : HttpMessageHandler
         {
             Assert.Equal(HttpMethod.Put, request.Method);
             return Play(Guid.Parse(route["plays/".Length..]), await request.Content!.ReadAsStringAsync(cancellationToken));
+        }
+        if (route is "archive" or "archive/audio")
+        {
+            Assert.Equal(HttpMethod.Get, request.Method);
+            return Archive(route, request.RequestUri.Query);
         }
         var id = Guid.Parse(route["media/".Length..]);
         var content = served[id];

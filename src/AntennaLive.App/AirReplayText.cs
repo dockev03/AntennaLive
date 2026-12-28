@@ -33,4 +33,17 @@ public static class AirReplayText
     public static string Sent => Resources.GetString(nameof(Sent))!;
     public static string NoFreeCartridge => Resources.GetString(nameof(NoFreeCartridge))!;
     public static string SaveError => Resources.GetString(nameof(SaveError))!;
+    public static string SourceLabel => Resources.GetString(nameof(SourceLabel))!;
+    public static string SourceLocal => Resources.GetString(nameof(SourceLocal))!;
+    public static string SourcePortal => Resources.GetString(nameof(SourcePortal))!;
+    public static string GoToLabel => Resources.GetString(nameof(GoToLabel))!;
+    public static string GoTo => Resources.GetString(nameof(GoTo))!;
+    public static string GoToHint => Resources.GetString(nameof(GoToHint))!;
+    public static string GoToInvalid => Resources.GetString(nameof(GoToInvalid))!;
+    public static string ArchiveNote => Resources.GetString(nameof(ArchiveNote))!;
+    public static string PortalNotPaired => Resources.GetString(nameof(PortalNotPaired))!;
+    public static string PortalRevoked => Resources.GetString(nameof(PortalRevoked))!;
+    public static string PortalOutdated => Resources.GetString(nameof(PortalOutdated))!;
+    public static string PortalUnreachable => Resources.GetString(nameof(PortalUnreachable))!;
+    public static string PortalError => Resources.GetString(nameof(PortalError))!;
 }

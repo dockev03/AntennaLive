@@ -8,6 +8,12 @@ using Xunit;
 
 namespace AntennaLive.App.Tests;
 
+/// <summary>Une heure après le début des sons des essais.</summary>
+internal sealed class ReplayClock : AntennaLive.Core.IClock
+{
+    public DateTimeOffset Now => new(2026, 12, 28, 18, 0, 0, TimeSpan.Zero);
+}
+
 public sealed class AirReplayViewModelTests : IDisposable
 {
     private const int Rate = 8000;
@@ -43,7 +49,7 @@ public sealed class AirReplayViewModelTests : IDisposable
         await database.InitializeAsync(default);
         var media = new MediaRepository(database);
         var model = new AirReplayViewModel(new LocalAirSource(Buffer), new CategoryRepository(database), new MediaImporter(media),
-            media, Path.Combine(directory.FullName, "recordings"), Previews)
+            media, Path.Combine(directory.FullName, "recordings"), Previews, new ReplayClock())
         {
             Play = path =>
             {
@@ -194,6 +200,27 @@ public sealed class AirReplayViewModelTests : IDisposable
 
         var track = Assert.Single(await new MediaRepository(database!).ListAsync(default));
         Assert.Equal(string.Format(AirReplayText.NoFreeCartridge, track.Title), model.Status);
+    }
+
+    [Fact]
+    public async Task GoingToATimeCentresTheWindowOnIt()
+    {
+        for (int minute = 0; minute < 40; minute++)
+            Add(minute * 60, 60);
+        var model = await OpenAsync();
+        var wanted = Start.AddMinutes(20).ToLocalTime();
+
+        model.GoToText = wanted.ToString("HH:mm", CultureInfo.InvariantCulture);
+        await model.GoToAsync();
+        Assert.Equal(Start.AddMinutes(12.5), model.Passage!.StartUtc);
+
+        model.GoToText = wanted.ToString("dd/MM HH:mm:ss", CultureInfo.InvariantCulture);
+        await model.GoToAsync();
+        Assert.Equal(Start.AddMinutes(12.5), model.Passage!.StartUtc);
+
+        model.GoToText = "hier";
+        await model.GoToAsync();
+        Assert.Equal((AirReplayText.GoToInvalid, Start.AddMinutes(12.5)), (model.Status, model.Passage!.StartUtc));
     }
 
     [Fact]

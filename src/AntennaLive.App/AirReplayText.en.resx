@@ -29,4 +29,17 @@
   <data name="Sent" xml:space="preserve"><value>"{0}" loaded into cartridge {1}.</value></data>
   <data name="NoFreeCartridge" xml:space="preserve"><value>"{0}" added to the library: no free cartridge.</value></data>
   <data name="SaveError" xml:space="preserve"><value>Could not send: {0}</value></data>
+  <data name="SourceLabel" xml:space="preserve"><value>Source</value></data>
+  <data name="SourceLocal" xml:space="preserve"><value>Local buffer</value></data>
+  <data name="SourcePortal" xml:space="preserve"><value>Portal archive</value></data>
+  <data name="GoToLabel" xml:space="preserve"><value>Go to</value></data>
+  <data name="GoTo" xml:space="preserve"><value>Go</value></data>
+  <data name="GoToHint" xml:space="preserve"><value>17:05, 28/12 17:05 or 28/12/2026 17:05</value></data>
+  <data name="GoToInvalid" xml:space="preserve"><value>Time not recognised: type for instance 17:05 or 28/12 17:05.</value></data>
+  <data name="ArchiveNote" xml:space="preserve"><value>Archive times are those of the stream received by the portal, a few seconds after the local buffer. Greyed parts: off air.</value></data>
+  <data name="PortalNotPaired" xml:space="preserve"><value>No portal is paired with this studio.</value></data>
+  <data name="PortalRevoked" xml:space="preserve"><value>The portal refuses this studio: pair it again (Tools, Integrations, Portal).</value></data>
+  <data name="PortalOutdated" xml:space="preserve"><value>This portal does not serve its archive yet: update it.</value></data>
+  <data name="PortalUnreachable" xml:space="preserve"><value>Portal unreachable. The local buffer is still available.</value></data>
+  <data name="PortalError" xml:space="preserve"><value>The portal could not provide this passage. Try again.</value></data>
 </root>

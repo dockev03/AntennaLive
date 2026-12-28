@@ -333,9 +333,8 @@
     },
     "/encoder/state": {
       "put": {
-        "x-status": "planned",
-        "x-step": "11c",
         "summary": "État de l'encodeur",
+        "description": "Appareil encoder seulement, toutes les 15 s. Seul le dernier état est gardé.",
         "requestBody": {
           "required": true,
           "content": {
@@ -349,6 +348,100 @@
         "responses": {
           "204": {
             "description": "Reçu"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/archive": {
+      "get": {
+        "summary": "Ce que l'archive de l'antenne permet de réécouter",
+        "description": "Appareil antenna_live seulement. from et to vont ensemble ou sont absents tous les deux, to après from, 1 heure au plus : sinon 400 invalid_request, de même pour un from à plus de 366 jours d'aujourd'hui. Réponse en Cache-Control private, no-store.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Archive"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/archive/audio": {
+      "get": {
+        "summary": "Son de l'antenne entre deux instants",
+        "description": "Appareil antenna_live seulement. MP3 sans réencodage, 1 heure au plus, Range accepté, Content-Length donné, Cache-Control private, no-store. 400 invalid_request comme /archive. 409 archive_gap : la période touche un trou sans son, ou n'est pas encore écrite. Chaque période écoutée est inscrite au journal d'audit.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Le son",
+            "content": {
+              "audio/mpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "206": {
+            "description": "Partie demandée par Range",
+            "content": {
+              "audio/mpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
           },
           "default": {
             "$ref": "#/components/responses/Problem"
@@ -739,16 +832,24 @@
             "type": "boolean"
           },
           "lufs": {
-            "type": "number"
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": -100,
+            "maximum": 20,
+            "description": "Nul : pas assez de son pour mesurer."
           },
           "recording": {
             "type": "boolean"
           },
           "standby": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Cet encodeur est le PC de secours."
           },
           "version": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 50
           }
         },
         "required": [
@@ -1066,6 +1167,95 @@
         "required": [
           "type",
           "at"
+        ]
+      },
+      "Archive": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer"
+          },
+          "oldest": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Début de ce qui est lisible maintenant. Nul avec newest : archive vide."
+          },
+          "newest": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Fin de ce qui est lisible maintenant, en retard de quelques secondes sur l'antenne."
+          },
+          "spans": {
+            "type": "array",
+            "description": "Périodes lisibles d'un seul tenant, coupées à from et to, triées. Vide sans from et to.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "start": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "end": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "start",
+                "end"
+              ]
+            }
+          },
+          "gaps": {
+            "type": "array",
+            "description": "Trous de la période, coupés à from et to. Vide sans from et to. Un trou fallback garde son son : il est aussi couvert par spans.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "start": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "end": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time",
+                  "description": "Nul : trou en cours."
+                },
+                "cause": {
+                  "type": "string",
+                  "enum": [
+                    "stream",
+                    "fallback",
+                    "stopped",
+                    "disk",
+                    "format"
+                  ],
+                  "description": "D'autres causes pourront s'ajouter."
+                }
+              },
+              "required": [
+                "start",
+                "end",
+                "cause"
+              ]
+            }
+          }
+        },
+        "required": [
+          "version",
+          "oldest",
+          "newest",
+          "spans",
+          "gaps"
         ]
       }
     }
