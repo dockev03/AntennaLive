@@ -200,15 +200,24 @@ public partial class MainWindow : IRundownHost
     {
         foreach (var row in rundownRows)
             row.IsConcealed = row.Kind == RundownItemKind.Comment && RundownShowComments.IsChecked == false;
+        ShowSelection();
     }
 
-    private void RundownAddStopClick(object sender, RoutedEventArgs e) => AddRundownItem(RundownItemKind.Stop, "", default);
+    private void RundownAddMenuClick(object sender, RoutedEventArgs e) => RundownAddMenu.IsOpen = !RundownAddMenu.IsOpen;
+
+    private void RundownAddStopClick(object sender, RoutedEventArgs e)
+    {
+        RundownAddMenu.IsOpen = false;
+        AddRundownItem(RundownItemKind.Stop, "", default);
+    }
+
     private void RundownAddMicrophoneClick(object sender, RoutedEventArgs e) => AskAndAddRundownItem(RundownItemKind.Microphone);
     private void RundownAddNoteClick(object sender, RoutedEventArgs e) => AskAndAddRundownItem(RundownItemKind.Note);
     private void RundownAddCommentClick(object sender, RoutedEventArgs e) => AskAndAddRundownItem(RundownItemKind.Comment);
 
     private void AskAndAddRundownItem(RundownItemKind kind)
     {
+        RundownAddMenu.IsOpen = false;
         if (AskRundownItem(kind, null) is { } answer)
             AddRundownItem(kind, answer.Text, answer.Duration);
     }

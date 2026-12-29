@@ -26,6 +26,57 @@ internal static class RundownFileWindowChecks
         await VerifyOpeningDuringATrackAsync(hide);
         await VerifyListWindowAsync(hide);
         await VerifyOnAirDeskImportAsync(hide);
+        await VerifyLightConductorAsync(hide);
+    }
+
+    /// <summary>PER-16 : mode en trois boutons, menu Ajouter, cadre de la ligne sélectionnée, alertes hors du défilement.</summary>
+    private static async Task VerifyLightConductorAsync(Action<Window> hide)
+    {
+        await using var studio = new FaderStudio();
+        await studio.StartAsync(online: false);
+        await using var session = await Session.StartAsync(hide, studio, RundownMode.Manual);
+
+        var modes = session.Find<ListBox>("RundownModePicker");
+        var model = Assert.IsType<StudioBannerModel>(session.Find<StudioBanner>("Banner").DataContext);
+        Assert.Equal([Strings.RundownManual, Strings.RundownAssisted, Strings.RundownAuto],
+            modes.Items.OfType<ListBoxItem>().Select(item => item.Content));
+        modes.SelectedIndex = (int)RundownMode.Assisted;
+        Assert.Contains(Strings.RundownAssisted.ToUpperInvariant(), model.RundownModeText);
+
+        var desk = session.Find<ScrollViewer>("Desk");
+        Assert.False(session.Find<TextBlock>("Error").IsDescendantOf(desk));
+        Assert.False(session.Find<TextBlock>("LimiterBadge").IsDescendantOf(desk));
+
+        var panel = session.Find<Border>("SelectionPanel");
+        var hint = session.Find<TextBlock>("SelectionHint");
+        Assert.Equal((Visibility.Collapsed, Visibility.Visible), (panel.Visibility, hint.Visibility));
+
+        var menu = session.Find<Popup>("RundownAddMenu");
+        session.Window.AskRundownItem = (kind, _) => ($"{kind}", TimeSpan.FromSeconds(30));
+        foreach (var name in new[] { "RundownAddStop", "RundownAddMicrophone", "RundownAddNote", "RundownAddComment" })
+        {
+            session.Click("RundownAddMenuButton");
+            Assert.True(menu.IsOpen);
+            session.Click(name);
+            Assert.False(menu.IsOpen);
+        }
+        Assert.Equal([RundownItemKind.Stop, RundownItemKind.Microphone, RundownItemKind.Note, RundownItemKind.Comment],
+            session.Rows.Select(row => row.Kind));
+
+        // La dernière ligne ajoutée reste sélectionnée : son cadre la nomme.
+        Assert.Equal((Visibility.Visible, Visibility.Collapsed), (panel.Visibility, hint.Visibility));
+        Assert.EndsWith(session.Rows[3].Title, session.Find<TextBlock>("SelectionTitle").Text);
+
+        // Un commentaire masqué n'a plus d'actions à l'écran.
+        var comments = session.Find<CheckBox>("RundownShowComments");
+        comments.IsChecked = false;
+        comments.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        Assert.Equal(Visibility.Collapsed, panel.Visibility);
+
+        session.Find<DataGrid>("RundownList").SelectedItem = null;
+        Assert.Equal((Visibility.Collapsed, Visibility.Visible), (panel.Visibility, hint.Visibility));
+        // Arrêter la PFL ne dépend pas de la sélection : il n'est pas dans le cadre.
+        Assert.False(session.Find<Button>("RundownPflStop").IsDescendantOf(panel));
     }
 
     private static async Task VerifyOnAirDeskImportAsync(Action<Window> hide)
@@ -136,7 +187,7 @@ internal static class RundownFileWindowChecks
             {
                 session.Click("Connect");
                 await FaderStudio.UntilAsync(() => session.Find<StackPanel>("Transport").IsVisible, "sortie active");
-                session.Find<ComboBox>("RundownModePicker").SelectedIndex = (int)mode;
+                session.Find<ListBox>("RundownModePicker").SelectedIndex = (int)mode;
             }
             return session;
         }
@@ -232,7 +283,7 @@ internal static class RundownFileWindowChecks
         var rows = session.Rows;
         await Session.ReadyAsync(rows[0]);
         await Session.ReadyAsync(rows[3]);
-        session.Find<ComboBox>("RundownModePicker").SelectedIndex = (int)RundownMode.Auto;
+        session.Find<ListBox>("RundownModePicker").SelectedIndex = (int)RundownMode.Auto;
         await FaderStudio.UntilAsync(() => rows[3].StartedAt is not null, "T2 enchaîné malgré Stop et Micro");
         Assert.All(rows, row => Assert.NotNull(row.StartedAt));
         Assert.Equal([true, true, true, false], rows.Select(row => row.IsPlayed));
@@ -258,7 +309,7 @@ internal static class RundownFileWindowChecks
         var old = session.Rows;
         await Session.ReadyAsync(old[0]);
         await Session.ReadyAsync(old[1]);
-        session.Find<ComboBox>("RundownModePicker").SelectedIndex = (int)RundownMode.Auto; // Lance « Avant ».
+        session.Find<ListBox>("RundownModePicker").SelectedIndex = (int)RundownMode.Auto; // Lance « Avant ».
         await FaderStudio.UntilAsync(() => old[0].StartedAt is not null, "premier titre lancé");
 
         session.Window.ConfirmRundown = _ => false;

@@ -297,5 +297,15 @@ public partial class MainWindow
         LinkRundownMedia.Visibility = SimplifiedView.Resolve(missing, LinkRundownMedia);
         LinkRundownMedia.IsEnabled = missing && editable && !linkingRundownMedia;
         RefreshHeadphones();
+        ShowSelection();
+    }
+
+    /// <summary>Cadre de la ligne sélectionnée (PER-16) : rien à montrer sans sélection ni pour une ligne masquée.</summary>
+    private void ShowSelection()
+    {
+        var row = RundownList.SelectedItem is RundownRow { IsConcealed: false } shown ? shown : null;
+        SelectionPanel.Visibility = row is null ? Visibility.Collapsed : Visibility.Visible;
+        SelectionHint.Visibility = row is null ? Visibility.Visible : Visibility.Collapsed;
+        SelectionTitle.Text = row is null ? "" : string.Join(" ", new[] { row.Badge, row.Title }.Where(part => part.Length > 0));
     }
 }

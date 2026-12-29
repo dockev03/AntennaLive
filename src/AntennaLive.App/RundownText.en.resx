@@ -7,6 +7,8 @@
   <data name="BadgeComment" xml:space="preserve"><value>PREP</value></data>
   <data name="BadgeMissing" xml:space="preserve"><value>MISSING</value></data>
   <data name="MissingNext" xml:space="preserve"><value>The next track is no longer in the library. Remove the line or put another track first.</value></data>
+  <data name="Add" xml:space="preserve"><value>+ Add</value></data>
+  <data name="SelectionHint" xml:space="preserve"><value>Tap a rundown line to act on it.</value></data>
   <data name="AddStop" xml:space="preserve"><value>+ Stop</value></data>
   <data name="AddMicrophone" xml:space="preserve"><value>+ Mic</value></data>
   <data name="AddNote" xml:space="preserve"><value>+ Note</value></data>

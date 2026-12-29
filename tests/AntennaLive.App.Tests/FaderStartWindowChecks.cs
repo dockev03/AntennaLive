@@ -46,7 +46,7 @@ internal static class FaderStartWindowChecks
             Find<Button>(window, "Connect").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await FaderStudio.UntilAsync(() => Find<StackPanel>(window, "Transport").IsVisible, "sortie active");
             if (mode != RundownMode.Auto) // En Auto, la sélection du mode lance aussitôt le premier titre.
-                Find<ComboBox>(window, "RundownModePicker").SelectedIndex = (int)mode;
+                Find<ListBox>(window, "RundownModePicker").SelectedIndex = (int)mode;
             for (int i = 0; i < 3; i++)
                 window.InsertRundownTrack(new MediaRow(studio.Media($"T{i + 1}", seconds), new CategoryChoice(null, "", "")), i);
             var rows = Find<DataGrid>(window, "RundownList").Items.OfType<RundownRow>().ToArray();
@@ -138,7 +138,7 @@ internal static class FaderStartWindowChecks
     private static async Task VerifyEarlyStartInAutoAsync(MainWindow window, FaderStudio studio, RundownRow[] rows)
     {
         rows[0].Transition = RundownTransition.Cut;
-        Find<ComboBox>(window, "RundownModePicker").SelectedIndex = (int)RundownMode.Auto;
+        Find<ListBox>(window, "RundownModePicker").SelectedIndex = (int)RundownMode.Auto;
         await FaderStudio.UntilAsync(() => rows[0].StartedAt is not null, "T1 en Auto");
         await ReadyAsync(studio, PlayerId.DeckB, rows[1]);
         studio.Console.Fader(B, .8f);

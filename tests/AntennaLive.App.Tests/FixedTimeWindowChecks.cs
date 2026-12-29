@@ -138,7 +138,7 @@ internal static class FixedTimeWindowChecks
         await Session.ReadyAsync(rows[0]);
         var at = Fix(session, rows[0], 2, FixedTimeMode.Hard);
         await Session.ReadyAsync(rows[0]);
-        session.Find<ComboBox>("RundownModePicker").SelectedIndex = (int)RundownMode.Auto;
+        session.Find<ListBox>("RundownModePicker").SelectedIndex = (int)RundownMode.Auto;
         await Task.Delay(500); // Rien ne doit partir en avance : il n'y a pas d'état à attendre.
         Assert.Null(rows[0].StartedAt);
         Assert.EndsWith("à combler", Counter(session).Drift);
