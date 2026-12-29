@@ -58,7 +58,7 @@ internal static class InternalMixWindowChecks
             var deckB = Find<DeckView>(window, "DeckB");
             Assert.True(deckB.IsEnabled);
             Assert.Equal(Strings.MixRoute, deckB.Route.Text);
-            Find<ComboBox>(window, "RundownModePicker").SelectedIndex = (int)RundownMode.Auto;
+            Find<ListBox>(window, "RundownModePicker").SelectedIndex = (int)RundownMode.Auto;
             await FaderStudio.UntilAsync(() => studio.IsPlaying(PlayerId.DeckB), "T2 enchaîné sur B");
             await FaderStudio.UntilAsync(() => deckB.Meter.Reading.Left > .5, "vumètre B");
 

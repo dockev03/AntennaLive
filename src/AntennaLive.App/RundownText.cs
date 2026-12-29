@@ -16,6 +16,8 @@ public static class RundownText
     public static string BadgeRefused => Resources.GetString(nameof(BadgeRefused))!;
     public static string BadgeMissing => Resources.GetString(nameof(BadgeMissing))!;
     public static string MissingNext => Resources.GetString(nameof(MissingNext))!;
+    public static string Add => Resources.GetString(nameof(Add))!;
+    public static string SelectionHint => Resources.GetString(nameof(SelectionHint))!;
     public static string AddStop => Resources.GetString(nameof(AddStop))!;
     public static string AddMicrophone => Resources.GetString(nameof(AddMicrophone))!;
     public static string AddNote => Resources.GetString(nameof(AddNote))!;

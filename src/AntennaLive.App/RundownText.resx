@@ -7,6 +7,8 @@
   <data name="BadgeComment" xml:space="preserve"><value>PRÉPA</value></data>
   <data name="BadgeMissing" xml:space="preserve"><value>ABSENT</value></data>
   <data name="MissingNext" xml:space="preserve"><value>Le prochain titre n’est plus dans la médiathèque. Retirez la ligne ou placez un autre titre en tête.</value></data>
+  <data name="Add" xml:space="preserve"><value>+ Ajouter</value></data>
+  <data name="SelectionHint" xml:space="preserve"><value>Touchez une ligne du conducteur pour agir dessus.</value></data>
   <data name="AddStop" xml:space="preserve"><value>+ Stop</value></data>
   <data name="AddMicrophone" xml:space="preserve"><value>+ Micro</value></data>
   <data name="AddNote" xml:space="preserve"><value>+ Note</value></data>

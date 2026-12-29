@@ -400,7 +400,7 @@ internal static class AdBreakWindowChecks
             await RefusedAsync(rows[0], Notice(refusal, taken));
             Assert.True(rows[1].IsAdBreakRefused);
             await NothingToLaunchAsync(studio, session);
-            session.Find<ComboBox>("RundownModePicker").SelectedIndex = (int)RundownMode.Auto;
+            session.Find<ListBox>("RundownModePicker").SelectedIndex = (int)RundownMode.Auto;
             await NothingToLaunchAsync(studio, session);
         }
     }
@@ -577,7 +577,7 @@ internal static class AdBreakWindowChecks
         await Session.ReadyAsync(playing);
         session.Click("StartRundownButton");
         await FaderStudio.UntilAsync(() => playing.StartedAt is not null, "titre lancé");
-        session.Find<ComboBox>("RundownModePicker").SelectedIndex = (int)RundownMode.Auto;
+        session.Find<ListBox>("RundownModePicker").SelectedIndex = (int)RundownMode.Auto;
         var wanted = DateTimeOffset.Now.AddSeconds(4);
         var at = wanted.AddTicks(-(wanted.Ticks % TimeSpan.TicksPerSecond));
         var rows = await ProposeAsync(portal, session, portal.Fake.Screen(Guid.NewGuid(), at, "strict", (spot, "spot", 1), (spot, "spot", 1)), 2);

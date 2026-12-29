@@ -73,7 +73,7 @@ internal static class MediaWorkflowWindowChecks
         Assert.Equal(LibraryText.OutsideValidity, session.Find<TextBlock>("RundownStatus").Text);
         Assert.Null(rows[0].StartedAt);
 
-        session.Find<ComboBox>("RundownModePicker").SelectedIndex = (int)RundownMode.Auto;
+        session.Find<ListBox>("RundownModePicker").SelectedIndex = (int)RundownMode.Auto;
         await FaderStudio.UntilAsync(() => rows[2].StartedAt is not null, "titre valide en Auto");
         Assert.All(rows[..2], row =>
         {

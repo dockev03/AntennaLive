@@ -134,7 +134,7 @@ Mêmes règles que le MVP. La V1 démarre sans attendre la recette 09, différé
 | [x] | 32a | Icône de l'application : exécutable, fenêtres, barre des tâches | PER-13 |
 | [x] | 32b | Contrôles modernes : ascenseurs, listes déroulantes, champs de saisie, menus et infobulles | PER-14 |
 | [x] | 32c 🧠 | Réglages réunis derrière un seul bouton | PER-15 |
-| [ ] | 32d | Conducteur allégé : mode en trois boutons, menu Ajouter, actions de la ligne sélectionnée | PER-16 |
+| [x] | 32d | Conducteur allégé : mode en trois boutons, menu Ajouter, actions de la ligne sélectionnée | PER-16 |
 | [ ] | 32e | Cart wall, cartoucheur et médiathèque alignés sur le nouveau style | PER-17 |
 | [ ] | 19a ⏳ | Touches User Assign, déclenchement par touche ON de tranche | X32-06 X32-07 |
 | [ ] | 19b 🧠 ⏳ | Enregistrement de l'émission depuis la sortie programme X32 | ANI-06 |
