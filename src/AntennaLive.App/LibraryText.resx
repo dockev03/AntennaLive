@@ -205,4 +205,9 @@
   <data name="UnmarkFrench" xml:space="preserve"><value>Retirer FR</value></data>
   <data name="FrenchMarked" xml:space="preserve"><value>Étiquette FR ajoutée : {0} titre(s).</value></data>
   <data name="FrenchUnmarked" xml:space="preserve"><value>Étiquette FR retirée : {0} titre(s).</value></data>
+  <data name="Tools" xml:space="preserve"><value>Outils ▾</value></data>
+  <data name="Transfer" xml:space="preserve"><value>Importer / exporter ▾</value></data>
+  <data name="Classify" xml:space="preserve"><value>Autres actions ▾</value></data>
+  <data name="NoSelection" xml:space="preserve"><value>Aucun titre sélectionné</value></data>
+  <data name="SelectedCount" xml:space="preserve"><value>{0} titres sélectionnés</value></data>
 </root>

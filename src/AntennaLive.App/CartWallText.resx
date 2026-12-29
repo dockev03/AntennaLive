@@ -96,4 +96,7 @@
   <data name="PageOutsideGrid" xml:space="preserve"><value>Case hors de la grille de la page</value></data>
   <data name="PageInvalidSettings" xml:space="preserve"><value>Réglages de la case invalides</value></data>
   <data name="PageDuplicateCell" xml:space="preserve"><value>Case déjà définie plus haut dans le fichier</value></data>
+  <data name="GroupPages" xml:space="preserve"><value>Pages</value></data>
+  <data name="GroupGrid" xml:space="preserve"><value>Grille et fondu</value></data>
+  <data name="GroupProfile" xml:space="preserve"><value>Profil</value></data>
 </root>

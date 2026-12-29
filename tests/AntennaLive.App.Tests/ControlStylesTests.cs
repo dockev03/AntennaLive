@@ -123,7 +123,55 @@ public sealed class ControlStylesTests
         });
     });
 
-    /// <summary>Fonds des cases du cart wall au repos (texte du thème) et en lecture (texte blanc).</summary>
+    /// <summary>Onglets de pages du cart wall (PER-17) : le style Segment, sélectionné ou non.</summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("Theme.Light.xaml")]
+    [InlineData("Theme.HighContrast.xaml")]
+    public void CartPageTabsStayReadable(string? palette) => OnStaThread(() =>
+    {
+        var host = Host(palette, "Buttons.xaml");
+        var style = (Style)host.FindResource("Segment");
+        var tabs = new[] { false, true }.Select(selected =>
+            Add(host, new ListBoxItem { Content = "Page", Style = style, IsSelected = selected })).ToArray();
+        Arrange(host);
+
+        Assert.All(tabs, tab =>
+        {
+            var surface = (Border)tab.Template.FindName("Surface", tab);
+            double ratio = Contrast(tab.Foreground, surface.Background);
+            Assert.True(ratio >= MinimumContrast, $"sélectionné {tab.IsSelected} : {ratio:F1}");
+            Assert.True(tab.ActualHeight >= TouchTargets.Minimum);
+        });
+    });
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("Theme.Light.xaml")]
+    [InlineData("Theme.HighContrast.xaml")]
+    public void CheckBoxTextFollowsTheTheme(string? palette) => OnStaThread(() =>
+    {
+        var host = Host(palette, "Buttons.xaml");
+        var box = Add(host, new CheckBox { Content = "x" });
+        Arrange(host);
+
+        double ratio = Contrast(box.Foreground, (Brush)host.FindResource("BackgroundBrush"));
+        Assert.True(ratio >= MinimumContrast, $"{ratio:F1}");
+    });
+
+    /// <summary>La bordure qui met en avant Lecture sur une cartouche (CAR-06) est bien dessinée.</summary>
+    [Fact]
+    public void ButtonsDrawTheBorderTheyAreGiven() => OnStaThread(() =>
+    {
+        var host = Host(null, "Buttons.xaml");
+        var button = Add(host, new Button { Content = "x", BorderThickness = new Thickness(3), BorderBrush = Brushes.White });
+        Arrange(host);
+
+        var surface = (Border)button.Template.FindName("Surface", button);
+        Assert.Equal((new Thickness(3), (Brush)Brushes.White), (surface.BorderThickness, surface.BorderBrush));
+    });
+
+    /// <summary>Fonds des cases du cart wall au repos, en lecture et en fin de lecture, et de la catégorie choisie.</summary>
     [Theory]
     [InlineData(null)]
     [InlineData("Theme.Light.xaml")]
@@ -134,7 +182,8 @@ public sealed class ControlStylesTests
         foreach (var (text, background) in new[]
         {
             ("TextBrush", "SurfaceBrush"), ("TextBrush", "SurfaceRaisedBrush"),
-            ("OnStrongBrush", "OnAirBrush")
+            ("OnStrongBrush", "OnAirBrush"), ("OnAirEndingTextBrush", "OnAirEndingBrush"),
+            ("OnStrongBrush", "SelectionBrush"), ("OnStrongBrush", "ControlBrush")
         })
         {
             double ratio = Contrast((Brush)host.FindResource(text), (Brush)host.FindResource(background));

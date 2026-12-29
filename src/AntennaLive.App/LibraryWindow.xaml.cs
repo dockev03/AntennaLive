@@ -1,6 +1,7 @@
 using AntennaLive.Core;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using AntennaLive.Audio;
 using AntennaLive.Library;
@@ -51,6 +52,9 @@ public partial class LibraryWindow : Window
         processing = services?.GetService(typeof(ProcessingPreferences)) as ProcessingPreferences;
         ProcessingButton.Visibility = SimplifiedView.Resolve(processing is not null, ProcessingButton);
         Preview = new StudioPreview(output);
+        // Un choix dans un menu le referme, après l'action elle-même.
+        foreach (var menu in new[] { ToolsMenu, TransferMenu, ClassifyMenu })
+            menu.Child.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler((_, _) => menu.IsOpen = false));
         DataContext = this.model = model;
         model.PropertyChanged += (_, e) =>
         {
@@ -107,6 +111,25 @@ public partial class LibraryWindow : Window
 
     /// <summary>Le portail a changé des chroniques : relire au prochain tour.</summary>
     internal void RequestCatalogRefresh() => catalogRefreshRequested = true;
+
+    private void MenuClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: Popup menu })
+            menu.IsOpen = !menu.IsOpen;
+    }
+
+    /// <summary>Le cadre du bas porte le nom de la sélection ; sans elle, ses actions sont grisées (PER-17).</summary>
+    private void SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        int count = Tracks.SelectedItems.Count;
+        SelectionActions.IsEnabled = PreviewStart.IsEnabled = PreviewEnd.IsEnabled = count > 0;
+        SelectionTitle.Text = count switch
+        {
+            0 => LibraryText.NoSelection,
+            1 => ((MediaRow)Tracks.SelectedItems[0]!).Track.Title,
+            _ => string.Format(LibraryText.SelectedCount, count)
+        };
+    }
 
     private async void CheckFilesClick(object sender, RoutedEventArgs e)
     {

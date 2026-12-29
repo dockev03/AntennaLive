@@ -7,6 +7,11 @@ public static class LibraryText
 {
     private static readonly ResourceManager Resources = new("AntennaLive.App.LibraryText", typeof(LibraryText).Assembly);
 
+    public static string Tools => Resources.GetString(nameof(Tools))!;
+    public static string Transfer => Resources.GetString(nameof(Transfer))!;
+    public static string Classify => Resources.GetString(nameof(Classify))!;
+    public static string NoSelection => Resources.GetString(nameof(NoSelection))!;
+    public static string SelectedCount => Resources.GetString(nameof(SelectedCount))!;
     public static string Metadata => Resources.GetString(nameof(Metadata))!;
     public static string TrackNumber => Resources.GetString(nameof(TrackNumber))!;
     public static string TrackCount => Resources.GetString(nameof(TrackCount))!;

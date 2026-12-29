@@ -22,6 +22,10 @@ public sealed class MediaCornerView : StackPanel
     public static readonly DependencyProperty PartProperty = DependencyProperty.Register(
         nameof(Part), typeof(CornerPart), typeof(MediaCornerView), new PropertyMetadata(CornerPart.Both, (d, _) => ((MediaCornerView)d).Refresh()));
 
+    public static readonly DependencyProperty TempoBrushKeyProperty = DependencyProperty.Register(
+        nameof(TempoBrushKey), typeof(string), typeof(MediaCornerView),
+        new PropertyMetadata("MutedBrush", (d, e) => ((MediaCornerView)d).tempo.SetResourceReference(TextBlock.ForegroundProperty, e.NewValue)));
+
     private readonly Image cover = new() { Stretch = Stretch.UniformToFill, HorizontalAlignment = HorizontalAlignment.Right };
     private readonly Border coverFrame = new()
     {
@@ -45,7 +49,7 @@ public sealed class MediaCornerView : StackPanel
         coverFrame.Child = cover;
         Children.Add(tempo);
         Children.Add(coverFrame);
-        tempo.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
+        tempo.SetResourceReference(TextBlock.ForegroundProperty, TempoBrushKey);
         tempo.SetResourceReference(TextBlock.FontSizeProperty, "FontSizeSmall");
         Resize();
     }
@@ -67,6 +71,13 @@ public sealed class MediaCornerView : StackPanel
     {
         get => (CornerPart)GetValue(PartProperty);
         set => SetValue(PartProperty, value);
+    }
+
+    /// <summary>Pinceau du BPM : celui du texte quand le fond est un aplat (case en lecture, cartouche à l'antenne).</summary>
+    public string TempoBrushKey
+    {
+        get => (string)GetValue(TempoBrushKeyProperty);
+        set => SetValue(TempoBrushKeyProperty, value);
     }
 
     private MediaDecor current = MediaDecor.None;

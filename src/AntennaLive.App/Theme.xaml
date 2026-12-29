@@ -42,6 +42,7 @@
     <SolidColorBrush x:Key="AlertRedBrush" Color="#B3122B"/>
     <SolidColorBrush x:Key="OnAirBorderBrush" Color="#FF8494"/>
     <SolidColorBrush x:Key="OnAirEndingBrush" Color="#DA2441"/>
+    <SolidColorBrush x:Key="OnAirEndingTextBrush" Color="#FFFFFF"/>
 
     <!-- Antenne : ON AIR et panique -->
     <SolidColorBrush x:Key="OnAirBrush" Color="#C4281C"/>

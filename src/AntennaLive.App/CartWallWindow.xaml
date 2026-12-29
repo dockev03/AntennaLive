@@ -37,7 +37,7 @@
                                     </DockPanel>
                                     <TextBlock DockPanel.Dock="Bottom" Text="{Binding TimeText}" FontFamily="{StaticResource DigitsFont}"
                                                FontSize="{StaticResource FontSizeDigits}" FontWeight="Bold" HorizontalAlignment="Right"/>
-                                    <local:MediaCornerView DockPanel.Dock="Right" VerticalAlignment="Top" Margin="4,2,0,0" CoverSize="40" HorizontalAlignment="Right"
+                                    <local:MediaCornerView x:Name="Corner" DockPanel.Dock="Right" VerticalAlignment="Top" Margin="4,2,0,0" CoverSize="40" HorizontalAlignment="Right"
                                                            MediaId="{Binding MediaId}"/>
                                     <StackPanel VerticalAlignment="Center">
                                         <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis"
@@ -77,12 +77,15 @@
                                 <Setter TargetName="LaneBadge" Property="Foreground" Value="{StaticResource OnStrongBrush}"/>
                                 <Setter TargetName="Surface" Property="BorderBrush" Value="{StaticResource OnAirBorderBrush}"/>
                                 <Setter TargetName="Bar" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="Corner" Property="TempoBrushKey" Value="OnStrongBrush"/>
                             </DataTrigger>
                             <DataTrigger Binding="{Binding IsEnding}" Value="True">
                                 <Setter TargetName="Surface" Property="Background" Value="{StaticResource OnAirEndingBrush}"/>
-                                <Setter Property="Foreground" Value="{StaticResource OnStrongBrush}"/>
-                                <Setter TargetName="Number" Property="Foreground" Value="{StaticResource OnStrongBrush}"/>
-                                <Setter TargetName="LaneBadge" Property="Foreground" Value="{StaticResource OnStrongBrush}"/>
+                                <Setter Property="Foreground" Value="{StaticResource OnAirEndingTextBrush}"/>
+                                <Setter TargetName="Number" Property="Foreground" Value="{StaticResource OnAirEndingTextBrush}"/>
+                                <Setter TargetName="LaneBadge" Property="Foreground" Value="{StaticResource OnAirEndingTextBrush}"/>
+                                <Setter TargetName="Bar" Property="Foreground" Value="{StaticResource OnAirEndingTextBrush}"/>
+                                <Setter TargetName="Corner" Property="TempoBrushKey" Value="OnAirEndingTextBrush"/>
                             </DataTrigger>
                             <DataTrigger Binding="{Binding IsDropTarget}" Value="True">
                                 <Setter TargetName="Surface" Property="BorderBrush" Value="{StaticResource OkBrush}"/>
@@ -95,26 +98,11 @@
                 </Setter.Value>
             </Setter>
         </Style>
-        <Style x:Key="PageTab" TargetType="ListBoxItem">
-            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
-            <Setter Property="Padding" Value="16,9"/>
-            <Setter Property="MinHeight" Value="48"/>
-            <Setter Property="Margin" Value="0,0,4,0"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ListBoxItem">
-                        <Border x:Name="Tab" CornerRadius="6" Background="{StaticResource ControlBrush}" Padding="{TemplateBinding Padding}">
-                            <ContentPresenter/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Tab" Property="Background" Value="{StaticResource OkBrush}"/>
-                                <Setter Property="Foreground" Value="{StaticResource BackgroundBrush}"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
+        <Style x:Key="GroupTitle" TargetType="TextBlock">
+            <Setter Property="Width" Value="120"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
     </Window.Resources>
     <DockPanel Margin="16">
@@ -130,7 +118,7 @@
             <TextBlock DockPanel.Dock="Right" Text="{Binding PageLabel}" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"
                        Margin="12,0,0,0"/>
             <ListBox x:Name="PageTabs" ItemsSource="{Binding Pages}" SelectedItem="{Binding SelectedPage, Mode=TwoWay}"
-                     ItemContainerStyle="{StaticResource PageTab}" Background="Transparent" BorderThickness="0"
+                     ItemContainerStyle="{StaticResource Segment}" Background="Transparent" BorderThickness="0"
                      ScrollViewer.VerticalScrollBarVisibility="Disabled"
                      ScrollViewer.HorizontalScrollBarVisibility="Auto"
                      AutomationProperties.Name="{x:Static local:CartWallText.CartWall}">
@@ -141,7 +129,7 @@
                 </ListBox.ItemsPanel>
                 <ListBox.ItemTemplate>
                     <DataTemplate>
-                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding Name}"/>
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
@@ -189,35 +177,50 @@
                 <TextBlock Text="{x:Static local:CartWallText.Offline}" Foreground="{StaticResource ErrorTextBrush}" TextWrapping="Wrap"/>
             </Border>
             <Expander Header="{x:Static local:CartWallText.PagesAndGrid}" Margin="0,6,0,0" Foreground="{StaticResource TextBrush}">
-                <WrapPanel Margin="0,6,0,0">
-                    <TextBlock Text="{x:Static local:CartWallText.PageName}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                    <TextBox x:Name="PageName" Width="170" Padding="6,4" Margin="0,0,6,0"
-                             Text="{Binding SelectedPage.Name, Mode=OneWay}"
-                             AutomationProperties.Name="{x:Static local:CartWallText.PageName}"/>
-                    <Button Content="{x:Static local:CartWallText.AddPage}" Click="AddPageClick"/>
-                    <Button Content="{x:Static local:CartWallText.RenamePage}" Click="RenamePageClick"/>
-                    <Button Content="{x:Static local:CartWallText.DeletePage}" Click="DeletePageClick"/>
-                    <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:CartWallText.PageExport}" Click="ExportPageClick"/>
-                    <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:CartWallText.PageImport}" Click="ImportPageClick"/>
-                    <TextBlock Text="{x:Static local:CartWallText.Columns}" VerticalAlignment="Center" Margin="16,0,6,0"/>
-                    <TextBox x:Name="GridColumns" Width="42" Padding="6,4" Text="{Binding SelectedPage.Columns, Mode=OneWay}"
-                             AutomationProperties.Name="{x:Static local:CartWallText.Columns}"/>
-                    <TextBlock Text="{x:Static local:CartWallText.Rows}" VerticalAlignment="Center" Margin="10,0,6,0"/>
-                    <TextBox x:Name="GridRows" Width="42" Padding="6,4" Text="{Binding SelectedPage.Rows, Mode=OneWay}"
-                             AutomationProperties.Name="{x:Static local:CartWallText.Rows}"/>
-                    <Button Content="{x:Static local:CartWallText.ApplyGrid}" Click="ApplyGridClick"/>
-                    <TextBlock Text="{x:Static local:CartWallText.ProfileName}" VerticalAlignment="Center" Margin="16,0,6,0"/>
-                    <TextBox x:Name="ProfileNameBox" Width="150" Padding="6,4" Margin="0,0,6,0"
-                             Text="{Binding SelectedPresenter.Name, Mode=OneWay}"
-                             AutomationProperties.Name="{x:Static local:CartWallText.ProfileName}"/>
-                    <Button Content="{x:Static local:CartWallText.AddProfile}" Click="AddProfileClick"/>
-                    <Button Content="{x:Static local:CartWallText.RenameProfile}" Click="RenameProfileClick"/>
-                    <Button Content="{x:Static local:CartWallText.DeleteProfile}" Click="DeleteProfileClick"/>
-                    <TextBlock Text="{x:Static local:CartWallText.StopFade}" VerticalAlignment="Center" Margin="16,0,6,0"/>
-                    <TextBox x:Name="StopFadeBox" Width="56" Padding="6,4" Text="{Binding StopFadeMilliseconds, Mode=OneWay}"
-                             AutomationProperties.Name="{x:Static local:CartWallText.StopFade}"/>
-                    <Button Content="{x:Static local:CartWallText.ApplyStopFade}" Click="ApplyStopFadeClick"/>
-                </WrapPanel>
+                <StackPanel Margin="0,6,0,0">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Left" Style="{StaticResource GroupTitle}" Text="{x:Static local:CartWallText.GroupPages}"/>
+                        <WrapPanel>
+                            <TextBlock Text="{x:Static local:CartWallText.PageName}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBox x:Name="PageName" Width="170" Padding="6,4" Margin="0,0,6,0"
+                                     Text="{Binding SelectedPage.Name, Mode=OneWay}"
+                                     AutomationProperties.Name="{x:Static local:CartWallText.PageName}"/>
+                            <Button Content="{x:Static local:CartWallText.AddPage}" Click="AddPageClick"/>
+                            <Button Content="{x:Static local:CartWallText.RenamePage}" Click="RenamePageClick"/>
+                            <Button Content="{x:Static local:CartWallText.DeletePage}" Click="DeletePageClick"/>
+                            <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:CartWallText.PageExport}" Click="ExportPageClick"/>
+                            <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:CartWallText.PageImport}" Click="ImportPageClick"/>
+                        </WrapPanel>
+                    </DockPanel>
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Left" Style="{StaticResource GroupTitle}" Text="{x:Static local:CartWallText.GroupGrid}"/>
+                        <WrapPanel>
+                            <TextBlock Text="{x:Static local:CartWallText.Columns}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBox x:Name="GridColumns" Width="42" Padding="6,4" Text="{Binding SelectedPage.Columns, Mode=OneWay}"
+                                     AutomationProperties.Name="{x:Static local:CartWallText.Columns}"/>
+                            <TextBlock Text="{x:Static local:CartWallText.Rows}" VerticalAlignment="Center" Margin="10,0,6,0"/>
+                            <TextBox x:Name="GridRows" Width="42" Padding="6,4" Text="{Binding SelectedPage.Rows, Mode=OneWay}"
+                                     AutomationProperties.Name="{x:Static local:CartWallText.Rows}"/>
+                            <Button Content="{x:Static local:CartWallText.ApplyGrid}" Click="ApplyGridClick"/>
+                            <TextBlock Text="{x:Static local:CartWallText.StopFade}" VerticalAlignment="Center" Margin="16,0,6,0"/>
+                            <TextBox x:Name="StopFadeBox" Width="56" Padding="6,4" Text="{Binding StopFadeMilliseconds, Mode=OneWay}"
+                                     AutomationProperties.Name="{x:Static local:CartWallText.StopFade}"/>
+                            <Button Content="{x:Static local:CartWallText.ApplyStopFade}" Click="ApplyStopFadeClick"/>
+                        </WrapPanel>
+                    </DockPanel>
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Left" Style="{StaticResource GroupTitle}" Text="{x:Static local:CartWallText.GroupProfile}"/>
+                        <WrapPanel>
+                            <TextBlock Text="{x:Static local:CartWallText.ProfileName}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBox x:Name="ProfileNameBox" Width="150" Padding="6,4" Margin="0,0,6,0"
+                                     Text="{Binding SelectedPresenter.Name, Mode=OneWay}"
+                                     AutomationProperties.Name="{x:Static local:CartWallText.ProfileName}"/>
+                            <Button Content="{x:Static local:CartWallText.AddProfile}" Click="AddProfileClick"/>
+                            <Button Content="{x:Static local:CartWallText.RenameProfile}" Click="RenameProfileClick"/>
+                            <Button Content="{x:Static local:CartWallText.DeleteProfile}" Click="DeleteProfileClick"/>
+                        </WrapPanel>
+                    </DockPanel>
+                </StackPanel>
             </Expander>
         </StackPanel>
         <ItemsControl ItemsSource="{Binding Buttons}" Focusable="False">
