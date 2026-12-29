@@ -199,7 +199,7 @@ public sealed class H24ReturnServiceTests
         Assert.Equal(H24ReturnStatus.Connecting, rig.Service.Snapshot.Status);
         await rig.ConnectedAsync(2);
         Assert.Equal("autre.test", rig.Decoders.LastSource!.Host);
-        Assert.True(rig.Decoders.First.Disposed);
+        await FaderStudio.UntilAsync(() => rig.Decoders.First.Disposed, "ancien flux fermé");
     }
 
     [Fact]
