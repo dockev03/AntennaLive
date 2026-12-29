@@ -17,8 +17,8 @@ public partial class MainWindow : Window
     private readonly StudioPlayers players;
     private readonly StudioOutput output;
     private readonly StudioPreview preview;
-    private readonly RoutingSettings settings;
-    private readonly FadePreferences fadePreferences;
+    private readonly SettingRepository rundownSettings;
+    private readonly SettingsWindow settingsWindow;
     private readonly Func<LibraryWindow> createLibrary;
     private readonly MediaRepository? mediaRepository;
     private readonly MediaNoteRepository? mediaNotes;
@@ -33,8 +33,6 @@ public partial class MainWindow : Window
     private readonly CancellationTokenSource lifetime = new();
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(1.0 / 30) };
     private readonly DispatcherTimer estimatesTimer = new() { Interval = TimeSpan.FromSeconds(1) };
-    private readonly ComboBox[] pairs = new ComboBox[RoutingMatrix.PlayerCount];
-    private readonly TextBlock[] labels = new TextBlock[RoutingMatrix.PlayerCount];
     private readonly string?[] files = new string?[RoutingMatrix.PlayerCount];
     private readonly string?[] preparedFiles = new string?[RoutingMatrix.PlayerCount];
     private int loadingIndex = -1;
@@ -51,6 +49,8 @@ public partial class MainWindow : Window
         IncidentNoteRepository? incidents = null)
     {
         InitializeComponent();
+        settingsWindow = new SettingsWindow(players, output, settings, fadePreferences, rundownSettings, lifetime.Token);
+        InitializeSettings();
         mediaRepository = media;
         this.mediaNotes = mediaNotes;
         this.incidents = incidents;
@@ -76,8 +76,6 @@ public partial class MainWindow : Window
         this.players = players;
         this.output = output;
         preview = new StudioPreview(output);
-        this.settings = settings;
-        this.fadePreferences = fadePreferences;
         this.createLibrary = createLibrary;
         this.rundownClock = rundownClock;
         this.rundownSettings = rundownSettings;
@@ -87,7 +85,6 @@ public partial class MainWindow : Window
         InitializeShortcuts();
         InitializeRundownFile(rundownStore);
         InitializeRehearsal();
-        ShowRundownAlerts();
         RefreshRundownEstimates();
         ConfigureDeck(DeckA, PlayerId.DeckA, 'A');
         ConfigureDeck(DeckB, PlayerId.DeckB, 'B');
@@ -205,71 +202,17 @@ public partial class MainWindow : Window
     internal async Task LoadSettingsAsync(CancellationToken token)
     {
         await LoadLayoutAsync(token);
-        await LoadRundownAlertsAsync(token);
         await LoadPanicFadeAsync(token);
         await LoadShortcutsAsync(token);
-        await LoadDevicesAsync(token);
-        await LoadSilenceAsync(token);
-        await LoadLimiterAsync(token);
-        await LoadBeatMixAsync(token);
-        bool validFades = await fadePreferences.LoadAsync(token);
-        ShowDefaults();
-        if (!validFades)
-            FadeStatus.Text = Strings.FadeLoadError;
-
-        if (!await settings.LoadAsync(token))
-        {
-            Connect.IsEnabled = false;
-            RoutingStatus.Text = Strings.InvalidRouting;
-        }
-
-        string[] names = [
-            string.Format(Strings.Deck, 'A'), string.Format(Strings.Deck, 'B'),
-            .. "ABCD".Select(letter => string.Format(Strings.Wall, letter)),
-            .. Enumerable.Range(1, 8).Select(number => string.Format(Strings.Cartridge, number)),
-            Strings.Preview
-        ];
-        string[] choices = Enumerable.Range(0, RoutingMatrix.ChannelCount / 2)
-            .Select(i => string.Format(Strings.Pair, 2 * i + 1, 2 * i + 2)).ToArray();
-        for (int i = 0; i < names.Length; i++)
-        {
-            var row = new DockPanel { Margin = new Thickness(0, 2, 4, 2) };
-            var pair = new ComboBox { ItemsSource = choices, Width = 96, SelectedIndex = players.Routing[(PlayerId)i] / 2 };
-            AutomationProperties.SetName(pair, names[i]);
-            pair.SelectionChanged += (_, _) =>
-            {
-                RoutingStatus.Foreground = Themed("WarningBrush");
-                RoutingStatus.Text = Strings.Unsaved;
-            };
-            DockPanel.SetDock(pair, Dock.Right);
-            row.Children.Add(pairs[i] = pair);
-            row.Children.Add(labels[i] = new TextBlock { Text = names[i], VerticalAlignment = VerticalAlignment.Center });
-            Routes.Children.Add(row);
-        }
-        SourcePicker.ItemsSource = names;
+        await settingsWindow.LoadAsync(token);
+        SourcePicker.ItemsSource = SettingsWindow.PlayerNames();
         SourcePicker.SelectedIndex = 0;
         await LoadRundownAsync(token);
-    }
-
-    private async void ApplyClick(object sender, RoutedEventArgs e)
-    {
-        Routes.IsEnabled = Apply.IsEnabled = false;
-        RoutingStatus.Foreground = Themed("ErrorTextBrush");
-        try
+        if (!settingsWindow.IsRoutingValid)
         {
-            var matrix = new RoutingMatrix(pairs.Select(pair => 2 * pair.SelectedIndex + 1).ToArray());
-            await settings.SaveAsync(matrix, lifetime.Token);
-            diagnostics?.UpdatePair();
-            Connect.IsEnabled = true;
-            RoutingStatus.Foreground = Themed("AccentBrush");
-            RoutingStatus.Text = Strings.Saved;
-        }
-        catch (ArgumentException) { RoutingStatus.Text = Strings.Duplicate; }
-        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
-        catch (Exception) { RoutingStatus.Text = Strings.SaveError; }
-        finally
-        {
-            Routes.IsEnabled = Apply.IsEnabled = true;
+            // L'activation est bloquée : la raison se lit ici, sans ouvrir les réglages.
+            Connect.IsEnabled = false;
+            Error.Text = Strings.InvalidRouting;
         }
     }
 
@@ -288,7 +231,7 @@ public partial class MainWindow : Window
             if (!output.IsAudible((PlayerId)SourcePicker.SelectedIndex))
                 SourcePicker.SelectedIndex = 0;
             bannerModel.SetAudio(output.Mode, output.IsFallback);
-            RefreshLatency();
+            settingsWindow.RefreshLatency();
             Connection.Visibility = Visibility.Collapsed;
             Transport.Visibility = Visibility.Visible;
             timer.Start();
@@ -319,8 +262,7 @@ public partial class MainWindow : Window
         Status.Text = Strings.Status;
         Status.Foreground = Themed("MutedBrush");
         Error.Text = lost ? Strings.DeviceError : "";
-        foreach (var label in labels)
-            label.Foreground = Themed("TextBrush");
+        settingsWindow.ShowActivity(online: false);
         try
         {
             await output.StopAsync(lifetime.Token);
@@ -352,52 +294,6 @@ public partial class MainWindow : Window
         int index = SourcePicker.SelectedIndex;
         FileName.Text = files[index] ?? Strings.Empty;
         NextFile.Text = preparedFiles[index] is { } name ? string.Format(Strings.Ready, name) : Strings.NoNext;
-    }
-
-    private void ShowDefaults()
-    {
-        var fades = players.DefaultFades;
-        FadeIn.Text = fades.FadeIn.TotalMilliseconds.ToString("F0");
-        FadeOut.Text = fades.FadeOut.TotalMilliseconds.ToString("F0");
-        Crossfade.Text = fades.Crossfade.TotalMilliseconds.ToString("F0");
-        Curve.SelectedIndex = (int)fades.Curve;
-        FadeStatus.Text = "";
-    }
-
-    private void ResetFadesClick(object sender, RoutedEventArgs e) => ShowDefaults();
-
-    private FadeSettings? ReadFades()
-    {
-        FadeStatus.Foreground = Themed("ErrorTextBrush");
-        if (!int.TryParse(FadeIn.Text, out int attack) || attack < 0 ||
-            !int.TryParse(FadeOut.Text, out int release) || release < 0 ||
-            !int.TryParse(Crossfade.Text, out int overlap) || overlap < 0)
-        {
-            FadeStatus.Text = Strings.InvalidFades;
-            return null;
-        }
-        FadeStatus.Text = "";
-        return new FadeSettings(TimeSpan.FromMilliseconds(attack), TimeSpan.FromMilliseconds(release),
-            TimeSpan.FromMilliseconds(overlap), (FadeCurve)Curve.SelectedIndex);
-    }
-
-    private async void SaveFadesClick(object sender, RoutedEventArgs e)
-    {
-        if (ReadFades() is not { } fades)
-            return;
-        FadeEditor.IsEnabled = Open.IsEnabled = Preload.IsEnabled = false;
-        try
-        {
-            await fadePreferences.SaveAsync(fades, lifetime.Token);
-            FadeStatus.Foreground = Themed("AccentBrush");
-            FadeStatus.Text = Strings.FadesSaved;
-        }
-        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
-        catch (Exception) { FadeStatus.Text = Strings.FadeSaveError; }
-        finally
-        {
-            FadeEditor.IsEnabled = Open.IsEnabled = Preload.IsEnabled = true;
-        }
     }
 
     private async void OpenClick(object sender, RoutedEventArgs e)
@@ -433,11 +329,12 @@ public partial class MainWindow : Window
     private async Task LoadFileAsync(int index, string path, PlaybackDisplay display, bool preload,
         PlaybackMarkers markers = default, MediaLoudness loudness = default, bool introLoop = false)
     {
-        if (!CanLoad(index) || ReadFades() is not { } fades)
+        if (!CanLoad(index))
             return;
 
+        var fades = players.DefaultFades;
         loadingIndex = index;
-        FadeEditor.IsEnabled = Open.IsEnabled = Preload.IsEnabled = StartNext.IsEnabled = false;
+        Open.IsEnabled = Preload.IsEnabled = StartNext.IsEnabled = false;
         Error.Text = "";
         try
         {
@@ -456,7 +353,6 @@ public partial class MainWindow : Window
                 files[index] = display.Title;
                 preparedFiles[index] = null;
             }
-            ShowDefaults();
             if (index == SourcePicker.SelectedIndex)
                 ShowFiles();
         }
@@ -465,7 +361,7 @@ public partial class MainWindow : Window
         finally
         {
             loadingIndex = -1;
-            FadeEditor.IsEnabled = Open.IsEnabled = Preload.IsEnabled = true;
+            Open.IsEnabled = Preload.IsEnabled = true;
         }
     }
 
@@ -521,13 +417,7 @@ public partial class MainWindow : Window
         RefreshRundown();
         ShowFixedTime();
         RefreshMeters();
-        for (int i = 0; i < labels.Length; i++)
-        {
-            bool active = players[(PlayerId)i].Snapshot.State is PlayerState.Playing or PlayerState.Ending;
-            var color = active ? Themed("AccentBrush") : Themed("TextBrush");
-            if (labels[i].Foreground != color)
-                labels[i].Foreground = color;
-        }
+        settingsWindow.ShowActivity(online: true);
 
         var snapshot = SelectedPlayer.Snapshot;
         bool playing = snapshot.State is PlayerState.Playing or PlayerState.Ending;
@@ -555,6 +445,7 @@ public partial class MainWindow : Window
         cartridgeModel?.Close();
         cartWallCore?.Close();
         FlushRegieNotes();
+        settingsWindow.CloseForGood();
         lifetime.Cancel();
         lifetime.Dispose();
         base.OnClosed(e);
@@ -644,8 +535,6 @@ public static class Strings
     public static string Curve => Resources.GetString(nameof(Curve))!;
     public static string Linear => Resources.GetString(nameof(Linear))!;
     public static string EqualPower => Resources.GetString(nameof(EqualPower))!;
-    public static string ResetFades => Resources.GetString(nameof(ResetFades))!;
-    public static string SaveFades => Resources.GetString(nameof(SaveFades))!;
     public static string FadesSaved => Resources.GetString(nameof(FadesSaved))!;
     public static string InvalidFades => Resources.GetString(nameof(InvalidFades))!;
     public static string FadeSaveError => Resources.GetString(nameof(FadeSaveError))!;

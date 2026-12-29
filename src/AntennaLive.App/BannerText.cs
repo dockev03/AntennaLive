@@ -24,7 +24,6 @@ public static class BannerText
     public static string AzuraCastLabel => Resources.GetString(nameof(AzuraCastLabel))!;
     public static string OnAirDeskLabel => Resources.GetString(nameof(OnAirDeskLabel))!;
     public static string Lights => Resources.GetString(nameof(Lights))!;
-    public static string Tools => Resources.GetString(nameof(Tools))!;
     public static string ErrorMarker => Resources.GetString(nameof(ErrorMarker))!;
     public static string FixedHard => Resources.GetString(nameof(FixedHard))!;
     public static string FixedSoft => Resources.GetString(nameof(FixedSoft))!;

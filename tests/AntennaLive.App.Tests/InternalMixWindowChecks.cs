@@ -39,8 +39,7 @@ internal static class InternalMixWindowChecks
             await window.LoadSettingsAsync(default);
             Assert.False(Find<DockPanel>(window, "ProgramPanel").IsVisible);
             // WPF impose le noir aux panneaux repliés : illisible sur le thème sombre.
-            foreach (var name in new[] { "ToolsExpander", "AlertSettings", "DeviceSettings", "LimiterEditor", "BeatMixEditor" })
-                Assert.Same(window.FindResource("TextBrush"), Find<Expander>(window, name).Foreground);
+            Assert.Same(window.FindResource("TextBrush"), Find<Expander>(window, "ManualDeck").Foreground);
             Find<Button>(window, button).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await FaderStudio.UntilAsync(() => Find<StackPanel>(window, "Transport").IsVisible, "mixage actif");
             Assert.Equal(degraded ? Strings.MixFallback : Strings.Mix, Find<TextBlock>(window, "Status").Text);
@@ -106,22 +105,22 @@ internal static class InternalMixWindowChecks
     private static void VerifyLimiterSettings(FaderStudio studio, MainWindow window)
     {
         Assert.Equal(new LimiterSettings(), studio.Output.Limiter);
-        Assert.True(Find<CheckBox>(window, "LimiterEnabled").IsChecked);
-        Assert.Equal("-1", Find<TextBox>(window, "LimiterCeiling").Text);
-        Assert.Equal("100", Find<TextBox>(window, "LimiterRelease").Text);
+        Assert.True(Find<CheckBox>(window.Settings, "LimiterEnabled").IsChecked);
+        Assert.Equal("-1", Find<TextBox>(window.Settings, "LimiterCeiling").Text);
+        Assert.Equal("100", Find<TextBox>(window.Settings, "LimiterRelease").Text);
         var latency = Assert.IsType<OutputLatency>(studio.Output.ProgramLatency);
         Assert.Equal(TimeSpan.FromMilliseconds(1), latency.Limiter);
         Assert.Equal(string.Format(LimiterText.LatencyProgram, LimiterEntry.Describe(latency)),
-            Find<TextBlock>(window, "LatencyStatus").Text.Split(Environment.NewLine)[0]);
+            Find<TextBlock>(window.Settings, "LatencyStatus").Text.Split(Environment.NewLine)[0]);
     }
 
     private static async Task VerifySilenceBackupAsync(FaderStudio studio, MainWindow window, StudioBannerModel banner, TestBackup backup)
     {
-        var enabled = Find<CheckBox>(window, "SilenceEnabled");
-        var duration = Find<TextBox>(window, "SilenceSeconds");
-        var save = Find<Button>(window, "SaveSilence");
+        var enabled = Find<CheckBox>(window.Settings, "SilenceEnabled");
+        var duration = Find<TextBox>(window.Settings, "SilenceSeconds");
+        var save = Find<Button>(window.Settings, "SaveSilence");
         Assert.False(enabled.IsChecked);
-        Assert.Equal("-55", Find<TextBox>(window, "SilenceThreshold").Text);
+        Assert.Equal("-55", Find<TextBox>(window.Settings, "SilenceThreshold").Text);
         Assert.Equal("5", duration.Text);
         enabled.IsChecked = true;
         duration.Text = "1";
@@ -161,7 +160,7 @@ internal static class InternalMixWindowChecks
     /// <summary>Choix des cartes, perte du casque, secours, coupure et retour, pendant que le programme joue (ADR-30).</summary>
     private static async Task VerifyHeadphonesAsync(FaderStudio studio, MainWindow window)
     {
-        var message = Find<TextBlock>(window, "DeviceStatus");
+        var message = Find<TextBlock>(window.Settings, "DeviceStatus");
         var status = Find<TextBlock>(window, "HeadphoneStatus");
         var pfl = Find<Button>(window, "RundownPfl");
         var pflStatus = Find<TextBlock>(window, "RundownPflStatus");
@@ -192,24 +191,24 @@ internal static class InternalMixWindowChecks
 
         // Une carte absente reste proposée sous son nom : actualiser ne perd pas le choix.
         Click("RefreshDevices");
-        await FaderStudio.UntilAsync(() => Find<StackPanel>(window, "DeviceEditor").IsEnabled, "cartes relues");
-        Assert.Equal(string.Format(DeviceText.Absent, "Carte phones"), Find<ComboBox>(window, "HeadphoneDevice").SelectedItem?.ToString());
+        await FaderStudio.UntilAsync(() => Find<StackPanel>(window.Settings, "DeviceEditor").IsEnabled, "cartes relues");
+        Assert.Equal(string.Format(DeviceText.Absent, "Carte phones"), Find<ComboBox>(window.Settings, "HeadphoneDevice").SelectedItem?.ToString());
         studio.Devices.Restore("phones");
         await FaderStudio.UntilAsync(() => pfl.IsEnabled && pflStatus.Text == "", "casque revenu");
         Assert.Equal(PlayerState.Empty, studio.State(PlayerId.Preview));
 
         async Task SaveAsync(int program, int headphones, int backup, string expected)
         {
-            Find<ComboBox>(window, "ProgramDevice").SelectedIndex = program;
-            Find<ComboBox>(window, "HeadphoneDevice").SelectedIndex = headphones;
-            Find<ComboBox>(window, "BackupDevice").SelectedIndex = backup;
+            Find<ComboBox>(window.Settings, "ProgramDevice").SelectedIndex = program;
+            Find<ComboBox>(window.Settings, "HeadphoneDevice").SelectedIndex = headphones;
+            Find<ComboBox>(window.Settings, "BackupDevice").SelectedIndex = backup;
             message.Text = "";
             Click("SaveDevices");
-            await FaderStudio.UntilAsync(() => message.Text != "" && Find<StackPanel>(window, "DeviceEditor").IsEnabled, expected);
+            await FaderStudio.UntilAsync(() => message.Text != "" && Find<StackPanel>(window.Settings, "DeviceEditor").IsEnabled, expected);
             Assert.Equal(expected, message.Text);
         }
 
-        void Click(string name) => Find<Button>(window, name).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        void Click(string name) => Find<Button>(window.Settings, name).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
     }
 
     private static T Find<T>(Window window, string name) => Assert.IsType<T>(window.FindName(name));

@@ -12,8 +12,6 @@
   <data name="ExitFullscreen" xml:space="preserve"><value>Quitter le plein écran</value></data>
   <data name="Replace" xml:space="preserve"><value>Replacer les fenêtres</value></data>
   <data name="Remember" xml:space="preserve"><value>Mémoriser la disposition</value></data>
-  <data name="ShowSettings" xml:space="preserve"><value>Réglages et routage</value></data>
-  <data name="HideSettings" xml:space="preserve"><value>Masquer les réglages</value></data>
   <data name="QuitApp" xml:space="preserve"><value>Quitter l'application</value></data>
   <data name="ConfirmQuit" xml:space="preserve"><value>La sortie audio est active : quitter l'application coupe l'antenne. Quitter ?</value></data>
   <data name="ConfirmQuitTitle" xml:space="preserve"><value>Quitter AntennaLive</value></data>

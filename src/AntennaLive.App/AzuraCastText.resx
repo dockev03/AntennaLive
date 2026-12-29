@@ -26,11 +26,11 @@
   <data name="Degraded" xml:space="preserve"><value>DÉGRADÉ</value></data>
   <data name="DegradedDetail" xml:space="preserve"><value>AzuraCast ne répond plus. L’antenne continue ; le dernier Now Playing reste affiché en grisé.</value></data>
   <data name="Unauthorized" xml:space="preserve"><value>CLÉ REFUSÉE</value></data>
-  <data name="UnauthorizedDetail" xml:space="preserve"><value>AzuraCast refuse la clé API. Saisissez une clé valide dans Outils → Intégrations.</value></data>
+  <data name="UnauthorizedDetail" xml:space="preserve"><value>AzuraCast refuse la clé API. Saisissez une clé valide dans Réglages → Liaisons → Intégrations.</value></data>
   <data name="StationNotFound" xml:space="preserve"><value>STATION INCONNUE</value></data>
-  <data name="StationNotFoundDetail" xml:space="preserve"><value>AzuraCast ne connaît pas cette station. Vérifiez son identifiant dans Outils → Intégrations.</value></data>
+  <data name="StationNotFoundDetail" xml:space="preserve"><value>AzuraCast ne connaît pas cette station. Vérifiez son identifiant dans Réglages → Liaisons → Intégrations.</value></data>
   <data name="NotConfigured" xml:space="preserve"><value>NON CONFIGURÉ</value></data>
-  <data name="NotConfiguredDetail" xml:space="preserve"><value>Renseignez l’adresse et la station d’AzuraCast dans Outils → Intégrations.</value></data>
+  <data name="NotConfiguredDetail" xml:space="preserve"><value>Renseignez l’adresse et la station d’AzuraCast dans Réglages → Liaisons → Intégrations.</value></data>
   <data name="AirTake" xml:space="preserve"><value>PRENDRE L’ANTENNE</value></data>
   <data name="AirRelease" xml:space="preserve"><value>RENDRE L’ANTENNE</value></data>
   <data name="AirHelp" xml:space="preserve"><value>Prise ou rendu d’antenne : AntennaLive signale l’état à OnAir-Desk. Pendant le direct, les vérifications et l’envoi du titre vers AzuraCast suivent les réglages.</value></data>

@@ -20,7 +20,7 @@ public partial class MainWindow
     {
         health = service;
         healthPreferences = preferences;
-        HealthButton.IsEnabled = true;
+        settingsWindow.HealthButton.IsEnabled = true;
         var healthTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         healthTimer.Tick += (_, _) => Publish();
         service.StatusChanged += QueueStatus;

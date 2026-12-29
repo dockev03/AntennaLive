@@ -4,7 +4,7 @@ Contrat : [studio-v1.md](../api/studio-v1.md). Colonnes : ID · Cx (complexité 
 
 ## V1
 
-- **POR-01** (Cx 3) **Association et horloge** : Outils → Intégrations → Portail (adresse https, code, état, dernière synchronisation, dissociation), jeton chiffré DPAPI, voyant, alerte si l'horloge du PC est décalée.
+- **POR-01** (Cx 3) **Association et horloge** : Réglages → Liaisons → Intégrations → Portail (adresse https, code, état, dernière synchronisation, dissociation), jeton chiffré DPAPI, voyant, alerte si l'horloge du PC est décalée.
 - **POR-02** (Cx 2) **Plan de diffusion** : lu toutes les 15 s avec `ETag`, gardé sur disque, il sert pendant une coupure et après un redémarrage.
 - **POR-03** (Cx 3) **Copies des sons** : téléchargement avec reprise, jouable seulement après contrôle `sha256`, purge quand le plan ne l'utilise plus.
 - **POR-04** (Cx 4) **Écrans publicitaires au conducteur** : proposés à leur heure, groupés et verrouillés. Entiers ou pas du tout (POR-17).

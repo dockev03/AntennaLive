@@ -131,7 +131,7 @@ public sealed partial class SimplifiedModeTests
 {
     private sealed class Probe : DependencyObject;
 
-    [GeneratedRegex("<(?:Button|CheckBox|Expander|Border|StackPanel|WrapPanel|TextBlock)\\b[^>]*?local:SimplifiedView\\.IsAdvanced=\"True\"[^>]*>", RegexOptions.Singleline)]
+    [GeneratedRegex("<(?:Button|CheckBox|ListBoxItem|Expander|Border|StackPanel|WrapPanel|TextBlock)\\b[^>]*?local:SimplifiedView\\.IsAdvanced=\"True\"[^>]*>", RegexOptions.Singleline)]
     private static partial Regex AdvancedElement();
 
     [GeneratedRegex("x:Name=\"(\\w+)\"")]
@@ -149,10 +149,13 @@ public sealed partial class SimplifiedModeTests
     public void TheControlsFoldedByTheSimplifiedModeAreExactlyTheDocumentedOnes()
     {
         Assert.Equal(
-            ["AlertSettings", "AsRunButton", "AsRunWarning", "FadeEditor", "ImportOnAirDesk", "LayoutEditorClick", "LinkRundownMedia",
-             "RundownCutCandidate", "RundownExportPdf", "RundownFitTime", "RundownFixed", "RundownPrint", "RundownRehearsal", "RundownReplace", "RundownRequired", "RundownShowComments", "SettingsPanel", "SettingsToggle",
-             "ToolsExpander"],
+            ["AsRunButton", "AsRunWarning", "ImportOnAirDesk", "LinkRundownMedia", "ManualDeck",
+             "RundownCutCandidate", "RundownExportPdf", "RundownFitTime", "RundownFixed", "RundownPrint", "RundownRehearsal", "RundownReplace", "RundownRequired", "RundownShowComments"],
             HiddenIdentifiers("MainWindow.xaml"));
+        Assert.Equal(
+            ["AccessItem", "AlertSettings", "LayoutEditorButton", "LinksItem", "MaintenanceItem", "RoutingItem", "SafetyItem", "ShortcutsButton",
+             "SoundItem"],
+            HiddenIdentifiers("SettingsWindow.xaml"));
         Assert.Equal(
             ["AzuraCastButton", "AzuraCastSendButton", "CategoryClick", "CheckFilesClick", "DeleteClick", "DeleteFilterClick", "DetectBpmClick", "DuplicatesButton", "Edit", "EditMarkersClick", "EditRightsClick", "EditTagsClick",
              "EditValidityClick", "ExportCsvClick", "GroupVersionsClick", "ImportCsvClick", "ImportReportClick", "ListToLibraryClick", "ListToRundownClick", "LoudnessButton", "MarkFrenchClick", "MetadataClick", "NewChild", "ProcessingButton", "RelinkClick",
@@ -174,7 +177,7 @@ public sealed partial class SimplifiedModeTests
             RegexOptions.IgnoreCase);
         var path = Path.Combine(AppSources.Directory(), file);
         var hidden = File.Exists(path) ? HiddenIdentifiers(file) : [];
-        Assert.DoesNotContain(hidden, name => antenna.IsMatch(name) && name is not ("FadeEditor" or "CategoryClick"));
+        Assert.DoesNotContain(hidden, name => antenna.IsMatch(name) && name is not "CategoryClick");
     }
 
     [Fact]

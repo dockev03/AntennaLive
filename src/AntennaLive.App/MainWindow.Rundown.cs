@@ -128,7 +128,7 @@ public partial class MainWindow
         // Écoulé et restant en temps réel à la vitesse du lecteur (AUD-16) ; la barre suit la position dans le titre.
         OnAirElapsed.Text = current.Display is null ? "" : FormatTime(current.Position / current.Speed);
         OnAirTime.Text = current.Display is null ? "" : string.Format(Strings.OnAirTime, FormatTime(current.Remaining));
-        OnAirTime.Foreground = rundownAlerts.Level(current.Remaining, IsPlaying(current)) switch
+        OnAirTime.Foreground = settingsWindow.RundownAlerts.Level(current.Remaining, IsPlaying(current)) switch
         {
             RundownAlertLevel.Red => Themed("ErrorBrush"),
             RundownAlertLevel.Orange => Themed("OrangeBrush"),

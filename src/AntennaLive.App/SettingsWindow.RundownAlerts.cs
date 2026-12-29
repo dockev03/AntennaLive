@@ -1,19 +1,20 @@
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Media;
-using AntennaLive.Data;
 
 namespace AntennaLive.App;
 
-public partial class MainWindow
+/// <summary>Rubrique Affichage : seuils de fin de titre du conducteur (CON-10).</summary>
+public partial class SettingsWindow
 {
     internal const string RundownAlertsKey = "rundown.endAlerts.v1";
-    private readonly SettingRepository rundownSettings;
-    private RundownAlertThresholds rundownAlerts = new(10, 3);
+
+    /// <summary>Seuils en vigueur, lus par la fenêtre principale.</summary>
+    internal RundownAlertThresholds RundownAlerts { get; private set; } = new(10, 3);
 
     private async Task LoadRundownAlertsAsync(CancellationToken token)
     {
-        var json = await rundownSettings.GetAsync(RundownAlertsKey, token);
+        var json = await settings.GetAsync(RundownAlertsKey, token);
         if (json is null)
             return;
 
@@ -22,19 +23,20 @@ public partial class MainWindow
             var stored = JsonSerializer.Deserialize<RundownAlertThresholds>(json);
             if (stored.IsValid)
             {
-                rundownAlerts = stored;
+                RundownAlerts = stored;
                 ShowRundownAlerts();
                 return;
             }
         }
         catch (JsonException) { }
         RundownAlertStatus.Text = Strings.RundownAlertLoadError;
+        Warn(RundownAlertEditor, DisplayItem);
     }
 
     private void ShowRundownAlerts()
     {
-        RundownOrangeSeconds.Text = rundownAlerts.OrangeSeconds.ToString();
-        RundownRedSeconds.Text = rundownAlerts.RedSeconds.ToString();
+        RundownOrangeSeconds.Text = RundownAlerts.OrangeSeconds.ToString();
+        RundownRedSeconds.Text = RundownAlerts.RedSeconds.ToString();
     }
 
     private async void SaveRundownAlertsClick(object sender, RoutedEventArgs e)
@@ -52,13 +54,14 @@ public partial class MainWindow
         RundownAlertStatus.Text = "";
         try
         {
-            await rundownSettings.SetAsync(RundownAlertsKey, JsonSerializer.Serialize(thresholds), lifetime.Token);
-            rundownAlerts = thresholds;
+            await settings.SetAsync(RundownAlertsKey, JsonSerializer.Serialize(thresholds), closing);
+            RundownAlerts = thresholds;
             ShowRundownAlerts();
             RundownAlertStatus.Foreground = Themed("AccentBrush");
             RundownAlertStatus.Text = Strings.Saved;
+            ClearWarning(RundownAlertEditor);
         }
-        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+        catch (OperationCanceledException) when (closing.IsCancellationRequested) { }
         catch (Exception) { RundownAlertStatus.Text = Strings.SaveError; }
         finally
         {

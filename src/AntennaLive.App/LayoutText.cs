@@ -17,8 +17,6 @@ public static class LayoutText
     public static string ExitFullscreen => Resources.GetString(nameof(ExitFullscreen))!;
     public static string Replace => Resources.GetString(nameof(Replace))!;
     public static string Remember => Resources.GetString(nameof(Remember))!;
-    public static string ShowSettings => Resources.GetString(nameof(ShowSettings))!;
-    public static string HideSettings => Resources.GetString(nameof(HideSettings))!;
     public static string QuitApp => Resources.GetString(nameof(QuitApp))!;
     public static string ConfirmQuit => Resources.GetString(nameof(ConfirmQuit))!;
     public static string ConfirmQuitTitle => Resources.GetString(nameof(ConfirmQuitTitle))!;

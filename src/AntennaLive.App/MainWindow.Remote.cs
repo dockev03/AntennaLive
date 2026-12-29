@@ -31,7 +31,7 @@ public partial class MainWindow
         remoteBridge = bridge;
         remotePreferences = preferences;
         remoteAccess = access;
-        RemoteButton.IsEnabled = true;
+        settingsWindow.RemoteButton.IsEnabled = true;
         var remoteTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
         remoteTimer.Tick += (_, _) => PublishRemote();
         service.StatusChanged += QueueStatus;

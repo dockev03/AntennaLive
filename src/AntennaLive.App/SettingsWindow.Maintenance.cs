@@ -6,9 +6,16 @@ using Serilog;
 
 namespace AntennaLive.App;
 
-public partial class MainWindow
+/// <summary>Rubrique Maintenance : démarrage avec Windows, sauvegarde et restauration.</summary>
+public partial class SettingsWindow
 {
     private StudioBackup? studioBackup;
+
+    /// <summary>Faux pendant l'antenne, micro ouvert ou panique : la restauration relance l'application.</summary>
+    internal Func<bool> CanRestore { get; set; } = () => true;
+
+    /// <summary>Appelé juste avant la relance de l'application, pour ne pas demander confirmation.</summary>
+    internal Action? Restarting { get; set; }
 
     internal void InitializeMaintenance(StudioBackup backup)
     {
@@ -62,15 +69,13 @@ public partial class MainWindow
         MaintenanceStatus.Text = MaintenanceText.Get("BackupBusy");
         try
         {
-            await backup.SaveAsync(dialog.FileName, lifetime.Token);
+            await backup.SaveAsync(dialog.FileName, closing);
             MaintenanceStatus.Text = MaintenanceText.Get("BackupDone");
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) { ShowMaintenanceFailure("BackupFailed", ex); }
         finally { BackupControls.IsEnabled = true; }
     }
-
-    private bool CanRestore() => studioAir?.IsOnAir != true && micOnAir.State != MicState.Open && panic.Phase == PanicPhase.Idle;
 
     private async void RestoreClick(object sender, RoutedEventArgs e)
     {
@@ -90,7 +95,7 @@ public partial class MainWindow
 
         BackupControls.IsEnabled = false;
         MaintenanceStatus.Text = MaintenanceText.Get("RestoreBusy");
-        var token = lifetime.Token;
+        var token = closing;
         string? staged = null;
         try
         {
@@ -108,8 +113,7 @@ public partial class MainWindow
 
             backup.ScheduleRestore(staged);
             staged = null;
-            if (layout is not null)
-                layout.ShuttingDown = true;
+            Restarting?.Invoke();
             Application.Current.Shutdown(StudioProcessContract.Restart);
         }
         catch (OperationCanceledException) { }

@@ -66,7 +66,7 @@ internal static class ScreenLayoutWindowChecks
             Near(Small.WorkArea, Bounds(cartridges));
             Assert.Equal(WindowStyle.None, wall.WindowStyle);
             Assert.True(layout.IsFullscreen);
-            Assert.False(window.FindName("SettingsPanel") is FrameworkElement { Visibility: Visibility.Visible });
+            Assert.False(window.Settings.IsVisible); // Les réglages ne couvrent jamais l'antenne au démarrage.
 
             // Cartoucheur : chargé sans fenêtre, lancé au fader fenêtre fermée.
             cartridges.Close();

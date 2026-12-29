@@ -19,7 +19,6 @@
   <data name="AzuraCastLabel" xml:space="preserve"><value>AZURACAST</value></data>
   <data name="OnAirDeskLabel" xml:space="preserve"><value>ONAIR-DESK</value></data>
   <data name="Lights" xml:space="preserve"><value>États des intégrations</value></data>
-  <data name="Tools" xml:space="preserve"><value>Réglages et outils</value></data>
   <data name="ErrorMarker" xml:space="preserve"><value>⚠</value></data>
   <data name="FixedHard" xml:space="preserve"><value>FIXE {0} · {1}</value></data>
   <data name="FixedSoft" xml:space="preserve"><value>SOUPLE {0} · {1}</value></data>
