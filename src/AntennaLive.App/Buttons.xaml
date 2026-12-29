@@ -2,8 +2,8 @@
                     xmlns:local="clr-namespace:AntennaLive.App">
     <!-- PER-02 : toute cible tactile fait au moins TouchTargets.Minimum (48), avec 8 d'espace entre deux cibles. -->
     <Style x:Key="OfflineBanner" TargetType="Border">
-        <Setter Property="Background" Value="{StaticResource ErrorSurfaceBrush}"/>
-        <Setter Property="BorderBrush" Value="{StaticResource ErrorBrush}"/>
+        <Setter Property="Background" Value="{DynamicResource ErrorSurfaceBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource ErrorBrush}"/>
         <Setter Property="BorderThickness" Value="3,0,0,0"/>
         <Setter Property="Padding" Value="10,6"/>
         <Setter Property="Margin" Value="0,4"/>
@@ -37,12 +37,18 @@
                             <Setter TargetName="Surface" Property="Opacity" Value=".6"/>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter TargetName="Surface" Property="Background" Value="{StaticResource SurfaceBrush}"/>
+                            <Setter TargetName="Surface" Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+    </Style>
+    <!-- Bouton discret, au fond des panneaux : texte du thème et non OnStrongBrush, blanc sur blanc en apparence claire. -->
+    <Style x:Key="Quiet" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
     </Style>
     <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
         <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>

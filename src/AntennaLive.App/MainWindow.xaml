@@ -25,7 +25,7 @@
                            TextWrapping="Wrap" Margin="4,0,8,0" Visibility="Collapsed"/>
                 <Button Content="{x:Static local:CartWallText.CartWall}" Click="CartWallClick"/>
                 <Button Content="{x:Static local:CartridgeText.Cartridges}" Click="CartridgeClick"/>
-                <Button x:Name="X32Indicator" Background="{StaticResource SurfaceBrush}" Click="X32Click"
+                <Button x:Name="X32Indicator" Style="{StaticResource Quiet}" Click="X32Click"
                         ToolTip="{Binding Detail}"
                         AutomationProperties.Name="{Binding Text}"
                         AutomationProperties.HelpText="{x:Static local:X32Text.OpenSettings}">
@@ -51,9 +51,9 @@
                         <TextBlock x:Name="X32IndicatorText" Text="{Binding Text}" FontWeight="SemiBold"/>
                     </StackPanel>
                 </Button>
-                <Button x:Name="SettingsButton" Content="{x:Static local:SettingsText.Title}" Background="{StaticResource SurfaceBrush}"
+                <Button x:Name="SettingsButton" Content="{x:Static local:SettingsText.Title}" Style="{StaticResource Quiet}"
                         Click="SettingsClick"/>
-                <Button x:Name="LayoutMenuButton" Content="{x:Static local:LayoutText.Menu}" Background="{StaticResource SurfaceBrush}"
+                <Button x:Name="LayoutMenuButton" Content="{x:Static local:LayoutText.Menu}" Style="{StaticResource Quiet}"
                         Click="LayoutMenuClick" AutomationProperties.Name="{x:Static local:LayoutText.Menu}"/>
                 <Popup x:Name="LayoutMenu" PlacementTarget="{Binding ElementName=LayoutMenuButton}" Placement="Bottom"
                        StaysOpen="False" HorizontalOffset="-120">

@@ -9,7 +9,8 @@
         <BooleanToVisibilityConverter x:Key="Show"/>
         <Style x:Key="Pad" TargetType="Button">
             <Setter Property="Margin" Value="4"/>
-            <Setter Property="Foreground" Value="{StaticResource OnStrongBrush}"/>
+            <!-- Texte du thème sur les cases au repos ; blanc seulement sur les aplats rouges de lecture. -->
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
@@ -25,11 +26,11 @@
                                 <DockPanel Grid.Row="1" Margin="8,4,8,2">
                                     <DockPanel DockPanel.Dock="Top">
                                         <TextBlock x:Name="StateLabel" DockPanel.Dock="Right" Text="{Binding StateText}" FontSize="{StaticResource FontSizeSmall}"
-                                                   Foreground="{StaticResource TextBrush}" VerticalAlignment="Center"/>
+                                                   VerticalAlignment="Center"/>
                                         <TextBlock Text="{x:Static local:CartWallText.Loop}" FontSize="{StaticResource FontSizeSmall}" FontWeight="Bold" Foreground="{StaticResource BackgroundBrush}"
                                                    Background="{StaticResource OkBrush}" Padding="4,0" Margin="0,0,6,0" DockPanel.Dock="Right"
                                                    VerticalAlignment="Center" Visibility="{Binding IsLoop, Converter={StaticResource Show}}"/>
-                                        <TextBlock Text="{Binding Number}" FontWeight="SemiBold" FontSize="{StaticResource FontSizeSmall}"
+                                        <TextBlock x:Name="Number" Text="{Binding Number}" FontWeight="SemiBold" FontSize="{StaticResource FontSizeSmall}"
                                                    Foreground="{StaticResource MutedBrush}" DockPanel.Dock="Left"/>
                                         <TextBlock x:Name="LaneBadge" Text="{Binding Badge}" FontWeight="SemiBold" FontSize="{StaticResource FontSizeSmall}"
                                                    Foreground="{StaticResource MutedBrush}" Margin="8,0,0,0" TextTrimming="CharacterEllipsis"/>
@@ -71,11 +72,17 @@
                             </DataTrigger>
                             <DataTrigger Binding="{Binding IsPlaying}" Value="True">
                                 <Setter TargetName="Surface" Property="Background" Value="{StaticResource OnAirBrush}"/>
+                                <Setter Property="Foreground" Value="{StaticResource OnStrongBrush}"/>
+                                <Setter TargetName="Number" Property="Foreground" Value="{StaticResource OnStrongBrush}"/>
+                                <Setter TargetName="LaneBadge" Property="Foreground" Value="{StaticResource OnStrongBrush}"/>
                                 <Setter TargetName="Surface" Property="BorderBrush" Value="{StaticResource OnAirBorderBrush}"/>
                                 <Setter TargetName="Bar" Property="Visibility" Value="Visible"/>
                             </DataTrigger>
                             <DataTrigger Binding="{Binding IsEnding}" Value="True">
                                 <Setter TargetName="Surface" Property="Background" Value="{StaticResource OnAirEndingBrush}"/>
+                                <Setter Property="Foreground" Value="{StaticResource OnStrongBrush}"/>
+                                <Setter TargetName="Number" Property="Foreground" Value="{StaticResource OnStrongBrush}"/>
+                                <Setter TargetName="LaneBadge" Property="Foreground" Value="{StaticResource OnStrongBrush}"/>
                             </DataTrigger>
                             <DataTrigger Binding="{Binding IsDropTarget}" Value="True">
                                 <Setter TargetName="Surface" Property="BorderBrush" Value="{StaticResource OkBrush}"/>
