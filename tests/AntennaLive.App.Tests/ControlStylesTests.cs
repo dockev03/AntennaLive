@@ -94,10 +94,73 @@ public sealed class ControlStylesTests
         }
     });
 
-    private static Grid Host(string? palette)
+    [Theory]
+    [InlineData(null)]
+    [InlineData("Theme.Light.xaml")]
+    [InlineData("Theme.HighContrast.xaml")]
+    public void ButtonTextStaysReadableWhenEnabledAndDisabled(string? palette) => OnStaThread(() =>
+    {
+        // Comme au démarrage : les styles sont chargés avant que la palette choisie ne remplace les pinceaux.
+        var host = Host(palette, "Buttons.xaml");
+        var buttons = new List<(string Name, Button Button)>();
+        foreach (string? key in new[] { null, "Primary", "Quiet" })
+        {
+            foreach (bool enabled in new[] { true, false })
+            {
+                var button = Add(host, new Button { Content = "x", IsEnabled = enabled });
+                if (key is not null)
+                    button.Style = (Style)host.FindResource(key);
+                buttons.Add(($"{key ?? "défaut"} {(enabled ? "actif" : "désactivé")}", button));
+            }
+        }
+        Arrange(host);
+
+        Assert.All(buttons, entry =>
+        {
+            var surface = (Border)entry.Button.Template.FindName("Surface", entry.Button);
+            double ratio = Contrast(entry.Button.Foreground, surface.Background);
+            Assert.True(ratio >= MinimumContrast, $"{entry.Name} : {ratio:F1}");
+        });
+    });
+
+    /// <summary>Fonds des cases du cart wall au repos (texte du thème) et en lecture (texte blanc).</summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("Theme.Light.xaml")]
+    [InlineData("Theme.HighContrast.xaml")]
+    public void CartPadTextStaysReadableOnEveryBackground(string? palette) => OnStaThread(() =>
+    {
+        var host = Host(palette);
+        foreach (var (text, background) in new[]
+        {
+            ("TextBrush", "SurfaceBrush"), ("TextBrush", "SurfaceRaisedBrush"),
+            ("OnStrongBrush", "OnAirBrush")
+        })
+        {
+            double ratio = Contrast((Brush)host.FindResource(text), (Brush)host.FindResource(background));
+            Assert.True(ratio >= MinimumContrast, $"{text} sur {background} : {ratio:F1}");
+        }
+    });
+
+    /// <summary>Contraste minimal d'un texte courant (WCAG 2, niveau AA).</summary>
+    private const double MinimumContrast = 4.5;
+
+    private static double Contrast(Brush first, Brush second)
+    {
+        double a = Luminance(first), b = Luminance(second);
+        return (Math.Max(a, b) + 0.05) / (Math.Min(a, b) + 0.05);
+    }
+
+    private static double Luminance(Brush brush)
+    {
+        var color = ((SolidColorBrush)brush).Color;
+        return StationCharter.Luminance($"#{color.R:X2}{color.G:X2}{color.B:X2}");
+    }
+
+    private static Grid Host(string? palette, params string[] extra)
     {
         var host = new Grid();
-        foreach (var file in new[] { "Theme.xaml", "Controls.xaml" })
+        foreach (var file in (string[])["Theme.xaml", "Controls.xaml", .. extra])
             host.Resources.MergedDictionaries.Add(Load(file));
         if (palette is not null)
             ThemeApplier.ApplyPalette(host.Resources, Load(palette));
