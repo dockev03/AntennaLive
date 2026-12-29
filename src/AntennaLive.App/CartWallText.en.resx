@@ -96,4 +96,7 @@
   <data name="PageOutsideGrid" xml:space="preserve"><value>Pad outside the page grid</value></data>
   <data name="PageInvalidSettings" xml:space="preserve"><value>Invalid pad settings</value></data>
   <data name="PageDuplicateCell" xml:space="preserve"><value>Pad already defined earlier in the file</value></data>
+  <data name="GroupPages" xml:space="preserve"><value>Pages</value></data>
+  <data name="GroupGrid" xml:space="preserve"><value>Grid and fade</value></data>
+  <data name="GroupProfile" xml:space="preserve"><value>Profile</value></data>
 </root>

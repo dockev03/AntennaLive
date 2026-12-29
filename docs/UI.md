@@ -12,6 +12,7 @@ Logo · nom station · « Studio 1 · Émission X » · sélecteur de mode **Man
 
 ## 34" gauche : Conducteur
 
+- **Livré en 32e** (PER-17) : **Médiathèque** : en haut **Fichiers…**, **Dossiers…**, **Outils ▾**, **Importer / exporter ▾** ; recherche et filtres ; liste ; cadre de la sélection ; **Fichiers manquants** au pied. **Cartoucheur** : **Lecture** prend la moitié de la rangée ; les entrées de l'enregistreur et du tampon sont dans **Réglages**. Les mentions plus anciennes d'un bouton de la médiathèque se lisent dans ces menus ou dans ce cadre.
 - **Livré en 32d** (PER-16) : de haut en bas, état audio et erreurs (fixes), titre à l'antenne, **Manuel / Assisté / Auto** en trois boutons et nom du conducteur, lecteurs A et B, liste, **Lancer le suivant**, cadre de la ligne sélectionnée, puis **+ Ajouter** et les outils du conducteur.
 
 - **Livré en 14b.** Dans **Réglages → Maintenance → Diagnostics**, choisir une voie, lire la paire USB et tester le canal gauche ou droit après confirmation hors antenne. Le bouton **Arrêter** coupe le test. **Actualiser** relit le plan, les modes d'alimentation Windows, la suspension sélective USB et la priorité du processus. **Exporter les journaux…** enregistre un ZIP local des journaux techniques et des réglages audio de diagnostic.

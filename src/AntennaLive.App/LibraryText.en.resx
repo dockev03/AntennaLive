@@ -206,4 +206,9 @@ Enter times from the start of the file, in 00:00:00.000 format. Leave empty to c
   <data name="UnmarkFrench" xml:space="preserve"><value>Unmark French</value></data>
   <data name="FrenchMarked" xml:space="preserve"><value>FR tag added to {0} track(s).</value></data>
   <data name="FrenchUnmarked" xml:space="preserve"><value>FR tag removed from {0} track(s).</value></data>
+  <data name="Tools" xml:space="preserve"><value>Tools ▾</value></data>
+  <data name="Transfer" xml:space="preserve"><value>Import / export ▾</value></data>
+  <data name="Classify" xml:space="preserve"><value>More actions ▾</value></data>
+  <data name="NoSelection" xml:space="preserve"><value>No track selected</value></data>
+  <data name="SelectedCount" xml:space="preserve"><value>{0} tracks selected</value></data>
 </root>

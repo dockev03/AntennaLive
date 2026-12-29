@@ -144,9 +144,26 @@ public sealed class RundownWindowTests
             MediaRow first = Media("Premier", 10, segueSeconds: 6);
             MediaRow second = Media("Second", 20);
             tracks.ItemsSource = new[] { first, second };
+            // PER-17 : sans sélection, les actions du cadre sont grisées.
+            // La fenêtre n'est pas affichée ici : on lit l'état du groupe, pas celui des boutons qui attendent le chargement.
+            var actions = Assert.IsType<WrapPanel>(library.FindName("SelectionActions"));
+            Assert.False(actions.IsEnabled);
+            Assert.False(Assert.IsType<Button>(library.FindName("PreviewStart")).IsEnabled);
+            Assert.Equal(LibraryText.NoSelection, Text(library, "SelectionTitle"));
             tracks.SelectedItems.Add(second);
+            Assert.True(actions.IsEnabled);
+            Assert.Equal("Second", Text(library, "SelectionTitle"));
             tracks.SelectedItems.Add(first);
+            Assert.Equal(string.Format(LibraryText.SelectedCount, 2), Text(library, "SelectionTitle"));
             Click(library, "AddToRundown");
+            // PER-17 : un menu s'ouvre, puis se referme au choix d'une de ses entrées.
+            var menu = Assert.IsType<System.Windows.Controls.Primitives.Popup>(library.FindName("TransferMenu"));
+            Click(library, "TransferMenuButton");
+            Assert.True(menu.IsOpen);
+            var entry = ((StackPanel)((Border)menu.Child).Child).Children.OfType<Button>().Last();
+            Assert.Equal(LibraryText.ImportReport, entry.Content);
+            entry.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.False(menu.IsOpen);
 
             var rundown = Assert.IsType<DataGrid>(window.FindName("RundownList"));
             var rows = rundown.Items.OfType<RundownRow>().ToArray();

@@ -31,13 +31,13 @@ public partial class CartridgeWindow : Window
         AzuraFooter.DataContext = banner?.AzuraCastPanel; // Sans bandeau, pas de pied AzuraCast non plus.
         H24Footer.DataContext = banner?.H24ReturnPanel;
         if (recorder is null)
-            RecorderBar.Visibility = Visibility.Collapsed;
+            RecorderBar.Visibility = RecorderSettings.Visibility = Visibility.Collapsed;
         else
-            RecorderBar.DataContext = recorder;
+            RecorderBar.DataContext = RecorderSettings.DataContext = recorder;
         if (airBuffer is null)
-            AirBufferBar.Visibility = Visibility.Collapsed;
+            AirBufferBar.Visibility = AirBufferSettings.Visibility = Visibility.Collapsed;
         else
-            AirBufferBar.DataContext = airBuffer;
+            AirBufferBar.DataContext = AirBufferSettings.DataContext = airBuffer;
         this.openReplay = openReplay;
         if (openReplay is null)
             ReplayButton.Visibility = Visibility.Collapsed;

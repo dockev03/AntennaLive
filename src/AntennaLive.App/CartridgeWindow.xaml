@@ -16,6 +16,7 @@
                 <DataTrigger Binding="{Binding IsOnAir}" Value="True">
                     <Setter Property="Background" Value="{StaticResource OnAirBrush}"/>
                     <Setter Property="BorderBrush" Value="{StaticResource OnAirBorderBrush}"/>
+                    <Setter Property="TextElement.Foreground" Value="{StaticResource OnStrongBrush}"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding IsOutsideValidity}" Value="True">
                     <Setter Property="Opacity" Value="0.62"/>
@@ -33,6 +34,7 @@
             <Setter Property="MinHeight" Value="48"/>
             <Setter Property="Margin" Value="3"/>
             <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="Padding" Value="4,7"/>
             <Style.Triggers>
                 <Trigger Property="IsEnabled" Value="False">
                     <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
@@ -51,6 +53,18 @@
                     <Setter Property="Background" Value="{StaticResource ReadyBrush}"/>
                     <Setter Property="BorderBrush" Value="{StaticResource OkBrush}"/>
                 </DataTrigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <!-- Texte secondaire d'une carte : atténué au repos, plein sur l'aplat rouge de l'antenne. -->
+        <Style x:Key="Secondary" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsOnAir}" Value="True">
+                    <Setter Property="Foreground" Value="{StaticResource OnStrongBrush}"/>
+                </DataTrigger>
             </Style.Triggers>
         </Style>
         <!-- CAR-05 : orange fixe, rouge prioritaire ; le clignotement ne touche que le fond du bandeau, jamais le texte. -->
@@ -63,6 +77,10 @@
                     <Setter Property="Foreground" Value="{StaticResource AlertRedBrush}"/>
                 </DataTrigger>
             </Style.Triggers>
+        </Style>
+        <!-- Le bandeau d'état a un fond foncé dans les trois apparences : texte clair hors alerte. -->
+        <Style x:Key="AlertBandText" TargetType="TextBlock" BasedOn="{StaticResource AlertText}">
+            <Setter Property="Foreground" Value="{StaticResource OnStrongBrush}"/>
         </Style>
         <Style x:Key="AlertCounter" TargetType="Border">
             <Setter Property="Background" Value="Transparent"/>
@@ -122,11 +140,6 @@
                 <ProgressBar Width="140" Height="10" Maximum="1" Value="{Binding Level, Mode=OneWay}" VerticalAlignment="Center"
                              Foreground="{StaticResource OkBrush}" Margin="0,0,18,0"
                              AutomationProperties.Name="{x:Static local:RecorderText.Level}"/>
-                <TextBlock Text="{x:Static local:RecorderText.Input}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                <ComboBox x:Name="RecorderInputs" Width="260" MinHeight="{x:Static local:TouchTargets.Minimum}" VerticalContentAlignment="Center"
-                          ItemsSource="{Binding Inputs}" SelectedItem="{Binding SelectedInput}" DisplayMemberPath="Name"
-                          IsEnabled="{Binding CanChangeInput}" DropDownOpened="RecorderInputsOpened" Margin="0,0,18,0"
-                          AutomationProperties.Name="{x:Static local:RecorderText.Input}"/>
                 <TextBlock Text="{Binding Status}" Foreground="{StaticResource WarningBrush}" VerticalAlignment="Center"
                            TextWrapping="Wrap" MaxWidth="520"/>
             </WrapPanel>
@@ -155,15 +168,6 @@
                     </Ellipse.Style>
                 </Ellipse>
                 <TextBlock x:Name="AirBufferStatus" Text="{Binding Status}" Margin="0,0,18,0" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="520"/>
-                <TextBlock Text="{x:Static local:AirBufferText.Input}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                <ComboBox x:Name="AirBufferInputs" Width="260" MinHeight="{x:Static local:TouchTargets.Minimum}" VerticalContentAlignment="Center"
-                          ItemsSource="{Binding Inputs}" SelectedItem="{Binding SelectedInput}" DisplayMemberPath="Name"
-                          IsEnabled="{Binding CanChange}" DropDownOpened="AirBufferInputsOpened" Margin="0,0,18,0"
-                          AutomationProperties.Name="{x:Static local:AirBufferText.Input}"/>
-                <TextBlock Text="{x:Static local:AirBufferText.Keep}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                <ComboBox x:Name="AirBufferDurations" Width="210" MinHeight="{x:Static local:TouchTargets.Minimum}" VerticalContentAlignment="Center"
-                          ItemsSource="{Binding Durations}" SelectedItem="{Binding SelectedDuration}" DisplayMemberPath="Label"
-                          IsEnabled="{Binding CanChange}" AutomationProperties.Name="{x:Static local:AirBufferText.Keep}"/>
                 <!-- ANI-13 : hors du contexte du tampon, la fenêtre a le sien. -->
                 <Button x:Name="ReplayButton" Content="{x:Static local:AirReplayText.Open}" Click="ReplayClick"
                         MinWidth="140" MinHeight="{x:Static local:TouchTargets.Minimum}" Margin="18,0,0,0"/>
@@ -309,6 +313,26 @@
                 <TextBlock Text="{x:Static local:CartridgeText.Offline}" Foreground="{StaticResource ErrorTextBrush}" TextWrapping="Wrap"/>
             </Border>
             <Expander Header="{x:Static local:CartridgeText.Settings}" Foreground="{StaticResource TextBrush}">
+              <StackPanel>
+                <!-- Sources de l'enregistreur (CAR-10) et du tampon antenne (ANI-12) : réglées rarement. -->
+                <WrapPanel x:Name="RecorderSettings" Margin="0,6,0,0">
+                        <TextBlock Text="{x:Static local:RecorderText.Input}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <ComboBox x:Name="RecorderInputs" Width="260" MinHeight="{x:Static local:TouchTargets.Minimum}" VerticalContentAlignment="Center"
+                                  ItemsSource="{Binding Inputs}" SelectedItem="{Binding SelectedInput}" DisplayMemberPath="Name"
+                                  IsEnabled="{Binding CanChangeInput}" DropDownOpened="RecorderInputsOpened" Margin="0,0,18,0"
+                                  AutomationProperties.Name="{x:Static local:RecorderText.Input}"/>
+                </WrapPanel>
+                <WrapPanel x:Name="AirBufferSettings" Margin="0,6,0,0">
+                        <TextBlock Text="{x:Static local:AirBufferText.Input}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <ComboBox x:Name="AirBufferInputs" Width="260" MinHeight="{x:Static local:TouchTargets.Minimum}" VerticalContentAlignment="Center"
+                                  ItemsSource="{Binding Inputs}" SelectedItem="{Binding SelectedInput}" DisplayMemberPath="Name"
+                                  IsEnabled="{Binding CanChange}" DropDownOpened="AirBufferInputsOpened" Margin="0,0,18,0"
+                                  AutomationProperties.Name="{x:Static local:AirBufferText.Input}"/>
+                        <TextBlock Text="{x:Static local:AirBufferText.Keep}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <ComboBox x:Name="AirBufferDurations" Width="210" MinHeight="{x:Static local:TouchTargets.Minimum}" VerticalContentAlignment="Center"
+                                  ItemsSource="{Binding Durations}" SelectedItem="{Binding SelectedDuration}" DisplayMemberPath="Label"
+                                  IsEnabled="{Binding CanChange}" AutomationProperties.Name="{x:Static local:AirBufferText.Keep}"/>
+                </WrapPanel>
                 <WrapPanel Margin="0,6,0,0">
                     <TextBlock Text="{x:Static local:CartridgeText.Count}" VerticalAlignment="Center" Margin="0,0,6,0"/>
                     <TextBox x:Name="CountBox" Width="42" Padding="6,4" Text="{Binding Count, Mode=OneWay}"
@@ -324,6 +348,7 @@
                               VerticalAlignment="Center" Margin="12,0,6,0"/>
                     <Button Content="{x:Static local:CartridgeText.ApplyAlerts}" Click="ApplyAlertsClick"/>
                 </WrapPanel>
+              </StackPanel>
             </Expander>
         </StackPanel>
         <local:RegieColumnView x:Name="Regie" DockPanel.Dock="Right" Width="340" Margin="8,0,0,0"/>
@@ -352,21 +377,27 @@
                                     <DockPanel DockPanel.Dock="Top">
                                         <Grid DockPanel.Dock="Right">
                                             <Border Style="{StaticResource AlertBand}" CornerRadius="4"/>
-                                            <TextBlock Style="{StaticResource AlertText}" Text="{Binding StateText}" FontWeight="Bold"
+                                            <TextBlock Style="{StaticResource AlertBandText}" Text="{Binding StateText}" FontWeight="Bold"
                                                        FontSize="{StaticResource FontSizeRow}" Margin="8,2"/>
                                         </Grid>
-                                        <TextBlock Text="{Binding Number, StringFormat='N° {0}'}" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/>
-                                        <TextBlock Text="{Binding Output}" Foreground="{StaticResource MutedBrush}" FontSize="{StaticResource FontSizeSmall}" Margin="10,2,0,0"/>
+                                        <TextBlock Text="{Binding Number, StringFormat='N° {0}'}" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{Binding Output}" Style="{StaticResource Secondary}" FontSize="{StaticResource FontSizeSmall}" Margin="10,2,0,0"/>
                                     </DockPanel>
                                     <TextBlock DockPanel.Dock="Top" Text="{Binding Fader}" FontSize="{StaticResource FontSizeSmall}" TextTrimming="CharacterEllipsis">
                                         <TextBlock.Style>
-                                            <Style TargetType="TextBlock">
-                                                <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource Secondary}">
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding IsFaderWarning}" Value="True">
                                                         <Setter Property="Foreground" Value="{StaticResource WarningTextBrush}"/>
                                                         <Setter Property="FontWeight" Value="Bold"/>
                                                     </DataTrigger>
+                                                    <MultiDataTrigger>
+                                                        <MultiDataTrigger.Conditions>
+                                                            <Condition Binding="{Binding IsFaderWarning}" Value="True"/>
+                                                            <Condition Binding="{Binding IsOnAir}" Value="True"/>
+                                                        </MultiDataTrigger.Conditions>
+                                                        <Setter Property="Foreground" Value="{StaticResource OnStrongBrush}"/>
+                                                    </MultiDataTrigger>
                                                 </Style.Triggers>
                                             </Style>
                                         </TextBlock.Style>
@@ -377,11 +408,21 @@
                                                    FontWeight="Bold" FontSize="{StaticResource FontSizeClock}"/>
                                     </Border>
                                     <local:MediaCornerView DockPanel.Dock="Right" VerticalAlignment="Top" Margin="8,4,0,0" CoverSize="92" HorizontalAlignment="Right"
-                                                           MediaId="{Binding MediaId}"/>
+                                                           MediaId="{Binding MediaId}">
+                                        <local:MediaCornerView.Style>
+                                            <Style TargetType="local:MediaCornerView">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsOnAir}" Value="True">
+                                                        <Setter Property="TempoBrushKey" Value="OnStrongBrush"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </local:MediaCornerView.Style>
+                                    </local:MediaCornerView>
                                     <StackPanel Margin="0,4,0,0">
                                         <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="{StaticResource FontSizeTitle}" TextWrapping="Wrap"
                                                    TextTrimming="CharacterEllipsis" MaxHeight="52"/>
-                                        <TextBlock Text="{Binding Artist}" Foreground="{StaticResource TextBrush}" FontSize="{StaticResource FontSizeSmall}" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="{Binding Artist}" FontSize="{StaticResource FontSizeSmall}" TextTrimming="CharacterEllipsis"/>
                                         <TextBlock Text="{x:Static local:CartridgeText.EmptyHint}" Foreground="{StaticResource MutedBrush}" FontSize="{StaticResource FontSizeSmall}">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock">
@@ -399,9 +440,16 @@
                                 <StackPanel Grid.Row="2">
                                     <local:LevelMeterView Reading="{Binding Level}" Margin="10,4"/>
                                     <ProgressBar Height="6" Maximum="1" Value="{Binding Progress, Mode=OneWay}"
-                                                 Background="Transparent" BorderThickness="0" Foreground="{StaticResource OnStrongBrush}"/>
+                                                 Background="Transparent" BorderThickness="0"
+                                                 Foreground="{Binding Path=(TextElement.Foreground), RelativeSource={RelativeSource AncestorType=Border}}"/>
                                 </StackPanel>
-                                <UniformGrid Grid.Row="3" Rows="1" Margin="6">
+                                <!-- Lecture prend la moitié de la rangée : son libellé reste entier. -->
+                                <Grid Grid.Row="3" Margin="6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="2*"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
                                     <Button Style="{StaticResource Rescue}" IsEnabled="{Binding HasSound}" Click="PlayClick"
                                             AutomationProperties.Name="{Binding PlayName}">
                                         <StackPanel Orientation="Horizontal">
@@ -409,10 +457,10 @@
                                             <TextBlock Text="{Binding PlayLabel}" FontSize="{StaticResource FontSizeTitle}" FontWeight="Bold" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </Button>
-                                    <Button Style="{StaticResource Action}" Content="{x:Static local:CartridgeText.Eject}"
+                                    <Button Grid.Column="1" Style="{StaticResource Action}" Content="{x:Static local:CartridgeText.Eject}"
                                             IsEnabled="{Binding HasSound}" Click="EjectClick"/>
-                                    <Button Style="{StaticResource Action}" Content="{x:Static local:CartridgeText.Load}" Click="LoadClick"/>
-                                </UniformGrid>
+                                    <Button Grid.Column="2" Style="{StaticResource Action}" Content="{x:Static local:CartridgeText.Load}" Click="LoadClick"/>
+                                </Grid>
                                 <!-- CAR-07 à CAR-09 : boucle, enchaînement automatique, file d'attente. -->
                                 <UniformGrid Grid.Row="4" Rows="1" Margin="6,0,6,6">
                                     <ToggleButton Style="{StaticResource Toggle}" Content="{x:Static local:CartridgeText.Loop}" IsChecked="{Binding Loop}"

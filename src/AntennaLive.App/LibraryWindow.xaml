@@ -2,16 +2,14 @@
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  xmlns:local="clr-namespace:AntennaLive.App"
- Title="{x:Static local:LibraryText.WindowTitle}" Width="1220" Height="700" MinWidth="940" MinHeight="540"
+ Title="{x:Static local:LibraryText.WindowTitle}" Width="1220" Height="760" MinWidth="1100" MinHeight="720"
  WindowStartupLocation="CenterOwner" Background="{StaticResource BackgroundBrush}" Foreground="{StaticResource TextBrush}" FontSize="{StaticResource FontSizeBody}"
  AllowDrop="True" PreviewDragEnter="OnDragOver" PreviewDragOver="OnDragOver" PreviewDrop="OnDrop">
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="Visible"/>
-        <Style TargetType="DataGridColumnHeader">
-            <Setter Property="Background" Value="{StaticResource ControlBrush}"/>
-            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
-            <Setter Property="Padding" Value="8,10"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
+        <!-- En-têtes du conducteur (PER-16), plus hauts pour rester une cible de tri au doigt. -->
+        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource RundownHeader}">
+            <Setter Property="MinHeight" Value="{x:Static local:TouchTargets.Minimum}"/>
         </Style>
         <Style TargetType="DataGridCell">
             <Setter Property="VerticalContentAlignment" Value="Center"/>
@@ -32,37 +30,72 @@
                 </Trigger>
             </Style.Triggers>
         </Style>
+        <Style x:Key="MenuPanel" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+            <Setter Property="BorderThickness" Value="2"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="8"/>
+            <Setter Property="MinWidth" Value="260"/>
+        </Style>
     </Window.Resources>
-    <DockPanel Margin="22">
+    <DockPanel Margin="16">
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,16">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" IsEnabled="{Binding IsReady}">
                 <Button Content="{x:Static local:LibraryText.Files}" Style="{StaticResource Primary}" Click="FilesClick"/>
                 <Button Content="{x:Static local:LibraryText.Folders}" Click="FoldersClick"/>
-                <Button local:SimplifiedView.IsAdvanced="True" x:Name="WatchFoldersButton" Content="{x:Static local:LibraryText.WatchFolders}"
-                        Click="WatchFoldersClick" Visibility="Collapsed"/>
-                <Button local:SimplifiedView.IsAdvanced="True" x:Name="AzuraCastButton" Content="{x:Static local:AzuraCastLibraryText.Open}"
-                        ToolTip="{x:Static local:AzuraCastLibraryText.OpenTip}" Click="AzuraCastClick" Visibility="Collapsed"/>
-                <Button local:SimplifiedView.IsAdvanced="True" x:Name="AzuraCastSendButton" Content="{x:Static local:AzuraCastSendText.Open}"
-                        ToolTip="{x:Static local:AzuraCastSendText.OpenTip}" Click="AzuraCastSendClick" Visibility="Collapsed"/>
-                <Button local:SimplifiedView.IsAdvanced="True" x:Name="DuplicatesButton" Content="{x:Static local:DuplicatesText.Open}"
-                        ToolTip="{x:Static local:DuplicatesText.OpenTip}" Click="DuplicatesClick" Visibility="Collapsed"/>
-                <Button local:SimplifiedView.IsAdvanced="True" x:Name="LoudnessButton" Content="{x:Static local:LoudnessText.Settings}"
-                        ToolTip="{x:Static local:LoudnessText.SettingsTip}" Click="LoudnessClick" Visibility="Collapsed"/>
-                <Button local:SimplifiedView.IsAdvanced="True" x:Name="ProcessingButton" Content="{x:Static local:ProcessingText.Settings}"
-                        ToolTip="{x:Static local:ProcessingText.SettingsTip}" Click="ProcessingClick" Visibility="Collapsed"/>
+                <Button local:SimplifiedView.IsAdvanced="True" x:Name="ToolsMenuButton" Style="{StaticResource Quiet}"
+                        Content="{x:Static local:LibraryText.Tools}" Click="MenuClick" Tag="{Binding ElementName=ToolsMenu}"/>
+                <Popup x:Name="ToolsMenu" PlacementTarget="{Binding ElementName=ToolsMenuButton}" Placement="Bottom" StaysOpen="False">
+                    <Border Style="{StaticResource MenuPanel}">
+                        <StackPanel>
+                            <Button local:SimplifiedView.IsAdvanced="True" x:Name="WatchFoldersButton" Content="{x:Static local:LibraryText.WatchFolders}"
+                                    Click="WatchFoldersClick" Visibility="Collapsed"/>
+                            <Button local:SimplifiedView.IsAdvanced="True" x:Name="AzuraCastButton" Content="{x:Static local:AzuraCastLibraryText.Open}"
+                                    ToolTip="{x:Static local:AzuraCastLibraryText.OpenTip}" Click="AzuraCastClick" Visibility="Collapsed"/>
+                            <Button local:SimplifiedView.IsAdvanced="True" x:Name="AzuraCastSendButton" Content="{x:Static local:AzuraCastSendText.Open}"
+                                    ToolTip="{x:Static local:AzuraCastSendText.OpenTip}" Click="AzuraCastSendClick" Visibility="Collapsed"/>
+                            <Button local:SimplifiedView.IsAdvanced="True" x:Name="DuplicatesButton" Content="{x:Static local:DuplicatesText.Open}"
+                                    ToolTip="{x:Static local:DuplicatesText.OpenTip}" Click="DuplicatesClick" Visibility="Collapsed"/>
+                            <Button local:SimplifiedView.IsAdvanced="True" x:Name="LoudnessButton" Content="{x:Static local:LoudnessText.Settings}"
+                                    ToolTip="{x:Static local:LoudnessText.SettingsTip}" Click="LoudnessClick" Visibility="Collapsed"/>
+                            <Button local:SimplifiedView.IsAdvanced="True" x:Name="ProcessingButton" Content="{x:Static local:ProcessingText.Settings}"
+                                    ToolTip="{x:Static local:ProcessingText.SettingsTip}" Click="ProcessingClick" Visibility="Collapsed"/>
+                        </StackPanel>
+                    </Border>
+                </Popup>
+                <Button local:SimplifiedView.IsAdvanced="True" x:Name="TransferMenuButton" Style="{StaticResource Quiet}"
+                        Content="{x:Static local:LibraryText.Transfer}" Click="MenuClick" Tag="{Binding ElementName=TransferMenu}"/>
+                <Popup x:Name="TransferMenu" PlacementTarget="{Binding ElementName=TransferMenuButton}" Placement="Bottom" StaysOpen="False">
+                    <Border Style="{StaticResource MenuPanel}">
+                        <StackPanel>
+                            <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:TransferText.ExportCsv}" Click="ExportCsvClick"/>
+                            <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:TransferText.ImportCsv}" Click="ImportCsvClick"/>
+                            <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:TransferText.ListToLibrary}" Click="ListToLibraryClick"/>
+                            <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:TransferText.ListToRundown}" Click="ListToRundownClick"/>
+                            <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:LibraryText.CheckFiles}" Click="CheckFilesClick"/>
+                            <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:LibraryText.ImportReport}" Click="ImportReportClick"/>
+                        </StackPanel>
+                    </Border>
+                </Popup>
             </StackPanel>
             <StackPanel>
                 <TextBlock Text="{x:Static local:LibraryText.Library}" FontWeight="SemiBold" FontSize="{StaticResource FontSizeTitle}"/>
                 <TextBlock Text="{x:Static local:LibraryText.Drop}" Foreground="{StaticResource OkBrush}" FontSize="{StaticResource FontSizeRow}" Margin="0,6,0,2"/>
-                <TextBlock Text="{x:Static local:LibraryText.DropHint}" Foreground="{StaticResource MutedBrush}"/>
+                <TextBlock Text="{x:Static local:LibraryText.DropHint}" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
             </StackPanel>
         </DockPanel>
-        <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
             <Button DockPanel.Dock="Right" Content="{x:Static local:LibraryText.StopImport}"
                     Command="{Binding ImportCancelCommand}" Visibility="{Binding ImportCommand.IsRunning, Converter={StaticResource Visible}}"/>
             <TextBlock Text="{Binding Rows.Count, StringFormat={x:Static local:LibraryText.Count}}"
                        Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,24,0"/>
-            <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Foreground="{StaticResource WarningBrush}" VerticalAlignment="Center"/>
+            <CheckBox DockPanel.Dock="Left" Content="{x:Static local:LibraryText.MissingOnly}" IsChecked="{Binding MissingOnly}"
+                      IsEnabled="{Binding IsReady}" VerticalContentAlignment="Center" Margin="0,0,24,0"/>
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Foreground="{StaticResource WarningBrush}"/>
+                <TextBlock x:Name="PreviewStatus" TextWrapping="Wrap" Foreground="{StaticResource WarningBrush}"/>
+            </StackPanel>
         </DockPanel>
         <Border DockPanel.Dock="Left" Width="262" Background="{StaticResource SurfaceBrush}" CornerRadius="10"
                 Padding="14" Margin="0,0,16,0" IsEnabled="{Binding IsReady}">
@@ -103,6 +136,7 @@
                                             </Trigger>
                                             <Trigger Property="IsSelected" Value="True">
                                                 <Setter TargetName="Box" Property="Background" Value="{StaticResource SelectionBrush}"/>
+                                                <Setter Property="Foreground" Value="{StaticResource OnStrongBrush}"/>
                                             </Trigger>
                                         </ControlTemplate.Triggers>
                                     </ControlTemplate>
@@ -121,85 +155,94 @@
                 </ListBox>
             </DockPanel>
         </Border>
+        <!-- Actions de la sélection (PER-16) : toujours affichées, grisées quand elles sont impossibles. -->
+        <Border DockPanel.Dock="Bottom" Background="{StaticResource SurfaceBrush}" CornerRadius="8" Padding="8,6" Margin="0,8,0,0">
+            <StackPanel>
+                <TextBlock x:Name="SelectionTitle" Text="{x:Static local:LibraryText.NoSelection}" FontWeight="SemiBold"
+                           TextTrimming="CharacterEllipsis" Margin="4,0"/>
+                <WrapPanel>
+                    <WrapPanel x:Name="PreviewButtons">
+                        <Button x:Name="PreviewStart" Content="{x:Static local:LibraryText.PreviewStart}" Click="PreviewStartClick" IsEnabled="False"/>
+                        <Button Content="{x:Static local:LibraryText.PreviewIntro}" Click="PreviewIntroClick"
+                                IsEnabled="{Binding SelectedItem.HasIntroEnd, ElementName=Tracks, FallbackValue=False}"/>
+                        <Button x:Name="PreviewEnd" Content="{x:Static local:LibraryText.PreviewEnd}" Click="PreviewEndClick" IsEnabled="False"/>
+                        <Button x:Name="PreviewStop" Content="{x:Static local:LibraryText.PreviewStop}" Click="PreviewStopClick"/>
+                    </WrapPanel>
+                    <WrapPanel x:Name="SelectionActions" IsEnabled="False">
+                        <Button x:Name="AddToRundown" Content="{x:Static local:Strings.RundownAdd}" Click="AddToRundownClick"
+                                IsEnabled="{Binding IsReady}"/>
+                        <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:LibraryText.EditMarkers}" Click="EditMarkersClick"
+                                IsEnabled="{Binding IsReady}"/>
+                        <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:LibraryText.Metadata}" Click="MetadataClick"/>
+                        <Button Content="{x:Static local:LibraryText.EditNote}" Click="EditNoteClick" IsEnabled="{Binding CanEditNotes}"/>
+                        <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:LibraryText.Relink}" Click="RelinkClick"
+                                IsEnabled="{Binding SelectedItem.IsFileMissing, ElementName=Tracks, FallbackValue=False}"/>
+                        <Button local:SimplifiedView.IsAdvanced="True" x:Name="ClassifyButton" Content="{x:Static local:LibraryText.Classify}"
+                                Click="MenuClick" Tag="{Binding ElementName=ClassifyMenu}"/>
+                        <Popup x:Name="ClassifyMenu" PlacementTarget="{Binding ElementName=ClassifyButton}" Placement="Top" StaysOpen="False">
+                            <Border Style="{StaticResource MenuPanel}">
+                                <UniformGrid Columns="2">
+                                    <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:LibraryText.EditTags}" Click="EditTagsClick"
+                                            IsEnabled="{Binding IsReady}"/>
+                                    <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:LibraryText.EditValidity}" Click="EditValidityClick"
+                                            IsEnabled="{Binding IsReady}"/>
+                                    <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:LibraryText.MarkFrench}" Click="MarkFrenchClick"
+                                            IsEnabled="{Binding IsReady}"/>
+                                    <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:LibraryText.UnmarkFrench}" Click="UnmarkFrenchClick"
+                                            IsEnabled="{Binding IsReady}"/>
+                                    <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:LibraryText.Rights}" Click="EditRightsClick"
+                                            IsEnabled="{Binding IsReady}"/>
+                                    <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:LibraryText.DetectBpm}" Click="DetectBpmClick"
+                                            IsEnabled="{Binding IsReady}"/>
+                                    <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:DuplicatesText.GroupVersions}" Click="GroupVersionsClick"
+                                            IsEnabled="{Binding CanManageVersions}"/>
+                                    <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:DuplicatesText.UngroupVersions}" Click="UngroupVersionsClick"
+                                            IsEnabled="{Binding CanManageVersions}"/>
+                                </UniformGrid>
+                            </Border>
+                        </Popup>
+                    </WrapPanel>
+                </WrapPanel>
+            </StackPanel>
+        </Border>
         <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
             <Label Target="{Binding ElementName=Search}" Content="{x:Static local:LibraryText.Search}"
                    Foreground="{StaticResource TextBrush}" Padding="0,0,0,4"/>
-            <TextBox x:Name="Search" Padding="6,4" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}"/>
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:LibraryText.SaveFilter}" Click="SaveFilterClick"
+                            IsEnabled="{Binding CanManageFilters}"/>
+                    <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:LibraryText.DeleteFilter}" Click="DeleteFilterClick"
+                            IsEnabled="{Binding HasSelectedFilter}"/>
+                </StackPanel>
+                <TextBox x:Name="Search" Padding="6,4" VerticalContentAlignment="Center"
+                         Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}"/>
+            </DockPanel>
             <WrapPanel Margin="0,6,0,0">
-                <ComboBox MinWidth="155" Margin="0,0,8,0" DisplayMemberPath="Label"
+                <ComboBox MinWidth="135" Margin="0,0,8,0" DisplayMemberPath="Label"
                           AutomationProperties.Name="{x:Static local:LibraryText.Tags}"
                           ItemsSource="{Binding TagChoices}" SelectedItem="{Binding TagFilter}"/>
-                <ComboBox MinWidth="155" Margin="0,0,8,0" DisplayMemberPath="Label"
+                <ComboBox MinWidth="135" Margin="0,0,8,0" DisplayMemberPath="Label"
                           AutomationProperties.Name="{x:Static local:LibraryText.Decade}"
                           ItemsSource="{Binding DecadeChoices}" SelectedItem="{Binding DecadeFilter}"/>
-                <ComboBox MinWidth="170" Margin="0,0,8,0" DisplayMemberPath="Name"
+                <ComboBox MinWidth="150" Margin="0,0,8,0" DisplayMemberPath="Name"
                           AutomationProperties.Name="{x:Static local:LibraryText.SavedFilters}"
                           ToolTip="{x:Static local:LibraryText.SavedFilters}"
                           ItemsSource="{Binding SavedFilters}" SelectedItem="{Binding SelectedFilter}"
                           IsEnabled="{Binding CanManageFilters}"/>
-                <TextBox Width="72" Margin="0,0,8,0" Padding="6,4" VerticalContentAlignment="Center"
+                <TextBox Width="60" Margin="0,0,8,0" Padding="6,4" VerticalContentAlignment="Center"
                          AutomationProperties.Name="{x:Static local:LibraryText.BpmMin}" ToolTip="{x:Static local:LibraryText.BpmMin}"
                          Text="{Binding BpmMin, UpdateSourceTrigger=PropertyChanged, TargetNullValue=''}"/>
-                <TextBox Width="72" Margin="0,0,8,0" Padding="6,4" VerticalContentAlignment="Center"
+                <TextBox Width="60" Margin="0,0,8,0" Padding="6,4" VerticalContentAlignment="Center"
                          AutomationProperties.Name="{x:Static local:LibraryText.BpmMax}" ToolTip="{x:Static local:LibraryText.BpmMax}"
                          Text="{Binding BpmMax, UpdateSourceTrigger=PropertyChanged, TargetNullValue=''}"/>
-                <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:LibraryText.SaveFilter}" Click="SaveFilterClick"
-                        IsEnabled="{Binding CanManageFilters}"/>
-                <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:LibraryText.DeleteFilter}" Click="DeleteFilterClick"
-                        IsEnabled="{Binding HasSelectedFilter}"/>
-                <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:LibraryText.EditValidity}" Click="EditValidityClick" IsEnabled="{Binding IsReady}"/>
-                <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:LibraryText.EditTags}" Click="EditTagsClick"
-                        IsEnabled="{Binding IsReady}"/>
-                <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:LibraryText.MarkFrench}" Click="MarkFrenchClick"
-                        IsEnabled="{Binding IsReady}"/>
-                <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:LibraryText.UnmarkFrench}" Click="UnmarkFrenchClick"
-                        IsEnabled="{Binding IsReady}"/>
-                <Button Content="{x:Static local:LibraryText.EditNote}" Click="EditNoteClick"
-                        IsEnabled="{Binding CanEditNotes}"/>
-                <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:LibraryText.Rights}" Click="EditRightsClick"
-                        IsEnabled="{Binding IsReady}"/>
-                <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:LibraryText.DetectBpm}" Click="DetectBpmClick"
-                        IsEnabled="{Binding IsReady}"/>
-            </WrapPanel>
-            <WrapPanel Margin="0,6,0,0" IsEnabled="{Binding IsReady}">
-                <CheckBox Content="{x:Static local:LibraryText.MissingOnly}" IsChecked="{Binding MissingOnly}"
-                          VerticalContentAlignment="Center" MinHeight="{x:Static local:TouchTargets.Minimum}" Margin="0,0,8,0"/>
-                <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:LibraryText.CheckFiles}" Click="CheckFilesClick"/>
-                <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:LibraryText.Relink}" Click="RelinkClick"
-                        IsEnabled="{Binding SelectedItem.IsFileMissing, ElementName=Tracks, FallbackValue=False}"/>
-                <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:LibraryText.ImportReport}" Click="ImportReportClick"/>
-            </WrapPanel>
-            <WrapPanel Margin="0,6,0,0" IsEnabled="{Binding IsReady}">
-                <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:TransferText.ExportCsv}" Click="ExportCsvClick"/>
-                <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:TransferText.ImportCsv}" Click="ImportCsvClick"/>
-                <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:TransferText.ListToLibrary}" Click="ListToLibraryClick"/>
-                <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:TransferText.ListToRundown}" Click="ListToRundownClick"/>
-            </WrapPanel>
-            <WrapPanel Margin="0,6,0,0" IsEnabled="{Binding CanManageVersions}">
-                <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:DuplicatesText.GroupVersions}" Click="GroupVersionsClick"/>
-                <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:DuplicatesText.UngroupVersions}" Click="UngroupVersionsClick"/>
-            </WrapPanel>
-            <WrapPanel Margin="0,6,0,0">
-                <WrapPanel x:Name="PreviewButtons">
-                    <Button Content="{x:Static local:LibraryText.PreviewStart}" Click="PreviewStartClick"/>
-                    <Button Content="{x:Static local:LibraryText.PreviewIntro}" Click="PreviewIntroClick"
-                            IsEnabled="{Binding SelectedItem.HasIntroEnd, ElementName=Tracks, FallbackValue=False}"/>
-                    <Button Content="{x:Static local:LibraryText.PreviewEnd}" Click="PreviewEndClick"/>
-                    <Button Content="{x:Static local:LibraryText.PreviewStop}" Click="PreviewStopClick"/>
-                </WrapPanel>
-                <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:LibraryText.EditMarkers}" Click="EditMarkersClick"
-                        IsEnabled="{Binding IsReady}"/>
-                <Button local:SimplifiedView.IsAdvanced="True" Content="{x:Static local:LibraryText.Metadata}" Click="MetadataClick"/>
-                <Button x:Name="AddToRundown" Content="{x:Static local:Strings.RundownAdd}" Click="AddToRundownClick"
-                        IsEnabled="{Binding IsReady}"/>
-                <TextBlock x:Name="PreviewStatus" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{StaticResource WarningBrush}" Margin="6,0"/>
             </WrapPanel>
         </StackPanel>
         <DataGrid x:Name="Tracks" ItemsSource="{Binding Rows}" AutoGenerateColumns="False" IsReadOnly="True"
                   Background="{StaticResource SurfaceBrush}" RowBackground="{StaticResource SurfaceBrush}" AlternatingRowBackground="{StaticResource SurfaceRaisedBrush}" Foreground="{StaticResource TextBrush}"
                   BorderThickness="0" GridLinesVisibility="None" HeadersVisibility="Column" RowHeight="48"
                   CanUserAddRows="False" SelectionMode="Extended" SelectionUnit="FullRow" EnableRowVirtualization="True"
-                  PreviewMouseLeftButtonDown="TrackPress" PreviewMouseMove="TrackDrag"
+                  SelectionChanged="SelectionChanged" PreviewMouseLeftButtonDown="TrackPress" PreviewMouseMove="TrackDrag"
                   RowDetailsVisibilityMode="Collapsed">
             <DataGrid.RowStyle>
                 <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
